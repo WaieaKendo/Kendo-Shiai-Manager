@@ -2,14 +2,14 @@
 // and the tournament name in the hero (#setupTournamentName), with the same elements, classes
 // and test IDs as the legacy divisionSetupRow() / syncSetupHeader() drew, so the Setup CSS and
 // every test apply unchanged; tests/golden/setup pins them. renderDivisionSetup() and
-// syncSetupHeader() (app/js) publish what to show (ksm:setup-divisions, ksm:setup-header).
+// syncSetupHeader() (app/js) signal (ksm:setup-divisions, ksm:setup-header); the islands read the store (publish.ts builds the input).
 //
 // The rows' controls run the inline handlers' code on the same native event: Enabled's and the
 // selects' change event (not React's onChange, which for a checkbox runs on click, before the
 // document's input/change listeners and before the browser fires change) calls
 // toggleDivision(d, checked), setDivisionFormat(d, value), setDivisionCourt(d, value); × calls
-// ksmRemoveSetupDivision(d) (removeDivision(state.divisions.indexOf(d))). Every publish draws
-// fresh rows (keyed by the publish), as the legacy innerHTML did: a row's control loses the focus
+// ksmRemoveSetupDivision(d) (removeDivision(state.divisions.indexOf(d))). Every new input draws
+// fresh rows (keyed by the input), as the legacy innerHTML did: a row's control loses the focus
 // when the table is redrawn, which keeps a staff device's live-update deferral (it waits while a
 // field has the focus) as it was. The table has no text fields; the Setup fields being typed in
 // are legacy markup and are never redrawn.
@@ -18,20 +18,22 @@
 // row (role="alert"). The open rename lives outside the rows (renameEdit below), so a redraw keeps
 // the typed text and, while the field has the focus, gives it back.
 // No colors or images of its own: the Setup CSS and theme tokens.
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useStoreSelector, windowStore } from '../../../store/react.ts';
+import type { RootState } from '../../../store/store.ts';
+import { ksmSetupDivisionsData, ksmSetupHeaderData, type SetupDivisionsState } from './publish.ts';
 import {
-  COURT_OPTIONS, CUSTOM_TEXT, SETUP_DIVISIONS_EVENT, SETUP_HEADER_EVENT, EMPTY_SETUP_DIVISIONS, EMPTY_SETUP_HEADER, FORMAT_OPTIONS, MOVE_TEXTS, REMOVE_TEXT, RENAME_TEXTS,
+  COURT_OPTIONS, CUSTOM_TEXT, SETUP_DIVISIONS_EVENT, SETUP_HEADER_EVENT, FORMAT_OPTIONS, MOVE_TEXTS, REMOVE_TEXT, RENAME_TEXTS,
   moveLabel, renameEditReducer, renameFieldLabel, renameLabel, setupDivisionRowView, setupHeaderText,
-  type RenameAction, type RenameEdit, type SetupDivisionRowView, type SetupDivisionsInput, type SetupHeaderInput,
+  type RenameAction, type RenameEdit, type SetupDivisionRowView,
 } from './setup-model.ts';
 
 export { SETUP_DIVISIONS_EVENT, SETUP_HEADER_EVENT };
 
 interface SetupWindow {
-  /** The divisions table as renderDivisionSetup() last published it. */
-  ksmSetupDivisionsInput?: SetupDivisionsInput;
-  /** The hero's name as syncSetupHeader() last published it. */
-  ksmSetupHeaderInput?: SetupHeaderInput;
+  /** Mirrors of what the islands draw, for tests/golden-setup-test.py; nothing reads them in the app. */
+  ksmSetupDivisionsInput?: unknown;
+  ksmSetupHeaderInput?: unknown;
   toggleDivision?: (division: string, on: boolean) => unknown;
   setDivisionFormat?: (division: string, value: string) => unknown;
   setDivisionCourt?: (division: string, value: string) => unknown;
@@ -46,16 +48,33 @@ interface SetupWindow {
 
 const setupWindow = (): SetupWindow => window as unknown as SetupWindow;
 
-const subscribeTo = (event: string) => (onChange: () => void): (() => void) => {
-  window.addEventListener(event, onChange);
-  return () => window.removeEventListener(event, onChange);
-};
-const subscribeDivisions = subscribeTo(SETUP_DIVISIONS_EVENT);
-const subscribeHeader = subscribeTo(SETUP_HEADER_EVENT);
-const divisionsSnapshot = (): SetupDivisionsInput => setupWindow().ksmSetupDivisionsInput ?? EMPTY_SETUP_DIVISIONS;
-const headerSnapshot = (): SetupHeaderInput => setupWindow().ksmSetupHeaderInput ?? EMPTY_SETUP_HEADER;
+/** A counter of the legacy signal (renderDivisionSetup() / syncSetupHeader()): a signal redraws even when the store did not change. */
+function signalOf(event: string) {
+  let count = 0;
+  const listeners = new Set<() => void>();
+  window.addEventListener(event, () => { count++; listeners.forEach(l => l()); });
+  return {
+    subscribe: (onChange: () => void): (() => void) => { listeners.add(onChange); return () => { listeners.delete(onChange); }; },
+    snapshot: (): number => count,
+  };
+}
+const divisionsSignal = signalOf(SETUP_DIVISIONS_EVENT);
+const headerSignal = signalOf(SETUP_HEADER_EVENT);
 
-// One key per publish: a new publish draws new rows.
+/**
+ * The table reads the store when a signal comes (renderDivisionSetup()), not on every store change: a redraw
+ * remounts the rows, and a row's control must keep the focus after its own change (a staff device's live-update
+ * deferral waits while a field has the focus). Subscribing would redraw on unrelated changes and on the very
+ * change the control just made.
+ */
+const readDivisionsState = (): SetupDivisionsState => {
+  const store = windowStore();
+  if (!store) throw new Error('Setup: no store (window.KSMStore is set by app.js)');
+  return store.getState().tournament;
+};
+const selectTournamentName = (s: RootState): string | undefined => s.tournament.settings.tName;
+
+// One key per input: a new input (a signal) draws new rows.
 const publishKeys = new WeakMap<object, number>();
 let lastKey = 0;
 function keyOf(input: object): number {
@@ -225,7 +244,10 @@ function DivisionRow({ row }: { row: SetupDivisionRowView }) {
 
 /** The contents of #divisionSetupRows (renderDivisionSetup()). */
 export function SetupDivisionRows() {
-  const input = useSyncExternalStore(subscribeDivisions, divisionsSnapshot, () => EMPTY_SETUP_DIVISIONS);
+  const signal = useSyncExternalStore(divisionsSignal.subscribe, divisionsSignal.snapshot, () => 0);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- a new signal is what makes a new input
+  const input = useMemo(() => ksmSetupDivisionsData(readDivisionsState()), [signal]);
+  useEffect(() => { setupWindow().ksmSetupDivisionsInput = input; }, [input]);
   const key = keyOf(input);
   return (
     <>
@@ -245,6 +267,10 @@ export function SetupDivisionRows() {
 
 /** The contents of #setupTournamentName (syncSetupHeader()). */
 export function SetupHeader() {
-  const input = useSyncExternalStore(subscribeHeader, headerSnapshot, () => EMPTY_SETUP_HEADER);
+  const signal = useSyncExternalStore(headerSignal.subscribe, headerSignal.snapshot, () => 0);
+  const tName = useStoreSelector(selectTournamentName);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `signal` only makes a new input
+  const input = useMemo(() => ksmSetupHeaderData(tName), [tName, signal]);
+  useEffect(() => { setupWindow().ksmSetupHeaderInput = input; }, [input]);
   return <>{setupHeaderText(input)}</>;
 }

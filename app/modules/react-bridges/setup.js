@@ -17,14 +17,13 @@ import * as KSMEngine from '../../engine/index.ts';
 // React Setup screen (app/react/features/setup/, roadmap M.13, #136 step 2)
 // Setup (#setup) draws two parts with React islands, mounted by app/react/features/setup/main.tsx:
 // the Individual Divisions table's rows (#divisionSetupRows) and the tournament name in the hero
-// (#setupTournamentName). The islands' input is computed by the module (publish.ts: the rows from
-// the divisions in state, the name from the Setup field, as plain data in
-// window.ksmSetupDivisionsInput / window.ksmSetupHeaderInput); legacy only signals.
+// (#setupTournamentName). The islands read the store (useStoreSelector) and build their input
+// (publish.ts: the rows from the divisions in state, the name from the Setup field); legacy only signals.
 // renderDivisionSetup() (app/modules/setup/division-setup.js) calls ksmRenderSetupDivisions() below and
-// syncSetupHeader() (division-setup.js) ksmRenderSetupHeader(); each sets a
-// ksmSetup...Requested flag and dispatches ksm:setup-divisions / ksm:setup-header. They must not
-// call a function defined in the module: this script runs before it (the module may not exist yet,
-// or at all). The flags tell the module, when it loads, that a signal came earlier.
+// syncSetupHeader() (division-setup.js) ksmRenderSetupHeader(); each
+// dispatches ksm:setup-divisions / ksm:setup-header. They must not call a function defined in the
+// module: this script runs before it (the module may not exist yet, or at all). A signal sent
+// before the module loads is not lost: the islands read the store when they first render.
 // tests/golden/setup/*.json (recorded from the legacy renderer) pin what the islands draw.
 // What stays here, and why: the ACTIONS the rows call (React calls legacy): ksmMoveSetupDivision,
 // ksmRenameSetupDivision, ksmRemoveSetupDivision, ksmRestoreStandardDivisions, ksmDivisionRenameError
@@ -92,11 +91,9 @@ export function ksmRenameSetupDivision(from,to){
   return null;
 }
 export function ksmRenderSetupDivisions(){
-  window.ksmSetupDivisionsRequested=true;
   window.dispatchEvent(new CustomEvent('ksm:setup-divisions'));
 }
 export function ksmRenderSetupHeader(){
-  window.ksmSetupHeaderRequested=true;
   window.dispatchEvent(new CustomEvent('ksm:setup-header'));
 }
 // × of a custom division row: what its inline handler ran. A switched-off custom division (owner

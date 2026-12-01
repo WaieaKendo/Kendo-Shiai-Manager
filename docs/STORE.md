@@ -1191,6 +1191,14 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
     `ksmBracket`) are still called through `legacy()`. The other screens follow the same way, smallest first (Setup, Shell, Library,
     Overview, Court last).
 
+    **Done in item 14c-5 (second half, Setup)**: the two Setup islands (`app/react/features/setup/`: the divisions table and the
+    hero's name) read the store with `useStoreSelector()` and build their input with `ksmSetupDivisionsData(state)` /
+    `ksmSetupHeaderData(tName)` (publish.ts); the publisher, its two listeners and the `ksmSetup*Requested` flags are gone. The
+    `ksm:setup-divisions` / `ksm:setup-header` events stay as plain "redraw" signals (the divisions table reads the store when
+    a signal comes and does not subscribe: a redraw remounts the rows, and a row's control must keep the focus after its own
+    change; the header name does subscribe). `ksmPublishSetup()` stays for the Grand Champion
+    section, which is its own island and the next step.
+
     **The reads (item 14c), module by module.** `state.x` reads in `app/modules` and `app/main.js` (next/4.1, counted
     as `state.` / `state?.` / `state[` followed by a name; lines that have one in brackets): court 190 (135 lines),
     engine 156 (117), registration 111 (86), react-bridges 82 (75), results 74 (52), setup 54 (44), sync 48 (43),

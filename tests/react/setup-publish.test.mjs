@@ -1,16 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ksmSetupDivisionsData, ksmSetupHeaderData, startSetupInput } from '../../app/react/features/setup/publish.ts';
+import { ksmSetupDivisionsData, ksmSetupHeaderData } from '../../app/react/features/setup/publish.ts';
 import { fakeSettingsStore } from './settings-store-fake.mjs';
 
-// A fake `window` with the legacy functions publish.ts reads through shared/legacy.ts.
+// A fake `window` with the legacy functions publish.ts reads through shared/legacy.ts. The tournament state is a
+// parameter of the builders (the islands read it from the store), so fakeWindow() keeps it in `S`.
+let S;
+const divisionsData = () => ksmSetupDivisionsData(S);
 const PRESETS = ['Yonenbu', 'Shonenbu', 'Seinenbu'];
 function fakeWindow({ state = {}, presets = PRESETS, name, drawn = {} } = {}) {
   const listeners = new Map();
   const s = { divisions: [...PRESETS], divisionTypes: {}, divisionCourts: {}, allMatches: drawn, ...state };
   for (const p of presets) { s.divisionTypes[p] ??= 'Round Robin'; s.divisionCourts[p] ??= 'A'; }
+  S = s;
   const win = {
-    ksmLegacyState: () => s,
     ksmText: x => String(x || ''),
     ksmDivisionPresetNames: () => presets,
     ksmDivisionRemoveBlocked: d => ((s.allMatches?.[d] || []).length ? `${d} is drawn: it can no longer be removed.` : null),
@@ -28,7 +31,7 @@ const names = input => input.rows.map(r => r.name);
 
 test('enabled divisions in running order, move up/down false at the ends', () => {
   fakeWindow();
-  const input = ksmSetupDivisionsData();
+  const input = divisionsData();
   assert.deepEqual(names(input), PRESETS);
   assert.deepEqual(input.rows.map(r => r.move), [{ up: false, down: true }, { up: true, down: true }, { up: true, down: false }]);
   assert.ok(input.rows.every(r => r.enabled && !r.custom && r.removable && r.removeBlocked === null));
@@ -41,15 +44,15 @@ test('enabled divisions in running order, move up/down false at the ends', () =>
 
 test('a single enabled division cannot move either way; the running order is state.divisions', () => {
   fakeWindow({ state: { divisions: ['Seinenbu'] } });
-  const input = ksmSetupDivisionsData();
+  const input = divisionsData();
   assert.deepEqual(input.rows[0].move, { up: false, down: false });
   fakeWindow({ state: { divisions: ['Seinenbu', 'Yonenbu', 'Shonenbu'] } });
-  assert.deepEqual(names(ksmSetupDivisionsData()), ['Seinenbu', 'Yonenbu', 'Shonenbu']);
+  assert.deepEqual(names(divisionsData()), ['Seinenbu', 'Yonenbu', 'Shonenbu']);
 });
 
 test('a switched-off preset follows the enabled ones, with no move buttons', () => {
   fakeWindow({ state: { divisions: ['Yonenbu', 'Seinenbu'] } });
-  const input = ksmSetupDivisionsData();
+  const input = divisionsData();
   assert.deepEqual(names(input), ['Yonenbu', 'Seinenbu', 'Shonenbu']);
   assert.deepEqual(input.rows[2], {
     division: 'Shonenbu', name: 'Shonenbu', enabled: false, custom: false, format: 'Round Robin', court: 'A',
@@ -59,7 +62,7 @@ test('a switched-off preset follows the enabled ones, with no move buttons', () 
 
 test('a hidden preset is not listed and is counted in hiddenPresets (unless it is enabled)', () => {
   fakeWindow({ state: { divisions: ['Yonenbu', 'Shonenbu'], hiddenPresets: ['Seinenbu', 'Shonenbu'] } });
-  const input = ksmSetupDivisionsData();
+  const input = divisionsData();
   assert.deepEqual(names(input), ['Yonenbu', 'Shonenbu']);
   assert.equal(input.hiddenPresets, 1);
 });
@@ -70,7 +73,7 @@ test('decision 12: a switched-off custom division is listed after the presets, u
     divisionTypes: { 'My Custom': 'Single Elimination', 'Off Custom': 'Round Robin', 'Team Tournament': 'Round Robin', 'Exhibition Matches': 'Round Robin' },
     divisionCourts: { 'Off Custom': 'split' },
   } });
-  const input = ksmSetupDivisionsData();
+  const input = divisionsData();
   assert.deepEqual(names(input), ['Yonenbu', 'My Custom', 'Shonenbu', 'Seinenbu', 'Off Custom']);
   assert.equal(input.rows[1].custom, true);
   assert.equal(input.rows[1].format, 'Single Elimination');
@@ -85,7 +88,7 @@ test('a renamed preset is still a preset (not custom) and its old name is not li
     divisions: ['Under 12', 'Shonenbu', 'Seinenbu'],
     divisionTypes: { 'Under 12': 'Round Robin' },
   } });
-  const input = ksmSetupDivisionsData();
+  const input = divisionsData();
   assert.deepEqual(names(input), ['Under 12', 'Shonenbu', 'Seinenbu']);
   assert.ok(input.rows.every(r => !r.custom));
   // switched off, it is listed among the presets under its new name, not as a custom division
@@ -93,13 +96,13 @@ test('a renamed preset is still a preset (not custom) and its old name is not li
     divisions: ['Shonenbu', 'Seinenbu'],
     divisionTypes: { 'Under 12': 'Round Robin' },
   } });
-  const off = ksmSetupDivisionsData();
+  const off = divisionsData();
   assert.deepEqual(off.rows.map(r => [r.name, r.custom, r.enabled]), [['Shonenbu', false, true], ['Seinenbu', false, true], ['Under 12', false, false]]);
 });
 
 test('a drawn division says why it cannot be removed', () => {
   fakeWindow({ drawn: { Shonenbu: [{}] } });
-  const rows = ksmSetupDivisionsData().rows;
+  const rows = divisionsData().rows;
   assert.equal(rows[1].removeBlocked, 'Shonenbu is drawn: it can no longer be removed.');
   assert.equal(rows[1].removable, true);
   assert.equal(rows[0].removeBlocked, null);
@@ -107,47 +110,22 @@ test('a drawn division says why it cannot be removed', () => {
 
 test('text is what esc() showed (empty for null) and a division is what jsArg() passed', () => {
   fakeWindow({ state: { divisions: ['Open <&>'], divisionTypes: { 'Open <&>': 'Round Robin' } } });
-  const row = ksmSetupDivisionsData().rows[0];
+  const row = divisionsData().rows[0];
   assert.equal(row.name, 'Open <&>');
   assert.equal(row.division, 'Open <&>');
   assert.equal(row.court, 'A');
 });
 
-test('the header: the name field value, or empty without the field', () => {
-  fakeWindow({ name: 'Aiea <Taikai>' });
-  assert.deepEqual(ksmSetupHeaderData(), { name: 'Aiea <Taikai>' });
-  fakeWindow({ name: '' });
-  assert.deepEqual(ksmSetupHeaderData(), { name: '' });
+test('the header: the name from the store, or empty without one', () => {
+  assert.deepEqual(ksmSetupHeaderData('Aiea <Taikai>'), { name: 'Aiea <Taikai>' });
+  assert.deepEqual(ksmSetupHeaderData(''), { name: '' });
+  assert.deepEqual(ksmSetupHeaderData(undefined), { name: '' });
+});
+
+test('the table follows the state it is given (a later state shows the later divisions)', () => {
   fakeWindow();
-  assert.deepEqual(ksmSetupHeaderData(), { name: '' });
-});
-
-test('start-up with no earlier signal computes nothing until an event comes', () => {
-  const win = fakeWindow({ name: 'A' });
-  startSetupInput();
-  assert.equal(win.ksmSetupDivisionsInput, undefined);
-  assert.equal(win.ksmSetupHeaderInput, undefined);
-  win.dispatch('ksm:setup-divisions');
-  assert.equal(win.ksmSetupDivisionsInput.rows.length, 3);
-  assert.equal(win.ksmSetupHeaderInput, undefined);
-  win.tName.value = 'B';
-  win.dispatch('ksm:setup-header');
-  assert.deepEqual(win.ksmSetupHeaderInput, { name: 'B' });
-});
-
-test('start-up with an earlier signal computes the input once, at once', () => {
-  const win = fakeWindow({ name: 'Early' });
-  win.ksmSetupDivisionsRequested = true;
-  win.ksmSetupHeaderRequested = true;
-  startSetupInput();
-  assert.equal(win.ksmSetupDivisionsInput.rows.length, 3);
-  assert.deepEqual(win.ksmSetupHeaderInput, { name: 'Early' });
-});
-
-test('start-up with only one earlier signal computes only that input', () => {
-  const win = fakeWindow({ name: 'Only' });
-  win.ksmSetupHeaderRequested = true;
-  startSetupInput();
-  assert.equal(win.ksmSetupDivisionsInput, undefined);
-  assert.deepEqual(win.ksmSetupHeaderInput, { name: 'Only' });
+  const before = divisionsData();
+  const after = ksmSetupDivisionsData({ ...S, divisions: ['Seinenbu'] });
+  assert.equal(before.rows.filter(r => r.enabled).length, 3);
+  assert.equal(after.rows.filter(r => r.enabled).length, 1);
 });
