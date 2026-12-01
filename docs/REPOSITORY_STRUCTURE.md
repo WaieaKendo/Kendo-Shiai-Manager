@@ -92,8 +92,8 @@ app/                 Front-end source (built by Vite into dist/, which is not co
                         app/js/41-react-pools.js signals; the F12 edit copy stays
                         classic; the preview reuses shared/ui/'s Bracket),
                         setup/ (the Setup screen's divisions table rows #divisionSetupRows
-                        and hero name #setupTournamentName, M.13; publish.ts computes
-                        their data when app/js/42-react-setup.js signals; the Setup
+                        and hero name #setupTournamentName, M.13; publish.ts builds
+                        their data from the store, the islands read it; the Setup
                         actions and fields stay legacy),
                         registration/ (Registration, M.13. Part 1: the players table
                         #regTable and the status card's contents #tournamentStatusCard;

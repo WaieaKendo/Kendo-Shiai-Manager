@@ -4,9 +4,9 @@
 // Add Custom Division, the team, exhibition, referee and court-side settings) is legacy markup:
 // the legacy code reads and writes those fields by id synchronously.
 //
-// The input is computed by publish.ts when renderDivisionSetup() (app/js/01-state-and-setup.js)
-// and syncSetupHeader() (30-setup-header-and-director.js) signal (ksm:setup-divisions,
-// ksm:setup-header, app/js/42-react-setup.js): a SetupDivisionsInput and a SetupHeaderInput. The legacy renderer (divisionSetupRow()'s markup, syncSetupHeader()'s
+// The input is built by publish.ts from the store's tournament state (the islands read it with
+// useStoreSelector / windowStore); renderDivisionSetup() and syncSetupHeader() only signal
+// (ksm:setup-divisions, ksm:setup-header): a SetupDivisionsInput and a SetupHeaderInput. The legacy renderer (divisionSetupRow()'s markup, syncSetupHeader()'s
 // text) is mirrored here: its texts, options, classes and test IDs (setup-division-row,
 // setup-division-enabled, setup-division-name, setup-division-format, setup-division-court),
 // which tests/golden/setup (recorded from it) pins.
@@ -16,7 +16,7 @@
 
 // ------------------------------------------------------------------------------ input
 
-/** The signals legacy sends (app/js/42-react-setup.js); publish.ts recomputes the input on each. */
+/** The signals legacy sends (react-bridges/setup.js); the islands build a new input on each. */
 export const SETUP_DIVISIONS_EVENT = 'ksm:setup-divisions';
 export const SETUP_HEADER_EVENT = 'ksm:setup-header';
 
@@ -57,9 +57,9 @@ export interface SetupHeaderInput {
   name: string;
 }
 
-/** Nothing published yet: no rows (the static markup's empty tbody). */
+/** No input yet: no rows (the static markup's empty tbody). */
 export const EMPTY_SETUP_DIVISIONS: SetupDivisionsInput = { rows: [] };
-/** Nothing published yet: the static markup's "Kendo Tournament". */
+/** No input yet: the static markup's "Kendo Tournament". */
 export const EMPTY_SETUP_HEADER: SetupHeaderInput = { name: '' };
 
 // ------------------------------------------------------------------------------ texts
