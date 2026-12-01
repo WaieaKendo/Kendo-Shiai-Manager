@@ -470,7 +470,7 @@ def setup_module_missing(browser):
     assert not page.locator('#setup .setup-division-table-wrap:has(#divisionSetupRows)').is_visible(), 'the empty divisions table is shown without the React module'
     assert page.locator('#divisionSetupRows *').count() == 0, 'something drew the divisions table without the React module'
     assert page.locator('#setupTournamentName').text_content() == 'Kendo Tournament', 'the hero changed without the React module'
-    # The inputs are computed by the module (pull): without it nothing computes them, but
+    # The inputs are built by the islands (from the store): without them nothing builds them, but
     # renderDivisionSetup() / syncSetupHeader() still signal (once each), which is safe before the
     # module loads.
     assert page.evaluate('window.ksmSetupDivisionsInput === undefined && window.ksmSetupHeaderInput === undefined'), 'a Setup input exists without the React module'
@@ -479,9 +479,9 @@ def setup_module_missing(browser):
         window.addEventListener('ksm:setup-divisions', () => { divisions++; });
         window.addEventListener('ksm:setup-header', () => { header++; });
         KSMTest.app.renderDivisionSetup();
-        const afterDivisions = divisions === 1 && header === 0 && window.ksmSetupDivisionsRequested === true;
+        const afterDivisions = divisions === 1 && header === 0;
         KSMTest.app.syncSetupHeader();
-        return afterDivisions && divisions === 1 && header === 1 && window.ksmSetupHeaderRequested === true
+        return afterDivisions && divisions === 1 && header === 1
             && window.ksmSetupDivisionsInput === undefined && window.ksmSetupHeaderInput === undefined;
     }"""), 'renderDivisionSetup() / syncSetupHeader() without the module must signal once each and compute nothing'
     type_into(page, '#tName', 'Still Works')

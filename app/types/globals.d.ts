@@ -89,8 +89,6 @@ interface Window {
   ksmLibraryMounted?: boolean;
   ksmPoolsRequested?: any;
   ksmPoolsMounted?: boolean;
-  ksmSetupDivisionsRequested?: boolean;
-  ksmSetupHeaderRequested?: boolean;
   ksmSetupMounted?: boolean;
   ksmRegistrationPlayersRequested?: boolean;
   ksmRegistrationStatusRequested?: any;
