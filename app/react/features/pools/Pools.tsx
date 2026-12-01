@@ -10,8 +10,8 @@
 // drop-target class, its dragleave removes it, its drop calls dropPoolPlayer(event, label) when
 // the pool itself is the target and removes the class; a drop zone's drop calls
 // insertPoolPlayer(event, label, index); Edit Pool toggleEditPools(), Save Pool Changes
-// saveEditedPools(), Cancel renderPools(). Every publish draws fresh elements (keyed by the
-// publish), as the legacy innerHTML did, so no drop-target class set during a drag outlives it.
+// saveEditedPools(), Cancel renderPools(). Every new input (a new request, or for the view a store change) draws fresh elements (keyed by the
+// input), as the legacy innerHTML did, so no drop-target class set during a drag outlives it.
 // No colors of its own (the pool CSS and theme tokens).
 import { Fragment, useEffect, useMemo, useSyncExternalStore, type DragEvent } from 'react';
 import { useStoreSelector } from '../../../store/react.ts';
@@ -117,7 +117,11 @@ export function PoolOutput() {
   const request = useSyncExternalStore(subscribe, requestSnapshot, () => undefined);
   const state = useStoreSelector(selectPoolsState);
   // One input (and so one key) per change of the request or of the tournament: a new one draws new elements.
-  const input = useMemo(() => (request ? poolsInputFor(state, request) : EMPTY_POOLS), [request, state]);
+  // The editor shows the F12 edit copy, not the store, so a store change must not redraw it (it would end a drag in
+  // progress): it depends on the request only. The view depends on the tournament too.
+  const stateDep = request?.kind === 'editor' ? null : state;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `state` is read through stateDep on purpose
+  const input = useMemo(() => (request ? poolsInputFor(state, request) : EMPTY_POOLS), [request, stateDep]);
   useEffect(() => { poolsWindow().ksmPoolsInput = input; }, [input]);
   const view = poolsView(input);
   if (view.kind === 'empty') return null;
