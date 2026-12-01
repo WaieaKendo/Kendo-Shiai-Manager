@@ -1,14 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ksmPoolEditorInput, ksmPoolsViewInput, startPoolsInput } from '../../app/react/features/pools/publish.ts';
+import { ksmPoolEditorInput, ksmPoolsViewInput, poolsInputFor } from '../../app/react/features/pools/publish.ts';
 
-// A fake `window` with the legacy functions publish.ts reads through shared/legacy.ts.
+// A fake `window` with the legacy functions publish.ts reads through shared/legacy.ts. The tournament state is
+// a parameter of the builders (the island reads it from the store), so fakeWindow() keeps it in `S`.
+let S;
+const viewInput = div => ksmPoolsViewInput(S, div);
 const BRACKET = { kind: 'message', text: 'bracket' };
 function fakeWindow({ state = {}, teamDivisions = [], teamRoundRobin = [], editCopy = {} } = {}) {
   const listeners = new Map();
   const s = { pools: {}, allMatches: {}, divisionTypes: {}, ...state };
+  S = s;
   const win = {
-    ksmLegacyState: () => s,
     ksmText: x => String(x || ''),
     isTeamDivision: d => teamDivisions.includes(d),
     isTeamRoundRobinDivision: d => teamRoundRobin.includes(d),
@@ -28,7 +31,7 @@ const pool = (label, names) => ({ label, size: names.length, players: names.map(
 
 test('the view: pools with slots, titles and the labels as they are', () => {
   fakeWindow({ state: { pools: { Open: [pool('A', ['Ann', 'Bo']), pool('B', ['Cy'])] } } });
-  const input = ksmPoolsViewInput('Open');
+  const input = viewInput('Open');
   assert.equal(input.kind, 'pools');
   assert.equal(input.message, null);
   assert.equal(input.edit, true);
@@ -43,18 +46,18 @@ test('the view: pools with slots, titles and the labels as they are', () => {
 
 test('the view: text is what esc() showed (empty for null) and slots come from poolPlayerSlot()', () => {
   fakeWindow({ state: { pools: { Open: [{ label: 'A', size: 1, players: [{ name: 'X <&>', dojo: null, slot: 'C' }] }] } } });
-  const [p] = ksmPoolsViewInput('Open').pools;
+  const [p] = viewInput('Open').pools;
   assert.deepEqual(p.players, [{ slot: 'C', name: 'X <&>', dojo: '' }]);
 });
 
 test('the view: a team division says Team Pool', () => {
   fakeWindow({ state: { pools: { Teams: [pool('A', ['T1', 'T2'])] } }, teamDivisions: ['Teams'] });
-  assert.equal(ksmPoolsViewInput('Teams').pools[0].title, 'Team Pool A');
+  assert.equal(viewInput('Teams').pools[0].title, 'Team Pool A');
 });
 
 test('the view: a team round robin has no Edit Pool and shows Team Standings', () => {
   fakeWindow({ state: { pools: { Teams: [pool('A', ['T1', 'T2'])] } }, teamDivisions: ['Teams'], teamRoundRobin: ['Teams'] });
-  const input = ksmPoolsViewInput('Teams');
+  const input = viewInput('Teams');
   assert.equal(input.edit, false);
   assert.equal(input.rightTitle, 'Team Standings');
   assert.equal(input.message, null);
@@ -68,19 +71,19 @@ test('the view: each message branch when there are no pools', () => {
     },
     teamDivisions: ['Teams'],
   });
-  const msg = d => ksmPoolsViewInput(d).message;
+  const msg = d => viewInput(d).message;
   assert.equal(msg('Teams'), 'Single-elimination team bracket created. Team position matches are available in the Court queue.');
   assert.equal(msg('Single'), 'Single-elimination bracket created. Matches are available in the Court queue.');
   assert.equal(msg('Played'), 'No pools generated yet.');
   assert.equal(msg('Open'), 'No pools generated yet.');
   assert.equal(msg('Nothing'), 'No pools generated yet.');
-  assert.equal(ksmPoolsViewInput('Open').edit, false);
-  assert.deepEqual(ksmPoolsViewInput('Open').pools, []);
+  assert.equal(viewInput('Open').edit, false);
+  assert.deepEqual(viewInput('Open').pools, []);
 });
 
 test('the view: a team division with matches but pools shows no message', () => {
   fakeWindow({ state: { pools: { Teams: [pool('A', ['T1'])] }, allMatches: { Teams: [{}] } }, teamDivisions: ['Teams'] });
-  assert.equal(ksmPoolsViewInput('Teams').message, null);
+  assert.equal(viewInput('Teams').message, null);
 });
 
 test('the editor: slot letters by position, from the edit copy (not state.pools)', () => {
@@ -95,7 +98,7 @@ test('the editor: slot letters by position, from the edit copy (not state.pools)
   assert.deepEqual(input.pools.map(p => p.label), ['A', 'B']);
   assert.deepEqual(input.bracket, { kind: 'message', text: 'bracket Open' });
   // state.pools is untouched.
-  assert.equal(win.ksmLegacyState().pools.Open[0].players.length, 2);
+  assert.equal(S.pools.Open[0].players.length, 2);
 });
 
 test('the editor: a missing dojo is empty', () => {
@@ -103,44 +106,18 @@ test('the editor: a missing dojo is empty', () => {
   assert.deepEqual(ksmPoolEditorInput('Open').pools[0].players, [{ slot: 'A', name: 'Ann', dojo: '' }]);
 });
 
-test('start-up with no earlier request computes nothing until an event comes', () => {
-  const win = fakeWindow({ state: { pools: { Open: [pool('A', ['Ann'])] } } });
-  startPoolsInput();
-  assert.equal(win.ksmPoolsInput, undefined);
-  win.ksmPoolsRequested = { kind: 'pools', div: 'Open' };
-  win.dispatch('ksm:pools');
-  assert.equal(win.ksmPoolsInput.kind, 'pools');
+test('poolsInputFor: the request picks the view or the editor, of its division, over the state it is given', () => {
+  fakeWindow({ state: { pools: { Open: [pool('A', ['Ann'])], Other: [pool('A', ['Zed'])] } } });
+  assert.equal(poolsInputFor(S, { kind: 'pools', div: 'Other' }).kind, 'pools');
+  assert.equal(poolsInputFor(S, { kind: 'pools', div: 'Other' }).pools[0].players[0].name, 'Zed');
+  assert.equal(poolsInputFor(S, { kind: 'editor', div: 'Open' }).kind, 'editor');
+  assert.equal(poolsInputFor(S, { kind: 'editor', div: 'Open' }).pools[0].players[0].name, 'Ann');
 });
 
-test('start-up with an earlier request computes it once, at once', () => {
-  const win = fakeWindow({ state: { pools: { Open: [pool('A', ['Ann'])] } } });
-  win.ksmPoolsRequested = { kind: 'editor', div: 'Open' };
-  startPoolsInput();
-  assert.equal(win.ksmPoolsInput.kind, 'editor');
-  assert.equal(win.ksmPoolsInput.pools[0].players[0].name, 'Ann');
-});
-
-test('the last request wins: the view after the editor and the editor after the view', () => {
-  const win = fakeWindow({ state: { pools: { Open: [pool('A', ['Ann'])], Other: [pool('A', ['Zed'])] } } });
-  startPoolsInput();
-  win.ksmPoolsRequested = { kind: 'editor', div: 'Open' };
-  win.dispatch('ksm:pools');
-  assert.equal(win.ksmPoolsInput.kind, 'editor');
-  win.ksmPoolsRequested = { kind: 'pools', div: 'Other' };
-  win.dispatch('ksm:pools');
-  assert.equal(win.ksmPoolsInput.kind, 'pools');
-  assert.equal(win.ksmPoolsInput.pools[0].players[0].name, 'Zed');
-  win.ksmPoolsRequested = { kind: 'editor', div: 'Other' };
-  win.dispatch('ksm:pools');
-  assert.equal(win.ksmPoolsInput.kind, 'editor');
-  assert.equal(win.ksmPoolsInput.pools[0].players[0].name, 'Zed');
-});
-
-test('start-up with both kinds earlier computes only the last one', () => {
-  const win = fakeWindow({ state: { pools: { Open: [pool('A', ['Ann'])] } } });
-  // Classic overwrites the request, so only the last kind is ever left to compute.
-  win.ksmPoolsRequested = { kind: 'editor', div: 'Open' };
-  win.ksmPoolsRequested = { kind: 'pools', div: 'Open' };
-  startPoolsInput();
-  assert.equal(win.ksmPoolsInput.kind, 'pools');
+test('the view follows the state it is given (a later state shows the later pools)', () => {
+  fakeWindow({ state: { pools: { Open: [pool('A', ['Ann'])] } } });
+  const before = viewInput('Open');
+  const after = ksmPoolsViewInput({ ...S, pools: { Open: [pool('A', ['Ann', 'Bo'])] } }, 'Open');
+  assert.equal(before.pools[0].players.length, 1);
+  assert.equal(after.pools[0].players.length, 2);
 });
