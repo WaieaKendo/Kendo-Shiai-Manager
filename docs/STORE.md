@@ -1182,6 +1182,15 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
     `legacy('ksmLegacyState')()` reads) and each screen's `ksm:*` event, publisher and `ksmXRequested` flag going (section 4), is
     still to do, one screen per PR.
 
+    **Done in item 14c-5 (second half, Pools)**: the Pools island (`app/react/features/pools/`) reads the tournament state from the
+    store with `useStoreSelector()` and builds its input with `poolsInputFor(state, request)` (publish.ts); the publisher, its
+    `ksm:pools` listener and the published `ksmPoolsInput` are gone (a mirror of the drawn input stays on `window` only for the
+    golden test). **Left for Pools**: the request itself (`window.ksmPoolsRequested`, which division and view-or-editor) and the
+    `ksm:pools` signal that it changed, because the request is not in the store; moving it there is a device-slice field (a store
+    bundle budget question, so the owner's call). The F12 edit copy and the engine helpers (`isTeamDivision`, `poolPlayerSlot`,
+    `ksmBracket`) are still called through `legacy()`. The other screens follow the same way, smallest first (Setup, Shell, Library,
+    Overview, Court last).
+
     **The reads (item 14c), module by module.** `state.x` reads in `app/modules` and `app/main.js` (next/4.1, counted
     as `state.` / `state?.` / `state[` followed by a name; lines that have one in brackets): court 190 (135 lines),
     engine 156 (117), registration 111 (86), react-bridges 82 (75), results 74 (52), setup 54 (44), sync 48 (43),

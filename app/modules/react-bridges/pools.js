@@ -6,15 +6,15 @@ import {cloneJson} from '../sync/sync-state-and-rebase.js';
 // ==========================================================
 // React Pools view (app/react/features/pools/, roadmap M.13, #136 step 2)
 // The Pools view (Registration -> Pools, #poolsReg) draws #poolOutput with one React island,
-// mounted by app/react/features/pools/main.tsx. The island's input is computed by the module
-// (publish.ts: the division's pools, the message when there are none, whether Edit Pool is offered,
-// the Championship Preview / Team Standings, and the editor, as plain data in window.ksmPoolsInput);
-// legacy only signals. renderPools() (08-engine-generation.js) calls ksmRenderPools(div) and
+// mounted by app/react/features/pools/main.tsx. The island reads the pools from the store
+// (useStoreSelector) and builds its input (publish.ts: the division's pools, the message when there
+// are none, whether Edit Pool is offered, the Championship Preview / Team Standings, and the
+// editor); legacy only says what to show (the request) and signals. renderPools() (08-engine-generation.js) calls ksmRenderPools(div) and
 // toggleEditPools() (16-court-context-and-pool-editing.js) ksmRenderPoolEditor(div) below; each
 // records the request (window.ksmPoolsRequested = {kind:'pools'|'editor', div}) and dispatches
 // ksm:pools. They must not call a function defined in the module: this script runs before it (the
-// module may not exist yet, or at all). The module computes the LAST request, on the event and
-// once when it loads, for a request that came earlier.
+// module may not exist yet, or at all). The island reads the LAST request when it renders, on the
+// event and when it first mounts, so a request that came earlier is not lost.
 // tests/golden/pools/*.json (recorded from the legacy renderer) pin what the island draws. The
 // island's drag and drop and buttons call dragPoolPlayer(), dropPoolPlayer(), insertPoolPlayer(),
 // toggleEditPools(), saveEditedPools() and renderPools() (08, 16), as the inline handlers did.

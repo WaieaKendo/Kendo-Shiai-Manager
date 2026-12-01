@@ -1,7 +1,7 @@
 // The Pools view's island: the contents of #poolOutput (Registration -> Pools), with the same
 // elements, classes and test IDs as the legacy renderPools() / toggleEditPools() drew, so the
 // pool CSS and every test apply unchanged; tests/golden/pools pins them. renderPools() and
-// toggleEditPools() (app/js) signal (ksm:pools) and publish.ts computes what to show; #poolOutput's class
+// toggleEditPools() (app/js) record what they want shown (window.ksmPoolsRequested) and signal (ksm:pools); this island reads the pools from the store and builds the view (publish.ts); #poolOutput's class
 // ('pools-layout'), the division select and Regenerate stay legacy (outside the island).
 //
 // Drag and drop and the buttons call the legacy functions the inline handlers called, with
@@ -13,8 +13,10 @@
 // saveEditedPools(), Cancel renderPools(). Every publish draws fresh elements (keyed by the
 // publish), as the legacy innerHTML did, so no drop-target class set during a drag outlives it.
 // No colors of its own (the pool CSS and theme tokens).
-import { Fragment, useSyncExternalStore, type DragEvent } from 'react';
+import { Fragment, useEffect, useMemo, useSyncExternalStore, type DragEvent } from 'react';
+import { useStoreSelector } from '../../../store/react.ts';
 import { Bracket } from '../../shared/ui/CourtContext.tsx';
+import { poolsInputFor, type PoolsRequest, type PoolsState } from './publish.ts';
 import {
   CANCEL_TEXT, POOLS_EVENT, EDITOR_HELP, EDIT_POOL_TEXT, EMPTY_POOLS, POOLS_HEADING, SAVE_POOLS_TEXT,
   poolsView, type EditorRow, type PoolInput, type PoolPlayerInput, type PoolsInput,
@@ -23,7 +25,9 @@ import {
 export { POOLS_EVENT };
 
 interface PoolsWindow {
-  /** The view as renderPools() / toggleEditPools() last published it. */
+  /** What renderPools() / toggleEditPools() last asked for (kind and division); the event says it changed. */
+  ksmPoolsRequested?: PoolsRequest;
+  /** A mirror of the view the island draws, for tests/golden-pools-test.py; nothing reads it in the app. */
   ksmPoolsInput?: PoolsInput;
   dragPoolPlayer?: (event: DragEvent, label: string, index: number) => unknown;
   dropPoolPlayer?: (event: DragEvent, label: string) => unknown;
@@ -39,7 +43,10 @@ function subscribe(onChange: () => void): () => void {
   window.addEventListener(POOLS_EVENT, onChange);
   return () => window.removeEventListener(POOLS_EVENT, onChange);
 }
-const snapshot = (): PoolsInput => poolsWindow().ksmPoolsInput ?? EMPTY_POOLS;
+const requestSnapshot = (): PoolsRequest | undefined => poolsWindow().ksmPoolsRequested;
+
+/** The part of the store the view reads (a stable selector: useStoreSelector re-renders only when it changes). */
+const selectPoolsState = (s: { tournament: PoolsState }): PoolsState => s.tournament;
 
 // One key per publish: a new publish draws new elements.
 const publishKeys = new WeakMap<object, number>();
@@ -107,7 +114,11 @@ function EditorPool({ pool, rows }: { pool: PoolInput; rows: EditorRow[] }) {
 
 /** The contents of #poolOutput. */
 export function PoolOutput() {
-  const input = useSyncExternalStore(subscribe, snapshot, () => EMPTY_POOLS);
+  const request = useSyncExternalStore(subscribe, requestSnapshot, () => undefined);
+  const state = useStoreSelector(selectPoolsState);
+  // One input (and so one key) per change of the request or of the tournament: a new one draws new elements.
+  const input = useMemo(() => (request ? poolsInputFor(state, request) : EMPTY_POOLS), [request, state]);
+  useEffect(() => { poolsWindow().ksmPoolsInput = input; }, [input]);
   const view = poolsView(input);
   if (view.kind === 'empty') return null;
   const w = poolsWindow();

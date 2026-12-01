@@ -513,7 +513,7 @@ def pools_module_missing(browser, errors):
     assert not page.locator('#poolOutput').is_visible(), 'the empty #poolOutput is shown without the React module'
     assert page.locator('#poolOutput *').count() == 0, 'something drew #poolOutput without the React module'
     assert page.locator('[data-testid="pool-division-select"]').is_visible(), 'the division select is gone without the React module'
-    # The input is computed by the module (pull): without it nothing computes it, but renderPools()
+    # The input is built by the island (from the store): without it nothing builds it, but renderPools()
     # still signals (once) and records the request, which is safe before the module loads.
     assert page.evaluate('window.ksmPoolsInput === undefined'), 'a Pools input exists without the React module'
     assert page.evaluate("""() => {
