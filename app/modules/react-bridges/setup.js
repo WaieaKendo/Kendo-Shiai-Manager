@@ -1,6 +1,6 @@
 // @ts-check
 import {selectAllMatches,selectCompetitors,selectDivisionRenames,selectDivisions} from '../selectors.js';
-import {DIVISION_PRESETS,ksmShowDivision,state} from '../app-state.js';
+import {DIVISION_PRESETS,ksmShowDivision,ksmSnapshot} from '../app-state.js';
 import {deviceSlice,dispatch,getState} from '../../store/index.ts';
 import {renderDivisions} from '../court/court-match-order.js';
 import {ksmSetAllMatches} from '../court/match-writes.js';
@@ -63,7 +63,7 @@ export function ksmMoveSetupDivision(d,direction){
 // Returns why it was refused (shown in the row; nothing changed), or null. Saved and synced like
 // every Setup edit.
 export function ksmDivisionPresetNames(){return KSMEngine.presetNames(DIVISION_PRESETS.map(p=>p[0]),selectDivisionRenames(getState()))}
-function ksmDivisionRenameError(from,to){return KSMEngine.divisionRenameError(/** @type {any} */ (state),DIVISION_PRESETS.map(p=>p[0]),String(from??''),String(to??''))}
+function ksmDivisionRenameError(from,to){return KSMEngine.divisionRenameError(/** @type {any} */ (ksmSnapshot()),DIVISION_PRESETS.map(p=>p[0]),String(from??''),String(to??''))}
 // Why the row's Rename cannot open (after the draw), or null.
 export function ksmDivisionRenameBlocked(d){return ksmDivisionRenameError(d,d)}
 export function ksmRenameSetupDivision(from,to){
@@ -73,7 +73,7 @@ export function ksmRenameSetupDivision(from,to){
   if(name===from)return null;
   const client=(typeof cloudSession==='object'&&cloudSession?.clientId)||'local';
   const record={id:`${client}:${Date.now().toString(36)}:${Math.random().toString(36).slice(2,8)}`,from,to:name};
-  const renamed=KSMEngine.renamedDivisionState(/** @type {any} */ (state),from,name,record);
+  const renamed=KSMEngine.renamedDivisionState(/** @type {any} */ (ksmSnapshot()),from,name,record);
   // #15 PR 9 / PR 10: one rename, one store action for the division lists and the players (tournament/divisionRenamed,
   // with its divisionRenames record, the renamed `competitors`, since PR 11 the grand champions' renamed sources and since
   // PR 13a the courts' pointers). That is everything the engine rewrites besides the two device fields (the Pools tab's

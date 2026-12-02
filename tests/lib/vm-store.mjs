@@ -8,7 +8,7 @@
 import * as storeApi from '../../app/store/index.ts';
 import * as selectorApi from '../../app/modules/selectors.js';
 import {
-  freshState, ksmLoadTournamentState, stateFieldIsDerived, storeFieldPath, storeWrites, wireState,
+  freshState, ksmLoadTournamentState, ksmSnapshot, stateFieldIsDerived, storeFieldPath, storeWrites, wireState,
 } from '../../app/modules/app-state.js';
 import { assignStoreKeys } from './store-keys.mjs';
 
@@ -39,6 +39,7 @@ export function vmStore(context, initial = null, { developmentChecks = true } = 
     stateFieldIsDerived: (key, target = state) => stateFieldIsDerived(key, target),
     storeWrites: (partial, target = state) => storeWrites(partial, target),
     ksmLoadTournamentState: (loaded, target = state) => ksmLoadTournamentState(loaded, target),
+    ksmSnapshot: (target = state) => ksmSnapshot(target),
     assignStoreKeys: (partial, target = state) => assignStoreKeys(partial, target),
     // No cloud session in a vm test: the action meta carries no device.
     settingsMeta: () => ({ device: '' }),

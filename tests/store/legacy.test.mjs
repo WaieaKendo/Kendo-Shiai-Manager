@@ -11,7 +11,7 @@ import { createSelector } from '@reduxjs/toolkit';
 import {
   createKsmStore, getState, legacyFieldAssigned, setStoreStrict, storeIsStrict, subscribe, tournamentLoaded, PRODUCTION_BUILD,
 } from '../../app/store/index.ts';
-import { ksmLoadTournamentState, moveToStore, setStrayStoreWriteReporter, state, stateFieldIsDerived, storeFieldPath } from '../../app/modules/app-state.js';
+import { ksmLoadTournamentState, ksmSnapshot, moveToStore, setStrayStoreWriteReporter, state, stateFieldIsDerived, storeFieldPath } from '../../app/modules/app-state.js';
 import { assignStoreKeys } from '../lib/store-keys.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
@@ -245,4 +245,12 @@ test('tournament/loaded writes only tournament paths (development and the tests;
   assert.throws(() => tournamentLoaded({ writes: [{ path: ['device', 'probe'], value: 1 }] }), /only tournament paths/);
   s.dispatch(tournamentLoaded({ writes: [{ path: ['tournament', 'probe'], value: 1 }] }));
   assert.equal(s.getState().tournament.probe, 1);
+});
+
+test('ksmSnapshot() is the saved tournament: a plain object with state\'s keys, order and values (#15 item 14c-6)', () => {
+  const snap = ksmSnapshot();
+  assert.deepEqual(Object.keys(snap), Object.keys(state));
+  assert.equal(JSON.stringify(snap), JSON.stringify(state));
+  assert.equal(Object.getOwnPropertyDescriptor(snap, 'allMatches').get, undefined, 'plain values, not store getters');
+  assert.equal(snap.allMatches, state.allMatches, 'the store\'s own data, not a copy');
 });

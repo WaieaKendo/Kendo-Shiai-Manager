@@ -1,6 +1,6 @@
 // @ts-check
 import {selectCurrentCourt,selectTeamDivisions} from '../selectors.js';
-import {state} from '../app-state.js';
+import {ksmSnapshot} from '../app-state.js';
 import {toggleStaffSession} from '../auth/auth0-access.js';
 import {ksmNormalizeTimerSettings} from '../court/match-timer.js';
 import {ksmPersistentSaveStatusText,ksmRenderConnectionStatus,ksmRenderSaveStatus} from '../react-bridges/shell.js';
@@ -144,7 +144,7 @@ export function tournamentPayload(){
     templateVersion:'2026.1',
     savedAt:new Date().toISOString(),
     setup:getSetupSnapshot(),
-    state:JSON.parse(JSON.stringify(state))
+    state:JSON.parse(JSON.stringify(ksmSnapshot()))
   };
 }
 export function updateSaveStatus(text){ksmRenderSaveStatus(text);}
