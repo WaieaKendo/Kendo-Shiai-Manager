@@ -1,6 +1,6 @@
 // @ts-check
 import {holdNotifications} from '../../store/index.ts';
-import {ksmResetCourtPads,ksmSetCurrentCourt,ksmSetPublicCourt,ksmLoadTournamentState,ksmShowDivision,state} from '../app-state.js';
+import {ksmResetCourtPads,ksmSetCurrentCourt,ksmSetPublicCourt,ksmLoadTournamentState,ksmShowDivision,ksmSnapshot} from '../app-state.js';
 import {ksmKeepFailedStartup,ksmUsesAccountAuth,renderHomeTournamentLibrary,setSessionRole} from '../auth/auth0-access.js';
 import {ksmPendingSlug,setKsmPendingSlug} from '../links/friendly-links.js';
 import {ksmIsExplicitSpectatorUrl,ksmLinkParams,ksmLinkUrl,ksmRecordScreenPath,ksmShowRequestedScreen} from '../links/path-urls.js';
@@ -255,7 +255,7 @@ window.addEventListener('popstate',async()=>{
 // 32-split-court-templates.js). Taken by the init functions where those files used to load: the state at 01-, the
 // setup after the cloud session and the sync modules had loaded, as before.
 let KSM_EMPTY_STATE;
-export function initEmptyState(){KSM_EMPTY_STATE=JSON.stringify(state)}
+export function initEmptyState(){KSM_EMPTY_STATE=JSON.stringify(ksmSnapshot())}
 export function ksmEmptyState(){return KSM_EMPTY_STATE}
 let KSM_EMPTY_SETUP;
 export function initEmptySetup(){KSM_EMPTY_SETUP=getSetupSnapshot()}

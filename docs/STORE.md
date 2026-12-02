@@ -1199,6 +1199,13 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
     change; the header name does subscribe). `ksmPublishSetup()` stays for the Grand Champion
     section, which is its own island and the next step.
 
+    **Done in item 14c-6 (first part: one snapshot function)**: every place that read `state` as a whole object (the save
+    payload, the empty-state record, the team-division migration and draw check, the division rename check) calls
+    `ksmSnapshot()` (app-state.js): a plain object with `state`'s keys in its order and the store's own values. Still
+    to do in 14c-6: the court history's key list and `writeHistoryValue(state, …)`, match-writes' and the engine's
+    `root === state` "live" checks, `ksmLegacyState()` for the court publisher, the `legacyKeys` map for the dead keys,
+    then `moveToStore()`, `deriveInState()` and the file itself.
+
     **The reads (item 14c), module by module.** `state.x` reads in `app/modules` and `app/main.js` (next/4.1, counted
     as `state.` / `state?.` / `state[` followed by a name; lines that have one in brackets): court 190 (135 lines),
     engine 156 (117), registration 111 (86), react-bridges 82 (75), results 74 (52), setup 54 (44), sync 48 (43),

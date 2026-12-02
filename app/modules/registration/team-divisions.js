@@ -1,7 +1,7 @@
 // @ts-check
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectGenerated,selectGrandChampions,selectTeamDivisions,selectTeams} from '../selectors.js';
-import {state} from '../app-state.js';
+import {ksmSnapshot} from '../app-state.js';
 import {ksmLoadPeople,ksmSetPeople,ksmUpdatePerson} from './people-store.js';
 import {ksmSetDivisionCourt} from '../setup/divisions-store.js';
 import {renderDivisions} from '../court/court-match-order.js';
@@ -32,7 +32,7 @@ export function ksmNoteTeamsReassigned(before,after,source){
 // The load-time migration (a 4.0 save, the reset's empty state): the team divisions built and every team given an id and a
 // team division, one tournament/peopleLoaded with the two lists it changed (#15 PR 10; it assigned the whole state before).
 export function ksmTeamDivisions(){
-  if(!selectTeamDivisions(getState())){const {teamDivisions,teams}=KSMEngine.migrateTeamDivisions(/** @type {any} */(state),getSetupSnapshot());ksmLoadPeople({teamDivisions,teams})}
+  if(!selectTeamDivisions(getState())){const {teamDivisions,teams}=KSMEngine.migrateTeamDivisions(/** @type {any} */(ksmSnapshot()),getSetupSnapshot());ksmLoadPeople({teamDivisions,teams})}
   return [...selectTeamDivisions(getState())].sort((a,b)=>a.order-b.order||a.id.localeCompare(b.id));
 }
 export function ksmTeamDivision(id){return (selectTeamDivisions(getState())||[]).find(d=>d.id===id)}
@@ -117,7 +117,7 @@ export function ksmRemoveTeamDivision(id){
 }
 /** Whether a team is part of a division's draw (in its bracket or pools), not just assigned to it.
  * A team added after the draw is not, until the division is regenerated. */
-function ksmTeamInDraw(team,div){return ksmTeamDivisionDrawn(div)&&ksmTeamInDrawOf(state,team,div)}
+function ksmTeamInDraw(team,div){return ksmTeamDivisionDrawn(div)&&ksmTeamInDrawOf(ksmSnapshot(),team,div)}
 /** ksmTeamInDraw() for any state (the sync merge checks the merged one). Draw entries are team copies
  * (matched by id, else name) or, in older data, plain ids or names. */
 export function ksmTeamInDrawOf(st,team,div){

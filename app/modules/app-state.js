@@ -196,6 +196,14 @@ wire('courtUndoLog',['tournament','courtUndoLog']);
 // A list and a bout are store data: never `m.done = …` or `list.push(…)`, call a helper; and a bout read before a write
 // keeps its old values (read it again after). The getter is at the literal's place, so the snapshot's key order stays.
 wire('allMatches',['tournament','allMatches']);
+/**
+ * The tournament as the snapshot saves it: a plain object with `state`'s keys in `state`'s order (the store's getters'
+ * values, then the plain keys), the values the store's own frozen data. The one way a caller reads the whole tournament
+ * (saving, comparing, handing it to an engine function that takes a state), so the day `state` goes only this changes.
+ * @param {object} [target] the app's `state`; tests pass their own object
+ * @returns {TournamentState}
+ */
+export function ksmSnapshot(target=state){return /** @type {TournamentState} */ ({...target})}
 /** Whether a store path is a Setup field: a load applies those through applySetupSnapshot(), with the Setup's precedence. */
 const isSettingsPath=(/** @type {string[]} */ p)=>p[0]==='tournament'&&p[1]==='settings';
 /** A tournament closed (ksmResetTournament()): the shown match is the first and every court's pad is empty. */
