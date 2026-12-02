@@ -218,11 +218,11 @@ wire('teamBracketState',['tournament','legacyKeys','teamBracketState']);
 wire('history',['tournament','legacyKeys','history']);
 wire('contextMode',['tournament','legacyKeys','contextMode']);
 const DEAD_KEYS=['teamBracketState','history','contextMode'];
-// For each object, the dead keys its last load carried, in the payload's order (none: nothing was loaded into it yet). A court
+// For each object, the keys its last load carried that are not store-owned (the dead ones and any unknown one), in the payload's order (none: nothing was loaded into it yet). A court
 // action's patches list keys in the order the plain keys had (historyKeyOrder(), court-scoring-and-history.js).
 /** @type {WeakMap<object,string[]>} */
 const loadedKeyOrders=new WeakMap();
-/** The dead keys the last load into `target` carried, in the payload's order; null before the first load. */
+/** The non-store keys the last load into `target` carried (the dead ones and unknown ones), in the payload's order; null before the first load. */
 export function ksmLoadedKeyOrder(target=state){return loadedKeyOrders.get(target)||null}
 /** Their starting values (the literal's), written to `st` once at start: not in the slice's initial state, which is at its size budget. */
 export function seedLegacyKeys(/** @type {import('../store/index.ts').KsmStore} */ st=store){st.dispatch(tournamentLoaded({writes:[{path:['tournament','legacyKeys'],value:{history:[],contextMode:'pool',teamBracketState:{}}}]}))}
@@ -273,7 +273,7 @@ export function ksmLoadTournamentState(loaded,target=state){
   }
   for(const [key,path] of fields)if(!Object.hasOwn(loaded,key))add(resolvePath(path),undefined);
   if(writes.length)st.dispatch(tournamentLoaded({writes}));
-  loadedKeyOrders.set(target,Object.keys(loaded).filter(k=>DEAD_KEYS.includes(k)));
+  loadedKeyOrders.set(target,Object.keys(loaded).filter(k=>DEAD_KEYS.includes(k)||(!fields.has(k)&&!derived.has(k))));
 }
 /** The store's value at `path` (undefined where the path does not lead anywhere). */
 function storeValueAt(/** @type {string[]} */ path,/** @type {import('../store/index.ts').KsmStore} */ st=store){/** @type {any} */ let value=st.getState();for(const p of path)value=value==null?undefined:value[p];return value}

@@ -72,15 +72,11 @@ function historyComparableState(){const out={};historyKeyOrder(Object.keys(state
  */
 export function historyKeyOrder(keys){
   // The three dead keys are store getters now (#15 item 14c-6) but keep the place the plain keys had once a load happened:
-  // after every other key, in the payload's order (ksmLoadedKeyOrder()), `allMatches` right before the first of `history` /
-  // `contextMode`. Before any load every key is where the literal had it.
-  const dead=ksmLoadedKeyOrder();
-  if(!dead)return keys;
-  const plain=keys.filter(k=>!storeFieldPath(k,state)&&!stateFieldIsDerived(k,state)&&!dead.includes(k));
-  const at=keys.indexOf('allMatches');
-  if(at<0||plain.some(k=>keys.indexOf(k)<at))return keys;
-  const rest=keys.filter(k=>k!=='allMatches'&&!dead.includes(k)&&!plain.includes(k)),tail=[...plain,...dead];
-  const before=tail.findIndex(k=>k==='history'||k==='contextMode');
+  // after every other key, in the payload's order (ksmLoadedKeyOrder(), the unknown plain keys among them), `allMatches` right
+  // before the first of `history` / `contextMode`. Before any load every key is where the literal had it.
+  const loaded=ksmLoadedKeyOrder(),tail=(loaded||[]).filter(k=>keys.includes(k)),at=keys.indexOf('allMatches');
+  if(!tail.length||at<0)return keys;
+  const rest=keys.filter(k=>k!=='allMatches'&&!tail.includes(k)),before=tail.findIndex(k=>k==='history'||k==='contextMode');
   tail.splice(before<0?tail.length:before,0,'allMatches');
   return [...rest,...tail];
 }
