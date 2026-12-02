@@ -174,7 +174,7 @@ function definedIn(code) {
 
 // What tests/lib/vm-store.mjs puts on a context itself: the store's own functions and the app-state helpers bound to the context's `state`.
 // withDependencies() never cuts these out of the source: a test that has no vmStore() on its context stubs what it needs.
-export const VM_STORE_NAMES = ['dispatch', 'getState', 'holdNotifications', 'subscribe', 'storeFieldPath', 'stateFieldIsDerived', 'storeWrites', 'ksmLoadTournamentState', 'ksmSnapshot', 'assignStoreKeys', 'settingsMeta'];
+export const VM_STORE_NAMES = ['dispatch', 'getState', 'holdNotifications', 'subscribe', 'storeFieldPath', 'stateFieldIsDerived', 'storeWrites', 'ksmLoadTournamentState', 'ksmSnapshot', 'ksmLoadedKeyOrder', 'assignStoreKeys', 'settingsMeta'];
 export function withDependencies(source, code, { exclude = [] } = {}) {
   const { functions, constants } = definitionIndex(source);
   const skipNames = new Set([...exclude, ...VM_STORE_NAMES, ...definedIn(code)]);

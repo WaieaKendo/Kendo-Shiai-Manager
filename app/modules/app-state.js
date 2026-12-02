@@ -203,7 +203,30 @@ wire('allMatches',['tournament','allMatches']);
  * @param {object} [target] the app's `state`; tests pass their own object
  * @returns {TournamentState}
  */
-export function ksmSnapshot(target=state){return /** @type {TournamentState} */ ({...target})}
+export function ksmSnapshot(target=state){
+  const order=loadedKeyOrders.get(target);
+  if(!order)return /** @type {TournamentState} */ ({...target});
+  // Once a tournament was loaded the dead keys come last, in the payload's order, as the plain keys a load assigned did.
+  const t=/** @type {Record<string,unknown>} */ (target),out=/** @type {Record<string,unknown>} */ ({});
+  for(const k of Object.keys(t))if(!order.includes(k))out[k]=t[k];
+  for(const k of order)out[k]=t[k];
+  return /** @type {TournamentState} */ (/** @type {unknown} */ (out));
+}
+// The dead saved keys (#15 item 14c-6): opaque values in `tournament.legacyKeys`, getters at their places in the literal, so
+// the snapshot keeps carrying them. Nothing reads them; a Next Match resets `history` (ksmClearHistory()).
+wire('teamBracketState',['tournament','legacyKeys','teamBracketState']);
+wire('history',['tournament','legacyKeys','history']);
+wire('contextMode',['tournament','legacyKeys','contextMode']);
+const DEAD_KEYS=['teamBracketState','history','contextMode'];
+// For each object, the dead keys its last load carried, in the payload's order (none: nothing was loaded into it yet). A court
+// action's patches list keys in the order the plain keys had (historyKeyOrder(), court-scoring-and-history.js).
+/** @type {WeakMap<object,string[]>} */
+const loadedKeyOrders=new WeakMap();
+/** The dead keys the last load into `target` carried, in the payload's order; null before the first load. */
+export function ksmLoadedKeyOrder(target=state){return loadedKeyOrders.get(target)||null}
+/** Their starting values (the literal's), written to `st` once at start: not in the slice's initial state, which is at its size budget. */
+export function seedLegacyKeys(/** @type {import('../store/index.ts').KsmStore} */ st=store){st.dispatch(tournamentLoaded({writes:[{path:['tournament','legacyKeys'],value:{history:[],contextMode:'pool',teamBracketState:{}}}]}))}
+seedLegacyKeys();
 /** Whether a store path is a Setup field: a load applies those through applySetupSnapshot(), with the Setup's precedence. */
 const isSettingsPath=(/** @type {string[]} */ p)=>p[0]==='tournament'&&p[1]==='settings';
 /** A tournament closed (ksmResetTournament()): the shown match is the first and every court's pad is empty. */
@@ -212,7 +235,7 @@ export function ksmResetCourtPads(){ksmShowMatch(0);dispatch(deviceSlice.actions
 export function ksmShowMatch(/** @type {number} */ index){if(state.current!==index)dispatch(deviceSlice.actions.matchShown(index))}
 /** @typedef {{W:string[],R:string[],WT:number,RT:number}} ScorePad */
 /** The dead `history` key (saved, never read): a Next Match resets it, as before (docs/STORE.md section 3 item 14). */
-export function ksmClearHistory(){state.history=[]}
+export function ksmClearHistory(){if(!Array.isArray(state.history)||state.history.length)dispatch(tournamentLoaded({writes:[{path:['tournament','legacyKeys','history'],value:[]}]}))}
 /** An empty score pad. */
 export const ksmEmptyScore=()=>/** @type {ScorePad} */ ({W:[],R:[],WT:0,RT:0});
 /**
@@ -250,6 +273,7 @@ export function ksmLoadTournamentState(loaded,target=state){
   }
   for(const [key,path] of fields)if(!Object.hasOwn(loaded,key))add(resolvePath(path),undefined);
   if(writes.length)st.dispatch(tournamentLoaded({writes}));
+  loadedKeyOrders.set(target,Object.keys(loaded).filter(k=>DEAD_KEYS.includes(k)));
 }
 /** The store's value at `path` (undefined where the path does not lead anywhere). */
 function storeValueAt(/** @type {string[]} */ path,/** @type {import('../store/index.ts').KsmStore} */ st=store){/** @type {any} */ let value=st.getState();for(const p of path)value=value==null?undefined:value[p];return value}

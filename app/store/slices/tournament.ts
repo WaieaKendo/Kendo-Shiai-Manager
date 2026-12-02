@@ -130,6 +130,8 @@ export interface TournamentSliceState {
    * undefined.
    */
   allMatches?: Record<string, MatchRow[]> | undefined;
+  /** The dead saved keys (`state.history`, `contextMode`, `teamBracketState`; #15 item 14c-6): opaque values, only saved and loaded. */
+  legacyKeys?: { history?: unknown; contextMode?: unknown; teamBracketState?: unknown } | undefined;
 }
 
 /** A bout (`allMatches[division][i]`): plain JSON the app built (`white`, `red`, `wp`, `rp`, `done`, …). */
