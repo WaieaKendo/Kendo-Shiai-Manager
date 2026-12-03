@@ -9,6 +9,8 @@
     "noEmit": true,
     "allowImportingTsExtensions": true,
     "strict": false,
+    // Tests read .ts modules with their types blanked (Node strip mode): only erasable syntax (no enum, namespace, parameter property).
+    "erasableSyntaxOnly": true,
     "skipLibCheck": true,
     "types": []
   },
