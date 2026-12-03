@@ -1201,10 +1201,17 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
 
     **Done in item 14c-6 (first part: one snapshot function)**: every place that read `state` as a whole object (the save
     payload, the empty-state record, the team-division migration and draw check, the division rename check) calls
-    `ksmSnapshot()` (app-state.js): a plain object with `state`'s keys in its order and the store's own values. Still
-    to do in 14c-6: the court history's key list and `writeHistoryValue(state, …)`, match-writes' and the engine's
-    `root === state` "live" checks, `ksmLegacyState()` for the court publisher, the `legacyKeys` map for the dead keys,
-    then `moveToStore()`, `deriveInState()` and the file itself.
+    `ksmSnapshot()` (app-state.js): a plain object with `state`'s keys in its order and the store's own values. 
+
+    **Done in item 14c-6 (second part: the dead keys)**: `history`, `contextMode` and `teamBracketState` are store getters
+    (`tournament.legacyKeys`, opaque values, set to their starting values once by `seedLegacyKeys()` since the slice's
+    initial state is at the bundle budget), so `state` has no plain key of its own left except one a payload carries that
+    this version does not know. The saved snapshot and the court history keep their key order: `ksmLoadedKeyOrder()` holds
+    the order the last load carried them in, `ksmSnapshot()` puts them last in that order and `historyKeyOrder()` places
+    `allMatches` before them, as the plain keys did. A Next Match clears `history` with one tournament/loaded write. Still
+    to do in 14c-6: the court history's `writeHistoryValue(state, …)`, match-writes' and the engine's `root === state`
+    "live" checks, `ksmLegacyState()` for the court publisher, the unknown payload keys, then `moveToStore()`,
+    `deriveInState()` and the file itself.
 
     **The reads (item 14c), module by module.** `state.x` reads in `app/modules` and `app/main.js` (next/4.1, counted
     as `state.` / `state?.` / `state[` followed by a name; lines that have one in brackets): court 190 (135 lines),

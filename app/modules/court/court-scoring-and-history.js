@@ -1,6 +1,6 @@
 // @ts-check
 import {replaceable} from '../replaceable.js';
-import {ksmEmptyScore,ksmSetScore,state,stateFieldIsDerived,storeFieldPath} from '../app-state.js';
+import {ksmEmptyScore,ksmLoadedKeyOrder,ksmSetScore,state,stateFieldIsDerived,storeFieldPath} from '../app-state.js';
 import {maybeCreateKachinukiNext,renderAll} from './court-context-and-pool-editing.js';
 import {applyCourtState,findNextForCourt,syncOwnCourtPointer} from './court-match-order.js';
 import {KSM_UNDO_LOG_LIMIT,ksmMoveCourtHistory,ksmRecordCourtAction,ksmSetCourtHistories} from './court-history-store.js';
@@ -71,11 +71,14 @@ function historyComparableState(){const out={};historyKeyOrder(Object.keys(state
  * @param {string[]} keys
  */
 export function historyKeyOrder(keys){
-  const at=keys.indexOf('allMatches'),plain=keys.filter(k=>!storeFieldPath(k,state)&&!stateFieldIsDerived(k,state));
-  if(at<0||!plain.length||plain.some(k=>keys.indexOf(k)<at))return keys;
-  const rest=keys.filter(k=>k!=='allMatches'),before=rest.findIndex(k=>k==='history'||k==='contextMode');
-  rest.splice(before<0?rest.length:before,0,'allMatches');
-  return rest;
+  // The three dead keys are store getters now (#15 item 14c-6) but keep the place the plain keys had once a load happened:
+  // after every other key, in the payload's order (ksmLoadedKeyOrder(), the unknown plain keys among them), `allMatches` right
+  // before the first of `history` / `contextMode`. Before any load every key is where the literal had it.
+  const loaded=ksmLoadedKeyOrder(),tail=(loaded||[]).filter(k=>keys.includes(k)),at=keys.indexOf('allMatches');
+  if(!tail.length||at<0)return keys;
+  const rest=keys.filter(k=>k!=='allMatches'&&!tail.includes(k)),before=tail.findIndex(k=>k==='history'||k==='contextMode');
+  tail.splice(before<0?tail.length:before,0,'allMatches');
+  return [...rest,...tail];
 }
 function historyValuesEqual(a,b){return KSMEngine.historyValuesEqual(a,b);// moved to app/engine/sync-helpers.ts
   }

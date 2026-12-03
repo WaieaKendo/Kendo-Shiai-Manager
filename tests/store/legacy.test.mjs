@@ -11,7 +11,7 @@ import { createSelector } from '@reduxjs/toolkit';
 import {
   createKsmStore, getState, legacyFieldAssigned, setStoreStrict, storeIsStrict, subscribe, tournamentLoaded, PRODUCTION_BUILD,
 } from '../../app/store/index.ts';
-import { ksmLoadTournamentState, ksmSnapshot, moveToStore, setStrayStoreWriteReporter, state, stateFieldIsDerived, storeFieldPath } from '../../app/modules/app-state.js';
+import { ksmLoadTournamentState, ksmLoadedKeyOrder, ksmSnapshot, moveToStore, setStrayStoreWriteReporter, state, stateFieldIsDerived, storeFieldPath } from '../../app/modules/app-state.js';
 import { assignStoreKeys } from '../lib/store-keys.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
@@ -253,4 +253,19 @@ test('ksmSnapshot() is the saved tournament: a plain object with state\'s keys, 
   assert.equal(JSON.stringify(snap), JSON.stringify(state));
   assert.equal(Object.getOwnPropertyDescriptor(snap, 'allMatches').get, undefined, 'plain values, not store getters');
   assert.equal(snap.allMatches, state.allMatches, 'the store\'s own data, not a copy');
+});
+
+test('after a load the snapshot ends with the non-store keys in the payload\'s order, unknown ones among them (#15 item 14c-6)', () => {
+  const before = JSON.parse(JSON.stringify(state));
+  try {
+    const base = { ...before }; for (const k of ['history', 'contextMode', 'teamBracketState']) delete base[k];
+    ksmLoadTournamentState({ ...base, history: [], foo: 1, contextMode: 'pool', teamBracketState: {} });
+    assert.deepEqual(ksmLoadedKeyOrder(), ['history', 'foo', 'contextMode', 'teamBracketState']);
+    assert.deepEqual(Object.keys(ksmSnapshot()).slice(-4), ['history', 'foo', 'contextMode', 'teamBracketState']);
+    ksmLoadTournamentState(base);
+    assert.deepEqual(ksmLoadedKeyOrder(), [], 'a payload without them carries no non-store key');
+  } finally {
+    ksmLoadTournamentState(before);
+    delete state.foo;
+  }
 });
