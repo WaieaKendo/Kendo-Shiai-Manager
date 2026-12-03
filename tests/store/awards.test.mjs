@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createKsmStore, dispatch, getState, setStoreStrict, tournamentSlice } from '../../app/store/index.ts';
-import { ksmLoadTournamentState, setStrayStoreWriteReporter, state, storeFieldPath } from '../../app/modules/app-state.js';
+import { ksmLoadTournamentState, state, storeFieldPath } from '../../app/modules/app-state.js';
 import { assignStoreKeys } from '../lib/store-keys.mjs';
 import * as KSMEngine from '../../app/engine/index.ts';
 
@@ -23,7 +23,7 @@ test('the two fields are enumerable store getters; no awards, no grand champions
   for (const key of ['awards', 'grandChampions']) {
     assert.deepEqual(storeFieldPath(key), ['tournament', key]);
     const d = Object.getOwnPropertyDescriptor(state, key);
-    assert.ok(d.enumerable && !d.configurable && d.get && d.set, key);
+    assert.ok(d.enumerable && !d.configurable && d.get && !d.set, key);
   }
   assert.deepEqual(state.awards, []);
   assert.equal(state.grandChampions, undefined);
@@ -110,26 +110,6 @@ test('strict mode: an award or a grand champion edited in place, or its list wri
   }
 });
 
-test('production: a stray assignment is logged and applied', () => {
-  const logged = [];
-  setStrayStoreWriteReporter(w => logged.push(w));
-  setStoreStrict(false);
-  try {
-    dispatch(A.awardsLoaded({ awards: [award('a')] }, meta));
-    state.awards = [award('b')];
-    assert.deepEqual(getState().tournament.awards.map(c => c.name), ['b']);
-    assert.equal(logged.at(-1).field, 'awards');
-    assert.equal(logged.at(-1).path, 'tournament.awards');
-    state.grandChampions = [gc('gc:x', 0)];
-    assert.deepEqual(getState().tournament.grandChampions.map(g => g.id), ['gc:x']);
-    assert.equal(logged.at(-1).field, 'grandChampions');
-  } finally {
-    setStoreStrict(true);
-    setStrayStoreWriteReporter(w => console.warn(w));
-    const { grandChampions, ...rest } = json(state);
-    ksmLoadTournamentState({ ...rest, awards: [] });
-  }
-});
 
 test('ksmLoadTournamentState() / assignStoreKeys() put the two fields in the store with their rows in order', () => {
   const saved = json(state);

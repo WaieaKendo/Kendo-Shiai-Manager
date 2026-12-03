@@ -17,11 +17,9 @@ import { extractFunction, html, withDependencies } from './lib/ksm-source.mjs';
 import { gitShow } from './lib/git-show.mjs';
 import { vmStore } from './lib/vm-store.mjs';
 import { setStoreStrict, storeIsStrict } from '../app/store/index.ts';
-import { setStrayStoreWriteReporter } from '../app/modules/app-state.js';
 
 // The older code under test assigns `state.currentDivision` / `current` / `matches` itself, as production tolerates (docs/STORE.md point 8): its
 // context is built and run with strict mode off, on a store without the development checks. The new code runs strict (tests/lib/vm-store.mjs).
-setStrayStoreWriteReporter(() => {});
 const asLegacy = fn => { const was = storeIsStrict(); setStoreStrict(false); try { return fn(); } finally { setStoreStrict(was); } };
 
 const BASE = '477eca9020beda42e71d90ee7fe8ac5dd29d08d9'; // next/4.1 before this PR (#176 merged)

@@ -2,7 +2,7 @@
 // is in it yet: docs/STORE.md is the migration plan.
 // No RTK Query, no thunks: the sync adapter stays our own code, and reducers stay thin (they call app/engine).
 import { combineReducers, configureStore, type Reducer, type UnknownAction } from '@reduxjs/toolkit';
-import { applyStoreWrites, legacyFieldAssigned, type StoreWrite } from './legacy.ts';
+import { applyStoreWrites, type StoreWrite } from './legacy.ts';
 import { deviceSlice } from './slices/device.ts';
 import { tournamentSlice, withTeamCourt } from './slices/tournament.ts';
 
@@ -24,8 +24,7 @@ export type RootState = ReturnType<typeof slicesReducer>;
 export const rootReducer: Reducer<RootState, UnknownAction, Partial<RootState>> = (state, action) => {
   let next = slicesReducer(state, action);
   const writes = (action as { payload?: { writes?: StoreWrite[] } }).payload?.writes;
-  if (legacyFieldAssigned.match(action)) next = applyStoreWrites(next, [{ path: action.payload.path, value: action.payload.value }]);
-  else if (writes) next = applyStoreWrites(next, writes);
+  if (writes) next = applyStoreWrites(next, writes);
   const tournament = withTeamCourt(next.tournament);
   return tournament === next.tournament ? next : { ...next, tournament };
 };

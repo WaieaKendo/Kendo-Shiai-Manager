@@ -20,12 +20,11 @@ import vm from 'node:vm';
 import { extractFunction, html, withDependencies } from './lib/ksm-source.mjs';
 import { gitShow } from './lib/git-show.mjs';
 import { vmStore } from './lib/vm-store.mjs';
-import { moveToStore, setStrayStoreWriteReporter } from '../app/modules/app-state.js';
+import { moveToStore } from '../app/modules/app-state.js';
 import { setStoreStrict, storeIsStrict } from '../app/store/index.ts';
 
 // The 4.0 code assigns `state.matches` / `current` / `score` and writes the bouts in place, as production tolerates (docs/STORE.md point 8): its
 // context is built and stepped with strict mode off, on a store without the development checks. The new code runs strict (tests/lib/vm-store.mjs).
-setStrayStoreWriteReporter(() => {});
 const asLegacy = fn => { const was = storeIsStrict(); setStoreStrict(false); try { return fn(); } finally { setStoreStrict(was); } };
 
 const BASE = 'f8240cae77b991285f4a5be53620f1076f17c6ea'; // next/4.1 before this PR (#173 merged)
@@ -245,7 +244,7 @@ if (OLD) {
     o.edit(s => { s.courtRedoHistory.A.push(fixture('undoProbeOld')); });
     let threw = null;
     try { o.redo(); } catch (e) { threw = e; }
-    check(threw instanceof TypeError, `4.0 threw on a store-owned top-level key in strict mode (${threw})`);
+    check(threw?.name === 'TypeError', `4.0 threw on a store-owned top-level key in strict mode (${threw})`);
   }
 }
 

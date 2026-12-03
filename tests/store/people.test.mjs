@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createKsmStore, dispatch, getState, setStoreStrict, tournamentSlice } from '../../app/store/index.ts';
-import { ksmLoadTournamentState, setStrayStoreWriteReporter, state, storeFieldPath } from '../../app/modules/app-state.js';
+import { ksmLoadTournamentState, state, storeFieldPath } from '../../app/modules/app-state.js';
 import { assignStoreKeys } from '../lib/store-keys.mjs';
 import * as KSMEngine from '../../app/engine/index.ts';
 
@@ -24,7 +24,7 @@ test('the four fields are enumerable store getters; no rows, no team divisions u
   for (const key of KEYS) {
     assert.deepEqual(storeFieldPath(key), ['tournament', key]);
     const d = Object.getOwnPropertyDescriptor(state, key);
-    assert.ok(d.enumerable && !d.configurable && d.get && d.set, key);
+    assert.ok(d.enumerable && !d.configurable && d.get && !d.set, key);
   }
   assert.deepEqual([state.competitors, state.teams, state.exhibitions], [[], [], []]);
   assert.equal(state.teamDivisions, undefined);
@@ -135,8 +135,8 @@ test('strict: assigning a field, a list method or an in-place row edit throws an
   ksmLoadTournamentState({ ...json(state), competitors: [player('a')], teams: [{ id: 't:1', team: 'T', status: 'Checked' }],
     exhibitions: [{ white: 'W', red: 'R', division: 'Exhibition Matches', status: 'Registered' }] });
   const before = json(state);
-  assert.throws(() => { state.competitors = []; }, /state\.competitors is in the store \(tournament\.competitors\)/);
-  assert.throws(() => { state.teamDivisions = []; }, /state\.teamDivisions is in the store/);
+  assert.throws(() => { state.competitors = []; }, TypeError);
+  assert.throws(() => { state.teamDivisions = []; }, TypeError);
   assert.throws(() => { state.competitors.push(player('x')); }, TypeError);
   assert.throws(() => { state.teams.splice(0, 1); }, TypeError);
   assert.throws(() => { state.competitors[0].status = 'Checked'; }, TypeError, 'a row edited in place');
@@ -147,26 +147,6 @@ test('strict: assigning a field, a list method or an in-place row edit throws an
   ksmLoadTournamentState({ ...json(state), competitors: [], teams: [], exhibitions: [] });
 });
 
-test('production: a stray assignment is logged and applied', () => {
-  const logged = [];
-  setStrayStoreWriteReporter(w => logged.push(w));
-  setStoreStrict(false);
-  try {
-    // Fresh, unfrozen values (the store's own are frozen from the strict runs).
-    dispatch(A.peopleLoaded({ competitors: [player('a')], teams: [], exhibitions: [] }, meta));
-    state.competitors = [player('b')];
-    assert.deepEqual(getState().tournament.competitors.map(c => c.name), ['b']);
-    assert.equal(logged.at(-1).field, 'competitors');
-    assert.equal(logged.at(-1).path, 'tournament.competitors');
-    // A row edited in place (a missed alias write) goes into the store's unfrozen row in production, as every nested
-    // write into store data does (tests/store/legacy.test.mjs, production path); this app store runs RTK's immutability
-    // check in Node, which would report it at the next dispatch.
-  } finally {
-    setStoreStrict(true);
-    setStrayStoreWriteReporter(w => console.warn(w));
-    ksmLoadTournamentState({ ...json(state), competitors: [], teams: [], exhibitions: [] });
-  }
-});
 
 test('ksmLoadTournamentState() / assignStoreKeys() put the four fields in the store with their rows in order', () => {
   const saved = json(state);

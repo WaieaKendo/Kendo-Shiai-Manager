@@ -9,7 +9,7 @@ export type {
   AwardLists, AwardRow, CourtHistories, CourtHistoryEntry, CourtPointer, CourtPointers, HistoryKey, HistoryWrites, MatchRow, DivisionLists, DrawLists, DrawRow, PeopleKey, PeopleLists, PersonRow, PointerKey, RowAt, RowsAdded, RowUpdated, SetupKey, TournamentSetup, TournamentSliceState,
 } from './slices/tournament.ts';
 export {
-  PRODUCTION_BUILD, applyStoreWrites, legacyFieldAssigned, setStoreStrict, storeIsStrict,
+  PRODUCTION_BUILD, applyStoreWrites, setStoreStrict, storeIsStrict,
 } from './legacy.ts';
 export type { StoreWrite } from './legacy.ts';
 export { selectDevice, selectTournament } from './selectors.ts';

@@ -1,6 +1,6 @@
 // Legacy `state` and the store side by side (#15, docs/STORE.md section 2): the strict / production switch for writes
 // that miss the conversion (point 8), and the action a stray assignment to a store getter dispatches in production
-// (point 8; moveToStore() in app/modules/app-state.js). Every field group has its own actions since #15 item 14a, which
+// (point 8). Every field group has its own actions since #15 item 14a, which
 // retired replaceState() / assignState() and their legacy/stateReplaced / legacy/stateAssigned (a load is
 // tournament/loaded, app/store/slices/tournament.ts).
 import { createAction } from '@reduxjs/toolkit';
@@ -15,8 +15,8 @@ export const PRODUCTION_BUILD: boolean = process.env.NODE_ENV === 'production';
 let strict = !PRODUCTION_BUILD;
 /**
  * Strict (Node tests, and the browser tests through `window.KSM_STRICT_STORE`, set by tests/lib/ksm-test-api.js): a
- * write the conversion missed throws (Immer deep-freezes what the store holds; moveToStore()'s setter throws).
- * Production (app.js for users): it is applied instead, never a crash during a tournament (docs/STORE.md point 8).
+ * write the conversion missed throws (Immer deep-freezes what the store holds). Production (app.js for users): a nested
+ * write is applied instead, never a crash during a tournament (docs/STORE.md point 8); a state getter has no setter.
  */
 export function storeIsStrict(): boolean { return strict; }
 /** Switches strict mode and Immer's auto-freeze together (once at load: app/main.js; and in the tests). */
@@ -28,12 +28,6 @@ setStoreStrict(strict);
 
 /** One write into the store: the value at a path such as ['device', 'regMode']. */
 export interface StoreWrite { path: string[]; value: unknown }
-
-/**
- * A stray assignment to a moved field (`state.regMode = x`) in production, logged to the cloud diagnostics. Only
- * moveToStore()'s setter dispatches it (tests/store/legacy.test.mjs checks): it is a fallback, never a way to write.
- */
-export const legacyFieldAssigned = createAction<{ key: string } & StoreWrite>('legacy/fieldAssigned');
 
 /**
  * `root` with each write's value at its path (missing objects on the way are created), copying only the objects on the

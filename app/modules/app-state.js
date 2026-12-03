@@ -5,7 +5,7 @@
 // Each key of `state` is a store getter (moveToStore(), deriveInState()) or one of the plain keys a load assigns
 // (ksmLoadTournamentState(): the dead `history`, `contextMode`, `teamBracketState`; STORE.md section 3 item 14). Reads
 // still go through `state` until item 14's per-module read PRs; then this file goes.
-import {deviceSlice,dispatch,legacyFieldAssigned,store,storeIsStrict,tournamentLoaded} from '../store/index.ts';
+import {deviceSlice,dispatch,store,tournamentLoaded} from '../store/index.ts';
 import * as KSMEngine from '../engine/index.ts';
 /** @typedef {string[]|(()=>string[])} StorePath a store path, or (for state.score) one that depends on this device's court */
 /** The standard divisions (name, format, court): app/engine/division-lists.ts, which the store's initial lists use too. */
@@ -15,7 +15,6 @@ export const freshState=()=>/** @type {TournamentState} */ ({brackets:{},champio
 /** @type {TournamentState} */
 export const state=freshState();
 
-/** @typedef {{field:string,path:string,stack:string}} StrayStoreWrite */
 // For each object (the app's `state`, or a test's own), the keys moveToStore() made store getters -> their store path.
 /** @type {WeakMap<object,Map<string,StorePath>>} */
 const storeFieldsByTarget=new WeakMap();
@@ -37,43 +36,30 @@ function resolvePath(path){return typeof path==='function'?[...path()]:[...path]
 export function storeFieldPath(key,target=state){const path=storeFieldsOf(target).get(key);return path?resolvePath(path):null}
 /** Whether `state[key]` is a read-only getter derived from other fields (deriveInState(): state.matches). */
 export function stateFieldIsDerived(key,target=state){return derivedFieldsOf(target).has(key)}
-/** @type {(write:StrayStoreWrite)=>void} */
-let reportStrayStoreWrite=write=>console.warn('[KSM Store] A store field was assigned outside an action',write);
-/** Where production logs a stray assignment (app/main.js: the cloud diagnostics). */
-export function setStrayStoreWriteReporter(/** @type {(write:StrayStoreWrite)=>void} */ report){reportStrayStoreWrite=report}
-const strayStack=()=>String(new Error().stack||'').split('\n').slice(2,8).join('\n');
 /**
- * Makes `state[key]` an enumerable, non-configurable getter over the store at `path` (docs/STORE.md section 2, point 1),
- * so JSON.stringify(state) and Object.keys(state) still see it. The slice's initial state holds the value from then on.
- * An assignment the conversion missed (point 8): strict (tests) throws; production logs it (setStrayStoreWriteReporter)
- * and dispatches legacy/fieldAssigned, which puts the value at `path`. `path` may be a function (state.score: the pad of
- * this device's court), resolved on every read and write.
+ * Makes `state[key]` an enumerable, non-configurable, read-only getter over the store at `path` (docs/STORE.md section 2,
+ * point 1), so Object.keys(state) and a spread still see it. The slice's initial state holds the value from then on. There
+ * is no setter: an assignment throws in module code (strict), and every write is an action. `path` may be a function
+ * (state.score: the pad of this device's court), resolved on every read.
  * @param {string} key
  * @param {StorePath} path
  * @param {object} [target] the app's `state`; tests pass their own object
- * @param {import('../store/index.ts').KsmStore} [st] the store `target` reads and writes (the app's, unless a test gives its own)
+ * @param {import('../store/index.ts').KsmStore} [st] the store `target` reads (the app's, unless a test gives its own)
  */
 export function moveToStore(key,path,target=state,st=store){
   const valid=/** @param {unknown} p */ p=>Array.isArray(p)&&p.length>0&&p.every(k=>typeof k==='string'&&k);
-  if(typeof path!=='function'&&!valid(path))throw new Error(`moveToStore(${key}): the store path must be a list of keys`);
+  if(typeof path!=='function'&&!valid(path))throw new Error(`state.${key}: the store path must be a list of keys`);
   if(storeFieldsOf(target).has(key)||derivedFieldsOf(target).has(key))throw new Error(`state.${key} is already in the store`);
   const at=typeof path==='function'?path:[...path];
-  const now=()=>{const p=resolvePath(at);if(!valid(p))throw new Error(`moveToStore(${key}): the store path must be a list of keys`);return p};
+  const now=()=>{const p=resolvePath(at);if(!valid(p))throw new Error(`state.${key}: the store path must be a list of keys`);return p};
   storesByTarget.set(target,st);
-  const read=()=>storeValueAt(now(),st);
-  Object.defineProperty(target,key,{enumerable:true,configurable:false,get:read,set(value){
-    const p=now();
-    if(storeIsStrict())throw new TypeError(`state.${key} is in the store (${p.join('.')}): dispatch an action instead of assigning it`);
-    reportStrayStoreWrite({field:key,path:p.join('.'),stack:strayStack()});
-    st.dispatch(legacyFieldAssigned({key,path:p,value}));
-  }});
+  Object.defineProperty(target,key,{enumerable:true,configurable:false,get:()=>storeValueAt(now(),st)});
   storeFieldsOf(target).set(key,at);
 }
 /**
  * Makes `state[key]` an enumerable, non-configurable, read-only getter computed by `derive` (docs/STORE.md section 3,
- * PR 7: state.matches). Enumerable, so the snapshot still carries its value. It has no store path of its own: a load,
- * a remote apply and an Undo/Redo ignore a value for it, and so does an assignment the conversion missed (strict:
- * throws; production: logged, then ignored, since the fields it is derived from already say what it is).
+ * PR 7: state.matches). Enumerable, so the snapshot still carries its value. It has no store path of its own: a load, a
+ * remote apply and an Undo/Redo ignore a value for it.
  * @param {string} key
  * @param {()=>unknown} derive
  * @param {object} [target]
@@ -82,10 +68,7 @@ export function moveToStore(key,path,target=state,st=store){
 export function deriveInState(key,derive,target=state,st=store){
   if(storeFieldsOf(target).has(key)||derivedFieldsOf(target).has(key))throw new Error(`state.${key} is already in the store`);
   storesByTarget.set(target,st);
-  Object.defineProperty(target,key,{enumerable:true,configurable:false,get:derive,set(){
-    if(storeIsStrict())throw new TypeError(`state.${key} is derived from other fields: write those instead of assigning it`);
-    reportStrayStoreWrite({field:key,path:'(derived; ignored)',stack:strayStack()});
-  }});
+  Object.defineProperty(target,key,{enumerable:true,configurable:false,get:derive});
   derivedFieldsOf(target).add(key);
 }
 // Every store getter of `state`, in the literal's order (wire() below, called at each key's place in this file): the same list

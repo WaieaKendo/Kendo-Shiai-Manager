@@ -10,7 +10,7 @@
 
 import * as KSMEngine from './engine/index.ts';
 import {setStoreStrict,store as KSMStore} from './store/index.ts';
-import {ksmSetCurrentCourt,ksmSetPoolViewDivision,ksmSetPublicCourt,ksmSetScore,ksmShowDivision,ksmShowMatch,setStrayStoreWriteReporter,state} from './modules/app-state.js';
+import {ksmSetCurrentCourt,ksmSetPoolViewDivision,ksmSetPublicCourt,ksmSetScore,ksmShowDivision,ksmShowMatch,state} from './modules/app-state.js';
 import {cloudHeaders,connectCloudSocket,initAuth0Access,ksmAuthReady,ksmCacheTournament,ksmFetchTournament,ksmReadHeaders,ksmRevealReadyUi,ksmUsesAccountAuth,loadTournamentFileAsNew,loadTournamentFromCloud,renderHomeTournamentLibrary,setSessionRole,toggleStaffSession} from './modules/auth/auth0-access.js';
 import {initBootstrap,initFirstRender,ksmBootstrapInitialization} from './modules/boot.js';
 import {dragPoolPlayer,dropPoolPlayer,initPasteFromExcel,insertPoolPlayer,renderAll,saveEditedPools,toggleEditPools} from './modules/court/court-context-and-pool-editing.js';
@@ -83,7 +83,6 @@ initPathUrls();
 // conversion missed is applied and an assignment logged to the cloud diagnostics, never thrown. The browser tests
 // (window.KSM_STRICT_STORE, tests/lib/ksm-test-api.js) run strict, as the Node tests do, so such a write fails there.
 if(window.KSM_STRICT_STORE===true)setStoreStrict(true);
-setStrayStoreWriteReporter(write=>{console.warn('[KSM Store] A store field was assigned outside an action',write);writeCloudDiagnosticsState({storeStrayWrite:{...write,at:new Date().toISOString()}})});
 
 // The Setup form (tournament.settings, #15 PR 8): the store takes the values the inputs opened with, and the edit
 // listener goes first among the document's listeners, so the autosave's listener and each field's own handler read the

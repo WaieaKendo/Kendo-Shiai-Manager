@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { courtActions, createKsmStore, getState, setStoreStrict, tournamentSlice } from '../../app/store/index.ts';
-import { ksmLoadTournamentState, setStrayStoreWriteReporter, state, storeFieldPath } from '../../app/modules/app-state.js';
+import { ksmLoadTournamentState, state, storeFieldPath } from '../../app/modules/app-state.js';
 import { extractFunction, html } from '../lib/ksm-source.mjs';
 import { plainSelectors } from '../lib/plain-selectors.mjs';
 
@@ -25,7 +25,7 @@ test('the three fields are enumerable store getters at the literal\'s places, wi
   for (const key of KEYS) {
     assert.deepEqual(storeFieldPath(key), ['tournament', key]);
     const d = Object.getOwnPropertyDescriptor(state, key);
-    assert.ok(d.enumerable && !d.configurable && d.get && d.set, key);
+    assert.ok(d.enumerable && !d.configurable && d.get && !d.set, key);
   }
   const snap = json(state);
   assert.deepEqual(KEYS.map(k => snap[k]), [{}, { A: { division: null, index: 0 }, B: { division: null, index: 0 } }, { A: null, B: null }]);
@@ -148,22 +148,6 @@ test('strict mode: a map, a court\'s entry or its index written in place throws'
   } finally { ksmLoadTournamentState({ ...json(state), courtState: { A: { division: null, index: 0 }, B: { division: null, index: 0 } }, currentByDivision: {} }); }
 });
 
-test('production: a stray assignment is logged and applied', () => {
-  const logged = [];
-  setStrayStoreWriteReporter(w => logged.push(w));
-  setStoreStrict(false);
-  try {
-    state.courtState = { A: { division: 'X', index: 0 } };
-    assert.deepEqual(json(getState().tournament.courtState), { A: { division: 'X', index: 0 } });
-    assert.deepEqual([logged.at(-1).field, logged.at(-1).path], ['courtState', 'tournament.courtState']);
-    state.currentByDivision = { X: 4 };
-    assert.deepEqual(getState().tournament.currentByDivision, { X: 4 });
-  } finally {
-    setStoreStrict(true);
-    setStrayStoreWriteReporter(w => console.warn(w));
-    ksmLoadTournamentState({ ...json(state), courtState: { A: { division: null, index: 0 }, B: { division: null, index: 0 } }, currentByDivision: {} });
-  }
-});
 
 test('ksmLoadTournamentState() puts the pointers in the store in the payload\'s order; a 4.0 save without courtActiveDivision leaves it undefined', () => {
   const saved = json(state);

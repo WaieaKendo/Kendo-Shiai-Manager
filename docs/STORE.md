@@ -1213,6 +1213,14 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
     "live" checks, `ksmLegacyState()` for the court publisher, the unknown payload keys, then `moveToStore()`,
     `deriveInState()` and the file itself.
 
+    **Done in item 14c-6 (third part: no setter, no stray-write fallback)**: `state`'s store getters are read-only:
+    `moveToStore()` / `deriveInState()` define a getter and nothing else. An assignment to one throws (module code) or is
+    ignored (sloppy code); the production fallback (log the stray write to the cloud diagnostics, dispatch
+    `legacy/fieldAssigned`) is gone with `setStrayStoreWriteReporter()` and the action (the store bundle is 9,908 gzip).
+    No code assigned into `state` any more (grep). The vm tests that run the 4.0 code (strict off) get a `state` whose
+    assignments become the write they stand for (tests/lib/vm-store.mjs). Decision of 2026-12-03 (option A): `state`
+    stays as the read-only view the live-write helpers take as their root; the file is not deleted.
+
     **The reads (item 14c), module by module.** `state.x` reads in `app/modules` and `app/main.js` (next/4.1, counted
     as `state.` / `state?.` / `state[` followed by a name; lines that have one in brackets): court 190 (135 lines),
     engine 156 (117), registration 111 (86), react-bridges 82 (75), results 74 (52), setup 54 (44), sync 48 (43),

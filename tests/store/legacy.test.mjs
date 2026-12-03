@@ -1,17 +1,16 @@
-// #15 PR 2 (docs/STORE.md section 2): legacy `state` next to the store. moveToStore() (strict: throws; production:
-// logs and dispatches legacy/fieldAssigned), ksmLoadTournamentState() (tournament/loaded, #15 item 14a; was replaceState() /
-// assignState()), every `state` key a plain property or a
-// store getter, what a stray nested write does in production (Immer's auto-freeze off, point 8), and that only
-// moveToStore() dispatches legacy/fieldAssigned.
+// #15 PR 2 (docs/STORE.md section 2): legacy `state` next to the store. moveToStore() (a read-only getter: an assignment
+// throws; #15 item 14c-6 removed the production fallback), ksmLoadTournamentState() (tournament/loaded, #15 item 14a; was
+// replaceState() / assignState()), every `state` key a plain property or a store getter, and what a stray nested write
+// does in production (Immer's auto-freeze off, point 8).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createSelector } from '@reduxjs/toolkit';
 import {
-  createKsmStore, getState, legacyFieldAssigned, setStoreStrict, storeIsStrict, subscribe, tournamentLoaded, PRODUCTION_BUILD,
+  createKsmStore, getState, setStoreStrict, storeIsStrict, subscribe, tournamentLoaded, PRODUCTION_BUILD,
 } from '../../app/store/index.ts';
-import { ksmLoadTournamentState, ksmLoadedKeyOrder, ksmSnapshot, moveToStore, setStrayStoreWriteReporter, state, stateFieldIsDerived, storeFieldPath } from '../../app/modules/app-state.js';
+import { ksmLoadTournamentState, ksmLoadedKeyOrder, ksmSnapshot, moveToStore, state, stateFieldIsDerived, storeFieldPath } from '../../app/modules/app-state.js';
 import { assignStoreKeys } from '../lib/store-keys.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
@@ -33,7 +32,7 @@ function stateKeyProblems(target) {
     if (typeof key === 'symbol') problems.push(`${name}: a symbol key`);
     else if ('value' in d) { if (!d.writable || !d.enumerable || !d.configurable) problems.push(`${name}: a data property that is not writable, enumerable and configurable`); }
     else if (!storeFieldPath(key, target) && !stateFieldIsDerived(key, target)) problems.push(`${name}: an accessor moveToStore() did not make`);
-    else if (!d.enumerable || d.configurable || !d.get || !d.set) problems.push(`${name}: a store getter that is not enumerable, non-configurable, with get and set`);
+    else if (!d.enumerable || d.configurable || !d.get || d.set) problems.push(`${name}: a store getter that is not enumerable, non-configurable, with get and set`);
   }
   return problems;
 }
@@ -69,35 +68,12 @@ test('moveToStore: an enumerable, non-configurable getter over the store, seen b
   assert.throws(() => moveToStore('bad', [], t), /store path/);
 });
 
-test('moveToStore, strict (Node tests, browser tests): an assignment throws and changes nothing', () => {
+test('moveToStore: there is no setter: an assignment throws and changes nothing (#15 item 14c-6)', () => {
   const t = {};
   moveToStore('probe', ['device', 'strictProbe'], t);
-  let reported = 0;
-  setStrayStoreWriteReporter(() => { reported++; });
   const before = getState();
-  assert.throws(() => { t.probe = 5; }, /state\.probe is in the store \(device\.strictProbe\): dispatch an action/);
+  assert.throws(() => { t.probe = 5; }, TypeError);
   assert.equal(getState(), before, 'no action');
-  assert.equal(reported, 0, 'nothing logged: the test fails instead');
-});
-
-test('moveToStore, production: an assignment is logged (cloud diagnostics) and dispatches legacy/fieldAssigned', () => {
-  const t = {};
-  moveToStore('regModeProbe', ['device', 'regModeProbe'], t);
-  const reports = [], actions = [];
-  setStrayStoreWriteReporter(write => reports.push(write));
-  const off = subscribe(() => actions.push(getState().device.regModeProbe));
-  inProduction(() => { t.regModeProbe = 'team'; });
-  off();
-  assert.equal(t.regModeProbe, 'team', 'the value lands in the store');
-  assert.equal(getState().device.regModeProbe, 'team');
-  assert.deepEqual(actions, ['team'], 'one dispatch: subscribers are notified');
-  assert.equal(reports.length, 1);
-  assert.equal(reports[0].field, 'regModeProbe');
-  assert.equal(reports[0].path, 'device.regModeProbe');
-  assert.match(reports[0].stack, /legacy\.test\.mjs/, 'the stack says where the write came from');
-  // app/main.js sends what is reported to the cloud diagnostics.
-  const main = fs.readFileSync(path.join(ROOT, 'app/main.js'), 'utf8');
-  assert.match(main, /setStrayStoreWriteReporter\(write=>\{[^\n]*writeCloudDiagnosticsState\(\{storeStrayWrite:/);
 });
 
 test('ksmLoadTournamentState() with no store field: exactly delete + Object.assign (keys, order, identity)', () => {
@@ -205,39 +181,6 @@ test('production, a nested write into store data (Immer auto-freeze off): applie
   const s = createKsmStore();
   s.dispatch(tournamentLoaded({ writes: [{ path: ['tournament', 'awards'], value: [{ place: 1, name: 'A' }] }] }));
   assert.throws(() => { s.getState().tournament.awards[0].name = 'B'; }, TypeError);
-});
-
-test('only moveToStore() dispatches legacy/fieldAssigned', () => {
-  const files = ['app/main.js', 'app/modules', 'app/store', 'app/react', 'app/engine'].flatMap(p => {
-    const full = path.join(ROOT, p);
-    return fs.statSync(full).isDirectory()
-      ? fs.readdirSync(full, { recursive: true }).filter(f => /\.(js|mjs|ts|tsx)$/.test(f)).map(f => path.join(p, f))
-      : [p];
-  });
-  const problems = [];
-  for (const file of files) {
-    const text = fs.readFileSync(path.join(ROOT, file), 'utf8');
-    if (/['"`]legacy\/fieldAssigned['"`]/.test(text) && file !== 'app/store/legacy.ts') problems.push(`${file}: names the legacy/fieldAssigned type`);
-    for (const m of text.matchAll(/legacyFieldAssigned\s*\(/g)) {
-      if (file === 'app/store/legacy.ts' && /createAction/.test(text.slice(Math.max(0, m.index - 80), m.index))) continue;
-      if (file === 'app/modules/app-state.js') {
-        const start = text.indexOf('export function moveToStore(');
-        const end = text.indexOf('\nexport function', start + 1);
-        if (start >= 0 && m.index > start && (end < 0 || m.index < end)) continue;
-      }
-      problems.push(`${file}: dispatches legacyFieldAssigned outside moveToStore()`);
-    }
-  }
-  assert.deepEqual(problems, []);
-  // and moveToStore() dispatches it only from the setter's production branch.
-  const appState = fs.readFileSync(path.join(ROOT, 'app/modules/app-state.js'), 'utf8');
-  assert.equal(appState.match(/legacyFieldAssigned\(/g)?.length, 1);
-  assert.match(appState, /if\(storeIsStrict\(\)\)throw new TypeError[^\n]*\n[^\n]*reportStrayStoreWrite\([^\n]*\n\s*st\.dispatch\(legacyFieldAssigned\(/);
-});
-
-test('the legacy actions are plain JSON with a path', () => {
-  const action = legacyFieldAssigned({ key: 'regMode', path: ['device', 'regMode'], value: 'team' });
-  assert.deepEqual(JSON.parse(JSON.stringify(action)), action);
 });
 
 test('tournament/loaded writes only tournament paths (development and the tests; #15 item 14b, 14a review L4)', () => {
