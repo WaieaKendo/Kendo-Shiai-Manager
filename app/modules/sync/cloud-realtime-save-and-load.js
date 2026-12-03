@@ -13,7 +13,7 @@ import {eligibleIndividuals} from '../engine/engine-pools.js';
 import {repairCompletedMatchResults} from '../engine/engine-result-integrity.js';
 import {ksmDrawWith,ksmSetDraw} from '../engine/structure-store.js';
 import {ksmAddDaihyosenForTeamAwards,normalizeAllIndividualPoolTiebreakOrder} from '../engine/engine-standings-and-tiebreaks.js';
-import {esc} from '../html-text.js';
+import {esc} from '../html-text.ts';
 import {noteLocalMutation} from './sync-state-and-rebase.js';
 import {scheduleAutoSave} from './cloud-session-and-autosave.js';
 import {ksmLinkParams,ksmLinkUrl,ksmReplaceUrl} from '../links/path-urls.js';

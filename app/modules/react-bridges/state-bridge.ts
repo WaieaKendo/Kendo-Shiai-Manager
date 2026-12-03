@@ -1,4 +1,3 @@
-// @ts-check
 import {state} from '../app-state.js';
 import {cloudSession} from '../sync/cloud-session-and-autosave.js';
 // ==========================================================

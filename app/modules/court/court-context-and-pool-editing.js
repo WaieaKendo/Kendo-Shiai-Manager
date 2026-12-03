@@ -19,7 +19,7 @@ import {ksmPasteNotice,ksmPasteRow} from '../react-bridges/registration.js';
 import {renderExhibitions,renderReg,renderTeams} from '../registration/registration.js';
 import {renderTournamentStatus} from '../registration/validation.js';
 import {ksmRefreshTournamentChip} from '../session/tournament-switcher.js';
-import {ksmSyncDangerZone} from '../setup/danger-zone.js';
+import {ksmSyncDangerZone} from '../setup/danger-zone.ts';
 import {renderDirector} from '../setup/director-progress.js';
 import {saveSetup} from '../setup/division-setup.js';
 import * as KSMEngine from '../../engine/index.ts';

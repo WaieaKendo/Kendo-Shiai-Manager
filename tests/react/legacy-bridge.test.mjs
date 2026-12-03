@@ -1,4 +1,4 @@
-// app/modules/react-bridges/state-bridge.js: the islands' publishers read the legacy `state` and the cloud session through
+// app/modules/react-bridges/state-bridge.ts: the islands' publishers read the legacy `state` and the cloud session through
 // it. Its 'ksm:state-changed' event is gone since #15 item 14a: an island that re-renders on a tournament change subscribes
 // to the store (window.KSMStore; MatchTimer, the only listener the event had).
 import test from 'node:test';
@@ -10,7 +10,7 @@ import vm from 'node:vm';
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
 // A module now: run as a classic script, without its import lines and `export`s (what the app's classic transform does).
-const source = read('app/modules/react-bridges/state-bridge.js').replace(/^import .*\n/gm, '').replace(/^export (?=function)/gm, '');
+const source = read('app/modules/react-bridges/state-bridge.ts').replace(/^import .*\n/gm, '').replace(/^export (?=function)/gm, '');
 
 test('the bridge hands out the legacy state and the cloud session', () => {
   const context = { state: { marker: 1 }, cloudSession: { court: 'A' } };

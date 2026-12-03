@@ -4,7 +4,7 @@ import {selectAllMatches,selectCompetitors,selectCourtActiveDivision,selectCourt
 import {findNextForCourt,isCourtScorekeeper,isTeamMatch,setCourtPointer,sortTeamMatches} from './court-match-order.js';
 import {eliminationFinalDone,matchBelongsToCourt} from '../engine/engine-generation.js';
 import {eligibleTeams} from '../engine/engine-pools.js';
-import {esc,jsArg} from '../html-text.js';
+import {esc,jsArg} from '../html-text.ts';
 import * as KSMEngine from '../../engine/index.ts';
 export function teamSideLabel(side,div){
   if(!side)return 'TBD';
