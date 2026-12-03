@@ -1,8 +1,7 @@
 // #15 PR 8b (docs/STORE.md section 3): state.teamAwardMode is a getter over the Setup field settings.teamAwardMode.
 // One value: the snapshot still carries the top-level copy (4.0 devices read it) with the same value; it is written
 // through tournament/settingChanged; a load does not write it through ksmLoadTournamentState() (applySetupSnapshot() sets it with
-// the Setup's precedence, tests/team-settings-store-test.py); a stray assignment throws in tests, and is logged and
-// applied in production.
+// the Setup's precedence, tests/team-settings-store-test.py); a stray assignment throws (there is no setter).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dispatch, getState, setStoreStrict, tournamentSlice } from '../../app/store/index.ts';

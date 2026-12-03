@@ -15,7 +15,7 @@ export type RootState = ReturnType<typeof slicesReducer>;
 
 /**
  * The slices, plus the store writes (app/store/legacy.ts: applyStoreWrites()): a load (tournament/loaded, #15 item 14a)
- * and a stray assignment in production put a value at a path, whichever slice it is in; so do the court history and
+ * puts a value at a path, whichever slice it is in; so do the court history and
  * match actions and an Undo/Redo's store-owned keys (#15 PR 13b: court/undo, court/redo, whose `writes` land in the same
  * dispatch as the history move). An action carries `payload.writes` only for this (tests/store/court-history.test.mjs
  * checks the action types that do). Last, the one derived value the tournament slice

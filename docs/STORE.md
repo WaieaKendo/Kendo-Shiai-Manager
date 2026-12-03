@@ -212,7 +212,7 @@ Today ~50 files write `state.x` in place. The cutover:
    `ksmNotifyStateChanged` until item 14a made the islands' ping a store subscription), so save timing and `ksmLocalMutationVersion` are unchanged. With the command layer, a
    store listener takes this over: a local action (not `tournament/loaded`) bumps the mutation version and
    schedules the save.
-8. **A stray write never breaks a tournament in production.** Decided in PR 2 (review of #172): two modes, one
+8. **A stray write never breaks a tournament in production.** *(Changed in item 14c-6, part 3: a top-level assignment to a `state` getter no longer has a production fallback: it throws in module code, as in the tests. The log-and-apply path, `setStrayStoreWriteReporter()` and `legacy/fieldAssigned` are gone; a nested in-place write into the store's data is still applied in production, as below.)* Decided in PR 2 (review of #172): two modes, one
    switch (`setStoreStrict()`, `app/store/legacy.ts`).
    - **Undo/Redo and store-owned keys** (PR 3). `applyHistoryPatch()` never deletes or assigns a store-owned top-level
      key directly: a patch whose path is `[key]` for a key `moveToStore()` owns goes through `assignState({[key]: value})`

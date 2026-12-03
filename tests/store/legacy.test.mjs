@@ -32,7 +32,7 @@ function stateKeyProblems(target) {
     if (typeof key === 'symbol') problems.push(`${name}: a symbol key`);
     else if ('value' in d) { if (!d.writable || !d.enumerable || !d.configurable) problems.push(`${name}: a data property that is not writable, enumerable and configurable`); }
     else if (!storeFieldPath(key, target) && !stateFieldIsDerived(key, target)) problems.push(`${name}: an accessor moveToStore() did not make`);
-    else if (!d.enumerable || d.configurable || !d.get || d.set) problems.push(`${name}: a store getter that is not enumerable, non-configurable, with get and set`);
+    else if (!d.enumerable || d.configurable || !d.get || d.set) problems.push(`${name}: a store getter that is not enumerable, non-configurable, with a getter and no setter`);
   }
   return problems;
 }

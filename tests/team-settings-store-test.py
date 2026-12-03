@@ -204,8 +204,8 @@ def writers(page):
         page.evaluate("([id, v]) => { const el = document.getElementById(id); el.value = v; el.dispatchEvent(new Event('change', {bubbles: true})); }", [sel_id, value])
     assert agree(page, 'legacy Setup selects, no Team Tournament division') == {'award': ['top1', 'top1'], 'court': ['A', 'A']}; checks += 1
     # A stray write: the getter has no setter, so it throws.
-    err = page.evaluate("() => { try { KSMTest.app.state.teamAwardMode = 'dual3'; return null; } catch (e) { return String(e.message); } }")
-    assert err is None or 'teamAwardMode' in err, err; checks += 1  # sloppy code ignores it, module code throws; the value below is unchanged
+    err = page.evaluate("() => { 'use strict'; try { KSMTest.app.state.teamAwardMode = 'dual3'; return null; } catch (e) { return e instanceof TypeError ? 'TypeError teamAwardMode' : String(e.message); } }")
+    assert err == 'TypeError teamAwardMode', err; checks += 1
     assert page.evaluate("() => KSMTest.app.ksmSetting('teamAwardMode')") == 'top1'; checks += 1
 
 

@@ -1,6 +1,5 @@
 // Legacy `state` and the store side by side (#15, docs/STORE.md section 2): the strict / production switch for writes
-// that miss the conversion (point 8), and the action a stray assignment to a store getter dispatches in production
-// (point 8). Every field group has its own actions since #15 item 14a, which
+// that miss the conversion (point 8). Every field group has its own actions since #15 item 14a, which
 // retired replaceState() / assignState() and their legacy/stateReplaced / legacy/stateAssigned (a load is
 // tournament/loaded, app/store/slices/tournament.ts).
 import { createAction } from '@reduxjs/toolkit';
