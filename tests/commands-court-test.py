@@ -6,6 +6,7 @@ undoAction / redoAction do what the old inline handlers did and return a Command
   3. undoAction / redoAction with nothing to undo or redo return {ok:false, reason:'nothing-to-do'}.
   4. finishMatch on a tie in a match that needs a winner returns 'tie-not-allowed' (the alert still shows) and does not
      finish the bout; with a point scored it finishes the bout, one more Undo entry.
+  5. chooseScoringCourt / followLiveCourt set this device's court and the court Live Scores follows.
 """
 import time
 
@@ -35,7 +36,7 @@ def main():
           entrants: Array.from({length: 4}, (_, i) => ({name: `S ${i + 1}`, dojo: `D ${i}`, seed: '', status: 'Checked'}))}])""")
         page.evaluate("() => KSMTest.prepareCourt('A')")
         check(page.evaluate("() => Object.isFrozen(KSMTest.app.KSMCommands) && Object.keys(KSMTest.app.KSMCommands).sort().join()") ==
-              'finishMatch,giveHansoku,redoAction,scorePoint,undoAction', 'registry')
+              'chooseScoringCourt,finishMatch,followLiveCourt,giveHansoku,redoAction,scorePoint,undoAction', 'registry')
         hist = "() => KSMTest.app.state.courtActionHistory.A.length"
         score = "() => JSON.stringify(KSMTest.app.state.score)"
         done = "() => KSMTest.app.state.allMatches[KSMTest.app.state.currentDivision].filter(m => m.done).length"
@@ -60,6 +61,11 @@ def main():
         after = page.evaluate("() => KSMTest.app.state.allMatches[KSMTest.app.state.currentDivision].filter(m => m.done).length")
         check(after == before + 1, 'bout finished')
         check(page.evaluate(hist) == 3, 'finish recorded')
+        # Court view commands: the device pins to Court B and opens it; Live Scores follows Court A.
+        check(page.evaluate("() => KSMTest.app.KSMCommands.chooseScoringCourt('B')") == {'ok': True}, 'choose result')
+        check(page.evaluate("() => KSMTest.app.state.currentCourt") == 'B', 'court chosen')
+        check(page.evaluate("() => KSMTest.app.KSMCommands.followLiveCourt('A')") == {'ok': True}, 'follow result')
+        check(page.evaluate("() => KSMTest.app.state.publicCourt") == 'A', 'live court followed')
         check(not errors, errors)
         browser.close()
     print(f'PASS commands court: {checks} checks ({time.time() - started:.0f}s)')

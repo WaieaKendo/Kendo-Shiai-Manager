@@ -4,7 +4,7 @@
 import {state} from './app-state.js';
 import {deviceSlice,dispatch} from '../store/index.ts';
 import {renderAll} from './court/court-context-and-pool-editing.js';
-import {openCourt,openPublicCourt} from './court/court-match-order.js';
+import {chooseScoringCourt,followLiveCourt} from './commands/court-view.js';
 import {renderPools} from './engine/engine-generation.js';
 import {ksmRecordScreenPath} from './links/path-urls.js';
 import {ksmRenderRegistrationTab} from './react-bridges/registration.js';
@@ -13,7 +13,6 @@ import {previewAllDivisionSheets,previewResultsSheet} from './results/print.js';
 import {renderResultsDashboard} from './results/results-screen.js';
 import {isSpectatorSession} from './session/staff-session-and-library.js';
 import {startDirectorRefresh,stopDirectorRefresh} from './setup/director-progress.js';
-import {pinCourtLocally} from './sync/sync-state-and-rebase.js';
 
 // ---------- KSM v3.9.1 Minimal navigation ----------
 function setNavMenuState(menu,open){
@@ -44,12 +43,11 @@ export function navigateTo(id){
 }
 export function chooseCourt(court){
   closeNavMenus();
-  pinCourtLocally(court);
-  openCourt(court);
+  chooseScoringCourt(court);
 }
 export function chooseLiveCourt(court){
   closeNavMenus();
-  openPublicCourt(court);
+  followLiveCourt(court);
 }
 export function openRegistrationTab(mode){
   if(isSpectatorSession())return;
