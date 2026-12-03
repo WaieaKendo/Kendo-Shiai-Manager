@@ -16,11 +16,9 @@ import { extractFunction, html, withDependencies } from './lib/ksm-source.mjs';
 import { gitShow } from './lib/git-show.mjs';
 import { vmStore } from './lib/vm-store.mjs';
 import { setStoreStrict, storeIsStrict } from '../app/store/index.ts';
-import { setStrayStoreWriteReporter } from '../app/modules/app-state.js';
 
 // The #180 code writes `state.current` / `state.score` / `state.matches` and a bout in place, as production tolerates (docs/STORE.md point 8):
 // its context is built and stepped with strict mode off. The new code runs strict.
-setStrayStoreWriteReporter(() => {});
 const asLegacy = fn => { const was = storeIsStrict(); setStoreStrict(false); try { return fn(); } finally { setStoreStrict(was); } };
 
 const PR6 = '37b48d0'; // next/4.1 before this PR (#180 merged)

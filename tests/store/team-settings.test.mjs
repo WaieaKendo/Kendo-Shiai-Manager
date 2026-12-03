@@ -1,12 +1,11 @@
 // #15 PR 8b (docs/STORE.md section 3): state.teamAwardMode is a getter over the Setup field settings.teamAwardMode.
 // One value: the snapshot still carries the top-level copy (4.0 devices read it) with the same value; it is written
 // through tournament/settingChanged; a load does not write it through ksmLoadTournamentState() (applySetupSnapshot() sets it with
-// the Setup's precedence, tests/team-settings-store-test.py); a stray assignment throws in tests, and is logged and
-// applied in production.
+// the Setup's precedence, tests/team-settings-store-test.py); a stray assignment throws (there is no setter).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dispatch, getState, setStoreStrict, tournamentSlice } from '../../app/store/index.ts';
-import { ksmLoadTournamentState, setStrayStoreWriteReporter, state, storeFieldPath } from '../../app/modules/app-state.js';
+import { ksmLoadTournamentState, state, storeFieldPath } from '../../app/modules/app-state.js';
 import { assignStoreKeys } from '../lib/store-keys.mjs';
 
 const set = value => dispatch(tournamentSlice.actions.settingChanged({ key: 'teamAwardMode', value }, { device: 'test' }));
@@ -15,7 +14,7 @@ const setting = () => getState().tournament.settings.teamAwardMode;
 test('state.teamAwardMode is an enumerable store getter over settings.teamAwardMode', () => {
   assert.deepEqual(storeFieldPath('teamAwardMode'), ['tournament', 'settings', 'teamAwardMode']);
   const d = Object.getOwnPropertyDescriptor(state, 'teamAwardMode');
-  assert.ok(d.enumerable && !d.configurable && d.get && d.set);
+  assert.ok(d.enumerable && !d.configurable && d.get && !d.set);
   assert.equal(state.teamAwardMode, 'top2', 'the Setup default');
   set('dual3');
   assert.equal(state.teamAwardMode, 'dual3');
@@ -26,28 +25,11 @@ test('state.teamAwardMode is an enumerable store getter over settings.teamAwardM
 
 test('strict: assigning it throws and changes nothing', () => {
   set('top1');
-  assert.throws(() => { state.teamAwardMode = 'dual3'; }, /state\.teamAwardMode is in the store \(tournament\.settings\.teamAwardMode\)/);
+  assert.throws(() => { state.teamAwardMode = 'dual3'; }, TypeError);
   assert.equal(setting(), 'top1');
   set('top2');
 });
 
-test('production: a stray assignment is logged and applied to the Setup field', () => {
-  const logged = [];
-  setStrayStoreWriteReporter(w => logged.push(w));
-  setStoreStrict(false);
-  try {
-    state.teamAwardMode = 'dual3';
-    assert.equal(setting(), 'dual3');
-    assert.equal(state.teamAwardMode, 'dual3');
-    assert.equal(logged.length, 1);
-    assert.equal(logged[0].field, 'teamAwardMode');
-    assert.equal(logged[0].path, 'tournament.settings.teamAwardMode');
-  } finally {
-    setStoreStrict(true);
-    setStrayStoreWriteReporter(w => console.warn(w));
-    set('top2');
-  }
-});
 
 test('a load (ksmLoadTournamentState) leaves the Setup field to applySetupSnapshot(): a payload value or a missing key does not write it', () => {
   set('top1');

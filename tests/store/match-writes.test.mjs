@@ -9,7 +9,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { ksmLoadTournamentState, setStrayStoreWriteReporter, state, storeFieldPath } from '../../app/modules/app-state.js';
+import { ksmLoadTournamentState, state, storeFieldPath } from '../../app/modules/app-state.js';
 import { createKsmStore, dispatch, getState, matchActions, setStoreStrict, store } from '../../app/store/index.ts';
 import * as KSMEngine from '../../app/engine/index.ts';
 
@@ -76,7 +76,7 @@ const reset = () => ksmLoadTournamentState({ ...json(state), allMatches: {} });
 test('the field: an enumerable store getter at the literal\'s place; the slice starts with {}', () => {
   assert.deepEqual(storeFieldPath('allMatches'), ['tournament', 'allMatches']);
   const d = Object.getOwnPropertyDescriptor(state, 'allMatches');
-  assert.ok(d.enumerable && !d.configurable && d.get && d.set);
+  assert.ok(d.enumerable && !d.configurable && d.get && !d.set);
   const keys = Object.keys(state);
   assert.deepEqual(keys.slice(keys.indexOf('teamPools'), keys.indexOf('teamPools') + 3), ['teamPools', 'allMatches', 'currentByDivision'], 'the literal\'s order: the snapshot keeps it');
   assert.deepEqual(createKsmStore().getState().tournament.allMatches, {});
@@ -214,30 +214,6 @@ test('#206 re-review L-c: a refused path write never builds its value (clone onl
   assert.doesNotMatch(source, /ksmWriteMatchPath\(resolved\.path,[^)]*cloneJson\(/, 'the rebase\'s replay clones inside the walk');
 });
 
-test('a stray write: strict (tests) throws; production logs an assignment and applies it, and a bout edited in place lands in place', () => {
-  reset();
-  MW.ksmSetAllMatches({ D: [bout(1)] });
-  assert.throws(() => { state.allMatches = {}; }, TypeError);
-  assert.throws(() => { state.allMatches.D[0].done = true; }, TypeError);
-  assert.throws(() => { state.allMatches.D.push(bout(2)); }, TypeError);
-  const logged = [];
-  setStrayStoreWriteReporter(w => logged.push(w));
-  setStoreStrict(false);
-  try {
-    MW.ksmSetAllMatches({ D: [bout(1)] });
-    state.allMatches = { X: [bout(7)] };
-    assert.deepEqual(json(getState().tournament.allMatches), { X: [bout(7)] });
-    assert.deepEqual([logged.at(-1).field, logged.at(-1).path], ['allMatches', 'tournament.allMatches']);
-    state.allMatches.X[0].done = true;
-    assert.equal(getState().tournament.allMatches.X[0].done, true, 'not frozen in production: the write is in the store\'s object (docs/STORE.md point 8)');
-    // (Put back before the next dispatch: in Node RTK's immutability check would report it there, as section 2 point 8 says.)
-    state.allMatches.X[0].done = false;
-  } finally {
-    setStoreStrict(true);
-    setStrayStoreWriteReporter(w => console.warn(w));
-    reset();
-  }
-});
 
 // The source check (#206 review L1). A regex reads lines, not scopes: it finds the write forms below, by field name or
 // through a name bound from `allMatches` / `state.matches` in the same file. What it cannot see (an alias passed through a

@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { createKsmStore, dispatch, getState, setStoreStrict, tournamentSlice } from '../../app/store/index.ts';
-import { ksmLoadTournamentState, setStrayStoreWriteReporter, state, storeFieldPath } from '../../app/modules/app-state.js';
+import { ksmLoadTournamentState, state, storeFieldPath } from '../../app/modules/app-state.js';
 import { assignStoreKeys } from '../lib/store-keys.mjs';
 import { drawHelpers } from '../lib/draw-helpers.mjs';
 import { vmStore } from '../lib/vm-store.mjs';
@@ -40,7 +40,7 @@ test('the seven fields are enumerable store getters at their places; singleElimC
   for (const key of KEYS) {
     assert.deepEqual(storeFieldPath(key), ['tournament', key]);
     const d = Object.getOwnPropertyDescriptor(state, key);
-    assert.ok(d.enumerable && !d.configurable && d.get && d.set, key);
+    assert.ok(d.enumerable && !d.configurable && d.get && !d.set, key);
   }
   const snap = json(state);
   assert.deepEqual([snap.pools, snap.teamPools, snap.brackets, snap.generated, snap.managementRevision], [{}, {}, {}, false, 0]);
@@ -131,23 +131,6 @@ test('strict mode: a map, an entry or a row of the draw written in place throws'
   }
 });
 
-test('production: a stray assignment is logged and applied', () => {
-  const logged = [];
-  setStrayStoreWriteReporter(w => logged.push(w));
-  setStoreStrict(false);
-  try {
-    state.managementRevision = 5;
-    assert.equal(getState().tournament.managementRevision, 5);
-    assert.deepEqual([logged.at(-1).field, logged.at(-1).path], ['managementRevision', 'tournament.managementRevision']);
-    state.pools = { X: [] };
-    assert.deepEqual(getState().tournament.pools, { X: [] });
-    dispatch(A.tournamentGenerated({ generated: false, managementRevision: 0 }, meta));
-  } finally {
-    setStoreStrict(true);
-    setStrayStoreWriteReporter(w => console.warn(w));
-    ksmLoadTournamentState({ ...json(state), pools: {}, generated: false, managementRevision: 0 });
-  }
-});
 
 test('ksmLoadTournamentState() / assignStoreKeys() put the draw in the store; a 4.0 save without some maps leaves them undefined', () => {
   const saved = json(state);

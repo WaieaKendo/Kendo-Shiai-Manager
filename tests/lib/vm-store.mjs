@@ -10,7 +10,7 @@ import * as selectorApi from '../../app/modules/selectors.js';
 import {
   freshState, ksmLoadTournamentState, ksmLoadedKeyOrder, ksmSnapshot, seedLegacyKeys, stateFieldIsDerived, storeFieldPath, storeWrites, wireState,
 } from '../../app/modules/app-state.js';
-import { assignStoreKeys } from './store-keys.mjs';
+import { assignStoreKeys, TEST_KEYS_ASSIGNED } from './store-keys.mjs';
 
 // The store API names a vm context sees as globals (the bound ones are set below, per store).
 const BOUND = new Set(['createKsmStore', 'dispatch', 'getState', 'holdNotifications', 'subscribe', 'store']);
@@ -25,10 +25,26 @@ const BOUND = new Set(['createKsmStore', 'dispatch', 'getState', 'holdNotificati
  */
 export function vmStore(context, initial = null, { developmentChecks = true } = {}) {
   const store = storeApi.createKsmStore(undefined, { developmentChecks });
-  const state = freshState();
-  wireState(state, store);
+  const raw = freshState();
+  wireState(raw, store);
   seedLegacyKeys(store);
-  const load = payload => ksmLoadTournamentState(payload, state);
+  // The tests of the code before #15 (developmentChecks: false: strict mode off) assign store keys as that code did: this one
+  // `state` turns such an assignment into the write it stands for; the app's own `state` has no setter. Helpers take either.
+  const state = developmentChecks ? raw : new Proxy({}, {
+    get: (_, key) => raw[key],
+    has: (_, key) => key in raw,
+    ownKeys: () => Reflect.ownKeys(raw),
+    getOwnPropertyDescriptor: (_, key) => { const d = Reflect.getOwnPropertyDescriptor(raw, key); return d && { ...d, configurable: true }; },
+    deleteProperty: (_, key) => Reflect.deleteProperty(raw, key),
+    set(_, key, value) {
+      const writes = typeof key === 'string' ? storeWrites({ [key]: value }, raw) : [];
+      if (writes.length) store.dispatch({ type: TEST_KEYS_ASSIGNED, payload: { writes } });
+      else if (!storeFieldPath(key, raw) && !stateFieldIsDerived(key, raw)) return Reflect.set(raw, key, value);
+      return true;
+    },
+  });
+  const un = target => (target === state ? raw : target);
+  const load = payload => ksmLoadTournamentState(payload, raw);
   const own = {
     state,
     dispatch: action => store.dispatch(action),
@@ -36,13 +52,13 @@ export function vmStore(context, initial = null, { developmentChecks = true } = 
     holdNotifications: fn => store.hold(fn),
     subscribe: listener => store.subscribe(listener),
     // The app's own helpers over this `state` (the app's source for them would read the app's module-level one).
-    storeFieldPath: (key, target = state) => storeFieldPath(key, target),
-    stateFieldIsDerived: (key, target = state) => stateFieldIsDerived(key, target),
-    storeWrites: (partial, target = state) => storeWrites(partial, target),
-    ksmLoadTournamentState: (loaded, target = state) => ksmLoadTournamentState(loaded, target),
-    ksmLoadedKeyOrder: (target = state) => ksmLoadedKeyOrder(target),
-    ksmSnapshot: (target = state) => ksmSnapshot(target),
-    assignStoreKeys: (partial, target = state) => assignStoreKeys(partial, target),
+    storeFieldPath: (key, target = raw) => storeFieldPath(key, un(un(target))),
+    stateFieldIsDerived: (key, target = raw) => stateFieldIsDerived(key, un(un(target))),
+    storeWrites: (partial, target = raw) => storeWrites(partial, un(un(target))),
+    ksmLoadTournamentState: (loaded, target = raw) => ksmLoadTournamentState(loaded, un(un(target))),
+    ksmLoadedKeyOrder: (target = raw) => ksmLoadedKeyOrder(un(target)),
+    ksmSnapshot: (target = raw) => ksmSnapshot(un(target)),
+    assignStoreKeys: (partial, target = raw) => assignStoreKeys(partial, un(un(target))),
     // No cloud session in a vm test: the action meta carries no device.
     settingsMeta: () => ({ device: '' }),
   };

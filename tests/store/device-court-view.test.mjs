@@ -7,7 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createKsmStore, deviceSlice, dispatch, getState, setStoreStrict } from '../../app/store/index.ts';
 import {
-  ksmSetCurrentCourt, ksmSetPublicCourt, ksmShowDivision, ksmLoadTournamentState, setStrayStoreWriteReporter, state, storeFieldPath,
+  ksmSetCurrentCourt, ksmSetPublicCourt, ksmShowDivision, ksmLoadTournamentState, state, storeFieldPath,
 } from '../../app/modules/app-state.js';
 
 const actions = deviceSlice.actions;
@@ -36,7 +36,7 @@ test('the three fields are enumerable store getters in their old place; the snap
   for (const key of KEYS) {
     assert.deepEqual(storeFieldPath(key), ['device', key]);
     const d = Object.getOwnPropertyDescriptor(state, key);
-    assert.ok(d.enumerable && !d.configurable && d.get && d.set, key);
+    assert.ok(d.enumerable && !d.configurable && d.get && !d.set, key);
   }
   assert.ok(keys.indexOf('history') + 1 === keys.indexOf('currentDivision') && keys.indexOf('poolViewDivision') + 1 === keys.indexOf('currentCourt')
     && keys.indexOf('currentCourt') + 1 === keys.indexOf('publicCourt'), 'the literal\'s order');
@@ -68,20 +68,6 @@ test('strict (tests): assigning any of the three throws and changes nothing', ()
   }
 });
 
-test('production: a stray assignment is logged, dispatches legacy/fieldAssigned and is applied', () => {
-  const reports = [];
-  setStoreStrict(false);
-  setStrayStoreWriteReporter(w => reports.push(w));
-  try {
-    state.currentCourt = 'B'; state.publicCourt = 'B'; state.currentDivision = 'Seniors';
-    assert.deepEqual([getState().device.currentCourt, getState().device.publicCourt, getState().device.currentDivision], ['B', 'B', 'Seniors']);
-    assert.deepEqual(reports.map(r => [r.field, r.path]), KEYS.map(k => [k, `device.${k}`]));
-  } finally {
-    setStoreStrict(true);
-    setStrayStoreWriteReporter(w => console.warn('[KSM Store] A store field was assigned outside an action', w));
-    reset();
-  }
-});
 
 test('a load keeps this device\'s court, public court, division and per-court choice', () => {
   ksmSetCurrentCourt('B'); ksmSetPublicCourt('B'); ksmShowDivision('Juniors');

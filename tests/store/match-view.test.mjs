@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createKsmStore, deviceSlice, dispatch, getState, setStoreStrict } from '../../app/store/index.ts';
 import {
-  ksmEmptyScore, ksmResetCourtPads, ksmSetCurrentCourt, ksmSetScore, ksmShowDivision, ksmShowMatch, ksmLoadTournamentState, setStrayStoreWriteReporter,
+  ksmEmptyScore, ksmResetCourtPads, ksmSetCurrentCourt, ksmSetScore, ksmShowDivision, ksmShowMatch, ksmLoadTournamentState,
   state, stateFieldIsDerived, storeFieldPath,
 } from '../../app/modules/app-state.js';
 import { assignStoreKeys } from '../lib/store-keys.mjs';
@@ -42,7 +42,7 @@ test('matches, current and score are enumerable getters in their old place; the 
   assert.deepEqual(keys.slice(keys.indexOf('courtState') + 1, keys.indexOf('courtState') + 4), ['matches', 'current', 'score'], 'the literal\'s order');
   for (const key of ['matches', 'current', 'score']) {
     const d = Object.getOwnPropertyDescriptor(state, key);
-    assert.ok(d.enumerable && !d.configurable && d.get && d.set, key);
+    assert.ok(d.enumerable && !d.configurable && d.get && !d.set, key);
   }
   assert.ok(stateFieldIsDerived('matches') && storeFieldPath('matches') === null, 'matches has no store path: it is derived');
   assert.deepEqual(storeFieldPath('current'), ['device', 'currentMatchIndex']);
@@ -111,25 +111,6 @@ test('strict (tests): assigning matches, current or score throws, and the pad is
   reset();
 });
 
-test('production: matches is logged and ignored; current and score are logged and applied', () => {
-  const open = withOpen();
-  const reports = [];
-  setStoreStrict(false);
-  setStrayStoreWriteReporter(w => reports.push(w));
-  try {
-    state.matches = [];
-    assert.equal(state.matches, open, 'derived: the assignment is ignored');
-    state.current = 2;
-    state.score = { W: ['D'], R: [], WT: 0, RT: 0 };
-    assert.equal(getState().device.currentMatchIndex, 2);
-    assert.deepEqual(getState().device.activeScore.A, { W: ['D'], R: [], WT: 0, RT: 0 });
-    assert.deepEqual(reports.map(r => [r.field, r.path]), [['matches', '(derived; ignored)'], ['current', 'device.currentMatchIndex'], ['score', 'device.activeScore.A']]);
-  } finally {
-    setStoreStrict(true);
-    setStrayStoreWriteReporter(defaultReporter);
-    reset();
-  }
-});
 
 test('a load ignores the payload\'s matches, current and score; a test assign ignores matches', () => {
   const open = withOpen();

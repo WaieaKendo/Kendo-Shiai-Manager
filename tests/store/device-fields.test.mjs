@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createKsmStore, deviceSlice, dispatch, getState, setStoreStrict, rootReducer } from '../../app/store/index.ts';
-import { ksmSetPoolViewDivision, ksmLoadTournamentState, setStrayStoreWriteReporter, state, storeFieldPath } from '../../app/modules/app-state.js';
+import { ksmSetPoolViewDivision, ksmLoadTournamentState, state, storeFieldPath } from '../../app/modules/app-state.js';
 
 const actions = deviceSlice.actions;
 const KEYS = ['regMode', 'poolViewDivision'];
@@ -37,7 +37,7 @@ test('state.regMode and state.poolViewDivision are enumerable store getters that
   for (const key of KEYS) {
     assert.deepEqual(storeFieldPath(key), ['device', key]);
     const d = Object.getOwnPropertyDescriptor(state, key);
-    assert.ok(d.enumerable && !d.configurable && d.get && d.set);
+    assert.ok(d.enumerable && !d.configurable && d.get && !d.set);
   }
   const keys = Object.keys(state);
   assert.ok(keys.indexOf('currentDivision') + 1 === keys.indexOf('poolViewDivision'), 'poolViewDivision stays after currentDivision');
@@ -64,19 +64,6 @@ test('strict: assigning either field throws and changes nothing', () => {
   }
 });
 
-test('production: a stray assignment is logged, dispatches legacy/fieldAssigned and is applied', () => {
-  inProduction(() => {
-    const reports = [];
-    setStrayStoreWriteReporter(w => reports.push(w));
-    state.regMode = 'exhibition';
-    state.poolViewDivision = 'Seniors';
-    assert.equal(state.regMode, 'exhibition');
-    assert.equal(getState().device.regMode, 'exhibition');
-    assert.equal(state.poolViewDivision, 'Seniors');
-    assert.deepEqual(reports.map(r => [r.field, r.path]), [['regMode', 'device.regMode'], ['poolViewDivision', 'device.poolViewDivision']]);
-  });
-  setStrayStoreWriteReporter(w => console.warn('[KSM Store] A store field was assigned outside an action', w));
-});
 
 test('a load keeps this device: ksmLoadTournamentState() ignores a payload regMode / poolViewDivision, and a missing one is not cleared', () => {
   dispatch(actions.registrationTabChanged('pools'));

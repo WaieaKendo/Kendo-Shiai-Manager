@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { createKsmStore, getState, setStoreStrict, tournamentSlice } from '../../app/store/index.ts';
-import { ksmLoadTournamentState, setStrayStoreWriteReporter, state, storeFieldPath } from '../../app/modules/app-state.js';
+import { ksmLoadTournamentState, state, storeFieldPath } from '../../app/modules/app-state.js';
 import { drawHelpers } from '../lib/draw-helpers.mjs';
 import { vmStore } from '../lib/vm-store.mjs';
 
@@ -36,7 +36,7 @@ test('the four fields are enumerable store getters at the literal\'s places, {} 
   for (const key of NODE_KEYS) {
     assert.deepEqual(storeFieldPath(key), ['tournament', key]);
     const d = Object.getOwnPropertyDescriptor(state, key);
-    assert.ok(d.enumerable && !d.configurable && d.get && d.set, key);
+    assert.ok(d.enumerable && !d.configurable && d.get && !d.set, key);
   }
   const snap = json(state);
   assert.deepEqual(NODE_KEYS.map(k => snap[k]), [{}, {}, {}, {}]);
@@ -119,22 +119,6 @@ test('strict mode: a map, an entry, a node or a team row written in place throws
   }
 });
 
-test('production: a stray assignment is logged and applied', () => {
-  const logged = [];
-  setStrayStoreWriteReporter(w => logged.push(w));
-  setStoreStrict(false);
-  try {
-    state.singleElimNodes = { X: [] };
-    assert.deepEqual(getState().tournament.singleElimNodes, { X: [] });
-    assert.deepEqual([logged.at(-1).field, logged.at(-1).path], ['singleElimNodes', 'tournament.singleElimNodes']);
-    state.teamElimTeams = { T: [null] };
-    assert.deepEqual(getState().tournament.teamElimTeams, { T: [null] });
-  } finally {
-    setStoreStrict(true);
-    setStrayStoreWriteReporter(w => console.warn(w));
-    ksmLoadTournamentState({ ...json(state), singleElimNodes: {}, teamElimTeams: {} });
-  }
-});
 
 test('ksmLoadTournamentState() puts the nodes in the store; a 4.0 save without teamElimTeams leaves it undefined (the load adds {} on its copy first)', () => {
   const saved = json(state);

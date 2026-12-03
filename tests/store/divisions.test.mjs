@@ -8,7 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createKsmStore, dispatch, getState, setStoreStrict, tournamentLoaded, tournamentSlice, withTeamCourt } from '../../app/store/index.ts';
-import { ksmLoadTournamentState, setStrayStoreWriteReporter, state, storeFieldPath } from '../../app/modules/app-state.js';
+import { ksmLoadTournamentState, state, storeFieldPath } from '../../app/modules/app-state.js';
 import { assignStoreKeys } from '../lib/store-keys.mjs';
 import * as KSMEngine from '../../app/engine/index.ts';
 
@@ -25,7 +25,7 @@ test('the five fields are enumerable store getters; the initial value is the sta
   for (const key of KEYS) {
     assert.deepEqual(storeFieldPath(key), ['tournament', key]);
     const d = Object.getOwnPropertyDescriptor(state, key);
-    assert.ok(d.enumerable && !d.configurable && d.get && d.set, key);
+    assert.ok(d.enumerable && !d.configurable && d.get && !d.set, key);
   }
   const presets = KSMEngine.DIVISION_PRESETS;
   assert.deepEqual(state.divisions, presets.map(p => p[0]));
@@ -173,8 +173,8 @@ test('the load keeps divisionCourts as before: {} when missing, an individual 4.
 
 test('strict: assigning a field or writing into its frozen value throws and changes nothing', () => {
   const before = json(lists(state));
-  assert.throws(() => { state.divisions = ['X']; }, /state\.divisions is in the store \(tournament\.divisions\)/);
-  assert.throws(() => { state.hiddenPresets = ['X']; }, /state\.hiddenPresets is in the store/);
+  assert.throws(() => { state.divisions = ['X']; }, TypeError);
+  assert.throws(() => { state.hiddenPresets = ['X']; }, TypeError);
   assert.throws(() => { state.divisions.push('X'); }, TypeError);
   assert.throws(() => { state.divisionTypes.X = 'Round Robin'; }, TypeError);
   assert.throws(() => { state.divisionCourts[TT] = 'A'; }, TypeError);
@@ -182,26 +182,6 @@ test('strict: assigning a field or writing into its frozen value throws and chan
   assert.deepEqual(json(lists(state)), before);
 });
 
-test('production: a stray assignment is logged and applied', () => {
-  const logged = [], before = getState().tournament;
-  setStrayStoreWriteReporter(w => logged.push(w));
-  setStoreStrict(false);
-  try {
-    // A fresh value (the store's own is frozen from the strict run).
-    dispatch(A.divisionsReplaced({ divisions: [...state.divisions], divisionTypes: { ...state.divisionTypes }, divisionCourts: { ...state.divisionCourts } }, meta));
-    state.hiddenPresets = ['Women’s Open'];
-    assert.deepEqual(getState().tournament.hiddenPresets, ['Women’s Open']);
-    assert.equal(logged.at(-1).field, 'hiddenPresets');
-    assert.equal(logged.at(-1).path, 'tournament.hiddenPresets');
-    assert.equal(json(state).hiddenPresets[0], 'Women’s Open', 'the next snapshot carries it');
-    // A nested write (state.divisionTypes[d] = …) goes into the store's unfrozen object in production, as for every moved
-    // field (tests/store/legacy.test.mjs; this app store runs RTK's immutability check, which would report it here).
-  } finally {
-    setStoreStrict(true);
-    setStrayStoreWriteReporter(w => console.warn(w));
-    ksmLoadTournamentState({ ...json(state), divisions: before.divisions, divisionTypes: before.divisionTypes, divisionCourts: before.divisionCourts, hiddenPresets: before.hiddenPresets, divisionRenames: before.divisionRenames });
-  }
-});
 
 test('ksmLoadTournamentState() / assignStoreKeys() put the five fields in the store; the snapshot keeps every value and type', () => {
   const saved = json(state);

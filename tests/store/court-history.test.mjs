@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { applyStoreWrites, courtActions, courtHistoryActions, createKsmStore, getState, matchActions, setStoreStrict, tournamentLoaded } from '../../app/store/index.ts';
-import { ksmLoadTournamentState, setStrayStoreWriteReporter, state, storeFieldPath, storeWrites } from '../../app/modules/app-state.js';
+import { ksmLoadTournamentState, state, storeFieldPath, storeWrites } from '../../app/modules/app-state.js';
 import { extractFunction, html } from '../lib/ksm-source.mjs';
 import { plainSelectors } from '../lib/plain-selectors.mjs';
 
@@ -24,7 +24,7 @@ test('the three fields are enumerable store getters at the literal\'s places; th
   for (const key of KEYS) {
     assert.deepEqual(storeFieldPath(key), ['tournament', key]);
     const d = Object.getOwnPropertyDescriptor(state, key);
-    assert.ok(d.enumerable && !d.configurable && d.get && d.set, key);
+    assert.ok(d.enumerable && !d.configurable && d.get && !d.set, key);
   }
   const snap = json(state);
   assert.deepEqual([snap.courtActionHistory, snap.courtRedoHistory], [{ A: [], B: [] }, { A: [], B: [] }]);
@@ -168,20 +168,6 @@ test('strict mode: a map, a court\'s list, a list method or an entry written in 
   } finally { ksmLoadTournamentState(saved); }
 });
 
-test('production: a stray assignment is logged and applied', () => {
-  const logged = [], saved = json(state);
-  setStrayStoreWriteReporter(w => logged.push(w));
-  setStoreStrict(false);
-  try {
-    state.courtRedoHistory = { A: [entry('x')], B: [] };
-    assert.deepEqual(json(getState().tournament.courtRedoHistory), { A: [entry('x')], B: [] });
-    assert.deepEqual([logged.at(-1).field, logged.at(-1).path], ['courtRedoHistory', 'tournament.courtRedoHistory']);
-  } finally {
-    setStoreStrict(true);
-    setStrayStoreWriteReporter(w => console.warn(w));
-    ksmLoadTournamentState(saved);
-  }
-});
 
 test('ksmLoadTournamentState() puts the history in the store as the payload has it; a save without the Undo log leaves it out of the snapshot', () => {
   const saved = json(state);
