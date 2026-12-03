@@ -17,6 +17,7 @@ import {dragPoolPlayer,dropPoolPlayer,initPasteFromExcel,insertPoolPlayer,render
 import {applyCourtState,findNextForCourt,individualMatchReady,initCourtStates,isTeamMatch,renderDivisions,sortIndividualDivisionMatches,sortTeamMatches} from './modules/court/court-match-order.js';
 import {normalizeQueueGroupLabel,setCourtSupportMode} from './modules/court/court-queue-and-context.js';
 import {activeScoreArrays,courtCurrentMatch,setShowDojoProfile,showCompProfile,showDojoProfile,teamSideLabel} from './modules/court/court-queue-and-views.js';
+import {KSMCommands} from './modules/commands/index.js';
 import {hansoku,matchRequiresWinner,nextMatch,point,redo,undo,updateUndoButton} from './modules/court/court-scoring-and-history.js';
 import {ksmMatchTimerInput,ksmNormalizeTimerSettings,ksmSaveTimerSettings,ksmSetCourtTimerEnabled,ksmSetCourtTimerSound} from './modules/court/match-timer.js';
 import {closeFusenDialog,confirmFusen,openFusenDialog,renderScore,updateScoreTournamentName} from './modules/court/scorekeeper-screen.js';
@@ -186,6 +187,8 @@ Object.assign(window, {
   KSMEngine,
   // The store (app/store): the React islands are a separate bundle and read this one instance (docs/STORE.md section 4).
   KSMStore,
+  // app/modules/commands: the user actions (docs/COMMANDS.md); the inline handlers keep their old names meanwhile.
+  KSMCommands,
   // app/modules/app-state.js: the Pools division select's inline handler; the court view's setters (tests/lib/ksm-test-api.js)
   ksmSetPoolViewDivision, ksmSetCurrentCourt, ksmSetPublicCourt, ksmSetScore, ksmShowDivision, ksmShowMatch,
   // app/modules/links/path-urls.js
