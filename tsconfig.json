@@ -9,8 +9,10 @@
     "noEmit": true,
     "allowImportingTsExtensions": true,
     "strict": false,
+    // Tests read .ts modules with their types blanked (Node strip mode): only erasable syntax (no enum, namespace, parameter property).
+    "erasableSyntaxOnly": true,
     "skipLibCheck": true,
     "types": []
   },
-  "include": ["app/main.js", "app/modules/**/*.js", "app/types/*.d.ts"]
+  "include": ["app/main.js", "app/modules/**/*.js", "app/modules/**/*.ts", "app/types/*.d.ts"]
 }

@@ -17,10 +17,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseAst } from 'rolldown/parseAst';
-import { ROOT, ENTRY_FILE, appScript, indexHtml } from '../scripts/app-sources.mjs';
+import { ROOT, ENTRY_FILE, appScript, indexHtml, moduleSource } from '../scripts/app-sources.mjs';
 
 const rel = f => path.relative(ROOT, f);
-const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const read = f => f.startsWith('app/modules/') ? moduleSource(path.join(ROOT, f)) : fs.readFileSync(path.join(ROOT, f), 'utf8'); // a .ts module: its types blanked
 const walkFiles = (d, exts) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? walkFiles(path.join(d, e.name), exts) : exts.some(x => e.name.endsWith(x)) ? [path.join(d, e.name)] : []);
 const ENTRY = path.relative(ROOT, ENTRY_FILE); // app/main.js: its last section is the export list
@@ -77,8 +77,8 @@ for (const n of exported) if (!topLevel.has(n)) problems.push(`${EXPORTS_FILE} e
 // --- replaceable(): `export const NAME = replaceable('NAME', ...)` in a module (app/modules/replaceable.js) ---
 // It defines window.NAME itself (a live accessor), so it is exported without being listed above.
 const replaceableNames = new Map(); // name -> file
-for (const f of walkFiles('app/modules', ['.js'])) {
-  if (f === 'app/modules/replaceable.js') continue;
+for (const f of walkFiles('app/modules', ['.js', '.ts'])) {
+  if (f === 'app/modules/replaceable.js' || f === 'app/modules/replaceable.ts') continue;
   for (const st of parseAst(read(f), { lang: 'js' }).body) {
     const d = st.type === 'ExportNamedDeclaration' && st.declaration?.type === 'VariableDeclaration' ? st.declaration.declarations[0] : null;
     if (!d || d.init?.type !== 'CallExpression' || d.init.callee.name !== 'replaceable') continue;
@@ -112,15 +112,15 @@ const stringsOf = (file, lang) => {
 };
 const handlerRe = /\bon[a-z]+\s*=\s*(["'])([\s\S]*?)(?:\1|$)/g;
 const reactFiles = walkFiles('app/react', ['.ts', '.tsx']);
-for (const f of [...[ENTRY], ...walkFiles('app/modules', ['.js']), ...reactFiles]) {
-  const lang = f.endsWith('.tsx') ? 'tsx' : f.endsWith('.ts') ? 'ts' : 'js';
+for (const f of [...[ENTRY], ...walkFiles('app/modules', ['.js', '.ts']), ...reactFiles]) {
+  const lang = f.endsWith('.tsx') ? 'tsx' : f.endsWith('.ts') && !f.startsWith('app/modules/') ? 'ts' : 'js'; // a module's types are blanked by read()
   const strings = stringsOf(f, lang);
   for (const s of strings) for (const m of s.matchAll(handlerRe)) handlerTokens(m[2]).forEach(t => needed(t, `handler in a string, ${path.basename(f)}`));
   if (f.startsWith('app/react')) for (const s of strings) if (s.length > 1 && topLevel.has(s)) needed(s, `named in app/react, ${path.basename(f)}`);
 }
 
 // window.NAME in app/main.js and app/modules
-for (const f of [...[ENTRY], ...walkFiles('app/modules', ['.js'])])
+for (const f of [...[ENTRY], ...walkFiles('app/modules', ['.js', '.ts'])])
   for (const m of read(f).matchAll(/\b(?:window|globalThis)\.([A-Za-z_$][\w$]*)/g)) needed(m[1], `window.${m[1]} in ${path.basename(f)}`);
 
 // what app/react types or reads off window: *Window / *Globals interfaces, `window as unknown as {...}`, w.NAME
@@ -194,7 +194,7 @@ for (const [n] of accessor) if (topLevel.get(n) === 'const' || topLevel.get(n) =
 // accessor (a value export would keep the first value). The entry cannot assign an imported binding, so when it is
 // written from outside (a test, React) the accessor's setter calls the module's setter, `export function setNAME(value)`.
 const moduleLets = new Map(); // name -> its setter's name, or null
-for (const f of walkFiles('app/modules', ['.js'])) {
+for (const f of walkFiles('app/modules', ['.js', '.ts'])) {
   const body = parseAst(read(f), { lang: 'js' }).body;
   const fns = new Set(body.filter(s => s.type === 'ExportNamedDeclaration' && s.declaration?.type === 'FunctionDeclaration').map(s => s.declaration.id.name));
   for (const s of body) if (s.type === 'ExportNamedDeclaration' && s.declaration?.type === 'VariableDeclaration' && s.declaration.kind === 'let')

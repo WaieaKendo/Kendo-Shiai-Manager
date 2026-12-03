@@ -67,7 +67,7 @@ const app = await appBundle();
 check(app.includes(store.trim()), 'app.js does not hold the store bundle as it is (re-printed or changed)');
 check(app.split(`var ${STORE_GLOBAL}=`).length === 2, `app.js must define ${STORE_GLOBAL} once`);
 check(!app.includes('"ksm:store"'), 'app.js still imports the store module');
-const appFiles = [path.join(ROOT, 'app/main.js'), ...fs.readdirSync(path.join(ROOT, 'app/modules'), { recursive: true }).filter(f => f.endsWith('.js')).map(f => path.join(ROOT, 'app/modules', f))];
+const appFiles = [path.join(ROOT, 'app/main.js'), ...fs.readdirSync(path.join(ROOT, 'app/modules'), { recursive: true }).filter(f => f.endsWith('.js') || f.endsWith('.ts')).map(f => path.join(ROOT, 'app/modules', f))];
 for (const file of appFiles) {
   for (const m of fs.readFileSync(file, 'utf8').matchAll(/from\s*'([^']+)'/g)) {
     const target = path.resolve(path.dirname(file), m[1]);

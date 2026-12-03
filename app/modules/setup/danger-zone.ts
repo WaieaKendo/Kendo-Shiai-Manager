@@ -1,4 +1,3 @@
-// @ts-check
 import {getState} from '../../store/index.ts';
 import {selectGenerated} from '../selectors.js';
 import {ksmCanDeleteTournament} from '../react-bridges/shell.js';
@@ -9,8 +8,8 @@ import {ksmRefreshRestorePoint,ksmRenderUndoRegenerate} from '../sync/undo-regen
 // tournament is drawn) and Delete tournament (also in Cloud Diagnostics). Both call the existing flows.
 export function ksmDangerRegenerate(){if(!selectGenerated(getState())||isReadOnlySession())return;requestTournamentGeneration()}
 // refresh: the Advanced section was opened (its ontoggle), so the server's restore point is asked again.
-export function ksmSyncDangerZone(refresh){
-  const regen=/** @type {HTMLButtonElement|null} */(document.querySelector('[data-testid="setup-regenerate-tournament"]')),del=/** @type {HTMLButtonElement|null} */(document.querySelector('[data-testid="setup-delete-tournament"]')),note=document.getElementById('setupDangerReason');
+export function ksmSyncDangerZone(refresh?:boolean){
+  const regen=document.querySelector<HTMLButtonElement>('[data-testid="setup-regenerate-tournament"]'),del=document.querySelector<HTMLButtonElement>('[data-testid="setup-delete-tournament"]'),note=document.getElementById('setupDangerReason');
   if(!regen||!del||!note)return;
   const canDelete=typeof ksmCanDeleteTournament==='function'&&!!ksmCanDeleteTournament(),reasons=[];
   regen.disabled=isReadOnlySession()||!selectGenerated(getState());del.disabled=!canDelete;

@@ -1,6 +1,9 @@
 {
   "name": "kendo-shiai-manager",
   "version": "4.1.0-dev",
+  "engines": {
+    "node": ">=22.13"
+  },
   "private": true,
   "type": "module",
   "description": "Kendo Shiai Manager hosted mobile/PWA application",

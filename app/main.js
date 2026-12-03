@@ -17,7 +17,7 @@ import {dragPoolPlayer,dropPoolPlayer,initPasteFromExcel,insertPoolPlayer,render
 import {applyCourtState,findNextForCourt,individualMatchReady,initCourtStates,isTeamMatch,renderDivisions,sortIndividualDivisionMatches,sortTeamMatches} from './modules/court/court-match-order.js';
 import {normalizeQueueGroupLabel,setCourtSupportMode} from './modules/court/court-queue-and-context.js';
 import {activeScoreArrays,courtCurrentMatch,setShowDojoProfile,showCompProfile,showDojoProfile,teamSideLabel} from './modules/court/court-queue-and-views.js';
-import {KSMCommands} from './modules/commands/index.js';
+import {KSMCommands} from './modules/commands/index.ts';
 import {hansoku,matchRequiresWinner,nextMatch,point,redo,undo,updateUndoButton} from './modules/court/court-scoring-and-history.js';
 import {ksmMatchTimerInput,ksmNormalizeTimerSettings,ksmSaveTimerSettings,ksmSetCourtTimerEnabled,ksmSetCourtTimerSound} from './modules/court/match-timer.js';
 import {closeFusenDialog,confirmFusen,openFusenDialog,renderScore,updateScoreTournamentName} from './modules/court/scorekeeper-screen.js';
@@ -30,13 +30,13 @@ import {dedupeSingleElimMatches,maybeAdvanceIndividualSingleElim,sideLabelGeneri
 import {APPROVED_DYNAMIC_MATCH_TYPES,appendApprovedDynamicMatches,isTeamRoundRobinDivision,ksmAddDaihyosenForTeamAwards,makeTiebreakMatch,maybeCreateTeamTiebreak,maybeCreateTiebreaks,teamPairSummary,teamRoundRobinProgress,teamStandings,tiebreakMatchesForGroup,unresolvedRequiredTiebreakGroup} from './modules/engine/engine-standings-and-tiebreaks.js';
 import {maybeAdvanceTeamBracket,teamBracketNodesForCount} from './modules/engine/engine-team-bracket.js';
 import {nodePairId,teamSlots} from './modules/engine/engine-team-matches.js';
-import {jsArg} from './modules/html-text.js';
+import {jsArg} from './modules/html-text.ts';
 import {initFriendlyLinks,ksmEditTournamentSlug,ksmPendingSlug,ksmRenameTournamentSlug,ksmSaveShortUrl} from './modules/links/friendly-links.js';
 import {initPathUrls,ksmHeaderLogo,ksmIsExplicitSpectatorUrl,ksmLinkParams,ksmLinkUrl,ksmRecordScreenPath,ksmReplaceUrl,ksmResolveSlug,ksmResolvedUrl,ksmShowRequestedScreen,ksmTournamentHomeUrl} from './modules/links/path-urls.js';
-import {copyStreamOverlayLink} from './modules/links/stream-overlay-links.js';
+import {copyStreamOverlayLink} from './modules/links/stream-overlay-links.ts';
 import {chooseCourt,closeNavMenus,exportResultsAwards,exportTournamentBrackets,initNavigation,navigateTo,openRegistrationTab,regTab,renderProgress,show,toggleNavMenu} from './modules/navigation.js';
 import {ksmAlignedRow,ksmBracket,ksmDaihyosenLabel,ksmDivisionCompleteInput,ksmFinalResults,ksmHansokuCounts,ksmIsRoundRobinDaihyosen,ksmKachinukiSheet,ksmCourtDivisionList, ksmNextCourtDivision,ksmOpenCourtSetup,ksmPlaceholderRow,ksmPoolStandingRows,ksmSetCourtRedSide,ksmSetCourtTvRedSide,ksmSignalCourtActions,ksmSignalCourtHeader,ksmSingleElimContext,ksmSingleElimRoundCard,ksmTeamResults,ksmTeamSheet,ksmText} from './modules/react-bridges/court.js';
-import {initReactBridges} from './modules/react-bridges/index.js';
+import {initReactBridges} from './modules/react-bridges/index.ts';
 import {ksmAuthorizeLibraryTournament,ksmDecorateLibraryInput,ksmDeleteLibraryTournament,ksmDiscardLocalDraft,ksmDownloadDeleteBackup,ksmExportLibraryTournament,ksmLibraryAuthorizedIds,ksmOpenLocalDraft,ksmReadLocalDraft,ksmRenderLibrary,ksmReturnFromLibrary} from './modules/react-bridges/library.js';
 import {ksmBetweenMatches,ksmRenderLiveScores,ksmUpNext} from './modules/react-bridges/live-scores.js';
 import {ksmRenderOverview} from './modules/react-bridges/overview.js';
@@ -45,7 +45,7 @@ import {ksmBindRegistrationEntry,ksmBindRegistrationRow,ksmBlurRedrawn,ksmConfir
 import {ksmRenderResults,ksmRenderResultsBracket,ksmSetResultAward} from './modules/react-bridges/results.js';
 import {ksmDivisionPresetNames,ksmDivisionRemoveBlocked,ksmDivisionRenameBlocked,ksmMoveSetupDivision,ksmPublishSetup,ksmRemoveSetupDivision,ksmRenameSetupDivision,ksmRenderSetupDivisions,ksmRenderSetupHeader,ksmRestoreStandardDivisions} from './modules/react-bridges/setup.js';
 import {ksmCanDeleteTournament,ksmCloseCloudModal,ksmCloseShellDialog,ksmCloudModalOpen,ksmConfirmDeleteTournament,ksmConfirmValidation,ksmContinueRegenerateDivision,ksmNavActive,ksmNavMenuStyle,ksmNavOpenMenu,ksmOpenCloudModal,ksmOpenDeleteTournament,ksmOpenDiagnostics,ksmOpenFileLoadModal,ksmOpenRegenerateDialog,ksmOpenTournamentAccess,ksmPersistentSaveStatusText,ksmPublishHeader,ksmRegeneratePoolDivision,ksmRenderConnectionStatus,ksmRenderPresence,ksmRenderSaveStatus,ksmRenderSessionRole,ksmSetActiveNav,ksmSetFusenOpen,ksmSetTestTools,ksmShellDialogs,ksmShellDialogsState,ksmShellHeaderState,ksmShowValidationDialog,ksmToggleTestTools,setKsmForgotTournament} from './modules/react-bridges/shell.js';
-import {ksmLegacyCloudSession,ksmLegacyState} from './modules/react-bridges/state-bridge.js';
+import {ksmLegacyCloudSession,ksmLegacyState} from './modules/react-bridges/state-bridge.ts';
 import {ksmRenderTv} from './modules/react-bridges/tv.js';
 import {ksmAddGrandChampion,ksmDecideGrandChampion,ksmGrandChampion,ksmGrandChampionChoose,ksmGrandChampions,ksmMoveGrandChampion,ksmOpenGrandChampionWithdraw,ksmRemoveGrandChampion,ksmSwapGrandChampionSources,ksmSyncGrandChampions,ksmToggleGrandChampionSource,ksmUpdateGrandChampion} from './modules/registration/grand-champion.js';
 import {addAutoTeam,addExhibitionRow,addRow,addTeamRow,clearCompetitors,clearExhibitions,clearTeams,closeManagementModal,continueRegenerateDivision,cycleCompetitorStatus,cycleTeamStatus,loadFullTournament,loadSamples,loadTeamSamples,openRegenerateDivisionDialog,renderExhibitions,renderReg,renderTeams} from './modules/registration/registration.js';
@@ -58,7 +58,7 @@ import {addResultAward,closeResultsBracket,initResultsScreen,openResultsBracket,
 import {buildTV3ViewModel,renderTvDisplay} from './modules/results/tv-display.js';
 import {KSM_STAFF_TOURNAMENT,KSM_V316_STAFF_SESSION,canCloudWrite,createNewTournament,initializeCloudRoleFromUrl,installRoleBanner,isReadOnlySession,ksmAccountSetRole,ksmKeepStaffOutbox,ksmRouteLoading,openTournamentAccess,openTournamentFromHome,performCloudSave,promptNewStaffPassword,rememberTournament,sessionKey,setKsmRouteLoading,showHomePage,spectatorLink,v316StaffPassword} from './modules/session/staff-session-and-library.js';
 import {KSM_DETACHED_DRAFT_KEY,initEmptySetup,initEmptyState,initTournamentSwitcher,ksmEmptySetup,ksmEmptyState,ksmRefreshTournamentChip,ksmResetTournament,ksmShowLibrary,ksmStartupHasCache,ksmStartupLoadFailed,ksmTournamentTransition,setKsmStartupHasCache,setKsmTournamentTransition} from './modules/session/tournament-switcher.js';
-import {ksmDangerRegenerate,ksmSyncDangerZone} from './modules/setup/danger-zone.js';
+import {ksmDangerRegenerate,ksmSyncDangerZone} from './modules/setup/danger-zone.ts';
 import {courtSummaryFor,directorDivisionProgress,directorSingleElimTotal,initDirectorRefresh,ksmDirectorRefreshTimer,renderDirector,setDirectorRefreshTimer,tournamentSummary} from './modules/setup/director-progress.js';
 import {addCustomDivision,initSetupHeader,renderDivisionSetup,saveSetup,setDivisionCourt,setDivisionFormat,setSetDivisionCourt,syncSetupHeader,toggleDivision} from './modules/setup/division-setup.js';
 import {ksmReplaceDivisions} from './modules/setup/divisions-store.js';

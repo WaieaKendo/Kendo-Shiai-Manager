@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parseAst } from 'rolldown/parseAst';
-import { ENTRY_FILE, moduleFiles, ROOT } from '../scripts/app-sources.mjs';
+import { ENTRY_FILE, moduleFiles, moduleSource, ROOT } from '../scripts/app-sources.mjs';
 
 // Every top-level function declaration, as { name, file }, found in the concatenation (the same
 // text the build ships) and mapped back to its file by offset.
@@ -70,7 +70,7 @@ const importedNames = new Set();
 for (const f of [ENTRY_FILE]) for (const s of parseAst(fs.readFileSync(f, 'utf8'), { lang: 'js' }).body)
   if (s.type === 'ImportDeclaration') s.specifiers.forEach(sp => { if (sp.type === 'ImportNamespaceSpecifier' && sp.local.name === 'KSMEngine') return; importedNames.add(sp.local.name); if (entryNames.has(sp.local.name)) bad.push(`${sp.local.name} is imported and also declared in app/main.js`); });
 for (const f of moduleFiles()) {
-  for (const s of parseAst(fs.readFileSync(f, 'utf8'), { lang: 'js' }).body) for (const n of declarations(s)) moduleNames.push({ name: n, file: path.relative(ROOT, f) });
+  for (const s of parseAst(moduleSource(f), { lang: 'js' }).body) for (const n of declarations(s)) moduleNames.push({ name: n, file: path.relative(ROOT, f) });
 }
 for (const [name, files] of duplicates(moduleNames)) bad.push(`${name} is declared in ${files.length} modules: ${files.join(', ')}`);
 for (const { name, file } of moduleNames) if (entryNames.has(name)) bad.push(`${name} is declared in ${file} and in app/main.js`);

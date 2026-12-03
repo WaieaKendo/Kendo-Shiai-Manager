@@ -11,7 +11,7 @@ import {championshipLabels,firstRoundName,roundSequenceFromFirst} from '../engin
 import {matchBelongsToCourt} from '../engine/engine-generation.js';
 import {isTeamDivision} from '../engine/engine-pools.js';
 import {singleElimOrderMap} from '../engine/engine-single-elim.js';
-import {esc} from '../html-text.js';
+import {esc} from '../html-text.ts';
 import {show} from '../navigation.js';
 import {ksmSignalCourtHeader} from '../react-bridges/court.js';
 import {ksmDivisionName,ksmTeamDivisions} from '../registration/team-divisions.js';

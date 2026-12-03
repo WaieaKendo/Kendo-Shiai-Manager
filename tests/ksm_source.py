@@ -22,8 +22,18 @@ def _read_all(folder, ext):
     return ''.join(f.read_text(encoding='utf-8') for f in sorted((APP / folder).glob(f'*{ext}')))
 
 
+def _module_source(f):
+    if f.suffix != '.ts':
+        return f.read_text(encoding='utf-8')
+    import subprocess
+    return subprocess.run(['node', '-e', "process.stdout.write(require('node:module').stripTypeScriptTypes(require('fs').readFileSync(process.argv[1],'utf8'),{mode:'strip'}))", str(f)],
+                          check=True, capture_output=True, text=True).stdout
+
+
 def app_source():
-    modules = ''.join(f.read_text(encoding='utf-8') for f in sorted((APP / 'modules').rglob('*.js'), key=lambda f: f.relative_to(APP / 'modules').as_posix()))
+    # A .ts module is read with its types blanked, as scripts/app-sources.mjs moduleSource() does.
+    files = sorted([*(APP / 'modules').rglob('*.js'), *(APP / 'modules').rglob('*.ts')], key=lambda f: f.relative_to(APP / 'modules').as_posix())
+    modules = ''.join(_module_source(f) for f in files)
     return '\n'.join([(APP / 'index.html').read_text(encoding='utf-8'), _read_all('styles', '.css'), modules, (APP / 'main.js').read_text(encoding='utf-8')])
 
 

@@ -36,6 +36,7 @@
 // app/modules/sync/cloud-diagnostics.js, the service worker CACHE_NAME); the build (and the dev
 // server) replace it with withVersion(). src-worker.js imports package.json itself.
 import fs from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 import { printDocuments } from '../app/print-documents.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -60,9 +61,18 @@ const ordered = (dir, ext) => fs.readdirSync(dir).filter(f => f.endsWith(ext)).s
 export const styleFiles = () => ordered(path.join(APP_DIR, 'styles'), '.css');
 export const ENTRY_FILE = path.join(APP_DIR, 'main.js');
 export const MODULES_DIR = path.join(APP_DIR, 'modules');
-/** Every app/modules/**\/*.js file, sorted by path. */
-export const moduleFiles = () => fs.readdirSync(MODULES_DIR, { recursive: true }).filter(f => f.endsWith('.js')).sort().map(f => path.join(MODULES_DIR, f));
-const concat = files => files.map(f => fs.readFileSync(f, 'utf8')).join('');
+/** Every app/modules/**\/*.js and *.ts file, sorted by path (the JS to TS migration converts them one by one). */
+export const moduleFiles = () => fs.readdirSync(MODULES_DIR, { recursive: true }).filter(f => f.endsWith('.js') || f.endsWith('.ts')).sort().map(f => path.join(MODULES_DIR, f));
+/**
+ * A module's code as plain JavaScript: a .js file as it is on disk; a .ts file with its types blanked out by Node
+ * (mode 'strip': same line and column for every remaining character, so only erasable syntax is allowed: no enums,
+ * namespaces or parameter properties). Tests that read or run the source use this.
+ */
+export const moduleSource = file => {
+  const text = fs.readFileSync(file, 'utf8');
+  return file.endsWith('.ts') ? stripTypeScriptTypes(text, { mode: 'strip' }) : text;
+};
+const concat = files => files.map(moduleSource).join('');
 
 /** Extra entry pages: every app/*.html except index.html (file names, sorted). */
 export const extraPages = () => fs.readdirSync(APP_DIR).filter(f => f.endsWith('.html') && f !== 'index.html').sort().concat(Object.values(printDocuments));
@@ -150,8 +160,8 @@ export const serviceWorker = () => fs.readFileSync(path.join(APP_DIR, 'service-w
 
 /**
  * The app's source as ONE plain text, for tests that read the code (grep-style checks, extractFunction):
- * app/index.html, app/styles/*.css, app/modules/**\/*.js (sorted by path) and app/main.js, each file as it is
- * on disk, nothing transformed (no inlining of imports, `export` kept). Names are unique across the files
+ * app/index.html, app/styles/*.css, app/modules/**\/*.js and *.ts (sorted by path) and app/main.js, each file as it is
+ * on disk (a .ts file with its types blanked, moduleSource()), nothing else transformed (no inlining of imports, `export` kept). Names are unique across the files
  * (tests/no-duplicate-declarations-test.mjs), so a function is found once.
  */
 export const appSourceText = () => [indexHtml(), appStyles(), concat(moduleFiles()), appScript()].join('\n');
