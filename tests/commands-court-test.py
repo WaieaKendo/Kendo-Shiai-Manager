@@ -28,7 +28,8 @@ def main():
         page = browser.new_page(viewport={'width': 1280, 'height': 900})
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
-        page.on('dialog', lambda d: d.accept())
+        dialogs = []
+        page.on('dialog', lambda d: (dialogs.append(d.message), d.accept()))
         load_app(page)
         page.evaluate("""() => KSMTest.configure([{name: 'Open SE', format: 'Single Elimination', court: 'A',
           entrants: Array.from({length: 4}, (_, i) => ({name: `S ${i + 1}`, dojo: `D ${i}`, seed: '', status: 'Checked'}))}])""")
@@ -37,11 +38,15 @@ def main():
               'finishMatch,giveHansoku,redoAction,scorePoint,undoAction', 'registry')
         hist = "() => KSMTest.app.state.courtActionHistory.A.length"
         score = "() => JSON.stringify(KSMTest.app.state.score)"
+        done = "() => KSMTest.app.state.allMatches[KSMTest.app.state.currentDivision].filter(m => m.done).length"
+        empty = page.evaluate(score)
         check(page.evaluate("() => KSMTest.app.KSMCommands.undoAction()") == {'ok': False, 'reason': 'nothing-to-do'}, 'undo with nothing')
         check(page.evaluate("() => KSMTest.app.KSMCommands.redoAction()") == {'ok': False, 'reason': 'nothing-to-do'}, 'redo with nothing')
         check(page.evaluate("() => KSMTest.app.KSMCommands.finishMatch()") == {'ok': False, 'reason': 'tie-not-allowed'}, 'tie refused')
         check(page.evaluate(hist) == 0, 'refusals add no entry')
-        empty = page.evaluate(score)
+        check(len(dialogs) == 1 and 'Ties are not allowed' in dialogs[0], 'the alert showed once')
+        check(page.evaluate(score) == empty, 'the refused finish left the pad alone')
+        check(page.evaluate(done) == 0, 'the refused finish did not finish the bout')
         check(page.evaluate("() => KSMTest.app.KSMCommands.scorePoint('W', 'M')") == {'ok': True}, 'point result')
         check(page.evaluate(hist) == 1 and page.evaluate("() => KSMTest.app.state.score.W.join()") == 'M', 'point recorded')
         check(page.evaluate("() => KSMTest.app.KSMCommands.giveHansoku('R')") == {'ok': True}, 'hansoku result')
@@ -55,7 +60,6 @@ def main():
         after = page.evaluate("() => KSMTest.app.state.allMatches[KSMTest.app.state.currentDivision].filter(m => m.done).length")
         check(after == before + 1, 'bout finished')
         check(page.evaluate(hist) == 3, 'finish recorded')
-        check(empty != '', 'pad read')
         check(not errors, errors)
         browser.close()
     print(f'PASS commands court: {checks} checks ({time.time() - started:.0f}s)')
