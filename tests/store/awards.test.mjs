@@ -1,6 +1,6 @@
 // #15 PR 11 (docs/STORE.md section 3 item 11): `awards` and `grandChampions` are the `tournament` slice's. `state` reads
 // them through enumerable getters (the snapshot keeps every key, value, type and row order); each write is one
-// tournament/… action (app/modules/results/awards-store.js); rows are store data, so an in-place edit throws in tests and
+// tournament/… action (app/modules/results/awards-store.ts); rows are store data, so an in-place edit throws in tests and
 // is applied in production; a division rename rewrites the grand champions' sources in its one tournament/divisionRenamed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -141,7 +141,7 @@ test('source: every write to the two fields is an action (no assignment, list me
   const gcSrc = read('app/modules/registration/grand-champion.js');
   assert.doesNotMatch(gcSrc, /\bgc\.(standIns|keep|rebuild)=(?!=)|\br\.order=(?!=)/);
   // Only awards-store.js dispatches the awards and grand champion actions.
-  for (const file of files.filter(f => f !== 'app/modules/results/awards-store.js')) {
+  for (const file of files.filter(f => f !== 'app/modules/results/awards-store.ts')) {
     assert.doesNotMatch(read(file), /\baward(Added|Set|Removed|sLoaded)\(|grandChampion(Added|Updated|Moved|Removed)\(/, file);
   }
 });

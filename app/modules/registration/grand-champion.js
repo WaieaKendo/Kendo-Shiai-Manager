@@ -20,11 +20,11 @@ import {ksmCloseCloudModal,ksmCloudModalOpen,ksmOpenCloudModal} from '../react-b
 import {ksmDivisionName} from './team-divisions.js';
 import {renderTournamentStatus} from './validation.js';
 import {divisionComplete} from '../results/results-and-awards.js';
-import {ksmSetGrandChampions} from '../results/awards-store.js';
+import {ksmSetGrandChampions} from '../results/awards-store.ts';
 import {resultPlacements} from '../results/results-screen.js';
 import {isReadOnlySession} from '../session/staff-session-and-library.js';
 import {renderDivisionSetup} from '../setup/division-setup.js';
-import {writeCloudDiagnosticsState} from '../sync/cloud-diagnostics.js';
+import {writeCloudDiagnosticsState} from '../sync/cloud-diagnostics.ts';
 import {ksmApplyingRemoteSnapshot,showKsmToast} from '../sync/cloud-realtime-save-and-load.js';
 import * as KSMEngine from '../../engine/index.ts';
 // ==========================================================

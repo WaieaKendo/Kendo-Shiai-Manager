@@ -4,11 +4,11 @@ import {selectAllMatches,selectPools} from '../selectors.js';
 import {isTeamDivision} from '../engine/engine-pools.js';
 import {poolStandings} from '../engine/engine-standings-and-tiebreaks.js';
 import {saveAuto} from '../sync/cloud-session-and-autosave.js';
-import {ksmRenderResults,ksmRenderResultsBracket} from '../react-bridges/results.js';
+import {ksmRenderResults,ksmRenderResultsBracket} from '../react-bridges/results.ts';
 import {ksmGrandChampion} from '../registration/grand-champion.js';
 import {ksmTeamSettings} from '../registration/team-divisions.js';
 import {divisionComplete,isPoolOnlyDivision,teamFinalPlacements} from './results-and-awards.js';
-import {ksmAddAward,ksmRemoveAward} from './awards-store.js';
+import {ksmAddAward,ksmRemoveAward} from './awards-store.ts';
 import * as KSMEngine from '../../engine/index.ts';
 // ==========================================================
 // KSM v3.9.1 — Results presentation

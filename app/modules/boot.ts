@@ -1,4 +1,3 @@
-// @ts-check
 // Boot (step 3d of #136). Its load-time work is initBootstrap(), which app/main.js runs after the other modules'
 // load-time code and before the React bridges' (initReactBridges()) and the Auth0 module's (initAuth0Access(),
 // app/modules/auth/auth0-access.js). Order inside it is unchanged: the cloud-role start-up and its catch,
@@ -12,12 +11,11 @@ import {restoreAutoSaveIfWanted} from './sync/cloud-realtime-save-and-load.js';
 import {cloudSession,setConnectionStatus} from './sync/cloud-session-and-autosave.js';
 
 // The start-up promise: app/main.js waits for it (with ksmAuthReady) before revealing the UI (set by initBootstrap()).
-/** @type {Promise<any>} */
-export let ksmBootstrapInitialization;
+export let ksmBootstrapInitialization:Promise<any>;
 
 export function initBootstrap(){
   ksmBootstrapInitialization=initializeCloudRoleFromUrl().catch(err=>{if(err?.code==='transition-cancelled')return;if(ksmKeepFailedStartup(err))return;if(/\(404\)/.test(err?.message||''))return ksmShowLibrary({deleted:true});console.error('Unable to initialize cloud session',err);setConnectionStatus('Cloud load failed','offline');return showHomePage()});
-  ksmBootstrapInitialization.then(()=>{/** @type {any} */ (window).ksmBootstrapReady=true});
+  ksmBootstrapInitialization.then(()=>{(window as any).ksmBootstrapReady=true});
   syncSetupHeader();
 
   // Hosted mobile foundation: normal click events are authoritative.

@@ -3,7 +3,7 @@ import {cloudHeaders} from '../auth/auth0-access.js';
 import {ksmReplaceUrl,ksmResolvedUrl} from './path-urls.js';
 import {isReadOnlySession,openTournamentAccess,rememberTournament} from '../session/staff-session-and-library.js';
 import {ksmRefreshTournamentChip} from '../session/tournament-switcher.js';
-import {readCloudDiagnosticsState} from '../sync/cloud-diagnostics.js';
+import {readCloudDiagnosticsState} from '../sync/cloud-diagnostics.ts';
 import {cloudSession,ksmSetting,persistCloudSession,saveNow,tournamentPayload} from '../sync/cloud-session-and-autosave.js';
 import * as KSMEngine from '../../engine/index.ts';
 // Friendly links: the tournament short name (slug) and the cached tournament records (step 3d of #136, from

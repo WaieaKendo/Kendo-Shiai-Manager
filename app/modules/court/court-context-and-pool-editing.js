@@ -14,7 +14,7 @@ import {ksmDrawWith,ksmNextManagementRevision,ksmSetDraw} from '../engine/struct
 import {appendApprovedDynamicMatches} from '../engine/engine-standings-and-tiebreaks.js';
 import {scheduleAutoSave} from '../sync/cloud-session-and-autosave.js';
 import {renderProgress} from '../navigation.js';
-import {ksmPoolEditPools,ksmPoolEditToSave,ksmRenderPoolEditor} from '../react-bridges/pools.js';
+import {ksmPoolEditPools,ksmPoolEditToSave,ksmRenderPoolEditor} from '../react-bridges/pools.ts';
 import {ksmPasteNotice,ksmPasteRow} from '../react-bridges/registration.js';
 import {renderExhibitions,renderReg,renderTeams} from '../registration/registration.js';
 import {renderTournamentStatus} from '../registration/validation.js';

@@ -4,14 +4,14 @@
 // initBootstrap() (app/modules/boot.js).
 import {initCourtBridge} from './court.js';
 import {initLibraryBridge} from './library.js';
-import {initLiveScoresBridge} from './live-scores.js';
-import {initOverviewBridge} from './overview.js';
-import {initPoolsBridge} from './pools.js';
+import {initLiveScoresBridge} from './live-scores.ts';
+import {initOverviewBridge} from './overview.ts';
+import {initPoolsBridge} from './pools.ts';
 import {initRegistrationBridge} from './registration.js';
-import {initResultsBridge} from './results.js';
+import {initResultsBridge} from './results.ts';
 import {initSetupBridge} from './setup.js';
 import {initShellBridge} from './shell.js';
-import {initTvBridge} from './tv.js';
+import {initTvBridge} from './tv.ts';
 
 export function initReactBridges(){
   initCourtBridge();

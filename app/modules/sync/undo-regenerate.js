@@ -3,7 +3,7 @@ import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectManagementRevision} from '../selectors.js';
 import {cloudHeaders,ksmCacheTournament} from '../auth/auth0-access.js';
 import {isReadOnlySession} from '../session/staff-session-and-library.js';
-import {writeCloudDiagnosticsState} from './cloud-diagnostics.js';
+import {writeCloudDiagnosticsState} from './cloud-diagnostics.ts';
 import {applyRemoteCloudRecord,applyTournamentPayload,flushCloudOutbox,ksmAnnounceTournamentGone,ksmClockId,ksmCloudSavePending,ksmCloudTimer,ksmConfirmedMutationVersion,ksmLocalMutationVersion,ksmQueuedSaveRetryTimer,ksmSaveTimer,saveTournamentToCloudWithReason,setKsmApplyingRemoteSnapshot,setKsmCloudSavePending,setKsmCloudTimer,setKsmConfirmedMutationVersion,setKsmLastSuccessfulSaveAt,setKsmOutboxMutationVersion,setKsmQueuedSaveRetryTimer,setKsmSaveStatusMode,setKsmSaveTimer,showKsmToast} from './cloud-realtime-save-and-load.js';
 import {clearOutbox,cloudSession,downloadRecoveryFile,ksmStoreAutosave,persistCloudSession,readOutbox,renderPersistentSaveStatus,tournamentPayload} from './cloud-session-and-autosave.js';
 import {clearLocalCourtDivisions,ksmKeepRestoreRecovery,ksmParkWork,localChangesPending,pinnedCourt,rememberCloudBase,restorePinnedCourt} from './sync-state-and-rebase.js';

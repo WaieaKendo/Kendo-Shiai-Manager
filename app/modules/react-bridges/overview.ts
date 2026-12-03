@@ -1,4 +1,3 @@
-// @ts-check
 
 // ==========================================================
 // React Overview (app/react/features/overview/, roadmap M.13, #136 step 2)
@@ -26,7 +25,7 @@ export function ksmRenderOverview(){
 // DOMContentLoaded, so a working page never shows this. Existing styles only (.card, .sub).
 function ksmShowOverviewModuleMissing(){
   if(window.ksmOverviewMounted)return;
-  const dashboard=/** @type {HTMLElement|null} */ (document.querySelector('#director .director-dashboard'));
+  const dashboard=document.querySelector<HTMLElement>('#director .director-dashboard');
   if(!dashboard||document.getElementById('overviewModuleMissing'))return;
   const notice=document.createElement('div');
   notice.id='overviewModuleMissing';notice.className='card';notice.setAttribute('role','alert');notice.setAttribute('data-testid','overview-module-missing');

@@ -33,7 +33,7 @@
 //
 // The release version is written ONLY in package.json. The sources carry the placeholder
 // __KSM_VERSION__ instead (index.html title + badge, the two appVersion fields in
-// app/modules/sync/cloud-diagnostics.js, the service worker CACHE_NAME); the build (and the dev
+// app/modules/sync/cloud-diagnostics.ts, the service worker CACHE_NAME); the build (and the dev
 // server) replace it with withVersion(). src-worker.js imports package.json itself.
 import fs from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';

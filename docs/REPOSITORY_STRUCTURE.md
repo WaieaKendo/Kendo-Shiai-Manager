@@ -69,7 +69,7 @@ app/                 Front-end source (built by Vite into dist/, which is not co
                         and the module-missing notice stay classic there),
                         live-scores/ (the Live Scores screen #public, M.13;
                         publish.ts computes its data when
-                        app/modules/react-bridges/live-scores.js signals; the between-matches
+                        app/modules/react-bridges/live-scores.ts signals; the between-matches
                         helpers ksmUpNext() etc. stay classic there until the court
                         file moves),
                         tv/ (the TV display #tvLive, ?view=tv, M.13;

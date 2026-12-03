@@ -1,4 +1,3 @@
-// @ts-check
 import {getState} from '../../store/index.ts';
 import {selectCurrentCourt,selectCurrentIndex,selectMatches,selectScore,selectTeamBracketNodes} from '../selectors.js';
 import {renderAll} from './court-context-and-pool-editing.js';
@@ -11,7 +10,7 @@ import {cloudSession,getSetupSnapshot,ksmSetSetting} from '../sync/cloud-session
 import {matchSyncIdentity} from '../sync/sync-state-and-rebase.js';
 // Only configuration enters SetupSnapshot. Running timers live in the React court island.
 export function ksmNormalizeTimerSettings(data){
-  const out={};
+  const out:Record<string,string>={};
   ['timeRegular','timeQuarterfinal','timeSemifinal','timeFinal','timeEncho'].forEach(id=>{
     const fallback=id==='timeRegular'||id==='timeEncho'?'3:00':'';
     let value=typeof data[id]==='string'?data[id].trim():null;

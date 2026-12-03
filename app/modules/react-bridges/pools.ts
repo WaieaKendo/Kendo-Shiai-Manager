@@ -1,4 +1,3 @@
-// @ts-check
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectPools} from '../selectors.js';
 import {renderPools} from '../engine/engine-generation.js';
@@ -40,8 +39,7 @@ export function ksmRenderPools(div){
 // editor any other way - Cancel, the division select, a live update or any other redraw of the
 // view (renderPools()) - drops the copy, so the pools are exactly as before. Clicks in the editor
 // (Save, Cancel) do not ask for an autosave (the click listener, 21-): only an applied Save saves.
-/** @type {{div:string,pools:any[]}|null} */
-let ksmPoolEdit=null;
+let ksmPoolEdit:{div:string,pools:any[]}|null=null;
 export function ksmPoolEditPools(div){
   if(!ksmPoolEdit||ksmPoolEdit.div!==div)ksmPoolEdit={div,pools:cloneJson(selectPools(getState())[div]||[])};
   return ksmPoolEdit.pools;
