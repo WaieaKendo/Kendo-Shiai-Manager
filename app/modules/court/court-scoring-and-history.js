@@ -450,19 +450,19 @@ function moveCourtHistory(kind,court,action){
   ksmMoveCourtHistory(kind,court,courtUndoLogEntry(court,kind==='undo'?'UNDO':'REDO',courtHistoryAppliedEntry(action),matchesBefore,matchesAfter),values||{});
   if(values)rebuildCourtViewAfterHistory();
 }
-export function undo(){holdNotifications(()=>{
+export function undo(){return holdNotifications(()=>{
   syncOwnCourtPointer();
   ensureCourtHistory();const court=currentHistoryCourt(),stack=selectCourtActionHistory(getState())[court],action=stack[stack.length-1];
-  if(!action){updateSaveStatus('Nothing to undo');updateUndoButton();return}
+  if(!action){updateSaveStatus('Nothing to undo');updateUndoButton();return false}
   moveCourtHistory('undo',court,action);
-  updateUndoButton();updateSaveStatus('Undid '+action.label+courtHistorySkippedNote('Undo'));criticalAutoSave('Undo: '+action.label);
+  updateUndoButton();updateSaveStatus('Undid '+action.label+courtHistorySkippedNote('Undo'));criticalAutoSave('Undo: '+action.label);return true;
 })}
-export function redo(){holdNotifications(()=>{
+export function redo(){return holdNotifications(()=>{
   syncOwnCourtPointer();
   ensureCourtHistory();const court=currentHistoryCourt(),stack=selectCourtRedoHistory(getState())[court],action=stack[stack.length-1];
-  if(!action){updateSaveStatus('Nothing to redo');updateUndoButton();return}
+  if(!action){updateSaveStatus('Nothing to redo');updateUndoButton();return false}
   moveCourtHistory('redo',court,action);
-  updateUndoButton();updateSaveStatus('Redid '+action.label+courtHistorySkippedNote('Redo'));criticalAutoSave('Redo: '+action.label);
+  updateUndoButton();updateSaveStatus('Redid '+action.label+courtHistorySkippedNote('Redo'));criticalAutoSave('Redo: '+action.label);return true;
 })}
 // The score pad is store data (selectScore(getState()), device/scoreChanged, #15 PR 7): each change builds a new pad.
 export function point(side,letter){performCourtAction(`${side==='W'?'White':'Red'} ${letter}`,()=>{const s=selectScore(getState());ksmSetScore({...s,[side]:[...s[side],letter]});window.dispatchEvent(new Event('ksm:timer-point'));syncActiveScoreToMatch();renderScore()})}
@@ -479,7 +479,7 @@ export function nextMatch(){
   if(m){
     let attemptedTie=selectScore(getState()).W.length===selectScore(getState()).R.length;
     let tieNotAllowed=matchRequiresWinner(m);
-    if(attemptedTie&&tieNotAllowed){alert('Ties are not allowed for this match. Please enter a winning point before advancing.');return;}
+    if(attemptedTie&&tieNotAllowed){alert('Ties are not allowed for this match. Please enter a winning point before advancing.');return false;}
   }
   const completedLabel=m?`Next Match: ${m.white||m.teamWhite||'White'} vs ${m.red||m.teamRed||'Red'}`:'Next Match';
   performCourtAction(completedLabel,()=>{
@@ -503,4 +503,5 @@ export function nextMatch(){
     renderScore();renderPools();renderProgress();renderPublic();
   });
   if(m)criticalAutoSave(`Completed match: ${m.white||m.teamWhite||'White'} vs ${m.red||m.teamRed||'Red'}`);
+  return true;
 }

@@ -1,0 +1,65 @@
+"""Court scoring commands (#15 step 3, docs/COMMANDS.md): KSMTest.app.KSMCommands.scorePoint / giveHansoku / finishMatch /
+undoAction / redoAction do what the old inline handlers did and return a CommandResult.
+
+  1. The registry exists and is frozen; every command returns {ok:true} or {ok:false, reason}.
+  2. A point and a hansoku change the pad and add one Undo entry each; undoAction / redoAction move it back and forth.
+  3. undoAction / redoAction with nothing to undo or redo return {ok:false, reason:'nothing-to-do'}.
+  4. finishMatch on a tie in a match that needs a winner returns 'tie-not-allowed' (the alert still shows) and does not
+     finish the bout; with a point scored it finishes the bout, one more Undo entry.
+"""
+import time
+
+from playwright.sync_api import sync_playwright
+from ksm_browser import launch_chromium, load_app
+
+checks = 0
+
+
+def check(cond, msg):
+    global checks
+    assert cond, msg
+    checks += 1
+
+
+def main():
+    started = time.time()
+    with sync_playwright() as p:
+        browser = launch_chromium(p)
+        page = browser.new_page(viewport={'width': 1280, 'height': 900})
+        errors = []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.on('dialog', lambda d: d.accept())
+        load_app(page)
+        page.evaluate("""() => KSMTest.configure([{name: 'Open SE', format: 'Single Elimination', court: 'A',
+          entrants: Array.from({length: 4}, (_, i) => ({name: `S ${i + 1}`, dojo: `D ${i}`, seed: '', status: 'Checked'}))}])""")
+        page.evaluate("() => KSMTest.prepareCourt('A')")
+        check(page.evaluate("() => Object.isFrozen(KSMTest.app.KSMCommands) && Object.keys(KSMTest.app.KSMCommands).sort().join()") ==
+              'finishMatch,giveHansoku,redoAction,scorePoint,undoAction', 'registry')
+        hist = "() => KSMTest.app.state.courtActionHistory.A.length"
+        score = "() => JSON.stringify(KSMTest.app.state.score)"
+        check(page.evaluate("() => KSMTest.app.KSMCommands.undoAction()") == {'ok': False, 'reason': 'nothing-to-do'}, 'undo with nothing')
+        check(page.evaluate("() => KSMTest.app.KSMCommands.redoAction()") == {'ok': False, 'reason': 'nothing-to-do'}, 'redo with nothing')
+        check(page.evaluate("() => KSMTest.app.KSMCommands.finishMatch()") == {'ok': False, 'reason': 'tie-not-allowed'}, 'tie refused')
+        check(page.evaluate(hist) == 0, 'refusals add no entry')
+        empty = page.evaluate(score)
+        check(page.evaluate("() => KSMTest.app.KSMCommands.scorePoint('W', 'M')") == {'ok': True}, 'point result')
+        check(page.evaluate(hist) == 1 and page.evaluate("() => KSMTest.app.state.score.W.join()") == 'M', 'point recorded')
+        check(page.evaluate("() => KSMTest.app.KSMCommands.giveHansoku('R')") == {'ok': True}, 'hansoku result')
+        check(page.evaluate(hist) == 2 and page.evaluate("() => KSMTest.app.state.score.RT") == 1, 'hansoku recorded')
+        check(page.evaluate("() => KSMTest.app.KSMCommands.undoAction()") == {'ok': True}, 'undo result')
+        check(page.evaluate("() => KSMTest.app.state.score.RT") == 0, 'hansoku undone')
+        check(page.evaluate("() => KSMTest.app.KSMCommands.redoAction()") == {'ok': True}, 'redo result')
+        check(page.evaluate("() => KSMTest.app.state.score.RT") == 1, 'hansoku redone')
+        before = page.evaluate("() => KSMTest.app.state.allMatches[KSMTest.app.state.currentDivision].filter(m => m.done).length")
+        check(page.evaluate("() => KSMTest.app.KSMCommands.finishMatch()") == {'ok': True}, 'finish result')
+        after = page.evaluate("() => KSMTest.app.state.allMatches[KSMTest.app.state.currentDivision].filter(m => m.done).length")
+        check(after == before + 1, 'bout finished')
+        check(page.evaluate(hist) == 3, 'finish recorded')
+        check(empty != '', 'pad read')
+        check(not errors, errors)
+        browser.close()
+    print(f'PASS commands court: {checks} checks ({time.time() - started:.0f}s)')
+
+
+if __name__ == '__main__':
+    main()

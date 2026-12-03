@@ -195,6 +195,7 @@ window.KSMTest = {
   seedDetachedDraft(payload) { localStorage.setItem(KSM_DETACHED_DRAFT_KEY,JSON.stringify(payload)); },
   shortName() { return {slug:cloudSession.slug||'',pending:ksmPendingSlug}; },
   app: {
+    get KSMCommands() { return KSMCommands; },
     flushCloudOutbox: (...a) => flushCloudOutbox(...a),
     ksmFetchTournament: (...a) => ksmFetchTournament(...a),
     ksmRenameTournamentSlug: (...a) => ksmRenameTournamentSlug(...a),
