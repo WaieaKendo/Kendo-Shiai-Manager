@@ -4,9 +4,9 @@ undoAction / redoAction do what the old inline handlers did and return a Command
   1. The registry exists and is frozen; every command returns {ok:true} or {ok:false, reason}.
   2. A point and a hansoku change the pad and add one Undo entry each; undoAction / redoAction move it back and forth.
   3. undoAction / redoAction with nothing to undo or redo return {ok:false, reason:'nothing-to-do'}.
-  5. chooseScoringCourt / followLiveCourt set this device's court and the court Live Scores follows.
   4. finishMatch on a tie in a match that needs a winner returns 'tie-not-allowed' (the alert still shows) and does not
      finish the bout; with a point scored it finishes the bout, one more Undo entry.
+  5. chooseScoringCourt / followLiveCourt set this device's court and the court Live Scores follows.
 """
 import time
 
