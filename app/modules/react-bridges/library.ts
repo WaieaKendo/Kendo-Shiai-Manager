@@ -1,8 +1,7 @@
-// @ts-check
 import {connectCloudSocket,ksmAccount,ksmLibraryAuthInvalid,ksmReadHeaders,ksmVisibleLibrary,readTournamentLibrary,setSessionRole} from '../auth/auth0-access.ts';
 import {esc} from '../html-text.ts';
-import {ksmIsExplicitSpectatorUrl,ksmLinkParams} from '../links/path-urls.js';
-import {navigateTo,show} from '../navigation.js';
+import {ksmIsExplicitSpectatorUrl,ksmLinkParams} from '../links/path-urls.ts';
+import {navigateTo,show} from '../navigation.ts';
 import {ksmOpenCloudModal,ksmOpenDeleteTournament,ksmShellDialogsState} from './shell.js';
 import {ksmPrintRenderer} from '../results/print.ts';
 import {installRoleBanner,isReadOnlySession,v316StaffPassword} from '../session/staff-session-and-library.js';
@@ -82,7 +81,7 @@ function ksmSignalLibrary(){
   if(window.ksmLibraryError){const e=window.ksmLibraryError;window.ksmLibraryError=null;throw e}
 }
 // paintHomeTournamentLibrary(list,message): the cards, or the message when there are none.
-export function ksmRenderLibrary(list,message){
+export function ksmRenderLibrary(list?,message?){
   window.ksmLibraryRequested={list,message};
   ksmSignalLibrary();
 }
@@ -90,8 +89,8 @@ export function ksmRenderLibrary(list,message){
 // The original (no account) and, below it, the final function: the account rules that the Auth0 module used to add by
 // reassigning it at load (step 3d of #136; nothing reassigns it now). No account can be enabled before
 // initAuth0Access() runs, so until then the final function does what the original did.
-function ksmAccountDecorateLibrary(input){return input}
-export function ksmDecorateLibraryInput(input){
+function ksmAccountDecorateLibrary(input?){return input}
+export function ksmDecorateLibraryInput(input?){
   if(ksmAccount.enabled&&input?.kind==='library'){
     const admin=!ksmLibraryAuthInvalid&&ksmAccount.globalRole==='admin'&&!!ksmAccount.token;
     const creator=!ksmLibraryAuthInvalid&&['admin','creator'].includes(ksmAccount.globalRole)&&!!ksmAccount.token;
@@ -119,10 +118,10 @@ function ksmShowLibraryModuleMissing(){
   grid.before(notice);
 }
 export const ksmLibraryStaffTokens=new Map();
-function ksmAccountManageLibrary(id){return (id===cloudSession.tournamentId&&!isReadOnlySession())||ksmLibraryStaffTokens.has(id)}
+function ksmAccountManageLibrary(id?){return (id===cloudSession.tournamentId&&!isReadOnlySession())||ksmLibraryStaffTokens.has(id)}
 // Final function (the account rules of the Auth0 module, app/modules/auth/auth0-access.js, step 3d of #136; same reason as ksmDecorateLibraryInput()).
-export function ksmCanManageLibraryTournament(id){return ksmAccount.enabled?!ksmLibraryAuthInvalid&&!!ksmAccount.token&&!!ksmVisibleLibrary.find(row=>row.id===id)?.canManage:ksmAccountManageLibrary(id)}
-export async function ksmAuthorizeLibraryTournament(id){
+export function ksmCanManageLibraryTournament(id?){return ksmAccount.enabled?!ksmLibraryAuthInvalid&&!!ksmAccount.token&&!!ksmVisibleLibrary.find(row=>row.id===id)?.canManage:ksmAccountManageLibrary(id)}
+export async function ksmAuthorizeLibraryTournament(id?){
   const password=prompt('Enter Staff password');if(!password)return;
   try{
     const response=await fetch(`/api/tournaments/${encodeURIComponent(id)}/auth`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({password})});
@@ -137,7 +136,7 @@ export function ksmReturnFromLibrary(){
   if(!cloudSession.tournamentId&&!v316StaffPassword())return;
   document.body.classList.remove('ksm-home');show(isReadOnlySession()?'public':ksmLibraryReturnView);connectCloudSocket();ksmRefreshTournamentChip();
 }
-export async function ksmExportLibraryTournament(id,kind){
+export async function ksmExportLibraryTournament(id?,kind?){
   if(!ksmCanManageLibraryTournament(id))return;
   try{
     const response=await fetch(`/api/tournaments/${encodeURIComponent(id)}`,{cache:'no-store',headers:ksmReadHeaders()});
@@ -160,7 +159,7 @@ export async function ksmExportLibraryTournament(id,kind){
   }catch(err){showKsmToast(err.message||'Unable to export tournament',4000,true)}
 }
 // The same typed-name confirmation and DELETE operation, with an explicit Library target.
-export async function ksmDeleteLibraryTournament(id){
+export async function ksmDeleteLibraryTournament(id?){
   if(!ksmCanManageLibraryTournament(id))return;
   if(id===cloudSession.tournamentId&&!isReadOnlySession()){ksmOpenDeleteTournament();return}
   try{

@@ -3,7 +3,7 @@
 // init…() function; initReactBridges() runs them in the order the files used to load, from app/main.js, right after
 // initBootstrap() (app/modules/boot.js).
 import {initCourtBridge} from './court.js';
-import {initLibraryBridge} from './library.js';
+import {initLibraryBridge} from './library.ts';
 import {initLiveScoresBridge} from './live-scores.ts';
 import {initOverviewBridge} from './overview.ts';
 import {initPoolsBridge} from './pools.ts';

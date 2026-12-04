@@ -4,7 +4,7 @@ import {selectAllMatches,selectCurrentCourt,selectCurrentDivision,selectCurrentI
 import {individualMatchReady,isTeamMatch} from '../court/court-match-order.js';
 import {SINGLE_ELIM_CONTEXT_LAYOUTS} from '../court/court-queue-and-context.ts';
 import {activeScoreArrays,isScoringMatch,teamSideLabel} from '../court/court-queue-and-views.ts';
-import {champMatchBySlot,championshipLabels,expectedRoundCount,firstRoundName,nextRoundFromName,previousRoundName,roundSequenceFromFirst,seedNameForLabel,sourceLabelForRound} from '../engine/engine-championship.js';
+import {champMatchBySlot,championshipLabels,expectedRoundCount,firstRoundName,nextRoundFromName,previousRoundName,roundSequenceFromFirst,seedNameForLabel,sourceLabelForRound} from '../engine/engine-championship.ts';
 import {matchBelongsToCourt} from '../engine/engine-generation.js';
 import {divisionCourtMode,isTeamDivision} from '../engine/engine-pools.ts';
 import {winnerOf} from '../engine/engine-result-integrity.ts';
@@ -13,11 +13,11 @@ import {isTeamRoundRobinDivision,teamPairIds,teamPairSummary,teamRoundRobinPairR
 import {teamWinner} from '../engine/engine-team-bracket.ts';
 import {poolStandings} from '../engine/engine-standings-and-tiebreaks.js';
 import * as KSMEngine from '../../engine/index.ts';
-import {navigateTo} from '../navigation.js';
+import {navigateTo} from '../navigation.ts';
 import {ksmGrandChampion} from '../registration/grand-champion.js';
 import {ksmDivisionName,ksmTeamDivisions,ksmTeamSettings} from '../registration/team-divisions.js';
 import {divisionComplete,isPoolOnlyDivision,teamFinalPlacements} from '../results/results-and-awards.js';
-import {KSM_TEAM_PLACE_TIED,resultPlacements} from '../results/results-screen.js';
+import {KSM_TEAM_PLACE_TIED,resultPlacements} from '../results/results-screen.ts';
 import {isValidMatchObject,normalizeCourt} from '../sync/sync-state-and-rebase.js';
 import {ksmSetSetting,ksmSetting} from '../sync/cloud-session-and-autosave.js';
 // ==========================================================

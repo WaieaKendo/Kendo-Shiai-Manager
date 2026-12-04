@@ -1,4 +1,3 @@
-// @ts-check
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectManagementRevision} from '../selectors.ts';
 import {cloudHeaders,ksmCacheTournament} from '../auth/auth0-access.ts';
@@ -21,12 +20,12 @@ const KSM_RESTORE_MARK_PREFIX='ksm.restore-mark.v4_1';
 const KSM_RESTORE_POINT_TTL_MS=24*60*60*1000;
 let ksmRestorePoint=null,ksmRestorePointBusy=false;
 // A module's `let` is read-only to importers: app/js, the window accessors and the other sync modules assign it here.
-export function setKsmRestorePoint(value){ksmRestorePoint=value}
+export function setKsmRestorePoint(value?){ksmRestorePoint=value}
 export function ksmUndoRegenerateOffered(){return Boolean(cloudSession.tournamentId)&&!isReadOnlySession()&&location.protocol!=='file:'}
-function ksmRestoreMarkKey(id){return `${KSM_RESTORE_MARK_PREFIX}:${id||''}`}
+function ksmRestoreMarkKey(id?){return `${KSM_RESTORE_MARK_PREFIX}:${id||''}`}
 // The mark names the regenerate's managementRevision: only a payload that contains the regenerate
 // carries it (not a save of the older state that was already on its way).
-export function ksmSetRestoreMark(id,markId,managementRevision){if(!id)return;try{sessionStorage.setItem(ksmRestoreMarkKey(id),JSON.stringify({kind:'regenerate',id:markId||ksmClockId(),managementRevision:Number(managementRevision||0),at:Date.now()}))}catch(_){}}
+export function ksmSetRestoreMark(id?,markId?,managementRevision?){if(!id)return;try{sessionStorage.setItem(ksmRestoreMarkKey(id),JSON.stringify({kind:'regenerate',id:markId||ksmClockId(),managementRevision:Number(managementRevision||0),at:Date.now()}))}catch(_){}}
 // {restorePoint:'regenerate',restorePointId,managementRevision} while this tab's regenerate is not saved yet,
 // else null. With a payload: only when that payload contains the regenerate.
 export function ksmPendingRestoreMark(id=cloudSession.tournamentId,payload=null){
@@ -38,7 +37,7 @@ export function ksmPendingRestoreMark(id=cloudSession.tournamentId,payload=null)
     return {restorePoint:'regenerate',restorePointId:String(mark.id||''),managementRevision:Number(mark.managementRevision||0)};
   }catch(_){return null}
 }
-export function ksmClearRestoreMark(id=cloudSession.tournamentId,markId){
+export function ksmClearRestoreMark(id=cloudSession.tournamentId,markId?){
   try{const key=ksmRestoreMarkKey(id),mark=JSON.parse(sessionStorage.getItem(key)||'null');if(!markId||mark?.id===markId)sessionStorage.removeItem(key)}catch(_){}
 }
 export function ksmMarkRegenerateSave(){if(ksmUndoRegenerateOffered())ksmSetRestoreMark(cloudSession.tournamentId,'',selectManagementRevision(getState()))}
@@ -57,14 +56,14 @@ export async function ksmRefreshRestorePoint(){
   return ksmRestorePoint;
 }
 function ksmLiveRestorePoint(){const point=ksmRestorePoint;return point&&point.tournamentId===cloudSession.tournamentId&&ksmUndoRegenerateOffered()&&Date.parse(point.expiresAt)>Date.now()?point:null}
-function ksmRestoreTime(value){const date=new Date(value),today=new Date();const time=date.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});return date.toDateString()===today.toDateString()?time:`${date.toLocaleDateString([], {weekday:'short'})} ${time}`}
-function ksmMatchWord(n){return `${n} finished ${n===1?'match':'matches'}`}
+function ksmRestoreTime(value?){const date=new Date(value),today=new Date();const time=date.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});return date.toDateString()===today.toDateString()?time:`${date.toLocaleDateString([], {weekday:'short'})} ${time}`}
+function ksmMatchWord(n?){return `${n} finished ${n===1?'match':'matches'}`}
 // The button and its line are added only while there is something to undo (Setup goldens unchanged).
 export function ksmRenderUndoRegenerate(){
   const zone=document.querySelector('[data-testid="setup-danger-zone"]'),actions=zone?.querySelector('.actions');
   if(!actions)return;
   const point=ksmLiveRestorePoint();
-  let button=/** @type {HTMLButtonElement|null} */(zone.querySelector('[data-testid="setup-undo-regenerate"]')),info=/** @type {HTMLElement|null} */(zone.querySelector('[data-testid="setup-undo-regenerate-info"]'));
+  let button=((zone.querySelector('[data-testid="setup-undo-regenerate"]')) as HTMLButtonElement|null),info=((zone.querySelector('[data-testid="setup-undo-regenerate-info"]')) as HTMLElement|null);
   if(!point){button?.remove();info?.remove();return}
   if(!button){button=document.createElement('button');button.type='button';button.className='secondary danger';button.dataset.testid='setup-undo-regenerate';button.textContent='Undo regenerate';button.addEventListener('click',()=>ksmUndoRegenerate());actions.prepend(button)}
   if(!info){info=document.createElement('p');info.className='small';info.dataset.testid='setup-undo-regenerate-info';actions.after(info)}
@@ -100,7 +99,7 @@ async function ksmUndoRegenerate(){
 }
 // The restored record replaces this device's tournament as a save would; court positions and current
 // matches come from the restored copy (not a court's local division choice).
-function ksmApplyRestoredRecord(record){
+function ksmApplyRestoredRecord(record?){
   clearLocalCourtDivisions();
   setKsmApplyingRemoteSnapshot(true);
   try{
@@ -110,11 +109,11 @@ function ksmApplyRestoredRecord(record){
   }finally{setKsmApplyingRemoteSnapshot(false)}
 }
 // A record whose Undo regenerate this device has not seen yet (record.restored, set by the server).
-export function ksmRestoredSince(record,revision=cloudSession.revision){return Number(record?.restored?.revision||0)>Number(revision||0)}
+export function ksmRestoredSince(record?,revision=cloudSession.revision){return Number(record?.restored?.revision||0)>Number(revision||0)}
 // Work this device made before another device's Undo regenerate is not replayed onto the restored
 // tournament (matched by identity it could land on the old results): it is kept in the recovery file
 // (Setup -> Advanced -> Download Recovery File) and the restored copy is applied.
-export function ksmDropWorkBeforeRestore(record,payload=tournamentPayload()){
+export function ksmDropWorkBeforeRestore(record?,payload=tournamentPayload()){
   const outbox=readOutbox();
   // The copy is kept before the outbox is cleared. If it cannot be kept (storage full), the work is parked
   // instead (out of the queue, never sent or cleared) and the director is offered Download Recovery File.
@@ -129,7 +128,7 @@ export function ksmDropWorkBeforeRestore(record,payload=tournamentPayload()){
   else ksmOfferRecoveryDownload('Undo regenerate on another device replaced this device’s unsaved changes. This device is out of storage: download the recovery file to keep them.');
 }
 // A download needs the director's tap (iPad Safari blocks one started by the app): a button in the toast.
-function ksmOfferRecoveryDownload(message){
+function ksmOfferRecoveryDownload(message?){
   showKsmToast(message,20000,true);
   const toast=document.getElementById('ksmToast');if(!toast)return;
   const button=document.createElement('button');button.type='button';button.className='secondary';button.dataset.testid='toast-download-recovery';button.textContent='Download Recovery File';
@@ -137,7 +136,7 @@ function ksmOfferRecoveryDownload(message){
 }
 // The dropped work's own copy (one per drop, see ksmKeepRestoreRecovery): a later offline queue, which
 // writes the single recovery slot, does not overwrite it.
-export function ksmKeepWorkBeforeRestore(outbox,restoredRevision,serverRevision=restoredRevision){
+export function ksmKeepWorkBeforeRestore(outbox?,restoredRevision?,serverRevision=restoredRevision){
   return ksmKeepRestoreRecovery(outbox?.tournamentId||cloudSession.tournamentId,restoredRevision,{savedAt:new Date().toISOString(),outbox,serverRevision:Number(serverRevision||0),restoredRevision:Number(restoredRevision||0),reason:'Replaced by Undo regenerate'});
 }
 // Queued work of a closed tab (or of this tab before a reload) made before an Undo regenerate that this
@@ -145,7 +144,7 @@ export function ksmKeepWorkBeforeRestore(outbox,restoredRevision,serverRevision=
 // Returns false when the copy could not be kept: the caller then leaves the work queued (nothing is lost).
 // The "storage is full" message is shown once per queued entry, not on every retry.
 const ksmFullStorageNoticeShown=new Set();
-export function ksmDropQueuedWorkBeforeRestore(outbox,restoredRevision){
+export function ksmDropQueuedWorkBeforeRestore(outbox?,restoredRevision?){
   if(!ksmKeepWorkBeforeRestore(outbox,restoredRevision,cloudSession.revision)){
     // queuedAt stays with the entry when a save hands it back as a closed tab's work and it is taken again.
     const id=`${outbox?.tournamentId||''}|${outbox?.queuedAt||''}`;
@@ -165,7 +164,7 @@ export function initUndoRegenerate(){
 window.addEventListener('ksm:regenerate-saved',()=>ksmRefreshRestorePoint());  // performCloudSave: the marked save landed
 // A save (or queued save) of this device met another device's Undo regenerate (performCloudSave's 409):
 // its work goes to the recovery file and the restored record is applied.
-window.addEventListener('ksm:superseded-by-restore',event=>{const {record,payload}=/** @type {CustomEvent} */(event).detail||{};if(!record)return;ksmDropWorkBeforeRestore(record,payload);applyRemoteCloudRecord(record,true,true)});
+window.addEventListener('ksm:superseded-by-restore',event=>{const {record,payload}=(event as CustomEvent).detail||{};if(!record)return;ksmDropWorkBeforeRestore(record,payload);applyRemoteCloudRecord(record,true,true)});
 window.addEventListener('online',()=>ksmRenderUndoRegenerate());
 window.addEventListener('offline',()=>ksmRenderUndoRegenerate());
 }

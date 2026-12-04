@@ -2,13 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { moduleSource } from '../../scripts/app-sources.mjs';
 import { ksmLibraryCard, ksmLibraryInput, ksmLocalDraftSummary, startLibraryInput } from '../../app/react/features/library/publish.ts';
 
-// The classic signal stub, hook and discard (app/modules/react-bridges/library.js), run as they are against the fake window.
-const classic = readFileSync(new URL('../../app/modules/react-bridges/library.js', import.meta.url), 'utf8');
+// The classic signal stub, hook and discard (app/modules/react-bridges/library.ts), run as they are against the fake window.
+const classic = moduleSource(new URL('../../app/modules/react-bridges/library.ts', import.meta.url).pathname);
 function source(name) {
   const start = classic.indexOf(`function ${name}(`);
-  assert.ok(start >= 0, `${name} is missing from react-bridges/library.js`);
+  assert.ok(start >= 0, `${name} is missing from react-bridges/library.ts`);
   const lineEnd = classic.indexOf('\n', start);
   if (!classic.slice(start, lineEnd).endsWith('{')) return classic.slice(start, lineEnd + 1);
   return classic.slice(start, classic.indexOf('\n}\n', start) + 3);

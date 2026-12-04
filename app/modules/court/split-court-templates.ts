@@ -1,6 +1,6 @@
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectCourtActiveDivision,selectCourtState,selectCurrentCourt,selectCurrentDivision,selectDivisionCourts,selectSingleElimNodes} from '../selectors.ts';
-import {enforceUniqueIndividualMatches} from '../engine/engine-championship.js';
+import {enforceUniqueIndividualMatches} from '../engine/engine-championship.ts';
 import {singleElimMatchCompare} from '../engine/engine-single-elim.ts';
 import {ksmSetDivisionMatches,ksmSortDivisionMatches,ksmUpdateMatches} from './match-writes.ts';
 import {ksmAdvanceBracket,ksmNodesWithWinners} from '../engine/structure-store.ts';

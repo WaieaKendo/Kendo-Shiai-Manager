@@ -6,7 +6,7 @@ import {renderDivisions} from '../court/court-match-order.js';
 import {ksmSetAllMatches} from '../court/match-writes.ts';
 import {scheduleAutoSave} from '../sync/cloud-session-and-autosave.js';
 import {renderReg} from '../registration/registration.js';
-import {renderTournamentStatus} from '../registration/validation.js';
+import {renderTournamentStatus} from '../registration/validation.ts';
 import {isReadOnlySession} from '../session/staff-session-and-library.js';
 import {removeDivision,renderDivisionSetup} from '../setup/division-setup.js';
 import {cloudSession} from '../sync/cloud-session-and-autosave.js';

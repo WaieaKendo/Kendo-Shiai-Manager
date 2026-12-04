@@ -12,7 +12,7 @@ import {ksmStartupHasCache,ksmStartupLoadFailed} from '../session/tournament-swi
 import {ksmApplyingRemoteSnapshot,ksmCloudTimer,ksmFileReplace,ksmLastSuccessfulSaveAt,ksmQueuedSaveRetryTimer,ksmSaveTimer,mergeQueuedStaffWork,saveTournamentToCloudWithReason,scheduleCloudSave,setKsmCloudTimer,setKsmQueuedSaveRetryTimer,setKsmSaveStatusMode,setKsmSaveTimer,showKsmToast} from './cloud-realtime-save-and-load.js';
 import {KSM_AUTOSAVE_CLOUD_ID,KSM_CLOUD_RECOVERY_KEY,KSM_CLOUD_SESSION_KEY,KSM_SAVE_KEY,applyCourtSides,cloudBaseFor,ksmParkedWork,ksmRestoreRecoveries,noteLocalMutation} from './sync-state-and-rebase.js';
 import {KSM_TAB_ID,ksmAdoptOrphanOutbox,ksmOutboxKey,ksmPeekOrphanOutbox,ksmReadOutboxKey,ksmReleaseAdoptedOutbox} from './two-tabs.ts';
-import {ksmPendingRestoreMark} from './undo-regenerate.js';
+import {ksmPendingRestoreMark} from './undo-regenerate.ts';
 import * as KSMEngine from '../../engine/index.ts';
 import {dispatch,getState,tournamentSlice} from '../../store/index.ts';
 import {ksmSetDivisionCourts} from '../setup/divisions-store.ts';

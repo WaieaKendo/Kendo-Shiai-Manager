@@ -11,7 +11,7 @@ import {closeCloudModal,cloudDiagnostics,disconnectCloudSocket,ksmCancelReplace,
 import {clearOutbox,cloudSession,humanSaveAge,ksmClearAutosave,ksmSessionRole,ksmSetting,persistCloudSession,readOutbox,renderPersistentSaveStatus,tournamentSettings} from '../sync/cloud-session-and-autosave.js';
 import {KSM_CLOUD_BASE,KSM_CLOUD_RECOVERY_KEY,ksmClearRestoreRecoveries,ksmDeferredSyncTimer,setKsmDeferredSyncRecord,setKsmDeferredSyncTimer} from '../sync/sync-state-and-rebase.js';
 import {ksmDropOutboxesFor} from '../sync/two-tabs.ts';
-import {ksmCanManageLibraryTournament,ksmLibraryStaffTokens,ksmRenderLibrary} from './library.js';
+import {ksmCanManageLibraryTournament,ksmLibraryStaffTokens,ksmRenderLibrary} from './library.ts';
 import {ksmHtmlText} from './registration.js';
 import * as KSMEngine from '../../engine/index.ts';
 // ==========================================================

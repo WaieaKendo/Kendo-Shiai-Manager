@@ -1,4 +1,3 @@
-// @ts-check
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectCompetitors,selectDivisionCourts,selectDivisionTypes,selectDivisions,selectExhibitions,selectGenerated} from '../selectors.ts';
 import {generatePools} from '../engine/engine-generation.js';
@@ -9,11 +8,11 @@ import {ksmGrandChampionError,ksmGrandChampions} from './grand-champion.js';
 import {ksmDivisionName,ksmTeamDivisions} from './team-divisions.js';
 import {manualSaveTournament} from '../sync/cloud-realtime-save-and-load.js';
 import {ksmSetting,tournamentSettings} from '../sync/cloud-session-and-autosave.js';
-import {ksmUndoRegenerateOffered} from '../sync/undo-regenerate.js';
+import {ksmUndoRegenerateOffered} from '../sync/undo-regenerate.ts';
 import * as KSMEngine from '../../engine/index.ts';
-function validationIssue(severity,code,divisionId,message,suggestedAction=''){return KSMEngine.validationIssue(severity,code,divisionId,message,suggestedAction);// moved to app/engine/registration.ts
+function validationIssue(severity?,code?,divisionId?,message?,suggestedAction=''){return KSMEngine.validationIssue(severity,code,divisionId,message,suggestedAction);// moved to app/engine/registration.ts
   }
-export function validateTournament(options={}){
+export function validateTournament(options:{division?:string}={}){
   let issues=[],target=options.division||null;
   let divisions=target?(isTeamDivision(target)?[]:[target]):selectDivisions(getState()).filter(d=>eligibleIndividuals(d).length||selectCompetitors(getState()).some(c=>c.division===d));
   let seenNames=new Map();
@@ -56,7 +55,7 @@ export function renderTournamentStatus(){
   el.className='tournament-status-card '+(v.valid?'ready':'attention');
   ksmRenderTournamentStatus(v.valid,competitors,divs,v.issues.filter(x=>x.severity==='error').length);
 }
-export function showValidationDialog(result,onConfirm){
+export function showValidationDialog(result?,onConfirm?){
   ksmShowValidationDialog(result,onConfirm);
 }
 export function requestTournamentGeneration(){

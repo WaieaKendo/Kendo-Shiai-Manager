@@ -1,4 +1,3 @@
-// @ts-check
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectMatches} from '../selectors.ts';
 import {applyCourtState,findNextForCourt,individualMatchReady} from './court-match-order.js';
@@ -7,12 +6,12 @@ import {renderContext,renderQueue,setCourtCompletePresentation} from './split-co
 import {matchBelongsToCourt} from '../engine/engine-generation.js';
 import {ksmSignalCourtHeader,ksmSignalCourtScoreboard} from '../react-bridges/court.js';
 import {ksmSetFusenOpen} from '../react-bridges/shell.js';
-import {renderPublic} from '../results/live-scores.js';
+import {renderPublic} from '../results/live-scores.ts';
 import {divisionComplete} from '../results/results-and-awards.js';
 import {redOnLeftForCourt} from '../sync/sync-state-and-rebase.js';
 import {ksmSetting} from '../sync/cloud-session-and-autosave.js';
 // ---------- KSM v3.9.1 Scorekeeper redesign helpers ----------
-export function matchDisplayMeta(m){
+export function matchDisplayMeta(m?){
   if(!m)return {division:'—', line:'No active match'};
   let division=m.division||selectCurrentDivision(getState())||'—';
   let line='';
@@ -31,7 +30,7 @@ export function openFusenDialog(){
 export function closeFusenDialog(){
   ksmSetFusenOpen(false);
 }
-export function confirmFusen(side){
+export function confirmFusen(side?){
   closeFusenDialog();
   // #38: the dialog asks who won; fusen() takes the forfeiting side (the stored label and F F points are unchanged).
   fusen(side==='W'?'R':'W');

@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 from ksm_source import APP, app_source, court_react_source
 html=app_source()
@@ -28,7 +29,7 @@ checks={
  # Owner decision 5 (#29): the team sheet is followed by the current bout's hansoku (BoutHansoku).
  'team lineup retained':"case 'team': return <><ContextPanel view={{ kind: 'team-sheet', ...body.sheet }} /><BoutHansoku hansoku={body.hansoku} /></>;" in live and "rows:matches.map(match=>{" in html,
  'next match retained':'<div className="live-next">' in live and '<span>Next</span>' in live and '<div className="tv3-upcoming-title">{footer.title ?? UPCOMING_TITLE}</div>' in tv,  # decision 6: or "Up next on this court"
- 'pool completion helper':'function poolDisplayComplete(div,label)' in html,
+ 'pool completion helper':re.search(r'function poolDisplayComplete\(div\??\s*,\s*label\??\s*\)',html) is not None,
  'incomplete pools before bracket':'Pools In Progress' in react and react.index('Pools In Progress') < react.index('Championship Bracket Preview', react.index('export function CourtContext')) and "return { kind: 'pools', inProgress, bracket: legacy('ksmBracket')(div), completed: done };" in react,
  'completed checkmark':'pool-complete-mark' in html and 'className="pool-complete-mark" data-testid="context-pool-complete" aria-label="Complete">{icons.poolComplete}' in react and "poolComplete: '✓'" in react,
  'alphabetical pool ordering':'.sort((a, b) => String(a.label).localeCompare(String(b.label)))' in react,

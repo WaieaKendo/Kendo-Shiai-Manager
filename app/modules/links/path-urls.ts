@@ -18,7 +18,7 @@ import {getState} from '../../store/index.ts';
 import {selectCurrentCourt,selectRegMode} from '../selectors.ts';
 import {readTournamentLibrary} from '../auth/auth0-access.ts';
 import {openCourt} from '../court/court-match-order.js';
-import {navigateTo,openRegistrationTab} from '../navigation.js';
+import {navigateTo,openRegistrationTab} from '../navigation.ts';
 import {isReadOnlySession,isSpectatorSession,ksmRouteLoading,showHomePage} from '../session/staff-session-and-library.js';
 import {ksmTournamentAddress,ksmTournamentEpoch,setKsmTournamentAddress} from '../session/tournament-switcher.js';
 import {ksmApplyingRemoteSnapshot} from '../sync/cloud-realtime-save-and-load.js';
@@ -31,11 +31,11 @@ export function ksmResolvedUrl(){return KSMEngine.resolveUrl(location.pathname||
 // The page's link parameters by their old names (tournament, court, view; key= and others as
 // they are), as new URLSearchParams(location.search) gave them for an old link.
 export function ksmLinkParams(){
-  const route=ksmResolvedUrl().route;
+  const route:any=ksmResolvedUrl().route;
   if(route.slug){const identity=ksmCachedSlug(route.slug);if(identity)route.id=identity.id}
   return new URLSearchParams(KSMEngine.legacyQuery(route,location.search||''));
 }
-function ksmCachedSlug(slug){try{return JSON.parse(localStorage.getItem('ksm.slug:'+slug)||'null')}catch(_){return null}}
+function ksmCachedSlug(slug?){try{return JSON.parse(localStorage.getItem('ksm.slug:'+slug)||'null')}catch(_){return null}}
 export async function ksmResolveSlug(){
   const route=ksmResolvedUrl().route;if(!route.slug)return;
   const epoch=ksmTournamentEpoch;
@@ -54,12 +54,12 @@ export async function ksmResolveSlug(){
 }
 
 // The visible app screen replaces the tournament's existing history entry.
-export function ksmRecordScreenPath(view){
+export function ksmRecordScreenPath(view?){
   if(ksmRouteLoading||!window.ksmBootstrapReady||!cloudSession.tournamentId||ksmApplyingRemoteSnapshot||document.body.classList.contains('ksm-home'))return;
   if(view!=='tv')document.body.classList.remove('ksm-tv');
   const screens={setup:'setup',registration:selectRegMode(getState())==='pools'?'pools':'registration',score:'court',public:'live',director:'overview',results:'results',tv:'tv'};
   const screen=screens[view];if(!screen)return;
-  const current=ksmResolvedUrl().route;
+  const current:any=ksmResolvedUrl().route;
   const slug=current.slug||(current.id?undefined:cloudSession.slug);
   const route={screen,id:cloudSession.tournamentId,slug,court:normalizeCourt(view==='tv'?cloudSession.court:selectCurrentCourt(getState()))};
   ksmReplaceUrl(KSMEngine.routePath(route)+location.search+location.hash);
@@ -73,7 +73,7 @@ export function ksmShowRequestedScreen(){
   if(screen==='results'){navigateTo('results');return}
   // A court address (/court/a, /court/b) reopens that court's scorekeeper screen after a refresh
   // (before: it fell through to Live Scores). Spectators, who have no court screen, still get Live Scores.
-  if(screen==='court'&&!isSpectatorSession()){openCourt(ksmResolvedUrl().route.court);return}
+  if(screen==='court'&&!isSpectatorSession()){openCourt((ksmResolvedUrl().route as any).court);return}
   if(['setup','registration','pools'].includes(screen)){
     if(!isReadOnlySession()){
       if(screen==='setup')navigateTo('setup');else openRegistrationTab(screen==='pools'?'pools':'individual');
@@ -87,12 +87,12 @@ export function ksmShowRequestedScreen(){
 }
 
 // An absolute link to a route (KSMEngine.routeUrl(): path plus query pairs; empty ones left out).
-export function ksmLinkUrl(route,query){
+export function ksmLinkUrl(route?,query?){
   if(route.screen==='tournament')route={...route,screen:KSMEngine.DEFAULT_TOURNAMENT_SCREEN};
   const slug=route.id===cloudSession.tournamentId?cloudSession.slug:readTournamentLibrary().find(row=>row.id===route.id)?.slug;
   return new URL(KSMEngine.routeUrl({...route,...(slug?{slug}:{})},query||[]),location.href).toString();
 }
-export function ksmReplaceUrl(path){try{history.replaceState(history.state,'',path);if(typeof ksmTournamentAddress!=='undefined')setKsmTournamentAddress(location.pathname+location.search+location.hash);}catch(err){console.warn('KSM could not update the address',err)}}
+export function ksmReplaceUrl(path?){try{history.replaceState(history.state,'',path);if(typeof ksmTournamentAddress!=='undefined')setKsmTournamentAddress(location.pathname+location.search+location.hash);}catch(err){console.warn('KSM could not update the address',err)}}
 // Runs first in the entry (app/js/00-path-urls.js), before any other code reads the address.
 export function initPathUrls(){
   ksmExplicitSpectatorUrl=new URLSearchParams(location.search).get('role')==='spectator'||new URLSearchParams(location.search).has('spectator');
