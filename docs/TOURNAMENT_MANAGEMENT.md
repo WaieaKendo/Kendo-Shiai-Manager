@@ -249,7 +249,7 @@ fields remain serialized for compatibility; division records now supply each com
 | `app/js/08-engine-generation.js` | Runs the pure engine once per enabled team division. |
 | `app/modules/results/results-and-awards.js` | Builds representative rosters with the team's division format and division identity. |
 | `app/js/13-engine-standings-and-tiebreaks.js` | Division-specific standings, representative playoffs, round-robin daihyosen and award places. |
-| `app/modules/results/print.js` | Snapshot-only migration and division settings for independent rosters, standings, brackets and awards. |
+| `app/modules/results/print.ts` | Snapshot-only migration and division settings for independent rosters, standings, brackets and awards. |
 | `app/modules/sync/sync-state-and-rebase.js` | Includes division records in the merge base, merges by ID, and labels assignment conflicts. |
 | `app/modules/sync/cloud-session-and-autosave.js` | Serializes legacy Setup fields; loads division courts from the migrated records; returns save success. |
 | `app/modules/results/results-screen.js` | Uses each division's award mode. |

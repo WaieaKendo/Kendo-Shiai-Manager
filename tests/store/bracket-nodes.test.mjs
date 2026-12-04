@@ -148,8 +148,8 @@ test('source: every write to the nodes is an action (no assignment, delete, list
   assert.deepEqual(bad, []);
   // The old in-place writes, by name: the syncs' winners, a team's No Show, the load's repair, the dead builders.
   assert.doesNotMatch(read('app/modules/engine/engine-generation.js'), /teams\[idx\]=null|nodes\.forEach\(n=>n\.winner/);
-  assert.doesNotMatch(read('app/modules/court/split-court-templates.js'), /nodes\[w\.index\]|syncSingleElimNodeWinnerFromMatch/);
-  assert.doesNotMatch(read('app/modules/engine/engine-team-matches.js'), /nodes\[w\.index\]|function buildTeamMatches/);
+  assert.doesNotMatch(read('app/modules/court/split-court-templates.ts'), /nodes\[w\.index\]|syncSingleElimNodeWinnerFromMatch/);
+  assert.doesNotMatch(read('app/modules/engine/engine-team-matches.ts'), /nodes\[w\.index\]|function buildTeamMatches/);
   assert.doesNotMatch(read('app/modules/sync/cloud-realtime-save-and-load.js'), /forEach\(node=>\{node\.winner=null\}\)/);
   assert.doesNotMatch(read('app/modules/registration/people-store.ts'), /list\[i\]=to/);
   // Only structure-store.js dispatches advancementApplied (through ksmSetDraw()).

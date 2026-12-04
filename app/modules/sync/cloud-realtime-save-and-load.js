@@ -2,11 +2,11 @@
 import {selectAllMatches,selectChampionshipNodes,selectCourtActiveDivision,selectCourtState,selectCurrentByDivision,selectCurrentCourt,selectCurrentDivision,selectDivisions,selectMatches,selectPublicCourt,selectSingleElimComps,selectSingleElimNodes} from '../selectors.ts';
 import {getState,holdNotifications} from '../../store/index.ts';
 import {ksmEmptyScore,ksmSetCurrentCourt,ksmSetPublicCourt,ksmSetScore,ksmLoadTournamentState,ksmShowDivision,ksmShowMatch,state} from '../app-state.js';
-import {cloudSocketUrl,connectCloudSocket,ksmCacheTournament,ksmReadHeaders,ksmUsesAccountAuth,loadTournamentFromCloud,setSessionRole} from '../auth/auth0-access.js';
+import {cloudSocketUrl,connectCloudSocket,ksmCacheTournament,ksmReadHeaders,ksmUsesAccountAuth,loadTournamentFromCloud,setSessionRole} from '../auth/auth0-access.ts';
 import {renderAll} from '../court/court-context-and-pool-editing.js';
 import {applyCourtState,findNextForCourt,individualMatchReady} from '../court/court-match-order.js';
 import {ensureCourtHistory,updateUndoButton} from '../court/court-scoring-and-history.js';
-import {syncIndividualSingleElim} from '../court/split-court-templates.js';
+import {syncIndividualSingleElim} from '../court/split-court-templates.ts';
 import {syncChampionshipTemplate} from '../engine/engine-championship.js';
 import {matchBelongsToCourt} from '../engine/engine-generation.js';
 import {eligibleIndividuals} from '../engine/engine-pools.ts';
@@ -28,7 +28,7 @@ import {ksmStartupHasCache,ksmStartupLoadFailed,ksmTournamentEpoch} from '../ses
 import {analyzeCourtActionHistory,analyzeTournamentSnapshot,formatDiagnosticTime,formatSnapshotBytes,payloadByteSize,readCloudDiagnosticsState,writeCloudDiagnosticsState} from './cloud-diagnostics.ts';
 import {applySetupSnapshot,autoSaveTournament,clearOutbox,cloudSession,ksmSessionRole,ksmSetting,ksmStoreAutosave,markLocalSave,persistCloudSession,preserveRecovery,readOutbox,renderPersistentSaveStatus,setConnectionStatus,tournamentPayload,updateSaveStatus,writeOutbox} from './cloud-session-and-autosave.js';
 import {KSM_SAVE_KEY,applyDeferredSyncRecord,clearLocalCourtDivisions,cloudBaseFor,deferRemoteRecord,ksmKnownRestoredRevision,localChangesPending,localCourtDivision,normalizeCourt,pinCourtLocally,pinnedCourt,rebaseLocalPayloadOnRecord,rememberCloudBase,rememberLocalCourtDivision,restorePinnedCourt,setLocalCourtDivision,sanitizeLoadedTournamentState} from './sync-state-and-rebase.js';
-import {KSM_REPLACE_BACKUP_PREFIX,KSM_TAB_ID,ksmDropOutboxesFor,ksmMarkOutboxMerged,ksmOutboxKey,ksmRetagHistory,ksmSendAdoptedOutbox,ksmTakeOrphanNow,ksmWriterId} from './two-tabs.js';
+import {KSM_REPLACE_BACKUP_PREFIX,KSM_TAB_ID,ksmDropOutboxesFor,ksmMarkOutboxMerged,ksmOutboxKey,ksmRetagHistory,ksmSendAdoptedOutbox,ksmTakeOrphanNow,ksmWriterId} from './two-tabs.ts';
 import {ksmClearRestoreMark,ksmDropQueuedWorkBeforeRestore,ksmDropWorkBeforeRestore,ksmRestoredSince,ksmSetRestoreMark,setKsmRestorePoint} from './undo-regenerate.js';
 import * as KSMEngine from '../../engine/index.ts';
 // Live sync, cloud saves, the offline outbox replay and tournament files (step 3d of #136, from

@@ -5,12 +5,12 @@ import {ksmClearHistory,ksmEmptyScore,ksmSetCurrentCourt,ksmSetPoolViewDivision,
 import {ksmDefaultDivisionCourts} from '../setup/divisions-store.ts';
 import {loadScoreFromMatch} from './court-scoring-and-history.js';
 import {ksmCourtPointer,ksmMoveCourtPointers,ksmResolveCourts} from './court-pointers-store.ts';
-import {ksmSetDivisionMatches,ksmSortDivisionMatches} from './match-writes.js';
+import {ksmSetDivisionMatches,ksmSortDivisionMatches} from './match-writes.ts';
 import {renderScore} from './scorekeeper-screen.js';
 import {championshipLabels,firstRoundName,roundSequenceFromFirst} from '../engine/engine-championship.js';
 import {matchBelongsToCourt} from '../engine/engine-generation.js';
 import {isTeamDivision} from '../engine/engine-pools.ts';
-import {singleElimOrderMap} from '../engine/engine-single-elim.js';
+import {singleElimOrderMap} from '../engine/engine-single-elim.ts';
 import {esc} from '../html-text.ts';
 import {show} from '../navigation.js';
 import {ksmSignalCourtHeader} from '../react-bridges/court.js';

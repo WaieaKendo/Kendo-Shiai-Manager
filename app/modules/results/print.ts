@@ -1,7 +1,6 @@
-// @ts-check
 import {firstRoundName,nextRoundFromName} from '../engine/engine-championship.js';
 import {poolPlayerSlot} from '../engine/engine-pools.ts';
-import {slotLabel} from '../engine/engine-team-matches.js';
+import {slotLabel} from '../engine/engine-team-matches.ts';
 import {esc} from '../html-text.ts';
 import {KSM_TEAM_PLACE_TIED} from './results-screen.js';
 import {tournamentPayload} from '../sync/cloud-session-and-autosave.js';
@@ -89,23 +88,23 @@ function printResultsSheet(){let divs=printableDivisions();let rows=divs.map(div
 
   return {printMetaLine,printSheet,printNameBlock,printableDivisions,refreshPrintDivisionSelect,previewSelectedDivisionSheet,previewAllDivisionSheets,previewResultsSheet,previewFullPrintPacket,printDivisionSheet,printIndividualDivisionSheet,printMatchLine,printBracketCards,printSingleElimBracketCards,printTeamRoundRobinStandings,printTeamDivisionSheet,printTeamRosterRows,printTeamBracketCards,printPlacementsForDivision,printResultsSheet};
 }
-const printMetaLine=(...args)=>/** @type {any} */(ksmPrintRenderer(tournamentPayload())).printMetaLine(...args);
-const printSheet=(...args)=>/** @type {any} */(ksmPrintRenderer(tournamentPayload())).printSheet(...args);
-const printNameBlock=(...args)=>/** @type {any} */(ksmPrintRenderer(tournamentPayload())).printNameBlock(...args);
-const printableDivisions=(...args)=>/** @type {any} */(ksmPrintRenderer(tournamentPayload())).printableDivisions(...args);
-const refreshPrintDivisionSelect=(...args)=>/** @type {any} */(ksmPrintRenderer(tournamentPayload())).refreshPrintDivisionSelect(...args);
-export const previewSelectedDivisionSheet=(...args)=>/** @type {any} */(ksmPrintRenderer(tournamentPayload())).previewSelectedDivisionSheet(...args);
-export const previewAllDivisionSheets=(...args)=>/** @type {any} */(ksmPrintRenderer(tournamentPayload())).previewAllDivisionSheets(...args);
-export const previewResultsSheet=(...args)=>/** @type {any} */(ksmPrintRenderer(tournamentPayload())).previewResultsSheet(...args);
-export const previewFullPrintPacket=(...args)=>/** @type {any} */(ksmPrintRenderer(tournamentPayload())).previewFullPrintPacket(...args);
-export const printDivisionSheet=(...args)=>/** @type {any} */(ksmPrintRenderer(tournamentPayload())).printDivisionSheet(...args);
-const printIndividualDivisionSheet=(...args)=>/** @type {any} */(ksmPrintRenderer(tournamentPayload())).printIndividualDivisionSheet(...args);
-const printMatchLine=(...args)=>/** @type {any} */(ksmPrintRenderer(tournamentPayload())).printMatchLine(...args);
-const printBracketCards=(...args)=>/** @type {any} */(ksmPrintRenderer(tournamentPayload())).printBracketCards(...args);
-const printSingleElimBracketCards=(...args)=>/** @type {any} */(ksmPrintRenderer(tournamentPayload())).printSingleElimBracketCards(...args);
-const printTeamRoundRobinStandings=(...args)=>/** @type {any} */(ksmPrintRenderer(tournamentPayload())).printTeamRoundRobinStandings(...args);
-const printTeamDivisionSheet=(...args)=>/** @type {any} */(ksmPrintRenderer(tournamentPayload())).printTeamDivisionSheet(...args);
-const printTeamRosterRows=(...args)=>/** @type {any} */(ksmPrintRenderer(tournamentPayload())).printTeamRosterRows(...args);
-const printTeamBracketCards=(...args)=>/** @type {any} */(ksmPrintRenderer(tournamentPayload())).printTeamBracketCards(...args);
-const printPlacementsForDivision=(...args)=>/** @type {any} */(ksmPrintRenderer(tournamentPayload())).printPlacementsForDivision(...args);
-const printResultsSheet=(...args)=>/** @type {any} */(ksmPrintRenderer(tournamentPayload())).printResultsSheet(...args);
+const printMetaLine=(...args:any[])=>((ksmPrintRenderer(tournamentPayload())) as any).printMetaLine(...args);
+const printSheet=(...args:any[])=>((ksmPrintRenderer(tournamentPayload())) as any).printSheet(...args);
+const printNameBlock=(...args:any[])=>((ksmPrintRenderer(tournamentPayload())) as any).printNameBlock(...args);
+const printableDivisions=(...args:any[])=>((ksmPrintRenderer(tournamentPayload())) as any).printableDivisions(...args);
+const refreshPrintDivisionSelect=(...args:any[])=>((ksmPrintRenderer(tournamentPayload())) as any).refreshPrintDivisionSelect(...args);
+export const previewSelectedDivisionSheet=(...args:any[])=>((ksmPrintRenderer(tournamentPayload())) as any).previewSelectedDivisionSheet(...args);
+export const previewAllDivisionSheets=(...args:any[])=>((ksmPrintRenderer(tournamentPayload())) as any).previewAllDivisionSheets(...args);
+export const previewResultsSheet=(...args:any[])=>((ksmPrintRenderer(tournamentPayload())) as any).previewResultsSheet(...args);
+export const previewFullPrintPacket=(...args:any[])=>((ksmPrintRenderer(tournamentPayload())) as any).previewFullPrintPacket(...args);
+export const printDivisionSheet=(...args:any[])=>((ksmPrintRenderer(tournamentPayload())) as any).printDivisionSheet(...args);
+const printIndividualDivisionSheet=(...args:any[])=>((ksmPrintRenderer(tournamentPayload())) as any).printIndividualDivisionSheet(...args);
+const printMatchLine=(...args:any[])=>((ksmPrintRenderer(tournamentPayload())) as any).printMatchLine(...args);
+const printBracketCards=(...args:any[])=>((ksmPrintRenderer(tournamentPayload())) as any).printBracketCards(...args);
+const printSingleElimBracketCards=(...args:any[])=>((ksmPrintRenderer(tournamentPayload())) as any).printSingleElimBracketCards(...args);
+const printTeamRoundRobinStandings=(...args:any[])=>((ksmPrintRenderer(tournamentPayload())) as any).printTeamRoundRobinStandings(...args);
+const printTeamDivisionSheet=(...args:any[])=>((ksmPrintRenderer(tournamentPayload())) as any).printTeamDivisionSheet(...args);
+const printTeamRosterRows=(...args:any[])=>((ksmPrintRenderer(tournamentPayload())) as any).printTeamRosterRows(...args);
+const printTeamBracketCards=(...args:any[])=>((ksmPrintRenderer(tournamentPayload())) as any).printTeamBracketCards(...args);
+const printPlacementsForDivision=(...args:any[])=>((ksmPrintRenderer(tournamentPayload())) as any).printPlacementsForDivision(...args);
+const printResultsSheet=(...args:any[])=>((ksmPrintRenderer(tournamentPayload())) as any).printResultsSheet(...args);

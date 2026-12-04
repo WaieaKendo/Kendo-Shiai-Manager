@@ -1,6 +1,6 @@
 """Every write to `allMatches` through one module, on the store (#15 PR 13c-1, 13c-2; docs/STORE.md section 3 item 13).
 
-Every write to `allMatches`, to a division's list or to a bout goes through app/modules/court/match-writes.js (whole lists,
+Every write to `allMatches`, to a division's list or to a bout goes through app/modules/court/match-writes.ts (whole lists,
 one bout's fields in one write, several bouts' fields, inserts, appends, removals, sorts, the Undo/Redo and rebase path
 writes); since 13c-2 each call on the live state is one store action and `state.allMatches` is a store getter. No
 behaviour change. Checked:

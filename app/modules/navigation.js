@@ -9,7 +9,7 @@ import {renderPools} from './engine/engine-generation.js';
 import {ksmRecordScreenPath} from './links/path-urls.js';
 import {ksmRenderRegistrationTab} from './react-bridges/registration.js';
 import {ksmCloseNavMenus,ksmNavOpenMenu,ksmPositionNavMenu,ksmSetActiveNav,ksmSetNavMenuState,ksmUnplaceNavMenu} from './react-bridges/shell.js';
-import {previewAllDivisionSheets,previewResultsSheet} from './results/print.js';
+import {previewAllDivisionSheets,previewResultsSheet} from './results/print.ts';
 import {renderResultsDashboard} from './results/results-screen.js';
 import {isSpectatorSession} from './session/staff-session-and-library.js';
 import {startDirectorRefresh,stopDirectorRefresh} from './setup/director-progress.js';

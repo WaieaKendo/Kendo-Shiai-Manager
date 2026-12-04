@@ -1,7 +1,7 @@
 // @ts-check
 import {selectCurrentCourt,selectTeamDivisions} from '../selectors.ts';
 import {ksmSnapshot} from '../app-state.js';
-import {toggleStaffSession} from '../auth/auth0-access.js';
+import {toggleStaffSession} from '../auth/auth0-access.ts';
 import {ksmNormalizeTimerSettings} from '../court/match-timer.ts';
 import {ksmPersistentSaveStatusText,ksmRenderConnectionStatus,ksmRenderSaveStatus} from '../react-bridges/shell.js';
 import {ksmSetTeamCourt,ksmSyncLegacyTeamDivision} from '../registration/team-divisions.js';
@@ -11,7 +11,7 @@ import {replaceable} from '../replaceable.ts';
 import {ksmStartupHasCache,ksmStartupLoadFailed} from '../session/tournament-switcher.js';
 import {ksmApplyingRemoteSnapshot,ksmCloudTimer,ksmFileReplace,ksmLastSuccessfulSaveAt,ksmQueuedSaveRetryTimer,ksmSaveTimer,mergeQueuedStaffWork,saveTournamentToCloudWithReason,scheduleCloudSave,setKsmCloudTimer,setKsmQueuedSaveRetryTimer,setKsmSaveStatusMode,setKsmSaveTimer,showKsmToast} from './cloud-realtime-save-and-load.js';
 import {KSM_AUTOSAVE_CLOUD_ID,KSM_CLOUD_RECOVERY_KEY,KSM_CLOUD_SESSION_KEY,KSM_SAVE_KEY,applyCourtSides,cloudBaseFor,ksmParkedWork,ksmRestoreRecoveries,noteLocalMutation} from './sync-state-and-rebase.js';
-import {KSM_TAB_ID,ksmAdoptOrphanOutbox,ksmOutboxKey,ksmPeekOrphanOutbox,ksmReadOutboxKey,ksmReleaseAdoptedOutbox} from './two-tabs.js';
+import {KSM_TAB_ID,ksmAdoptOrphanOutbox,ksmOutboxKey,ksmPeekOrphanOutbox,ksmReadOutboxKey,ksmReleaseAdoptedOutbox} from './two-tabs.ts';
 import {ksmPendingRestoreMark} from './undo-regenerate.js';
 import * as KSMEngine from '../../engine/index.ts';
 import {dispatch,getState,tournamentSlice} from '../../store/index.ts';

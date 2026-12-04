@@ -1,5 +1,5 @@
 import {state} from '../app-state.js';
-import {ksmUpdateMatch} from '../court/match-writes.js';
+import {ksmUpdateMatch} from '../court/match-writes.ts';
 import * as KSMEngine from '../../engine/index.ts';
 function completedResultWinnerValid(m:Match,winner:string):boolean{
   return KSMEngine.completedResultWinnerValid(m,winner);
