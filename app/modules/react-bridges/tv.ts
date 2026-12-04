@@ -1,4 +1,3 @@
-// @ts-check
 
 // ==========================================================
 // React TV display (app/react/features/tv/, roadmap M.13, #136 step 2)

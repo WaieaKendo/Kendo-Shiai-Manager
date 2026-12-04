@@ -9,7 +9,7 @@ import {sideLabelGeneric} from '../engine/engine-single-elim.js';
 import * as KSMEngine from '../../engine/index.ts';
 import {ksmLinkParams} from '../links/path-urls.js';
 import {closeNavMenus} from '../navigation.js';
-import {ksmRenderLiveScores} from '../react-bridges/live-scores.js';
+import {ksmRenderLiveScores} from '../react-bridges/live-scores.ts';
 import {tvLink} from '../sync/cloud-realtime-save-and-load.js';
 import {cloudSession,saveNow} from '../sync/cloud-session-and-autosave.js';
 // ==========================================================

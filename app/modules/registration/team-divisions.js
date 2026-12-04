@@ -10,7 +10,7 @@ import {scheduleAutoSave} from '../sync/cloud-session-and-autosave.js';
 import {divisionHasCompletedMatches,renderTeams} from './registration.js';
 import {renderTournamentStatus} from './validation.js';
 import {isReadOnlySession} from '../session/staff-session-and-library.js';
-import {writeCloudDiagnosticsState} from '../sync/cloud-diagnostics.js';
+import {writeCloudDiagnosticsState} from '../sync/cloud-diagnostics.ts';
 import {getSetupSnapshot,ksmSetSetting,tournamentSettings} from '../sync/cloud-session-and-autosave.js';
 import * as KSMEngine from '../../engine/index.ts';
 export function ksmNewTeamRows(rows){const division=ksmDefaultTeamDivisionId();return rows.map(t=>({...t,id:ksmNewTeamIdentity(),teamDivisionId:division}))}

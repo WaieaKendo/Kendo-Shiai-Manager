@@ -1,6 +1,5 @@
-// @ts-check
 import {saveAuto} from '../sync/cloud-session-and-autosave.js';
-import {ksmSetAward} from '../results/awards-store.js';
+import {ksmSetAward} from '../results/awards-store.ts';
 // ==========================================================
 // React Results (app/react/features/results/, roadmap M.13, #136 step 2)
 // The Results screen (#results) is drawn only by React: four islands (the result cards and awards

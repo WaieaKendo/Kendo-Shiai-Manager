@@ -1,9 +1,8 @@
-// @ts-check
 import {getState} from '../../store/index.ts';
 import {selectCourtActiveDivision,selectCourtState} from '../selectors.js';
 import {isTeamMatch} from '../court/court-match-order.js';
 import {courtCurrentMatch,teamSideLabel} from '../court/court-queue-and-views.js';
-import {ksmRenderTv} from '../react-bridges/tv.js';
+import {ksmRenderTv} from '../react-bridges/tv.ts';
 import {audienceMeta,tvIndividualSideLabel,tvUpcomingMatches} from './live-scores.js';
 import {divisionComplete} from './results-and-awards.js';
 import {resultPlacements} from './results-screen.js';

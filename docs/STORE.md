@@ -573,7 +573,7 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
    - Actions: `awardAdded` / `awardSet` / `awardRemoved` / `awardsLoaded` and `grandChampionAdded` / `…Updated` / `…Moved`
      / `…Removed`: one reducer sets the list the app computed from the current rows (an award has no id: its row is found
      by its index right before the dispatch, in the same synchronous step; a grand champion edit is the whole list, as a
-     team division's). Every writer goes through `app/modules/results/awards-store.js`; readers keep `state.x`. The
+     team division's). Every writer goes through `app/modules/results/awards-store.ts`; readers keep `state.x`. The
      director's decisions (keep / rebuild, a stand-in) are `grandChampionUpdated` too. A source check
      (`tests/store/awards.test.mjs`) fails on an assignment, a list method or a known in-place write.
    - **The rename** carries `grandChampions` with the division lists (`KSM_RENAMED_STATE_KEYS`): one action, one

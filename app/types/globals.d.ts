@@ -25,7 +25,7 @@ interface Window {
   ksmCourtScoreboardInput?: any;
   ksmCourtHeaderInput?: any;
   /** Called through window by the grand champion module (its rebase helpers also run outside the page). */
-  writeCloudDiagnosticsState?: typeof import('../modules/sync/cloud-diagnostics.js').writeCloudDiagnosticsState;
+  writeCloudDiagnosticsState?: typeof import('../modules/sync/cloud-diagnostics.ts').writeCloudDiagnosticsState;
   showKsmToast?: typeof import('../modules/sync/cloud-realtime-save-and-load.js').showKsmToast;
   /** Set when initBootstrap()'s first load settles (app/modules/boot.js; read by app/modules/session). */
   ksmBootstrapReady?: boolean;

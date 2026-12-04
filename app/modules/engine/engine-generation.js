@@ -16,7 +16,7 @@ import {teamBracketNodesForCount} from './engine-team-bracket.js';
 import {syncTeamBracket} from './engine-team-matches.js';
 import {criticalAutoSave,scheduleAutoSave} from '../sync/cloud-session-and-autosave.js';
 import {regTab,renderProgress,show} from '../navigation.js';
-import {ksmRenderPools} from '../react-bridges/pools.js';
+import {ksmRenderPools} from '../react-bridges/pools.ts';
 import {ksmRegenerateDone} from '../react-bridges/shell.js';
 import {ksmGrandChampion,ksmGrandChampionCompetitors} from '../registration/grand-champion.js';
 import {closeManagementModal,divisionRegenerationStatus,structuralNoShowAllowed} from '../registration/registration.js';

@@ -1,4 +1,3 @@
-// @ts-check
 import {getState} from '../../store/index.ts';
 import {selectCourtActionHistory} from '../selectors.js';
 import {ensureCourtHistory} from '../court/court-scoring-and-history.js';
@@ -28,7 +27,7 @@ export function analyzeTournamentSnapshot(payload=tournamentPayload()){
 export function downloadSnapshotAnalysis(){const analysis=analyzeTournamentSnapshot();downloadJson({appVersion:'__KSM_VERSION__',tournamentId:cloudSession.tournamentId||null,cloudRevision:cloudSession.revision||0,...analysis},`KSM_Snapshot_Analysis_${new Date().toISOString().replace(/[:.]/g,'-')}.json`)}
 function analyzeHistoryEntry(entry,index){
   const properties=Object.entries(entry||{}).map(([key,value])=>({key,bytes:payloadByteSize(value),summary:snapshotValueSummary(value)})).sort((a,b)=>b.bytes-a.bytes);
-  const changes=Object.entries(entry?.changes||{}).map(([key,value])=>({key,bytes:payloadByteSize(value),beforeBytes:payloadByteSize(value?.before),afterBytes:payloadByteSize(value?.after),summary:snapshotValueSummary(value)})).sort((a,b)=>b.bytes-a.bytes);
+  const changes=Object.entries<any>(entry?.changes||{}).map(([key,value])=>({key,bytes:payloadByteSize(value),beforeBytes:payloadByteSize(value?.before),afterBytes:payloadByteSize(value?.after),summary:snapshotValueSummary(value)})).sort((a,b)=>b.bytes-a.bytes);
   return {index,label:entry?.label||'Action',when:entry?.when||'',totalBytes:payloadByteSize(entry),properties,changes};
 }
 export function analyzeCourtActionHistory(){

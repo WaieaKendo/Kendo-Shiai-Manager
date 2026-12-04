@@ -9,7 +9,7 @@ import {isIndividualPoolTiebreakMatch,normalizeAllIndividualPoolTiebreakOrder,no
 import {ksmLinkParams} from '../links/path-urls.js';
 import {ksmCarryGrandChampionDraws,ksmNoteGrandChampionPatchDropped,ksmSameGrandChampionDraw} from '../registration/grand-champion.js';
 import {ksmTeamDivisionPayload,ksmTeamInDrawOf} from '../registration/team-divisions.js';
-import {writeCloudDiagnosticsState} from './cloud-diagnostics.js';
+import {writeCloudDiagnosticsState} from './cloud-diagnostics.ts';
 import {applyRemoteCloudRecord,isTvSession,ksmCloudSaveInFlight,ksmCloudSavePending,ksmCloudTimer,ksmConfirmedMutationVersion,ksmLocalMutationVersion,ksmSaveTimer,setKsmLocalMutationVersion,showKsmToast} from './cloud-realtime-save-and-load.js';
 import {cloudSession,persistCloudSession,readOutbox} from './cloud-session-and-autosave.js';
 import {ksmOtherRebaseCourts,ksmOwnHistoryEntry} from './two-tabs.js';
