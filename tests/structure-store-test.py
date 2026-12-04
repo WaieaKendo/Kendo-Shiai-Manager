@@ -2,7 +2,7 @@
 
 `pools`, `teamPools`, `brackets`, `singleElimComps`, `byeWinners`, `generated` and `managementRevision` are the
 `tournament` slice's; `state` reads them through getters and every write is one tournament/… action
-(app/modules/engine/structure-store.js). No behaviour change. Checked (one offline page, strict store: a write the
+(app/modules/engine/structure-store.ts). No behaviour change. Checked (one offline page, strict store: a write the
 conversion missed, a pool or entrant edited in place included, throws):
 
   1. The saved snapshot is the same, value for value: after each step (a division renamed before the draw; the draw of

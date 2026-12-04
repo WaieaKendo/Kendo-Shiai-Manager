@@ -1,7 +1,7 @@
 // #15 PR 12b (docs/STORE.md section 3 item 12): the bracket nodes (`championshipNodes`, `singleElimNodes`,
 // `teamBracketNodes`) and a team bracket's teams (`teamElimTeams`) are the `tournament` slice's. `state` reads them through
 // enumerable getters (the snapshot keeps every key, value, type and order); a division's nodes are written with the rest of
-// its draw, and the winners a scored bout advances are one tournament/advancementApplied (app/modules/engine/structure-store.js).
+// its draw, and the winners a scored bout advances are one tournament/advancementApplied (app/modules/engine/structure-store.ts).
 // The nodes are store data, so an in-place edit throws in tests and is applied in production. The browser half (every
 // bracket drawn and played through, Undo/Redo of advancing bouts, No Shows, the grand champion's stand-in and clear, loads,
 // the three save conflicts and the undo-regenerate restore against the code before this PR) is
@@ -151,9 +151,9 @@ test('source: every write to the nodes is an action (no assignment, delete, list
   assert.doesNotMatch(read('app/modules/court/split-court-templates.js'), /nodes\[w\.index\]|syncSingleElimNodeWinnerFromMatch/);
   assert.doesNotMatch(read('app/modules/engine/engine-team-matches.js'), /nodes\[w\.index\]|function buildTeamMatches/);
   assert.doesNotMatch(read('app/modules/sync/cloud-realtime-save-and-load.js'), /forEach\(node=>\{node\.winner=null\}\)/);
-  assert.doesNotMatch(read('app/modules/registration/people-store.js'), /list\[i\]=to/);
+  assert.doesNotMatch(read('app/modules/registration/people-store.ts'), /list\[i\]=to/);
   // Only structure-store.js dispatches advancementApplied (through ksmSetDraw()).
-  for (const file of files.filter(f => f !== 'app/modules/engine/structure-store.js')) {
+  for (const file of files.filter(f => f !== 'app/modules/engine/structure-store.ts')) {
     assert.doesNotMatch(read(file), /\.advancementApplied\(/, file);
   }
 });

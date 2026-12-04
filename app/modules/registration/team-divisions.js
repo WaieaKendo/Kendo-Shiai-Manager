@@ -1,9 +1,9 @@
 // @ts-check
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectGenerated,selectGrandChampions,selectTeamDivisions,selectTeams} from '../selectors.js';
+import {selectAllMatches,selectGenerated,selectGrandChampions,selectTeamDivisions,selectTeams} from '../selectors.ts';
 import {ksmSnapshot} from '../app-state.js';
-import {ksmLoadPeople,ksmSetPeople,ksmUpdatePerson} from './people-store.js';
-import {ksmSetDivisionCourt} from '../setup/divisions-store.js';
+import {ksmLoadPeople,ksmSetPeople,ksmUpdatePerson} from './people-store.ts';
+import {ksmSetDivisionCourt} from '../setup/divisions-store.ts';
 import {renderDivisions} from '../court/court-match-order.js';
 import {ksmAddDaihyosenForTeamAwards} from '../engine/engine-standings-and-tiebreaks.js';
 import {scheduleAutoSave} from '../sync/cloud-session-and-autosave.js';

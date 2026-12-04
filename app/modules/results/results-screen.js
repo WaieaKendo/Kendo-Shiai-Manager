@@ -1,7 +1,7 @@
 // @ts-check
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectPools} from '../selectors.js';
-import {isTeamDivision} from '../engine/engine-pools.js';
+import {selectAllMatches,selectPools} from '../selectors.ts';
+import {isTeamDivision} from '../engine/engine-pools.ts';
 import {poolStandings} from '../engine/engine-standings-and-tiebreaks.js';
 import {saveAuto} from '../sync/cloud-session-and-autosave.js';
 import {ksmRenderResults,ksmRenderResultsBracket} from '../react-bridges/results.ts';

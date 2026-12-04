@@ -1,6 +1,6 @@
 // #15 PR 13a (docs/STORE.md section 3 item 13): the court pointers (`courtState`, `courtActiveDivision`,
 // `currentByDivision`) are the `tournament` slice's. `state` reads them through enumerable getters (the snapshot keeps every
-// key, value, type and order); every write is a court/… action (app/modules/court/court-pointers-store.js, `meta.court`), a
+// key, value, type and order); every write is a court/… action (app/modules/court/court-pointers-store.ts, `meta.court`), a
 // division's draw (its queue position) or the rename. A pointer is store data, so an in-place edit throws in tests and is
 // applied in production. The browser half (Next Match through pools and brackets on both courts, a director, a spectator,
 // a TV, Staff Login's catch-up, Undo/Redo, a tiebreak, Edit Pool, a regenerate, 4.0 loads, two save conflicts, the reset
@@ -85,7 +85,7 @@ test('the rename is one tournament/divisionRenamed: the courts\' pointers move w
   const before = t(s);
   const renamed = KSMEngine.renamedDivisionState(json(before), 'Kids', 'Under 12', { id: 'r1', from: 'Kids', to: 'Under 12' });
   const keys = ['divisions', 'divisionTypes', 'divisionCourts', 'hiddenPresets', 'divisionRenames', 'competitors', 'grandChampions', 'courtState', 'courtActiveDivision'];
-  assert.match(read('app/modules/setup/divisions-store.js'), /KSM_RENAMED_STATE_KEYS=Object\.freeze\(\[\.\.\.KSM_DIVISION_STATE_KEYS,'competitors','grandChampions','courtState','courtActiveDivision'\]\);/);
+  assert.match(read('app/modules/setup/divisions-store.ts'), /KSM_RENAMED_STATE_KEYS=Object\.freeze\(\[\.\.\.KSM_DIVISION_STATE_KEYS,'competitors','grandChampions','courtState','courtActiveDivision'\]\);/);
   let heard = 0;
   const off = s.subscribe(() => { heard++; });
   s.dispatch(A.divisionRenamed(Object.fromEntries(keys.filter(k => Object.hasOwn(renamed, k)).map(k => [k, renamed[k]])), meta));
@@ -176,5 +176,5 @@ test('source: every write to the pointers is an action (no assignment, delete or
   assert.doesNotMatch(read('app/modules/court/court-match-order.js'), /state\.courtState=state\.courtState\|\||state\.currentByDivision\[[^\]]+\]=/);
   assert.match(extractFunction(html, 'reindexPointersAfterMatchReorder'), /if\(live\)moved\.courtState\[court\]=\{\.\.\.cs,index\};else cs\.index=index;/, 'the live state gets a new pointer; a payload copy is written in place');
   // Only court-pointers-store.js dispatches the court actions.
-  for (const file of files.filter(f => f !== 'app/modules/court/court-pointers-store.js')) assert.doesNotMatch(read(file), /courtActions\b/, file);
+  for (const file of files.filter(f => f !== 'app/modules/court/court-pointers-store.ts')) assert.doesNotMatch(read(file), /courtActions\b/, file);
 });

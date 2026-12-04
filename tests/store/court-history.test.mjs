@@ -1,6 +1,6 @@
 // #15 PR 13b (docs/STORE.md section 3 item 13): the court history (`courtActionHistory`, `courtRedoHistory`,
 // `courtUndoLog`) is the `tournament` slice's. `state` reads it through enumerable getters (the snapshot keeps every key,
-// value, type and order); every write is a court/… action (app/modules/court/court-history-store.js, `meta.court`) or a
+// value, type and order); every write is a court/… action (app/modules/court/court-history-store.ts, `meta.court`) or a
 // load. An entry is store data, so an in-place edit throws in tests and is applied in production. An Undo/Redo is one
 // court/undo or court/redo carrying the store-owned keys its patches change. The browser half (points, hansoku, Next
 // Match, Undo/Redo on both courts, a bracket, a tiebreak, the limits, a remote apply, a 4.0 save, four save conflicts,
@@ -195,7 +195,7 @@ test('source: every write to the history is an action (no assignment, delete, li
   const history = read('app/modules/court/court-scoring-and-history.js');
   assert.doesNotMatch(history, /stack\.(pop|push)\(|state\.courtUndoLog=|log\.push\(/);
   // Only court-history-store.js dispatches the history actions.
-  for (const file of files.filter(f => f !== 'app/modules/court/court-history-store.js')) assert.doesNotMatch(read(file), /courtHistoryActions\b/, file);
+  for (const file of files.filter(f => f !== 'app/modules/court/court-history-store.ts')) assert.doesNotMatch(read(file), /courtHistoryActions\b/, file);
 });
 
 test('Undo/Redo: one dispatch with every key the entry changes, its bouts too (#15 PR 13c-2); the view rebuilt after it', () => {

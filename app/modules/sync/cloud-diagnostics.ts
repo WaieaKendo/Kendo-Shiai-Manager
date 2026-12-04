@@ -1,5 +1,5 @@
 import {getState} from '../../store/index.ts';
-import {selectCourtActionHistory} from '../selectors.js';
+import {selectCourtActionHistory} from '../selectors.ts';
 import {ensureCourtHistory} from '../court/court-scoring-and-history.js';
 import {cloudSession,downloadJson,tournamentPayload} from './cloud-session-and-autosave.js';
 import {KSM_CLOUD_DIAGNOSTICS_KEY,KSM_CLOUD_OUTBOX_KEY,KSM_CLOUD_RECOVERY_KEY,KSM_CLOUD_SESSION_KEY,KSM_SAVE_KEY} from './sync-state-and-rebase.js';

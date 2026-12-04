@@ -15,7 +15,7 @@
 //                       results/*.js, sync/*.js, session/*.js, links/*.js, auth/*.js, html-text.js, boot.js, react-bridges/*.js).
 //                       A module never imports from the entry. The few functions tests replace after
 //                       load (KSMTest.app.NAME = ..., the goldens' window wrappers) are made with
-//                       replaceable() (app/modules/replaceable.js): a stable function callers use, and a live
+//                       replaceable() (app/modules/replaceable.ts): a stable function callers use, and a live
 //                       window.NAME accessor that swaps the implementation. Tests that read the app's code as
 //                       text use appSourceText() below: the real files, no transform.
 // app/*.html           other pages (e.g. overlay.html): extra Vite entries, built with

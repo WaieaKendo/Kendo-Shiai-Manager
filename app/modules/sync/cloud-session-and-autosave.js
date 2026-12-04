@@ -1,5 +1,5 @@
 // @ts-check
-import {selectCurrentCourt,selectTeamDivisions} from '../selectors.js';
+import {selectCurrentCourt,selectTeamDivisions} from '../selectors.ts';
 import {ksmSnapshot} from '../app-state.js';
 import {toggleStaffSession} from '../auth/auth0-access.js';
 import {ksmNormalizeTimerSettings} from '../court/match-timer.ts';
@@ -7,7 +7,7 @@ import {ksmPersistentSaveStatusText,ksmRenderConnectionStatus,ksmRenderSaveStatu
 import {ksmSetTeamCourt,ksmSyncLegacyTeamDivision} from '../registration/team-divisions.js';
 import {isReadOnlySession,ksmKeepStaffOutbox,v316StaffPassword} from '../session/staff-session-and-library.js';
 import {ksmSyncGrandChampions} from '../registration/grand-champion.js';
-import {replaceable} from '../replaceable.js';
+import {replaceable} from '../replaceable.ts';
 import {ksmStartupHasCache,ksmStartupLoadFailed} from '../session/tournament-switcher.js';
 import {ksmApplyingRemoteSnapshot,ksmCloudTimer,ksmFileReplace,ksmLastSuccessfulSaveAt,ksmQueuedSaveRetryTimer,ksmSaveTimer,mergeQueuedStaffWork,saveTournamentToCloudWithReason,scheduleCloudSave,setKsmCloudTimer,setKsmQueuedSaveRetryTimer,setKsmSaveStatusMode,setKsmSaveTimer,showKsmToast} from './cloud-realtime-save-and-load.js';
 import {KSM_AUTOSAVE_CLOUD_ID,KSM_CLOUD_RECOVERY_KEY,KSM_CLOUD_SESSION_KEY,KSM_SAVE_KEY,applyCourtSides,cloudBaseFor,ksmParkedWork,ksmRestoreRecoveries,noteLocalMutation} from './sync-state-and-rebase.js';
@@ -15,7 +15,7 @@ import {KSM_TAB_ID,ksmAdoptOrphanOutbox,ksmOutboxKey,ksmPeekOrphanOutbox,ksmRead
 import {ksmPendingRestoreMark} from './undo-regenerate.js';
 import * as KSMEngine from '../../engine/index.ts';
 import {dispatch,getState,tournamentSlice} from '../../store/index.ts';
-import {ksmSetDivisionCourts} from '../setup/divisions-store.js';
+import {ksmSetDivisionCourts} from '../setup/divisions-store.ts';
 // The cloud session, the outbox and the local autosave (step 3d of #136, from app/js/20-cloud-session-and-autosave.js).
 // cloudSession is read from localStorage by initCloudSession(), which app/js/20- runs where this file used to load.
 // scheduleAutoSave(), saveAuto() and criticalAutoSave() are at the end of this file; tests wrap them through window

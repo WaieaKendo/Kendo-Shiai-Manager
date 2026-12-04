@@ -1,8 +1,8 @@
 // @ts-check
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectCompetitors,selectDivisionCourts,selectDivisionTypes,selectDivisions,selectExhibitions,selectGenerated} from '../selectors.js';
+import {selectAllMatches,selectCompetitors,selectDivisionCourts,selectDivisionTypes,selectDivisions,selectExhibitions,selectGenerated} from '../selectors.ts';
 import {generatePools} from '../engine/engine-generation.js';
-import {eligibleIndividuals,eligibleTeams,isTeamDivision} from '../engine/engine-pools.js';
+import {eligibleIndividuals,eligibleTeams,isTeamDivision} from '../engine/engine-pools.ts';
 import {ksmRenderTournamentStatus} from '../react-bridges/registration.js';
 import {ksmShowValidationDialog} from '../react-bridges/shell.js';
 import {ksmGrandChampionError,ksmGrandChampions} from './grand-champion.js';

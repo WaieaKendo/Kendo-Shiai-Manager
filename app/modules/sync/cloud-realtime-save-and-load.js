@@ -1,5 +1,5 @@
 // @ts-check
-import {selectAllMatches,selectChampionshipNodes,selectCourtActiveDivision,selectCourtState,selectCurrentByDivision,selectCurrentCourt,selectCurrentDivision,selectDivisions,selectMatches,selectPublicCourt,selectSingleElimComps,selectSingleElimNodes} from '../selectors.js';
+import {selectAllMatches,selectChampionshipNodes,selectCourtActiveDivision,selectCourtState,selectCurrentByDivision,selectCurrentCourt,selectCurrentDivision,selectDivisions,selectMatches,selectPublicCourt,selectSingleElimComps,selectSingleElimNodes} from '../selectors.ts';
 import {getState,holdNotifications} from '../../store/index.ts';
 import {ksmEmptyScore,ksmSetCurrentCourt,ksmSetPublicCourt,ksmSetScore,ksmLoadTournamentState,ksmShowDivision,ksmShowMatch,state} from '../app-state.js';
 import {cloudSocketUrl,connectCloudSocket,ksmCacheTournament,ksmReadHeaders,ksmUsesAccountAuth,loadTournamentFromCloud,setSessionRole} from '../auth/auth0-access.js';
@@ -9,9 +9,9 @@ import {ensureCourtHistory,updateUndoButton} from '../court/court-scoring-and-hi
 import {syncIndividualSingleElim} from '../court/split-court-templates.js';
 import {syncChampionshipTemplate} from '../engine/engine-championship.js';
 import {matchBelongsToCourt} from '../engine/engine-generation.js';
-import {eligibleIndividuals} from '../engine/engine-pools.js';
-import {repairCompletedMatchResults} from '../engine/engine-result-integrity.js';
-import {ksmDrawWith,ksmSetDraw} from '../engine/structure-store.js';
+import {eligibleIndividuals} from '../engine/engine-pools.ts';
+import {repairCompletedMatchResults} from '../engine/engine-result-integrity.ts';
+import {ksmDrawWith,ksmSetDraw} from '../engine/structure-store.ts';
 import {ksmAddDaihyosenForTeamAwards,normalizeAllIndividualPoolTiebreakOrder} from '../engine/engine-standings-and-tiebreaks.js';
 import {esc} from '../html-text.ts';
 import {noteLocalMutation} from './sync-state-and-rebase.js';

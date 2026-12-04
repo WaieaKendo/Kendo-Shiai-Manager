@@ -1,8 +1,8 @@
 // Generation, the no-show rebuilds, the court helpers and the Pools view entry (step 4a of #136; was app/js/08-engine-generation.js).
 import {ksmClearHistory,ksmSetPoolViewDivision,ksmShowDivision,ksmShowMatch} from '../app-state.js';
-import {ksmSetDivisionCourt} from '../setup/divisions-store.js';
+import {ksmSetDivisionCourt} from '../setup/divisions-store.ts';
 import {getState,holdNotifications} from '../../store/index.ts';
-import {selectAllMatches,selectBrackets,selectByeWinners,selectChampionshipNodes,selectCompetitors,selectCourtState,selectCurrentByDivision,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectDivisionCourts,selectDivisionTypes,selectDivisions,selectExhibitions,selectGenerated,selectManagementRevision,selectMatches,selectPoolViewDivision,selectPools,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes,selectTeamElimTeams,selectTeamPools,selectTeams} from '../selectors.js';
+import {selectAllMatches,selectBrackets,selectByeWinners,selectChampionshipNodes,selectCompetitors,selectCourtState,selectCurrentByDivision,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectDivisionCourts,selectDivisionTypes,selectDivisions,selectExhibitions,selectGenerated,selectManagementRevision,selectMatches,selectPoolViewDivision,selectPools,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes,selectTeamElimTeams,selectTeamPools,selectTeams} from '../selectors.ts';
 import {renderAll} from '../court/court-context-and-pool-editing.js';
 import {individualMatchReady,initCourtStates,isCourtScorekeeper,isTeamMatch,renderDivisions,sortIndividualDivisionMatches,setCourtPointer,sortTeamMatches} from '../court/court-match-order.js';
 import {loadScoreFromMatch} from '../court/court-scoring-and-history.js';
@@ -10,7 +10,7 @@ import {ksmDeleteDivisionMatches,ksmSetAllMatches,ksmSetDivisionMatches} from '.
 import {renderScore} from '../court/scorekeeper-screen.js';
 import {renderContext,syncIndividualSingleElim} from '../court/split-court-templates.js';
 import {syncChampionshipTemplate} from './engine-championship.js';
-import {buildPoolMatches} from './engine-pools.js';
+import {buildPoolMatches} from './engine-pools.ts';
 import {buildIndividualSingleElimMatches} from './engine-single-elim.js';
 import {teamBracketNodesForCount} from './engine-team-bracket.js';
 import {syncTeamBracket} from './engine-team-matches.js';
@@ -27,7 +27,7 @@ import {isReadOnlySession} from '../session/staff-session-and-library.js';
 import {tournamentSettings} from '../sync/cloud-session-and-autosave.js';
 import {rememberLocalCourtDivision} from '../sync/sync-state-and-rebase.js';
 import {ksmMarkRegenerateSave} from '../sync/undo-regenerate.js';
-import {KSM_DRAW_KEYS,ksmDrawWith,ksmEditedPools,ksmNextManagementRevision,ksmSetDraw} from './structure-store.js';
+import {KSM_DRAW_KEYS,ksmDrawWith,ksmEditedPools,ksmNextManagementRevision,ksmSetDraw} from './structure-store.ts';
 import * as KSMEngine from '../../engine/index.ts';
 /**
  * One division drawn from the engine's plan (KSMEngine.generateDivision()): its matches (`allMatches`, through
@@ -38,7 +38,7 @@ import * as KSMEngine from '../../engine/index.ts';
  * from the store (the championship template's seeds, the division court) follow. `how.fresh`: the division's old entries are removed in the same action (Regenerate Single
  * Division); `how.lists`: more of the slice set with it when the division was drawn (the regenerate's managementRevision).
  * @param {string} div
- * @param {{type?:import('./structure-store.js').DrawAction,fresh?:boolean,lists?:import('./structure-store.js').DrawLists}} [how]
+ * @param {{type?:import('./structure-store.ts').DrawAction,fresh?:boolean,lists?:import('./structure-store.ts').DrawLists}} [how]
  */
 export function generateDivisionState(div,how={}){return holdNotifications(()=>{
   // One notification for the division's bouts and its draw (#15 PR 13c-2: the bouts are their own dispatches before it).

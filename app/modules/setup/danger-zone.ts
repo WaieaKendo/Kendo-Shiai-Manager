@@ -1,5 +1,5 @@
 import {getState} from '../../store/index.ts';
-import {selectGenerated} from '../selectors.js';
+import {selectGenerated} from '../selectors.ts';
 import {ksmCanDeleteTournament} from '../react-bridges/shell.js';
 import {requestTournamentGeneration} from '../registration/validation.js';
 import {isReadOnlySession} from '../session/staff-session-and-library.js';

@@ -1,10 +1,10 @@
 // @ts-check
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectCourtActiveDivision,selectCourtState,selectCurrentCourt,selectCurrentDivision,selectDivisionCourts,selectSingleElimNodes} from '../selectors.js';
+import {selectAllMatches,selectCourtActiveDivision,selectCourtState,selectCurrentCourt,selectCurrentDivision,selectDivisionCourts,selectSingleElimNodes} from '../selectors.ts';
 import {enforceUniqueIndividualMatches} from '../engine/engine-championship.js';
 import {singleElimMatchCompare} from '../engine/engine-single-elim.js';
 import {ksmSetDivisionMatches,ksmSortDivisionMatches,ksmUpdateMatches} from './match-writes.js';
-import {ksmAdvanceBracket,ksmNodesWithWinners} from '../engine/structure-store.js';
+import {ksmAdvanceBracket,ksmNodesWithWinners} from '../engine/structure-store.ts';
 import * as KSMEngine from '../../engine/index.ts';
 // ==========================================================
 // KSM v3.12.4 — Split-Court Template Consolidation

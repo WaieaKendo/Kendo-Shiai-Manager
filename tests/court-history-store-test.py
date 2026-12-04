@@ -1,7 +1,7 @@
 """The court history and Undo/Redo in the store (#15 PR 13b, docs/STORE.md section 3 item 13).
 
 `courtActionHistory`, `courtRedoHistory` and `courtUndoLog` are the `tournament` slice's; `state` reads them through
-getters and every write is one court/… action (app/modules/court/court-history-store.js): `court/actionRecorded` (a
+getters and every write is one court/… action (app/modules/court/court-history-store.ts): `court/actionRecorded` (a
 court action's entry pushed, the Redo list cleared, the list trimmed), `court/undo` / `court/redo` (the entry moved
 between the lists, the F30 Undo log appended, and every store-owned key the entry's patches change, in one dispatch),
 `court/historyNormalized` (the maps created, old-format entries dropped) and `court/historyForgotten` (a grand

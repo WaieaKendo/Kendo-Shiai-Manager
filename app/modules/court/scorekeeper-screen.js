@@ -1,6 +1,6 @@
 // @ts-check
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectMatches} from '../selectors.js';
+import {selectAllMatches,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectMatches} from '../selectors.ts';
 import {applyCourtState,findNextForCourt,individualMatchReady} from './court-match-order.js';
 import {fusen,matchRequiresWinner} from './court-scoring-and-history.js';
 import {renderContext,renderQueue,setCourtCompletePresentation} from './split-court-templates.js';

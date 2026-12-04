@@ -1,6 +1,6 @@
 // @ts-check
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectCompetitors,selectDivisions,selectExhibitions,selectGenerated,selectPools,selectRegMode,selectTeams} from '../selectors.js';
+import {selectAllMatches,selectCompetitors,selectDivisions,selectExhibitions,selectGenerated,selectPools,selectRegMode,selectTeams} from '../selectors.ts';
 import {renderDivisions} from '../court/court-match-order.js';
 import {ksmSetting,scheduleAutoSave} from '../sync/cloud-session-and-autosave.js';
 import {regTab} from '../navigation.js';
@@ -10,7 +10,7 @@ import {ksmAssignTeamDivision,ksmDivisionName,ksmTeamDivisions} from '../registr
 import {renderTournamentStatus} from '../registration/validation.js';
 import {isReadOnlySession} from '../session/staff-session-and-library.js';
 import {showKsmToast} from '../sync/cloud-realtime-save-and-load.js';
-import {ksmAddPeople,ksmCurrentPerson,ksmCyclePersonStatus,ksmRemovePerson,ksmUpdatePerson} from '../registration/people-store.js';
+import {ksmAddPeople,ksmCurrentPerson,ksmCyclePersonStatus,ksmRemovePerson,ksmUpdatePerson} from '../registration/people-store.ts';
 // ==========================================================
 // React Registration, parts 1 and 2 (app/react/features/registration/, roadmap M.13, #136 step 2)
 // Registration draws two parts with React islands, mounted by app/react/features/registration/main.tsx:

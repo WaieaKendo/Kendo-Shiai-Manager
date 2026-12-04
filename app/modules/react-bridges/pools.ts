@@ -1,5 +1,5 @@
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectPools} from '../selectors.js';
+import {selectAllMatches,selectPools} from '../selectors.ts';
 import {renderPools} from '../engine/engine-generation.js';
 import {cloneJson} from '../sync/sync-state-and-rebase.js';
 // ==========================================================

@@ -492,7 +492,7 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
      `divisionCourtChanged`, `divisionsReplaced` (the sample tournament), `presetHidden`, `presetsRestored`. They share one
      reducer that sets the lists the payload names: what each edit does is pure engine code (`addedDivision()`,
      `removedDivision()`, `movedDivision()`, `defaultedDivisionCourts()`, `withDivisionCourts()`,
-     `renamedDivisionState()`), run by the app's helpers (`app/modules/setup/divisions-store.js`, one per edit) on the
+     `renamedDivisionState()`), run by the app's helpers (`app/modules/setup/divisions-store.ts`, one per edit) on the
      current lists right before the dispatch. Why not in the reducers: the store bundle's gzip budget (section 5); ten
      reducers repeating the engine's rules cost +640 bytes gzip, over it. A load still lands through `replaceState()`.
    - The rename is one `divisionRenamed` with the lists `renamedDivisionState()` rewrote and the record appended to
@@ -532,7 +532,7 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
      the three lists), `peopleLoaded` (whole lists: the samples, Clear, the team-division migration, the test API's
      `setPeople()`), and `teamDivisionAdded` / `…Updated` / `…Moved` / `…Removed`, which set `teamDivisions` and, when a
      team division edit changes its teams (the first one takes the teams without one; a new match format; a removal moves
-     them), `teams` in the same action. Every writer goes through `app/modules/registration/people-store.js`; readers keep
+     them), `teams` in the same action. Every writer goes through `app/modules/registration/people-store.ts`; readers keep
      `state.x`. A source check (`tests/store/people.test.mjs`) fails on an assignment, a list method or a known alias write.
    - **How a row is named: by its index.** Players and exhibition matches have no id, and a 4.0 save's teams get one only
      at the migration, so a row action names its row by its index in the list, resolved by the caller right before the
@@ -615,7 +615,7 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
       draw dropping the pools' `court`, a pool's split court kept on it by `poolCourtFor()` (it wrote `pool.court` in place;
       found by the strict browser tests, not by the first draft of the snapshot test), a Registration edit followed into
       `singleElimComps`). Every writer goes through
-      `app/modules/engine/structure-store.js` (`ksmSetDraw()`, `ksmDrawWith()`: one division's entries with the key order a
+      `app/modules/engine/structure-store.ts` (`ksmSetDraw()`, `ksmDrawWith()`: one division's entries with the key order a
       `delete` and an assignment left, `ksmEditedPools()`); readers keep `state.x`. A source check
       (`tests/store/structure.test.mjs`) fails on an assignment, a `delete`, a list method or a known in-place write.
     - **Order, and why no half-drawn division is visible**: `generateDivisionState()` writes the plain parts first
@@ -710,7 +710,7 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
       champion's draw and clear, the tiebreak reorder on the live state). A division drawn carries its queue position in its
       draw action (`divisionGenerated`, `divisionRegenerated`, `divisionCleared`; `drawReset` empties the map); the rename
       carries `courtState` / `courtActiveDivision` in `tournament/divisionRenamed` (`KSM_RENAMED_STATE_KEYS`: it is now
-      everything `renamedDivisionState()` rewrites). Every writer goes through `app/modules/court/court-pointers-store.js`
+      everything `renamedDivisionState()` rewrites). Every writer goes through `app/modules/court/court-pointers-store.ts`
       (`ksmMoveCourtPointers()`: only the entries that change, none when nothing does, so a self-heal that lands where the
       court is notifies no one); readers keep `state.x`. A source check (`tests/store/court-pointers.test.mjs`) fails on an
       assignment, a `delete` or an `Object.assign` of the three in app code.
@@ -750,7 +750,7 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
       log limit; a Redo after a remote apply; a 4.0-shaped save with old entries (no identities, a pre-`patch-v1` entry);
       four save conflicts; the grand champion drawn, its history forgotten when cleared; the reset; a tournament switch).
     - Actions (`meta.court`; the app computes each court's new list from the store's, right before the dispatch, in
-      `app/modules/court/court-history-store.js`): `court/actionRecorded` (the entry pushed, the court's Redo list cleared,
+      `app/modules/court/court-history-store.ts`): `court/actionRecorded` (the entry pushed, the court's Redo list cleared,
       the oldest dropped beyond 100), `court/undo` / `court/redo` (the entry moved, the F30 log entry appended, trimmed to
       40, and every store-owned key the entry's patches changed), `court/historyNormalized` (`ensureCourtHistory()`: maps
       created, pre-`patch-v1` entries dropped; now only when something changes, where it reassigned both lists on every
@@ -1136,7 +1136,7 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
       gzip, over the budget: 9,937 → 9,944 with the dev-only form). What 14c still needs: nothing from the tests (they already read through
       `state` getters over a store; a module whose reads become selectors keeps its vm test working until `state` goes in step 6).
 
-    **Done in item 14c-1**: court/'s `state.x` reads are `selectX(getState())` (`app/modules/selectors.js`: the current court,
+    **Done in item 14c-1**: court/'s `state.x` reads are `selectX(getState())` (`app/modules/selectors.ts`: the current court,
     division and index, the pool view, `regMode`, the score pad, `allMatches`, `matches` (derived as in app-state.js), the
     court pointers, the history lists, the brackets and bracket nodes, `divisionCourts`, `divisions`, the people, and
     `selectTournamentField(s, key)` for a key a module holds in a variable; each returns what the `state` getter returns, so a
@@ -1154,7 +1154,7 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
     test whose context stubs `state` with a plain object gets the selectors over it from `tests/lib/plain-selectors.mjs`;
     `vmStore()` gives its store's context the selectors.
 
-    **Done in item 14c-2**: engine/'s `state.x` reads are `selectX(getState())` (12 more selectors in `app/modules/selectors.js`:
+    **Done in item 14c-2**: engine/'s `state.x` reads are `selectX(getState())` (12 more selectors in `app/modules/selectors.ts`:
     `pools`, `teamPools`, `divisionTypes`, `exhibitions`, `teamDivisions`, `singleElimComps`, `byeWinners`, `generated`,
     `managementRevision`, `championshipNodes`, `teamElimTeams`, `currentByDivision`; structure-store.js reads its keys through
     `selectTournamentField`). The one write, `state.history=[]`, is `ksmClearHistory()`. **Left in engine/** because they use `state`
@@ -1163,7 +1163,7 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
     get the selectors from `plainSelectors()`; four source-text checks follow the new wording.
 
     **Done in item 14c-3**: registration/ and results/'s `state.x` reads are `selectX(getState())` (new selectors in
-    `app/modules/selectors.js`: `grandChampions`, `awards`, `teamAwardMode`; the dynamic `state[key]` / `state[LIST[kind]]` reads in
+    `app/modules/selectors.ts`: `grandChampions`, `awards`, `teamAwardMode`; the dynamic `state[key]` / `state[LIST[kind]]` reads in
     grand-champion.js and people-store.js are `selectTournamentField`). `state.history=[]` is `ksmClearHistory()`.
     **Left** because they use `state` as an object: team-divisions.js (`migrateTeamDivisions(state, …)` and
     `ksmTeamInDrawOf(state, …)`); results/print.js has its own local `state` (a payload copy) and never imported the app's.
