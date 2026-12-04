@@ -9,7 +9,7 @@ import { ksmLibraryCard, ksmLibraryInput, ksmLocalDraftSummary, startLibraryInpu
 const classic = moduleSource(new URL('../../app/modules/react-bridges/library.ts', import.meta.url).pathname);
 function source(name) {
   const start = classic.indexOf(`function ${name}(`);
-  assert.ok(start >= 0, `${name} is missing from react-bridges/library.js`);
+  assert.ok(start >= 0, `${name} is missing from react-bridges/library.ts`);
   const lineEnd = classic.indexOf('\n', start);
   if (!classic.slice(start, lineEnd).endsWith('{')) return classic.slice(start, lineEnd + 1);
   return classic.slice(start, classic.indexOf('\n}\n', start) + 3);
