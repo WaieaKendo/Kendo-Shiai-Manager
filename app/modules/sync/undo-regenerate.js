@@ -1,6 +1,6 @@
 // @ts-check
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectManagementRevision} from '../selectors.js';
+import {selectAllMatches,selectManagementRevision} from '../selectors.ts';
 import {cloudHeaders,ksmCacheTournament} from '../auth/auth0-access.js';
 import {isReadOnlySession} from '../session/staff-session-and-library.js';
 import {writeCloudDiagnosticsState} from './cloud-diagnostics.ts';

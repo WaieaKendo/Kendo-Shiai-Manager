@@ -100,7 +100,7 @@ function definitionStarts(source, name) {
 // Extracts a named function declaration's source. The app redefines many
 // functions later in the file to override earlier versions; the browser runs the
 // LAST definition, so that is the default. Pass { occurrence: 'first' } for the original.
-// A replaceable function (step 4d of #136, app/modules/replaceable.js) keeps its code in `function NAMEImpl(...)`
+// A replaceable function (step 4d of #136, app/modules/replaceable.ts) keeps its code in `function NAMEImpl(...)`
 // and exports `const NAME = replaceable('NAME', NAMEImpl)`: when `function NAME(` is not found, the Impl is cut out
 // and renamed to NAME, so a test runs the real code under the name it always used.
 export function extractFunction(source, name, { occurrence = 'last' } = {}) {

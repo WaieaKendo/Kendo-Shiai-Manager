@@ -1,14 +1,14 @@
 // @ts-check
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectCourtState,selectCurrentCourt,selectDivisionCourts,selectDivisionTypes,selectDivisions,selectSingleElimNodes} from '../selectors.js';
+import {selectAllMatches,selectCourtState,selectCurrentCourt,selectDivisionCourts,selectDivisionTypes,selectDivisions,selectSingleElimNodes} from '../selectors.ts';
 import {DIVISION_PRESETS,ksmShowDivision,ksmShowMatch} from '../app-state.js';
 import {findNextForCourt,individualMatchReady,isTeamMatch,renderDivisions} from '../court/court-match-order.js';
 import {ksmDivisionReadyOnCourt} from '../react-bridges/court.js';
-import {ksmResolveCourts} from '../court/court-pointers-store.js';
+import {ksmResolveCourts} from '../court/court-pointers-store.ts';
 import {ksmUpdateMatches} from '../court/match-writes.js';
 import {matchBelongsToCourt} from '../engine/engine-generation.js';
-import {championshipCourtFor,divisionCourtMode,poolCourtFor} from '../engine/engine-pools.js';
-import {ksmEditedPools,ksmSetDraw} from '../engine/structure-store.js';
+import {championshipCourtFor,divisionCourtMode,poolCourtFor} from '../engine/engine-pools.ts';
+import {ksmEditedPools,ksmSetDraw} from '../engine/structure-store.ts';
 import {ksmRenderSetupDivisions,ksmRenderSetupHeader} from '../react-bridges/setup.js';
 import {ksmRenderGrandChampionSetup} from '../registration/grand-champion.js';
 import {renderReg} from '../registration/registration.js';
@@ -17,7 +17,7 @@ import {renderTournamentStatus} from '../registration/validation.js';
 import {ksmRefreshTournamentChip} from '../session/tournament-switcher.js';
 import {showKsmToast} from '../sync/cloud-realtime-save-and-load.js';
 import {ksmSetSetting,ksmSetting} from '../sync/cloud-session-and-autosave.js';
-import {ksmAddDivision,ksmRemoveDivision,ksmSetDivisionCourt,ksmSetDivisionFormat} from './divisions-store.js';
+import {ksmAddDivision,ksmRemoveDivision,ksmSetDivisionCourt,ksmSetDivisionFormat} from './divisions-store.ts';
 import * as KSMEngine from '../../engine/index.ts';
 // #15 PR 9: the division lists are the store's; each edit is one action (./divisions-store.js).
 // A name the add path refuses (KSMEngine.divisionAddError(): the team event's or the exhibitions' name, the #185 review's

@@ -1,5 +1,5 @@
 // @ts-check
-import {selectAllMatches,selectCompetitors,selectDivisionRenames,selectDivisions} from '../selectors.js';
+import {selectAllMatches,selectCompetitors,selectDivisionRenames,selectDivisions} from '../selectors.ts';
 import {DIVISION_PRESETS,ksmShowDivision,ksmSnapshot} from '../app-state.js';
 import {deviceSlice,dispatch,getState} from '../../store/index.ts';
 import {renderDivisions} from '../court/court-match-order.js';
@@ -11,7 +11,7 @@ import {isReadOnlySession} from '../session/staff-session-and-library.js';
 import {removeDivision,renderDivisionSetup} from '../setup/division-setup.js';
 import {cloudSession} from '../sync/cloud-session-and-autosave.js';
 import {ksmLocalCourtDivision,setLocalCourtDivision} from '../sync/sync-state-and-rebase.js';
-import {ksmHidePreset,ksmMoveDivision,ksmRemoveDivision,ksmRenameDivisionLists,ksmRestorePresets} from '../setup/divisions-store.js';
+import {ksmHidePreset,ksmMoveDivision,ksmRemoveDivision,ksmRenameDivisionLists,ksmRestorePresets} from '../setup/divisions-store.ts';
 import * as KSMEngine from '../../engine/index.ts';
 // ==========================================================
 // React Setup screen (app/react/features/setup/, roadmap M.13, #136 step 2)

@@ -1,12 +1,12 @@
 // @ts-check
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectCompetitors,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectDivisionTypes,selectMatches,selectPools,selectTeamBracketNodes,selectTeams} from '../selectors.js';
+import {selectAllMatches,selectCompetitors,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectDivisionTypes,selectMatches,selectPools,selectTeamBracketNodes,selectTeams} from '../selectors.ts';
 import {performCourtAction} from '../court/court-scoring-and-history.js';
 import {ksmUpdateMatch} from '../court/match-writes.js';
 import {renderScore} from '../court/scorekeeper-screen.js';
 import {championshipLabels} from '../engine/engine-championship.js';
 import {matchBelongsToCourt} from '../engine/engine-generation.js';
-import {eligibleTeams,isTeamDivision} from '../engine/engine-pools.js';
+import {eligibleTeams,isTeamDivision} from '../engine/engine-pools.ts';
 import {isTeamRoundRobinDivision,teamRoundRobinPlacements} from '../engine/engine-standings-and-tiebreaks.js';
 import {esc} from '../html-text.ts';
 import {ksmTeamSettings} from '../registration/team-divisions.js';

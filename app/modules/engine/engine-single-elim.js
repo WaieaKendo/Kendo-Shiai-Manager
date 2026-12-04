@@ -1,10 +1,10 @@
 // @ts-check
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectChampionshipNodes,selectDivisionCourts,selectSingleElimComps,selectSingleElimNodes} from '../selectors.js';
+import {selectAllMatches,selectChampionshipNodes,selectDivisionCourts,selectSingleElimComps,selectSingleElimNodes} from '../selectors.ts';
 import {syncIndividualSingleElim} from '../court/split-court-templates.js';
 import {ksmSetDivisionMatches} from '../court/match-writes.js';
 import {champWinnerObj,seedNameForLabel} from './engine-championship.js';
-import {eligibleIndividuals} from './engine-pools.js';
+import {eligibleIndividuals} from './engine-pools.ts';
 import {teamBracketNodesForCount} from './engine-team-bracket.js';
 import * as KSMEngine from '../../engine/index.ts';
 const BRACKET_SLOT_TEMPLATES={

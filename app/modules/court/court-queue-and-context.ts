@@ -1,10 +1,9 @@
-// @ts-check
 import {getState} from '../../store/index.ts';
-import {selectCurrentDivision} from '../selectors.js';
-import {divisionCourtMode} from '../engine/engine-pools.js';
+import {selectCurrentDivision} from '../selectors.ts';
+import {divisionCourtMode} from '../engine/engine-pools.ts';
 import * as KSMEngine from '../../engine/index.ts';
 // ---------- KSM v3.9.1 Grouped court queue ----------
-export function normalizeQueueGroupLabel(label){return KSMEngine.normalizeQueueGroupLabel(label);// moved to app/engine/labels.ts
+export function normalizeQueueGroupLabel(label:string){return KSMEngine.normalizeQueueGroupLabel(label);// moved to app/engine/labels.ts
   }
 
 
@@ -46,7 +45,7 @@ export const SINGLE_ELIM_CONTEXT_LAYOUTS = {
   32:{left:['Round of 32','Round of 16'],right:['Quarterfinal','Semifinal','Final']}
 };
 
-export function setCourtSupportMode(mode){
+export function setCourtSupportMode(mode:string){
   const grid=document.querySelector('#score .sk-support-grid');
   const queueCard=document.querySelector('#score .sk-queue-card');
   if(!grid||!queueCard)return;

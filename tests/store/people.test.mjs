@@ -1,6 +1,6 @@
 // #15 PR 10 (docs/STORE.md section 3 item 10): the people (`competitors`, `teams`, `exhibitions`, `teamDivisions`) are
 // the `tournament` slice's. `state` reads them through enumerable getters (the snapshot keeps every key, value, type and
-// row order); each write is one tournament/… action (app/modules/registration/people-store.js); a row is named by its
+// row order); each write is one tournament/… action (app/modules/registration/people-store.ts); a row is named by its
 // index; rows are store data, so an in-place edit throws in tests and is applied in production; a rename moves the
 // players in its one tournament/divisionRenamed.
 import test from 'node:test';
@@ -120,7 +120,7 @@ test('the rename is one tournament/divisionRenamed: the players move with the di
   assert.equal(t(s).competitors[1], before.competitors[1], 'a player of another division is the same object');
   assert.ok(t(s).divisions.includes('Under 12') && !t(s).divisions.includes('Kids'));
   // The app: the list includes competitors, and since #15 item 14a nothing else of the rename is assigned to `state`.
-  const store = read('app/modules/setup/divisions-store.js'), setup = read('app/modules/react-bridges/setup.js');
+  const store = read('app/modules/setup/divisions-store.ts'), setup = read('app/modules/react-bridges/setup.js');
   assert.match(store, /export const KSM_RENAMED_STATE_KEYS=Object\.freeze\(\[\.\.\.KSM_DIVISION_STATE_KEYS,'competitors','grandChampions','courtState','courtActiveDivision'\]\);/);
   assert.match(store, /for\(const key of KSM_RENAMED_STATE_KEYS\)/);
   // (#15 PR 13c-1: `allMatches` goes through its write module; item 14a: no plain assign, the engine rewrites only these keys.)
@@ -187,7 +187,7 @@ test('source: every write to the four lists is an action (no assignment, list me
   assert.doesNotMatch(td, /\b(t|team)\.(teamDivisionId|type)=(?!=)|\bd\.order=(?!=)|Object\.assign\(d,/);
   assert.doesNotMatch(bridge, /\]\.status=|\]\[key\]=value/);
   // Only people-store.js dispatches the people actions.
-  for (const file of files.filter(f => f !== 'app/modules/registration/people-store.js')) {
+  for (const file of files.filter(f => f !== 'app/modules/registration/people-store.ts')) {
     assert.doesNotMatch(read(file), /(competitor|team|exhibition)(Added|Updated|Removed|StatusCycled)\(|peopleLoaded\(|teamDivision(Added|Updated|Moved|Removed)\(/, file);
   }
 });

@@ -1,7 +1,7 @@
 """The court pointers in the store (#15 PR 13a, docs/STORE.md section 3 item 13).
 
 `courtState`, `courtActiveDivision` and `currentByDivision` are the `tournament` slice's; `state` reads them through
-getters and every write is one action (app/modules/court/court-pointers-store.js): `court/divisionSelected` (a court's
+getters and every write is one action (app/modules/court/court-pointers-store.ts): `court/divisionSelected` (a court's
 scorekeeper picking a division), `court/pointerMoved` (Next Match, a render's self-heal, the catch-up after Staff Login),
 `court/pointersResolved` (a structural edit re-resolving the courts), the draw actions (a division drawn with its
 queue position) and `tournament/divisionRenamed` (the rename rewrites the courts' divisions). No behaviour change.

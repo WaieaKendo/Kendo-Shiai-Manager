@@ -1,4 +1,3 @@
-// @ts-check
 // Replaceable functions (step 4d of #136).
 //
 // Tests (KSMTest.app.NAME = ..., window.NAME = ..., the goldens' window wrappers around the save functions)
@@ -18,14 +17,12 @@
 // Add a function here only when a test replaces it; every other call between modules is an ordinary import.
 // tests/window-exports-test.mjs keeps `name` equal to the exported const's name.
 /**
- * @template {(...args: any[]) => any} F
- * @param {string} name  the window property tests use (the exported const has the same name)
- * @param {F} impl  the real implementation
- * @returns {F}  the stable function callers use
+ * `name`: the window property tests use (the exported const has the same name); `impl`: the real implementation;
+ * returns the stable function callers use.
  */
-export function replaceable(name, impl) {
+export function replaceable<F extends (...args: any[]) => any>(name: string, impl: F): F {
   let current = impl;
-  const stable = /** @type {F} */ ((...args) => current(...args));
-  Object.defineProperty(window, name, { get: () => current, set: v => { current = v; }, enumerable: true, configurable: true });
+  const stable = ((...args: any[]) => current(...args)) as F;
+  Object.defineProperty(window, name, { get: () => current, set: (v: F) => { current = v; }, enumerable: true, configurable: true });
   return stable;
 }

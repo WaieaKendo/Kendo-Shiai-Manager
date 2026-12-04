@@ -1,7 +1,7 @@
 // #15 PR 12a (docs/STORE.md section 3 item 12): the draw structure (`pools`, `teamPools`, `brackets`, `singleElimComps`,
 // `byeWinners`, `generated`, `managementRevision`) is the `tournament` slice's. `state` reads it through enumerable getters
 // (the snapshot keeps every key, value, type and order); each write is one tournament/… action
-// (app/modules/engine/structure-store.js); the draw is store data, so an in-place edit throws in tests and is applied in
+// (app/modules/engine/structure-store.ts); the draw is store data, so an in-place edit throws in tests and is applied in
 // production. The browser half (every generator, regenerate, Edit Pool, No Shows, grand champion draws, loads, the three
 // save conflicts and the undo-regenerate restore against the code before this PR) is tests/structure-store-test.py.
 import test from 'node:test';
@@ -164,13 +164,13 @@ test('source: every write to the draw is an action (no assignment, delete, list 
   const gen = read('app/modules/engine/engine-generation.js');
   assert.doesNotMatch(gen, /pool\.players=|pool\.size=|comps\[idx\]=null|state\.pools\[div\]=|state\.brackets\[div\]=/);
   assert.doesNotMatch(read('app/modules/setup/division-setup.js'), /delete p\.court/);
-  assert.doesNotMatch(read('app/modules/engine/engine-pools.js'), /if\(pool\)pool\.court=court/);
+  assert.doesNotMatch(read('app/modules/engine/engine-pools.ts'), /if\(pool\)pool\.court=court/);
   assert.doesNotMatch(read('app/modules/registration/grand-champion.js'), /forEach\(c=>swap\(c|forEach\(x=>swap\(x/);
   // (PR 12b: `teamElimTeams` is store data too, so the follow builds new lists for both maps; tests/store/bracket-nodes.test.mjs.)
-  assert.doesNotMatch(read('app/modules/registration/people-store.js'), /list\[i\]=to/);
+  assert.doesNotMatch(read('app/modules/registration/people-store.ts'), /list\[i\]=to/);
   assert.doesNotMatch(read('app/modules/court/court-context-and-pool-editing.js'), /state\.brackets=state\.brackets\|\|\{\}/);
   // Only structure-store.js dispatches the draw actions (through ksmSetDraw()).
-  for (const file of files.filter(f => f !== 'app/modules/engine/structure-store.js')) {
+  for (const file of files.filter(f => f !== 'app/modules/engine/structure-store.ts')) {
     assert.doesNotMatch(read(file), new RegExp(`\\.(${ACTIONS.join('|')})\\(`), file);
   }
 });

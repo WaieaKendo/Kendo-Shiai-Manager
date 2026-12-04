@@ -23,7 +23,7 @@ function extractConstStatement(source,name){
 }
 
 const staticChecks=[
-  [html.includes('function poolPlayerSlotLetter(index)'),'canonical pool-slot helper'],
+  [/function poolPlayerSlotLetter\(index\s*\)/.test(html),'canonical pool-slot helper'],
   [enginePools.includes('poolSlot: poolPlayerSlotLetter(index), poolSlotIndex: index'),'pool entries store explicit slot metadata'],
   [enginePools.includes('whitePoolSlot: poolPlayerSlot(w, whiteIndex)'),'white Match Object slot metadata'],
   [enginePools.includes('redPoolSlot: poolPlayerSlot(r, redIndex)'),'red Match Object slot metadata'],

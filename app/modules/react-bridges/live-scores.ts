@@ -1,5 +1,5 @@
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectTeamBracketNodes} from '../selectors.js';
+import {selectAllMatches,selectTeamBracketNodes} from '../selectors.ts';
 import {individualMatchReady,isTeamMatch,sortIndividualDivisionMatches,sortTeamMatches} from '../court/court-match-order.js';
 import {matchBelongsToCourt} from '../engine/engine-generation.js';
 import {ksmNextCourtDivision,ksmText} from './court.js';

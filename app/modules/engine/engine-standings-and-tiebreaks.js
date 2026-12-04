@@ -1,13 +1,13 @@
 // @ts-check
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectCurrentDivision,selectMatches,selectPools,selectTeamBracketNodes} from '../selectors.js';
+import {selectAllMatches,selectCurrentDivision,selectMatches,selectPools,selectTeamBracketNodes} from '../selectors.ts';
 import {ksmShowMatch,state} from '../app-state.js';
 import {individualMatchReady} from '../court/court-match-order.js';
-import {ksmMoveCourtPointers} from '../court/court-pointers-store.js';
+import {ksmMoveCourtPointers} from '../court/court-pointers-store.ts';
 import {ksmAppendMatches,ksmInsertMatches,ksmSetDivisionMatches} from '../court/match-writes.js';
 import {poolPositionsResolved,requiredSeedPlaces} from './engine-championship.js';
-import {eligibleTeams,isTeamDivision,poolCourtFor} from './engine-pools.js';
-import {replaceable} from '../replaceable.js';
+import {eligibleTeams,isTeamDivision,poolCourtFor} from './engine-pools.ts';
+import {replaceable} from '../replaceable.ts';
 import {ksmTeamSettings} from '../registration/team-divisions.js';
 import {divisionComplete} from '../results/results-and-awards.js';
 import {isReadOnlySession} from '../session/staff-session-and-library.js';

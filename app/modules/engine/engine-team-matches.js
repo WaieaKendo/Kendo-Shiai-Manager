@@ -1,10 +1,10 @@
 // @ts-check
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectTeamBracketNodes} from '../selectors.js';
+import {selectAllMatches,selectTeamBracketNodes} from '../selectors.ts';
 import {sortTeamMatches} from '../court/court-match-order.js';
 import {ksmAppendMatches,ksmSetDivisionMatches} from '../court/match-writes.js';
 import {ksmTeamSettings} from '../registration/team-divisions.js';
-import {ksmAdvanceBracket,ksmNodesWithWinners} from './structure-store.js';
+import {ksmAdvanceBracket,ksmNodesWithWinners} from './structure-store.ts';
 import * as KSMEngine from '../../engine/index.ts';
 /**
  * @param {string} k

@@ -11,7 +11,7 @@
 // a test or React writes through `window.NAME =` / a setter, must be exported as a live accessor
 // (Object.defineProperties), or window.NAME would keep the first value.
 // Every exported name must be an import or top-level declaration of app/main.js. Functions that tests replace
-// (replaceable(), app/modules/replaceable.js) define their own live accessor on window: each must be a module
+// (replaceable(), app/modules/replaceable.ts) define their own live accessor on window: each must be a module
 // `export const NAME = replaceable('NAME', ...)`, and everything a test replaces or wraps must be one of those or
 // exported live. Fails with the names missing/wrong.
 import fs from 'node:fs';
@@ -74,11 +74,11 @@ const exported = new Set([...plain, ...live]);
 for (const n of plain) if (live.has(n)) problems.push(`${n} is exported twice (Object.assign and defineProperties)`);
 for (const n of exported) if (!topLevel.has(n)) problems.push(`${EXPORTS_FILE} exports ${n}, which is not a top-level declaration or import in app/main.js`);
 
-// --- replaceable(): `export const NAME = replaceable('NAME', ...)` in a module (app/modules/replaceable.js) ---
+// --- replaceable(): `export const NAME = replaceable('NAME', ...)` in a module (app/modules/replaceable.ts) ---
 // It defines window.NAME itself (a live accessor), so it is exported without being listed above.
 const replaceableNames = new Map(); // name -> file
 for (const f of walkFiles('app/modules', ['.js', '.ts'])) {
-  if (f === 'app/modules/replaceable.js' || f === 'app/modules/replaceable.ts') continue;
+  if (f === 'app/modules/replaceable.ts' || f === 'app/modules/replaceable.ts') continue;
   for (const st of parseAst(read(f), { lang: 'js' }).body) {
     const d = st.type === 'ExportNamedDeclaration' && st.declaration?.type === 'VariableDeclaration' ? st.declaration.declarations[0] : null;
     if (!d || d.init?.type !== 'CallExpression' || d.init.callee.name !== 'replaceable') continue;
@@ -214,10 +214,10 @@ const liveSetter = new Map(); // live accessor name -> the setter's code
 for (const n of exported) if (topLevel.get(n) === 'import' && moduleLets.has(n)) mustBeLive(n, 'a module `let`, assigned inside its module');
 // An imported name cannot be assigned from the entry (or through window): a test or React that replaces it
 // (window.NAME = ..., a KSMTest setter) would never be seen by the module's own calls. Keep such a function
-// made replaceable() (app/modules/replaceable.js) or exported live. A module `let` is written through its setter.
+// made replaceable() (app/modules/replaceable.ts) or exported live. A module `let` is written through its setter.
 for (const [n, why] of accessor) {
   if (topLevel.get(n) !== 'import') continue;
-  if (!moduleLets.has(n)) { problems.push(`${n} is imported from a module but is replaced from outside (${[...why][0]}); make it replaceable() (app/modules/replaceable.js) instead`); accessor.delete(n); continue; }
+  if (!moduleLets.has(n)) { problems.push(`${n} is imported from a module but is replaced from outside (${[...why][0]}); make it replaceable() (app/modules/replaceable.ts) instead`); accessor.delete(n); continue; }
   const outside = [...why].filter(w => !w.startsWith('a module'));
   const set = moduleLets.get(n), code = liveSetter.get(n);
   if (outside.length && !set) problems.push(`${n} (a module \`let\`) is written from outside (${outside[0]}) but its module exports no set${n[0].toUpperCase() + n.slice(1)}(value)`);

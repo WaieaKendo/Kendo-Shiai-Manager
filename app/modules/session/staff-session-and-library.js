@@ -1,6 +1,6 @@
 // @ts-check
 import {getState} from '../../store/index.ts';
-import {selectCurrentCourt,selectCurrentDivision} from '../selectors.js';
+import {selectCurrentCourt,selectCurrentDivision} from '../selectors.ts';
 import {syncOwnCourtPointer} from '../court/court-match-order.js';
 import {cloudHeaders,connectCloudSocket,ksmCacheTournament,ksmCreateTournament,ksmExpireStaffSession,ksmFetchTournament,ksmUsesAccountAuth,loadTournamentFromCloud,readTournamentLibrary,renderHomeTournamentLibrary,setSessionRole,writeTournamentLibrary} from '../auth/auth0-access.js';
 import {ksmPendingSlug,setKsmPendingSlug} from '../links/friendly-links.js';

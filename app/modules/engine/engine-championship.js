@@ -1,11 +1,11 @@
 // @ts-check
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectBrackets,selectByeWinners,selectChampionshipNodes,selectCurrentDivision,selectDivisionCourts,selectGenerated,selectMatches,selectPools} from '../selectors.js';
+import {selectAllMatches,selectBrackets,selectByeWinners,selectChampionshipNodes,selectCurrentDivision,selectDivisionCourts,selectGenerated,selectMatches,selectPools} from '../selectors.ts';
 import {ksmAppendMatches,ksmSetDivisionMatches,ksmUpdateMatches} from '../court/match-writes.js';
-import {championshipCourtFor} from './engine-pools.js';
-import {ksmDrawWith,ksmSetDraw} from './structure-store.js';
+import {championshipCourtFor} from './engine-pools.ts';
+import {ksmDrawWith,ksmSetDraw} from './structure-store.ts';
 import {isPoolOnlyDivision} from '../results/results-and-awards.js';
-import {replaceable} from '../replaceable.js';
+import {replaceable} from '../replaceable.ts';
 import * as KSMEngine from '../../engine/index.ts';
 const CHAMPIONSHIP_TEMPLATE_VERSION='v1.0';
 /**

@@ -1,7 +1,7 @@
 """The bracket nodes in the store (#15 PR 12b, docs/STORE.md section 3 item 12).
 
 `championshipNodes`, `singleElimNodes`, `teamBracketNodes` and `teamElimTeams` are the `tournament` slice's; `state`
-reads them through getters and every write is one tournament/… action (app/modules/engine/structure-store.js): a
+reads them through getters and every write is one tournament/… action (app/modules/engine/structure-store.ts): a
 division's draw with the rest of its draw, the winners a scored bout advances as one tournament/advancementApplied. No
 behaviour change. Checked (one offline page, strict store: a write the conversion missed, a node edited in place
 included, throws):

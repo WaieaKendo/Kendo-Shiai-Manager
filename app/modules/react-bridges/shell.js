@@ -1,6 +1,6 @@
 // @ts-check
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectDivisions,selectGenerated} from '../selectors.js';
+import {selectAllMatches,selectDivisions,selectGenerated} from '../selectors.ts';
 import {cloudHeaders,ksmAccount,readTournamentLibrary,renderHomeTournamentLibrary,setSessionRole,writeTournamentLibrary} from '../auth/auth0-access.js';
 import {closeManagementModal,divisionRegenerationStatus} from '../registration/registration.js';
 import {ksmDivisionName,ksmTeamDivisions} from '../registration/team-divisions.js';

@@ -1,13 +1,13 @@
 // @ts-check
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectDivisionCourts,selectDivisions,selectScore,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes} from '../selectors.js';
+import {selectAllMatches,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectDivisionCourts,selectDivisions,selectScore,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes} from '../selectors.ts';
 import {individualMatchReady,isTeamMatch} from '../court/court-match-order.js';
-import {SINGLE_ELIM_CONTEXT_LAYOUTS} from '../court/court-queue-and-context.js';
+import {SINGLE_ELIM_CONTEXT_LAYOUTS} from '../court/court-queue-and-context.ts';
 import {activeScoreArrays,isScoringMatch,teamSideLabel} from '../court/court-queue-and-views.js';
 import {champMatchBySlot,championshipLabels,expectedRoundCount,firstRoundName,nextRoundFromName,previousRoundName,roundSequenceFromFirst,seedNameForLabel,sourceLabelForRound} from '../engine/engine-championship.js';
 import {matchBelongsToCourt} from '../engine/engine-generation.js';
-import {divisionCourtMode,isTeamDivision} from '../engine/engine-pools.js';
-import {winnerOf} from '../engine/engine-result-integrity.js';
+import {divisionCourtMode,isTeamDivision} from '../engine/engine-pools.ts';
+import {winnerOf} from '../engine/engine-result-integrity.ts';
 import {sideLabelGeneric,specificMatchSideLabel} from '../engine/engine-single-elim.js';
 import {isTeamRoundRobinDivision,teamPairIds,teamPairSummary,teamRoundRobinPairResolved,teamRoundRobinProgress,teamStandings} from '../engine/engine-standings-and-tiebreaks.js';
 import {teamWinner} from '../engine/engine-team-bracket.js';

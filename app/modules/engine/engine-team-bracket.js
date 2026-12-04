@@ -1,7 +1,7 @@
 // @ts-check
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectTeamElimTeams} from '../selectors.js';
-import {eligibleTeams} from './engine-pools.js';
+import {selectAllMatches,selectTeamElimTeams} from '../selectors.ts';
+import {eligibleTeams} from './engine-pools.ts';
 import {teamPairMatches} from './engine-standings-and-tiebreaks.js';
 import {syncTeamBracket} from './engine-team-matches.js';
 import {ksmTeamSettings} from '../registration/team-divisions.js';

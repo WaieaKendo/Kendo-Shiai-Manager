@@ -1,5 +1,5 @@
 import {getState} from '../../store/index.ts';
-import {selectCurrentCourt,selectCurrentIndex,selectMatches,selectScore,selectTeamBracketNodes} from '../selectors.js';
+import {selectCurrentCourt,selectCurrentIndex,selectMatches,selectScore,selectTeamBracketNodes} from '../selectors.ts';
 import {renderAll} from './court-context-and-pool-editing.js';
 import {matchRequiresWinner} from './court-scoring-and-history.js';
 import {matchBelongsToCourt} from '../engine/engine-generation.js';

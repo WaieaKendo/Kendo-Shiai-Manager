@@ -1,10 +1,10 @@
 // @ts-check
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectCourtActiveDivision,selectCourtState,selectDivisionCourts,selectPools,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes,selectTeams} from '../selectors.js';
+import {selectAllMatches,selectCourtActiveDivision,selectCourtState,selectDivisionCourts,selectPools,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes,selectTeams} from '../selectors.ts';
 import {isTeamMatch,sortTeamMatches} from '../court/court-match-order.js';
 import {championshipLabels,firstRoundName,nextRoundFromName} from '../engine/engine-championship.js';
 import {matchBelongsToCourt} from '../engine/engine-generation.js';
-import {championshipCourtFor,isTeamDivision} from '../engine/engine-pools.js';
+import {championshipCourtFor,isTeamDivision} from '../engine/engine-pools.ts';
 import {ksmRenderOverview} from '../react-bridges/overview.ts';
 import {ksmTeamSettings} from '../registration/team-divisions.js';
 import * as KSMEngine from '../../engine/index.ts';

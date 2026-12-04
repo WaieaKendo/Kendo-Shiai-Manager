@@ -1,18 +1,18 @@
 // @ts-check
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectCompetitors,selectDivisions,selectExhibitions,selectGenerated,selectTeams} from '../selectors.js';
+import {selectAllMatches,selectCompetitors,selectDivisions,selectExhibitions,selectGenerated,selectTeams} from '../selectors.ts';
 import {DIVISION_PRESETS,ksmShowDivision} from '../app-state.js';
 import {renderAll} from '../court/court-context-and-pool-editing.js';
 import {renderDivisions} from '../court/court-match-order.js';
 import {applyIndividualNoShow,applyWholeTeamNoShow} from '../engine/engine-generation.js';
-import {eligibleIndividuals,eligibleTeams} from '../engine/engine-pools.js';
+import {eligibleIndividuals,eligibleTeams} from '../engine/engine-pools.ts';
 import {ksmSetting,scheduleAutoSave} from '../sync/cloud-session-and-autosave.js';
 import {ksmConfirmNoShow,ksmRenderExhibitions,ksmRenderRegistration,ksmRenderTeams} from '../react-bridges/registration.js';
 import {ksmCloseShellDialog,ksmContinueRegenerateDivision,ksmOpenRegenerateDialog} from '../react-bridges/shell.js';
 import {ksmDefaultTeamDivisionId,ksmNewTeamIdentity,ksmNewTeamRows,ksmSetTeamCourt,ksmTeamDivision,ksmTeamSettings} from './team-divisions.js';
 import {renderTournamentStatus} from './validation.js';
-import {ksmOfferDivision,ksmReplaceDivisions} from '../setup/divisions-store.js';
-import {ksmAddPeople,ksmCyclePersonStatus,ksmLoadPeople,ksmUpdatePerson} from './people-store.js';
+import {ksmOfferDivision,ksmReplaceDivisions} from '../setup/divisions-store.ts';
+import {ksmAddPeople,ksmCyclePersonStatus,ksmLoadPeople,ksmUpdatePerson} from './people-store.ts';
 import * as KSMEngine from '../../engine/index.ts';
 // #15 PR 10: the people are store data (app/modules/registration/people-store.js): each write below is one action.
 export function addRow(n=1){ksmAddPeople('competitor',Array.from({length:Math.max(0,n)},()=>({name:'',dojo:'',division:selectDivisions(getState())[0]||'',seed:'',status:'Registered'})));if(window.regFilter)regFilter.value='';renderReg()}

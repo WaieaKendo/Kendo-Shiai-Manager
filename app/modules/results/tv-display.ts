@@ -1,5 +1,5 @@
 import {getState} from '../../store/index.ts';
-import {selectCourtActiveDivision,selectCourtState} from '../selectors.js';
+import {selectCourtActiveDivision,selectCourtState} from '../selectors.ts';
 import {isTeamMatch} from '../court/court-match-order.js';
 import {courtCurrentMatch,teamSideLabel} from '../court/court-queue-and-views.js';
 import {ksmRenderTv} from '../react-bridges/tv.ts';

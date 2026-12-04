@@ -1,6 +1,6 @@
 // @ts-check
 import {firstRoundName,nextRoundFromName} from '../engine/engine-championship.js';
-import {poolPlayerSlot} from '../engine/engine-pools.js';
+import {poolPlayerSlot} from '../engine/engine-pools.ts';
 import {slotLabel} from '../engine/engine-team-matches.js';
 import {esc} from '../html-text.ts';
 import {KSM_TEAM_PLACE_TIED} from './results-screen.js';

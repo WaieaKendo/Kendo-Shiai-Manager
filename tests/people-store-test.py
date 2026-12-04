@@ -1,7 +1,7 @@
 """The people in the store (#15 PR 10, docs/STORE.md section 3 item 10).
 
 `competitors`, `teams`, `exhibitions` and `teamDivisions` are the `tournament` slice's; `state` reads them through
-getters and every write is one tournament/… action (app/modules/registration/people-store.js). No behaviour change.
+getters and every write is one tournament/… action (app/modules/registration/people-store.ts). No behaviour change.
 Checked (one offline page, strict store: a write the conversion missed, a row edited in place included, throws):
 
   1. The saved snapshot is the same, value for value: after each step of a Registration session (rows added, edited

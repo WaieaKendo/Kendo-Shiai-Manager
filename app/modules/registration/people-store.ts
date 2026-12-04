@@ -1,4 +1,3 @@
-// @ts-check
 // The people in the store (#15 PR 10, docs/STORE.md section 3 item 10): `competitors`, `teams`, `exhibitions` and
 // `teamDivisions` are the `tournament` slice's; `state` reads them through getters (app/modules/app-state.js). Every
 // write is one of these helpers, one tournament/… action each. Rows are store data (frozen in the tests): a row is never
@@ -16,30 +15,32 @@
 // team bracket's teams (`teamElimTeams`, whose rosters the next rounds' bouts are built from), from generation until the
 // next load. An edit of such a row showed there too (the same object), so the row that replaces it takes its place there
 // (followDraw()); a list a load or a remote apply gave holds copies, which no edit ever reached, then or now.
-import {selectTournamentField} from '../selectors.js';
+import {selectTournamentField} from '../selectors.ts';
 import {dispatch,getState,tournamentSlice} from '../../store/index.ts';
 import {settingsMeta} from '../sync/cloud-session-and-autosave.js';
-import {ksmSetDraw} from '../engine/structure-store.js';
-/** @typedef {'competitor'|'team'|'exhibition'} PersonKind */
-/** @typedef {Record<string,unknown>} PersonRow */
-/** The lists of the store's PeopleLists, as the app's types have them (Competitor, Team, Exhibition, TeamDivision). @typedef {{competitors?:object[],teams?:object[],exhibitions?:object[],teamDivisions?:object[]|undefined}} PeopleLists */
-/** @typedef {'peopleLoaded'|'teamDivisionAdded'|'teamDivisionUpdated'|'teamDivisionMoved'|'teamDivisionRemoved'} PeopleAction */
-const LIST=/** @type {const} */ ({competitor:'competitors',team:'teams',exhibition:'exhibitions'});
-/** Each row an edit replaced → the row that replaced it. @type {WeakMap<object,object>} */
-const successors=new WeakMap();
-/** The row object `row` is now: itself, or the one the edits since made of it (it may since be removed: then not in its list). @template T @param {T} row @returns {T} */
-export function ksmCurrentPerson(row){let r=/** @type {any} */ (row);while(r&&typeof r==='object'&&successors.has(r))r=successors.get(r);return r}
+import {ksmSetDraw} from '../engine/structure-store.ts';
+type PersonKind='competitor'|'team'|'exhibition';
+type PersonRow=Record<string,unknown>;
+/** The lists of the store's PeopleLists, as the app's types have them (Competitor, Team, Exhibition, TeamDivision). */
+type PeopleLists={competitors?:object[],teams?:object[],exhibitions?:object[],teamDivisions?:object[]|undefined};
+type PeopleAction='peopleLoaded'|'teamDivisionAdded'|'teamDivisionUpdated'|'teamDivisionMoved'|'teamDivisionRemoved';
+const LIST={competitor:'competitors',team:'teams',exhibition:'exhibitions'} as const;
+/** Each row an edit replaced → the row that replaced it. */
+const successors=new WeakMap<object,object>();
+/**
+ * The row object `row` is now: itself, or the one the edits since made of it (it may since be removed: then not in its list).
+ */
+export function ksmCurrentPerson<T>(row:T):T{let r:any=row;while(r&&typeof r==='object'&&successors.has(r))r=successors.get(r);return r}
 /**
  * One action; for an edit, each row of `follow`'s list it replaced (same place, a new object) is noted as replaced.
- * @param {string} type @param {unknown} payload @param {PersonKind} [follow]
  */
-function act(type,payload,follow){
-  const before=follow&&/** @type {PersonRow[]|undefined} */ (/** @type {unknown} */ (selectTournamentField(getState(),LIST[follow])));
-  dispatch(/** @type {any} */ (tournamentSlice.actions)[type](payload,settingsMeta()));
-  const after=follow&&/** @type {PersonRow[]|undefined} */ (/** @type {unknown} */ (selectTournamentField(getState(),LIST[follow])));
+function act(type:string,payload:unknown,follow?:PersonKind){
+  const before=follow&&(selectTournamentField(getState(),LIST[follow]) as unknown as PersonRow[]|undefined);
+  dispatch((tournamentSlice.actions as any)[type](payload,settingsMeta()));
+  const after=follow&&(selectTournamentField(getState(),LIST[follow]) as unknown as PersonRow[]|undefined);
   if(before&&after&&before!==after&&before.length===after.length){
-    /** @type {Map<object,object>} */ const replaced=new Map();
-    before.forEach((r,i)=>{if(r&&typeof r==='object'&&after[i]&&after[i]!==r)replaced.set(r,/** @type {object} */ (after[i]))});
+    const replaced=new Map<object,object>();
+    before.forEach((r,i)=>{if(r&&typeof r==='object'&&after[i]&&after[i]!==r)replaced.set(r,after[i] as object)});
     replaced.forEach((to,from)=>successors.set(from,to));
     if(replaced.size)followDraw(replaced);
   }
@@ -47,47 +48,51 @@ function act(type,payload,follow){
 /**
  * The draw's own lists of rows: each row an edit replaced, replaced there too. `singleElimComps` and `teamElimTeams` are
  * store data (#15 PR 12a, 12b): new lists, one tournament/drawEntriesUpdated.
- * @param {Map<object,object>} replaced
  */
-function followDraw(replaced){
-  /** @type {Record<string,unknown>} */ const lists={};
-  for(const key of /** @type {const} */ (['singleElimComps','teamElimTeams'])){ // both store data (PR 12a, 12b)
-    /** @type {Record<string,unknown[]>} */ const changed={};
-    for(const [div,list] of Object.entries(/** @type {Record<string,unknown>} */ (selectTournamentField(getState(),key)||{}))){
+function followDraw(replaced:Map<object,object>){
+  const lists:Record<string,unknown>={};
+  for(const key of ['singleElimComps','teamElimTeams'] as const){ // both store data (PR 12a, 12b)
+    const changed:Record<string,unknown[]>={};
+    for(const [div,list] of Object.entries((selectTournamentField(getState(),key)||{}) as Record<string,unknown>)){
       if(Array.isArray(list)&&list.some(r=>r&&replaced.has(r)))changed[div]=list.map(r=>(r&&replaced.get(r))||r);
     }
     if(Object.keys(changed).length)lists[key]={...selectTournamentField(getState(),key),...changed};
   }
-  ksmSetDraw('drawEntriesUpdated',/** @type {any} */ (lists));
+  ksmSetDraw('drawEntriesUpdated',lists as any);
 }
-/** The row of `kind` at `index` now, or undefined. @param {PersonKind} kind @param {number} index @returns {PersonRow|undefined} */
-export function ksmPersonAt(kind,index){return /** @type {PersonRow[]|undefined} */ (/** @type {unknown} */ (selectTournamentField(getState(),LIST[kind])))?.[index]}
-/** Rows appended to the list (Add rows, a pasted or imported player, a new team). @param {PersonKind} kind @param {PersonRow[]} rows */
-export function ksmAddPeople(kind,rows){if(rows.length)act(`${kind}Added`,{rows})}
+/**
+ * The row of `kind` at `index` now, or undefined.
+ */
+export function ksmPersonAt(kind:PersonKind,index:number):PersonRow|undefined{return (selectTournamentField(getState(),LIST[kind]) as unknown as PersonRow[]|undefined)?.[index]}
+/**
+ * Rows appended to the list (Add rows, a pasted or imported player, a new team).
+ */
+export function ksmAddPeople(kind:PersonKind,rows:PersonRow[]){if(rows.length)act(`${kind}Added`,{rows})}
 /**
  * The row's fields (`changes`), at its index now. Nothing is dispatched when the row is missing or already holds each
  * value (a field the row lacks is added, as an assignment did).
- * @param {PersonKind} kind @param {number} index @param {PersonRow} changes
  */
-export function ksmUpdatePerson(kind,index,changes){
+export function ksmUpdatePerson(kind:PersonKind,index:number,changes:PersonRow){
   const row=ksmPersonAt(kind,index);
   if(!row||Object.entries(changes).every(([k,v])=>Object.hasOwn(row,k)&&row[k]===v))return;
   act(`${kind}Updated`,{index,changes},kind);
 }
-/** The row at `index` removed (×). @param {PersonKind} kind @param {number} index */
-export function ksmRemovePerson(kind,index){if(ksmPersonAt(kind,index))act(`${kind}Removed`,{index})}
-/** The row's status, one step on (KSMEngine.statusCycle(): Registered → Checked → NoShow → Registered). @param {PersonKind} kind @param {number} index */
-export function ksmCyclePersonStatus(kind,index){if(ksmPersonAt(kind,index))act(`${kind}StatusCycled`,{index},kind)}
+/**
+ * The row at `index` removed (×).
+ */
+export function ksmRemovePerson(kind:PersonKind,index:number){if(ksmPersonAt(kind,index))act(`${kind}Removed`,{index})}
+/**
+ * The row's status, one step on (KSMEngine.statusCycle(): Registered → Checked → NoShow → Registered).
+ */
+export function ksmCyclePersonStatus(kind:PersonKind,index:number){if(ksmPersonAt(kind,index))act(`${kind}StatusCycled`,{index},kind)}
 /**
  * Whole lists at once, or a team division edit with the lists it changed (`teamDivisions` and, where its teams change
  * with it, `teams`), computed by the caller from the current lists. A key it does not name keeps its value; `undefined`
  * clears it (the test API's "no team divisions yet").
- * @param {PeopleAction} type @param {PeopleLists} lists
  */
-export function ksmSetPeople(type,lists){if(Object.keys(lists).length)act(type,lists,type==='peopleLoaded'?undefined:'team')}
+export function ksmSetPeople(type:PeopleAction,lists:PeopleLists){if(Object.keys(lists).length)act(type,lists,type==='peopleLoaded'?undefined:'team')}
 /**
  * Whole lists at once (the samples, Clear, the team-division migration, the test API): tournament/peopleLoaded. Its rows
  * are new rows, never the old ones edited (the old code assigned new objects here too).
- * @param {PeopleLists} lists
  */
-export function ksmLoadPeople(lists){ksmSetPeople('peopleLoaded',lists)}
+export function ksmLoadPeople(lists:PeopleLists){ksmSetPeople('peopleLoaded',lists)}

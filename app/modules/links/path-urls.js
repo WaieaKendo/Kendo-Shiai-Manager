@@ -15,7 +15,7 @@
 // Preserve an explicit read-only query before the path migration removes legacy keys.
 // Set by initPathUrls() (a module's top level only declares), before the address is rewritten.
 import {getState} from '../../store/index.ts';
-import {selectCurrentCourt,selectRegMode} from '../selectors.js';
+import {selectCurrentCourt,selectRegMode} from '../selectors.ts';
 import {readTournamentLibrary} from '../auth/auth0-access.js';
 import {openCourt} from '../court/court-match-order.js';
 import {navigateTo,openRegistrationTab} from '../navigation.js';

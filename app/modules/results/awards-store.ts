@@ -7,7 +7,7 @@
 // (app/engine/grand-champion.ts). Either way the caller computes the new list from the current rows, like a team division
 // edit, and the action sets it, so an edit is one action. Like the old in-place writes, none of them schedules a save or renders:
 // the caller does what it did before.
-import {selectAwards} from '../selectors.js';
+import {selectAwards} from '../selectors.ts';
 import {dispatch,getState,tournamentSlice} from '../../store/index.ts';
 import {settingsMeta} from '../sync/cloud-session-and-autosave.js';
 type AwardRow=Award;

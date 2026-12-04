@@ -1,8 +1,8 @@
-// #15 item 14c-1 (docs/STORE.md section 3): app/modules/selectors.js. Each selector returns what the `state` getter of its key
+// #15 item 14c-1 (docs/STORE.md section 3): app/modules/selectors.ts. Each selector returns what the `state` getter of its key
 // returns, before and after a write, so a module's `state.x` read and `selectX(getState())` are the same value.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as sel from '../../app/modules/selectors.js';
+import * as sel from '../../app/modules/selectors.ts';
 import { getState, selectDevice, selectTournament } from '../../app/store/index.ts';
 import { ksmSetCurrentCourt, ksmSetScore, ksmShowDivision, ksmShowMatch, ksmSetPoolViewDivision, state } from '../../app/modules/app-state.js';
 import { assignStoreKeys } from '../lib/store-keys.mjs';
