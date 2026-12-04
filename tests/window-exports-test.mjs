@@ -78,7 +78,7 @@ for (const n of exported) if (!topLevel.has(n)) problems.push(`${EXPORTS_FILE} e
 // It defines window.NAME itself (a live accessor), so it is exported without being listed above.
 const replaceableNames = new Map(); // name -> file
 for (const f of walkFiles('app/modules', ['.js', '.ts'])) {
-  if (f === 'app/modules/replaceable.ts' || f === 'app/modules/replaceable.ts') continue;
+  if (f === 'app/modules/replaceable.ts') continue;
   for (const st of parseAst(read(f), { lang: 'js' }).body) {
     const d = st.type === 'ExportNamedDeclaration' && st.declaration?.type === 'VariableDeclaration' ? st.declaration.declarations[0] : null;
     if (!d || d.init?.type !== 'CallExpression' || d.init.callee.name !== 'replaceable') continue;
