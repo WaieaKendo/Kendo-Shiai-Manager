@@ -1,7 +1,7 @@
 // @ts-check
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectBrackets,selectCourtActiveDivision,selectCourtState,selectCurrentDivision,selectRegMode} from '../selectors.ts';
-import {findNextForCourt,renderDivisions} from './court-match-order.js';
+import {findNextForCourt,renderDivisions} from './court-match-order.ts';
 import {ksmResolveCourts} from './court-pointers-store.ts';
 import {ksmInsertMatches,ksmSetDivisionMatches} from './match-writes.ts';
 import {ensureCourtHistory,updateUndoButton} from './court-scoring-and-history.js';
@@ -11,17 +11,17 @@ import {buildChampionshipTemplateMatches,championshipTemplateForTotal,syncChampi
 import {renderPools,setActiveDivision} from '../engine/engine-generation.js';
 import {assignPoolPlayerSlots,buildPoolMatches} from '../engine/engine-pools.ts';
 import {ksmDrawWith,ksmNextManagementRevision,ksmSetDraw} from '../engine/structure-store.ts';
-import {appendApprovedDynamicMatches} from '../engine/engine-standings-and-tiebreaks.js';
+import {appendApprovedDynamicMatches} from '../engine/engine-standings-and-tiebreaks.ts';
 import {scheduleAutoSave} from '../sync/cloud-session-and-autosave.js';
 import {renderProgress} from '../navigation.ts';
 import {ksmPoolEditPools,ksmPoolEditToSave,ksmRenderPoolEditor} from '../react-bridges/pools.ts';
-import {ksmPasteNotice,ksmPasteRow} from '../react-bridges/registration.js';
-import {renderExhibitions,renderReg,renderTeams} from '../registration/registration.js';
+import {ksmPasteNotice,ksmPasteRow} from '../react-bridges/registration.ts';
+import {renderExhibitions,renderReg,renderTeams} from '../registration/registration.ts';
 import {renderTournamentStatus} from '../registration/validation.ts';
-import {ksmRefreshTournamentChip} from '../session/tournament-switcher.js';
+import {ksmRefreshTournamentChip} from '../session/tournament-switcher.ts';
 import {ksmSyncDangerZone} from '../setup/danger-zone.ts';
 import {renderDirector} from '../setup/director-progress.ts';
-import {saveSetup} from '../setup/division-setup.js';
+import {saveSetup} from '../setup/division-setup.ts';
 import * as KSMEngine from '../../engine/index.ts';
 /**
  * After a kachinuki bout: the next bout (or the playoff) after it. `hint`: where the caller held `m` (a pairing's bouts

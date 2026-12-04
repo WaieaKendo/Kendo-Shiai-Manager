@@ -1,6 +1,6 @@
 import {getState} from '../../store/index.ts';
 import {selectGenerated} from '../selectors.ts';
-import {ksmCanDeleteTournament} from '../react-bridges/shell.js';
+import {ksmCanDeleteTournament} from '../react-bridges/shell.ts';
 import {requestTournamentGeneration} from '../registration/validation.ts';
 import {isReadOnlySession} from '../session/staff-session-and-library.js';
 import {ksmRefreshRestorePoint,ksmRenderUndoRegenerate} from '../sync/undo-regenerate.ts';

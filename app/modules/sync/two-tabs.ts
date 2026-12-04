@@ -1,6 +1,6 @@
 import {noteLocalMutation} from './sync-state-and-rebase.js';
 import {isReadOnlySession} from '../session/staff-session-and-library.js';
-import {ksmStartupHasCache,ksmStartupLoadFailed} from '../session/tournament-switcher.js';
+import {ksmStartupHasCache,ksmStartupLoadFailed} from '../session/tournament-switcher.ts';
 import {ksmCloudSaveInFlight,ksmCloudSavePending,ksmCloudTimer,ksmConfirmedMutationVersion,ksmFileReplace,ksmLocalMutationVersion,ksmSaveTimer,mergeQueuedStaffWork,saveTournamentToCloudWithReason} from './cloud-realtime-save-and-load.js';
 import {cloudSession,ksmSessionRole,readOutbox} from './cloud-session-and-autosave.js';
 import {KSM_CLOUD_OUTBOX_KEY,normalizeCourt,pendingLocalCourtActionsForRebase,pendingLocalUndoLogForRebase} from './sync-state-and-rebase.js';

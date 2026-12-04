@@ -1,11 +1,10 @@
-// @ts-check
 import {holdNotifications} from '../../store/index.ts';
 import {ksmResetCourtPads,ksmSetCurrentCourt,ksmSetPublicCourt,ksmLoadTournamentState,ksmShowDivision,ksmSnapshot} from '../app-state.js';
 import {ksmKeepFailedStartup,ksmUsesAccountAuth,renderHomeTournamentLibrary,setSessionRole} from '../auth/auth0-access.ts';
 import {ksmPendingSlug,setKsmPendingSlug} from '../links/friendly-links.ts';
 import {ksmIsExplicitSpectatorUrl,ksmLinkParams,ksmLinkUrl,ksmRecordScreenPath,ksmShowRequestedScreen} from '../links/path-urls.ts';
 import {closeNavMenus,navigateTo,show} from '../navigation.ts';
-import {ksmPublishHeader,setKsmForgotTournament} from '../react-bridges/shell.js';
+import {ksmPublishHeader,setKsmForgotTournament} from '../react-bridges/shell.ts';
 import {KSM_STAFF_TOURNAMENT,KSM_V316_STAFF_SESSION,initializeCloudRoleFromUrl,installRoleBanner,isReadOnlySession,ksmStaffToken,performCloudSave,promptNewStaffPassword,showHomePage,v316StaffPassword} from './staff-session-and-library.js';
 import {ksmDirectorRefreshTimer,setDirectorRefreshTimer} from '../setup/director-progress.ts';
 import {applyTournamentPayload,closeCloudModal,disconnectCloudSocket,flushCloudOutbox,ksmCloudSaveInFlight,ksmCloudTimer,ksmDeferredRemoteTimer,ksmLocalMutationVersion,ksmQueuedSaveRetryTimer,ksmSaveTimer,mergeQueuedStaffWork,noteQueuedMutation,saveTournamentToCloudWithReason,setKsmCloudTimer,setKsmConfirmedMutationVersion,setKsmDeferredRemoteRecord,setKsmFileReplace,setKsmLastSuccessfulSaveAt,setKsmLocalMutationVersion,setKsmOutboxMutationVersion,setKsmQueuedSaveRetryAttempt,setKsmQueuedSaveRetryTimer,setKsmSaveStatusMode,setKsmSaveTimer,setKsmTvLastVerifiedAt,setKsmTvRefreshInFlight,showKsmToast} from '../sync/cloud-realtime-save-and-load.js';
@@ -24,10 +23,10 @@ export let ksmTournamentTransition=false;
 export let ksmStartupLoadFailed=false;
 export let ksmStartupHasCache=false;
 // A module's `let` is read-only to importers: the other modules and the window accessors (tests) assign them here.
-export function setKsmTournamentTransition(value){ksmTournamentTransition=value}
-export function setKsmStartupLoadFailed(value){ksmStartupLoadFailed=value}
-export function setKsmStartupHasCache(value){ksmStartupHasCache=value}
-export function ksmAccountFailedStartup(err){
+export function setKsmTournamentTransition(value?){ksmTournamentTransition=value}
+export function setKsmStartupLoadFailed(value?){ksmStartupLoadFailed=value}
+export function setKsmStartupHasCache(value?){ksmStartupHasCache=value}
+export function ksmAccountFailedStartup(err?){
   const params=ksmLinkParams(),id=params.get('tournament')||params.get('spectator');
   if(!id||(!navigator.onLine&&!ksmStartupLoadFailed)||err?.code==='tournament-deleted'||/\((404|410)\)/.test(err?.message||''))return false;
   ksmStartupLoadFailed=true;
@@ -78,9 +77,9 @@ export let ksmLibraryReturnView='setup';
 export let KSM_DETACHED_DRAFT_KEY;
 export let ksmTournamentAddress;
 // A module's `let` is read-only to importers: app/js/00-path-urls.js assigns it here.
-export function setKsmTournamentAddress(value){ksmTournamentAddress=value}
+export function setKsmTournamentAddress(value?){ksmTournamentAddress=value}
 export function ksmRefreshTournamentChip(){
-  const shortUrl=/** @type {HTMLInputElement|null} */(document.getElementById('setupShortUrl'));
+  const shortUrl=((document.getElementById('setupShortUrl')) as HTMLInputElement|null);
   if(shortUrl){
     shortUrl.readOnly=isReadOnlySession();
     const value=cloudSession.slug||ksmPendingSlug||'',identity=(cloudSession.tournamentId||'local')+':'+value;
@@ -91,7 +90,7 @@ export function ksmRefreshTournamentChip(){
   }
   ksmPublishHeader({tournamentName:document.body.classList.contains('ksm-home')?'':String(ksmSetting('tName')||'Untitled tournament')});
 }
-export function ksmPushTournamentAddress(id){
+export function ksmPushTournamentAddress(id?){
   if(!id)return;
   const path=new URL(ksmLinkUrl({screen:'tournament',id})).pathname;
   if(location.pathname!==path)history.pushState(null,'',path);
@@ -170,7 +169,7 @@ export function ksmResetTournament(){
   window.dispatchEvent(new CustomEvent('ksm:tournament-reset'));
   setKsmForgotTournament(true);
 }
-export async function ksmShowLibrary(options={}){
+export async function ksmShowLibrary(options:{deleted?:boolean}={}){
   if(ksmTournamentTransition)return false;
   ksmTournamentTransition=true;
   try{
@@ -219,7 +218,7 @@ export async function ksmAccountCreate(){
     catch(err){console.error(err);writeOutbox(tournamentPayload(),'New tournament');showKsmToast((err.code==='slug-taken'||err.code==='invalid-slug')?err.message+' Use Edit short URL in Setup.':'Tournament saved locally · Connect to sync',6000,true)}
   }finally{ksmTournamentTransition=false}
 }
-export async function ksmOpenTournament(id,fromHistory=false){
+export async function ksmOpenTournament(id?,fromHistory=false){
   if(ksmTournamentTransition)return;
   ksmTournamentTransition=true;
   try{

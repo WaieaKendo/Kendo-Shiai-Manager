@@ -7,10 +7,10 @@ import {initLibraryBridge} from './library.ts';
 import {initLiveScoresBridge} from './live-scores.ts';
 import {initOverviewBridge} from './overview.ts';
 import {initPoolsBridge} from './pools.ts';
-import {initRegistrationBridge} from './registration.js';
+import {initRegistrationBridge} from './registration.ts';
 import {initResultsBridge} from './results.ts';
-import {initSetupBridge} from './setup.js';
-import {initShellBridge} from './shell.js';
+import {initSetupBridge} from './setup.ts';
+import {initShellBridge} from './shell.ts';
 import {initTvBridge} from './tv.ts';
 
 export function initReactBridges(){

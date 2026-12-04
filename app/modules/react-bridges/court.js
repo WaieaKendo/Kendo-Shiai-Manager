@@ -1,7 +1,7 @@
 // @ts-check
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectDivisionCourts,selectDivisions,selectScore,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes} from '../selectors.ts';
-import {individualMatchReady,isTeamMatch} from '../court/court-match-order.js';
+import {individualMatchReady,isTeamMatch} from '../court/court-match-order.ts';
 import {SINGLE_ELIM_CONTEXT_LAYOUTS} from '../court/court-queue-and-context.ts';
 import {activeScoreArrays,isScoringMatch,teamSideLabel} from '../court/court-queue-and-views.ts';
 import {champMatchBySlot,championshipLabels,expectedRoundCount,firstRoundName,nextRoundFromName,previousRoundName,roundSequenceFromFirst,seedNameForLabel,sourceLabelForRound} from '../engine/engine-championship.ts';
@@ -9,14 +9,14 @@ import {matchBelongsToCourt} from '../engine/engine-generation.js';
 import {divisionCourtMode,isTeamDivision} from '../engine/engine-pools.ts';
 import {winnerOf} from '../engine/engine-result-integrity.ts';
 import {sideLabelGeneric,specificMatchSideLabel} from '../engine/engine-single-elim.ts';
-import {isTeamRoundRobinDivision,teamPairIds,teamPairSummary,teamRoundRobinPairResolved,teamRoundRobinProgress,teamStandings} from '../engine/engine-standings-and-tiebreaks.js';
+import {isTeamRoundRobinDivision,teamPairIds,teamPairSummary,teamRoundRobinPairResolved,teamRoundRobinProgress,teamStandings} from '../engine/engine-standings-and-tiebreaks.ts';
 import {teamWinner} from '../engine/engine-team-bracket.ts';
-import {poolStandings} from '../engine/engine-standings-and-tiebreaks.js';
+import {poolStandings} from '../engine/engine-standings-and-tiebreaks.ts';
 import * as KSMEngine from '../../engine/index.ts';
 import {navigateTo} from '../navigation.ts';
 import {ksmGrandChampion} from '../registration/grand-champion.js';
-import {ksmDivisionName,ksmTeamDivisions,ksmTeamSettings} from '../registration/team-divisions.js';
-import {divisionComplete,isPoolOnlyDivision,teamFinalPlacements} from '../results/results-and-awards.js';
+import {ksmDivisionName,ksmTeamDivisions,ksmTeamSettings} from '../registration/team-divisions.ts';
+import {divisionComplete,isPoolOnlyDivision,teamFinalPlacements} from '../results/results-and-awards.ts';
 import {KSM_TEAM_PLACE_TIED,resultPlacements} from '../results/results-screen.ts';
 import {isValidMatchObject,normalizeCourt} from '../sync/sync-state-and-rebase.js';
 import {ksmSetSetting,ksmSetting} from '../sync/cloud-session-and-autosave.js';

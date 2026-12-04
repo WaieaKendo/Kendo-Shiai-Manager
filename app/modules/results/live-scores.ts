@@ -1,6 +1,6 @@
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectChampionshipNodes,selectCurrentDivision,selectSingleElimNodes,selectTeamBracketNodes} from '../selectors.ts';
-import {isTeamMatch,sortIndividualDivisionMatches,sortTeamMatches} from '../court/court-match-order.js';
+import {isTeamMatch,sortIndividualDivisionMatches,sortTeamMatches} from '../court/court-match-order.ts';
 import {teamSideLabel} from '../court/court-queue-and-views.ts';
 import {championshipLabels,firstRoundName,previousRoundName,sourceLabelForRound} from '../engine/engine-championship.ts';
 import {matchBelongsToCourt} from '../engine/engine-generation.js';

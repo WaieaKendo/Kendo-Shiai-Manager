@@ -1,28 +1,27 @@
-// @ts-check
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectGenerated,selectGrandChampions,selectTeamDivisions,selectTeams} from '../selectors.ts';
 import {ksmSnapshot} from '../app-state.js';
 import {ksmLoadPeople,ksmSetPeople,ksmUpdatePerson} from './people-store.ts';
 import {ksmSetDivisionCourt} from '../setup/divisions-store.ts';
-import {renderDivisions} from '../court/court-match-order.js';
-import {ksmAddDaihyosenForTeamAwards} from '../engine/engine-standings-and-tiebreaks.js';
+import {renderDivisions} from '../court/court-match-order.ts';
+import {ksmAddDaihyosenForTeamAwards} from '../engine/engine-standings-and-tiebreaks.ts';
 import {scheduleAutoSave} from '../sync/cloud-session-and-autosave.js';
-import {divisionHasCompletedMatches,renderTeams} from './registration.js';
+import {divisionHasCompletedMatches,renderTeams} from './registration.ts';
 import {renderTournamentStatus} from './validation.ts';
 import {isReadOnlySession} from '../session/staff-session-and-library.js';
 import {writeCloudDiagnosticsState} from '../sync/cloud-diagnostics.ts';
 import {getSetupSnapshot,ksmSetSetting,tournamentSettings} from '../sync/cloud-session-and-autosave.js';
 import * as KSMEngine from '../../engine/index.ts';
-export function ksmNewTeamRows(rows){const division=ksmDefaultTeamDivisionId();return rows.map(t=>({...t,id:ksmNewTeamIdentity(),teamDivisionId:division}))}
+export function ksmNewTeamRows(rows?){const division=ksmDefaultTeamDivisionId();return rows.map(t=>({...t,id:ksmNewTeamIdentity(),teamDivisionId:division}))}
 // The saved format this app understands (team divisions = 2, grand champion #86 = 3), sent with every
 // save (cloudHeaders(), 33). The server refuses saves from apps below its MIN_CLIENT_SCHEMA
 // (src-worker.js): raise both together.
 export const KSM_CLIENT_SCHEMA=3;
 export function ksmNewTeamIdentity(){return 'team:'+Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')}
-export function ksmTeamDivisionPayload(payload){return payload?.state?{...payload,state:KSMEngine.migrateGrandChampions(KSMEngine.migrateTeamDivisions(payload.state,payload.setup||{}))}:payload}
+export function ksmTeamDivisionPayload(payload?){return payload?.state?{...payload,state:KSMEngine.migrateGrandChampions(KSMEngine.migrateTeamDivisions(payload.state,payload.setup||{}))}:payload}
 // #95 review: a loaded copy whose teams name a team division it does not have (an older client, a
 // removed division) has them moved to the first division; say so in the diagnostics, not silently.
-export function ksmNoteTeamsReassigned(before,after,source){
+export function ksmNoteTeamsReassigned(before?,after?,source?){
   const known=new Set((after.teamDivisions||[]).map(d=>d.id));
   const moved=(before?.teams||[]).filter(t=>t?.teamDivisionId&&!known.has(t.teamDivisionId)).map(t=>t.team||t.id);
   if(!moved.length)return;
@@ -32,12 +31,12 @@ export function ksmNoteTeamsReassigned(before,after,source){
 // The load-time migration (a 4.0 save, the reset's empty state): the team divisions built and every team given an id and a
 // team division, one tournament/peopleLoaded with the two lists it changed (#15 PR 10; it assigned the whole state before).
 export function ksmTeamDivisions(){
-  if(!selectTeamDivisions(getState())){const {teamDivisions,teams}=KSMEngine.migrateTeamDivisions(/** @type {any} */(ksmSnapshot()),getSetupSnapshot());ksmLoadPeople({teamDivisions,teams})}
+  if(!selectTeamDivisions(getState())){const {teamDivisions,teams}=KSMEngine.migrateTeamDivisions(((ksmSnapshot()) as any),getSetupSnapshot());ksmLoadPeople({teamDivisions,teams})}
   return [...selectTeamDivisions(getState())].sort((a,b)=>a.order-b.order||a.id.localeCompare(b.id));
 }
-export function ksmTeamDivision(id){return (selectTeamDivisions(getState())||[]).find(d=>d.id===id)}
+export function ksmTeamDivision(id?){return (selectTeamDivisions(getState())||[]).find(d=>d.id===id)}
 // #86: a grand champion's division shows its row's name.
-export function ksmDivisionName(id){return KSMEngine.grandChampionName(selectGrandChampions(getState()),id)??KSMEngine.teamDivisionName(selectTeamDivisions(getState()),id)}
+export function ksmDivisionName(id?){return KSMEngine.grandChampionName(selectGrandChampions(getState()),id)??KSMEngine.teamDivisionName(selectTeamDivisions(getState()),id)}
 // Legacy controls serialize old files, but cannot override authoritative division records.
 // state.teamAwardMode is a getter over the Setup field (#15 PR 8b), and the team court goes through ksmSetTeamCourt().
 export function ksmSyncLegacyTeamDivision(){
@@ -52,12 +51,11 @@ export function ksmSyncLegacyTeamDivision(){
  * state.divisionCourts['Team Tournament'] (the copy 4.0 devices, the court lists and the generation read) is derived from
  * it in the store (withTeamCourt(), app/store/slices/tournament.ts: equal after every action). So this is
  * tournament/settingChanged alone; the entry gets the field's value as its select holds it.
- * @param {string} court
  */
-export function ksmSetTeamCourt(court){
+export function ksmSetTeamCourt(court:string){
   ksmSetSetting('teamCourt',court);
 }
-export function ksmTeamSettings(id){
+export function ksmTeamSettings(id?){
   const d=ksmTeamDivision(id)||(!id?ksmTeamDivisions()[0]:null),settings=tournamentSettings();
   return d?{...settings,teamFormat:d.teamFormat,teamTournamentFormat:d.teamTournamentFormat,teamCourt:d.court,teamAwardMode:d.awardMode}:settings;
 }
@@ -65,23 +63,23 @@ export function ksmTeamSettings(id){
 // court, removal and its team list. Like individual divisions, a team division without a draw can still
 // be added, changed and removed after the tournament is generated, and drawn on its own
 // (Regenerate Single Division).
-function ksmTeamDivisionDrawn(id){return Boolean(id)&&(selectAllMatches(getState())?.[id]||[]).length>0}
+function ksmTeamDivisionDrawn(id?){return Boolean(id)&&(selectAllMatches(getState())?.[id]||[]).length>0}
 /** Where a new team goes: the first team division without a draw (after generation), else the first. */
 export function ksmDefaultTeamDivisionId(){const rows=ksmTeamDivisions();return (rows.find(d=>!ksmTeamDivisionDrawn(d.id))||rows[0])?.id||''}
 // #15 PR 10: the team divisions are store data. Each edit below computes the new lists from the current ones (rows are
 // copied, never written in place; the stored array keeps its order, as the in-place writes kept it) and dispatches one
 // tournament/teamDivision… action with the lists it changed: `teamDivisions` and, when its teams change with it, `teams`.
 /** `teams` with `change(team)` merged into each team `pick(team)` selects (other teams kept as they are). */
-const teamsWith=(/** @type {(t:any)=>boolean} */ pick,/** @type {(t:any)=>object} */ change)=>(selectTeams(getState())||[]).map(t=>pick(t)?{...t,...change(t)}:t);
+const teamsWith=(pick:(t:any)=>boolean,change:(t:any)=>object)=>(selectTeams(getState())||[]).map(t=>pick(t)?{...t,...change(t)}:t);
 export function ksmAddTeamDivision(name='Team division'){
   const divisions=ksmTeamDivisions(),id=ksmNewTeamIdentity();
   const added={id,name,teamFormat:'3-Person Team',teamTournamentFormat:'Single Elimination',court:'Both',awardMode:'top2',order:Math.max(-1,...divisions.map(d=>d.order))+1};
   // The first team division takes the teams that have none.
-  ksmSetPeople('teamDivisionAdded',{teamDivisions:[...selectTeamDivisions(getState()),/** @type {any} */ (added)],...(divisions.length?{}:{teams:teamsWith(t=>!t.teamDivisionId,()=>({teamDivisionId:id}))})});
+  ksmSetPeople('teamDivisionAdded',{teamDivisions:[...selectTeamDivisions(getState()),(added as any)],...(divisions.length?{}:{teams:teamsWith(t=>!t.teamDivisionId,()=>({teamDivisionId:id}))})});
   ksmSetDivisionCourt(id,'Both');
   ksmTeamDivisionChanged();return id;
 }
-export function ksmUpdateTeamDivision(id,patch){
+export function ksmUpdateTeamDivision(id?,patch?){
   const d=ksmTeamDivision(id);if(!d)return 'Team division no longer exists';
   if(patch.name!==undefined&&!String(patch.name).trim())return 'Enter a division name';
   if(ksmTeamDivisionDrawn(id)&&Object.keys(patch).some(k=>!['name','order','awardMode'].includes(k)))return 'Match format and court cannot change once this division is drawn';
@@ -93,16 +91,16 @@ export function ksmUpdateTeamDivision(id,patch){
   if(patch.awardMode)ksmAddDaihyosenForTeamAwards();
   ksmTeamDivisionChanged();return null;
 }
-export function ksmMoveTeamDivision(id,direction){
+export function ksmMoveTeamDivision(id?,direction?){
   const rows=ksmTeamDivisions(),i=rows.findIndex(d=>d.id===id),j=i+(direction==='up'?-1:1);
   if(i<0||j<0||j>=rows.length)return;
   [rows[i],rows[j]]=[rows[j],rows[i]];
   // Each division's `order` is its place in the new running order; the stored array keeps its own order.
   const order=new Map(rows.map((d,index)=>[d.id,index]));
-  ksmSetPeople('teamDivisionMoved',{teamDivisions:selectTeamDivisions(getState()).map(d=>d.order===order.get(d.id)?d:{...d,order:/** @type {number} */ (order.get(d.id))})});
+  ksmSetPeople('teamDivisionMoved',{teamDivisions:selectTeamDivisions(getState()).map(d=>d.order===order.get(d.id)?d:{...d,order:((order.get(d.id)) as number)})});
   ksmTeamDivisionChanged();
 }
-export function ksmRemoveTeamDivision(id){
+export function ksmRemoveTeamDivision(id?){
   const rows=ksmTeamDivisions(),d=rows.find(d=>d.id===id);if(!d)return false;
   if(ksmTeamDivisionDrawn(id)){alert(`${d.name} is drawn: it cannot be removed.`);return false}
   // Its teams move to a division without a draw (moving them into a drawn one would change its draw).
@@ -117,10 +115,10 @@ export function ksmRemoveTeamDivision(id){
 }
 /** Whether a team is part of a division's draw (in its bracket or pools), not just assigned to it.
  * A team added after the draw is not, until the division is regenerated. */
-function ksmTeamInDraw(team,div){return ksmTeamDivisionDrawn(div)&&ksmTeamInDrawOf(ksmSnapshot(),team,div)}
+function ksmTeamInDraw(team?,div?){return ksmTeamDivisionDrawn(div)&&ksmTeamInDrawOf(ksmSnapshot(),team,div)}
 /** ksmTeamInDraw() for any state (the sync merge checks the merged one). Draw entries are team copies
  * (matched by id, else name) or, in older data, plain ids or names. */
-export function ksmTeamInDrawOf(st,team,div){
+export function ksmTeamInDrawOf(st?,team?,div?){
   if(!team||!div)return false;
   const name=String(team.team||'').trim();
   const same=x=>x!=null&&(typeof x==='string'?Boolean((team.id&&x===team.id)||(name&&x.trim()===name)):Boolean((team.id&&x.id===team.id)||(name&&String(typeof x.team==='string'?x.team:x.name||'').trim()===name)));
@@ -128,7 +126,7 @@ export function ksmTeamInDrawOf(st,team,div){
   return (st?.teamPools?.[div]||[]).some(p=>(p?.players||[]).some(same));
 }
 // The team is the row object the caller read from state.teams (its index there names it, #15 PR 10).
-export function ksmAssignTeamDivision(team,id){
+export function ksmAssignTeamDivision(team?,id?){
   const d=ksmTeamDivision(id);if(!d)return false;
   if(team.teamDivisionId===id)return true;
   const from=ksmTeamDivision(team.teamDivisionId);
@@ -143,7 +141,7 @@ export function ksmAssignTeamDivision(team,id){
 }
 /** Tell the director once per division that a team added after the draw needs a redraw to play. */
 const ksmRedrawTold=new Set();
-function ksmTeamNeedsRedraw(d){
+function ksmTeamNeedsRedraw(d?){
   if(typeof isReadOnlySession==='function'&&isReadOnlySession())return;
   if(ksmRedrawTold.has(d.id))return;
   ksmRedrawTold.add(d.id);
@@ -153,11 +151,11 @@ function ksmTeamDivisionChanged(){
   ksmRenderTeamDivisions();renderDivisions();renderTeams();renderTournamentStatus();scheduleAutoSave('Team divisions');
 }
 // Why a team division's control is off (shown as its tooltip): drawn divisions keep format, court and teams.
-function ksmTeamDivisionLockTip(d){return ksmTeamDivisionDrawn(d.id)?`Fixed: ${d.name} is drawn, so its match format and court can't change and its drawn teams stay in it. Its name, awards and order can still change.`:''}
+function ksmTeamDivisionLockTip(d?){return ksmTeamDivisionDrawn(d.id)?`Fixed: ${d.name} is drawn, so its match format and court can't change and its drawn teams stay in it. Its name, awards and order can still change.`:''}
 export function ksmRenderTeamDivisions(){
   const root=document.getElementById('teamDivisionSetup');if(!root)return;
   const rows=ksmTeamDivisions(),off=tournamentSettings().teamEnabled==='Disabled'||isReadOnlySession();
-  const add=/** @type {HTMLButtonElement|null} */(document.querySelector('[data-testid="team-division-add"]'));if(add)add.disabled=off;
+  const add=((document.querySelector('[data-testid="team-division-add"]')) as HTMLButtonElement|null);if(add)add.disabled=off;
   // Say why the team setup can't change (it looked editable while disabled): teams off, or fixed by the draw.
   const teamsOff=tournamentSettings().teamEnabled==='Disabled';
   if(teamsOff)root.dataset.teamsOff='1';else delete root.dataset.teamsOff;
@@ -176,15 +174,15 @@ export function ksmRenderTeamDivisions(){
     rows.forEach((d,i)=>{
       const row=root.querySelectorAll('[data-testid="team-division-row"]')[i];if(!row)return;
       for(const field of ['name','teamFormat','teamTournamentFormat','court','awardMode']){
-        const input=/** @type {HTMLInputElement} */(row.querySelector(`[data-testid="team-division-${field}"]`));
+        const input=((row.querySelector(`[data-testid="team-division-${field}"]`)) as HTMLInputElement);
         if(document.activeElement!==input)input.value=d[field];
         if(field!=='name')input.setAttribute('aria-label',input.getAttribute('aria-label').split(' — ')[0]+' — '+d.name);
         input.disabled=off||(ksmTeamDivisionDrawn(d.id)&&!['name','awardMode'].includes(field));
         input.title=input.disabled&&!off?ksmTeamDivisionLockTip(d):'';
       }
-      /** @type {HTMLButtonElement} */(row.querySelector('[data-testid="team-division-up"]')).disabled=off||i===0;
-      /** @type {HTMLButtonElement} */(row.querySelector('[data-testid="team-division-down"]')).disabled=off||i===rows.length-1;
-      const remove=/** @type {HTMLButtonElement} */(row.querySelector('[data-testid="team-division-remove"]'));remove.disabled=off||ksmTeamDivisionDrawn(d.id);
+      ((row.querySelector('[data-testid="team-division-up"]')) as HTMLButtonElement).disabled=off||i===0;
+      ((row.querySelector('[data-testid="team-division-down"]')) as HTMLButtonElement).disabled=off||i===rows.length-1;
+      const remove=((row.querySelector('[data-testid="team-division-remove"]')) as HTMLButtonElement);remove.disabled=off||ksmTeamDivisionDrawn(d.id);
       remove.title=remove.disabled&&!off?ksmTeamDivisionLockTip(d):'Remove — '+d.name;
     });return;
   }

@@ -247,7 +247,7 @@ fields remain serialized for compatibility; division records now supply each com
 | `app/js/05-engine-team-matches.js` | Supplies division-specific match format to slots, bracket creation and advancement. |
 | `app/js/07-engine-team-bracket.js` | Uses the scored match's division tournament format for winner requirements. |
 | `app/js/08-engine-generation.js` | Runs the pure engine once per enabled team division. |
-| `app/modules/results/results-and-awards.js` | Builds representative rosters with the team's division format and division identity. |
+| `app/modules/results/results-and-awards.ts` | Builds representative rosters with the team's division format and division identity. |
 | `app/js/13-engine-standings-and-tiebreaks.js` | Division-specific standings, representative playoffs, round-robin daihyosen and award places. |
 | `app/modules/results/print.ts` | Snapshot-only migration and division settings for independent rosters, standings, brackets and awards. |
 | `app/modules/sync/sync-state-and-rebase.js` | Includes division records in the merge base, merges by ID, and labels assignment conflicts. |

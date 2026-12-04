@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { moduleSource } from '../../scripts/app-sources.mjs';
 import vm from 'node:vm';
 import { ksmNavLinks, ksmShellDialogsInput, ksmShellHeaderInput, ksmShellNavInput, startShellInput } from '../../app/react/features/shell/publish.ts';
 
-// The classic state and signal stubs (app/modules/react-bridges/shell.js), run as they are against the fake window.
-const classic = readFileSync(new URL('../../app/modules/react-bridges/shell.js', import.meta.url), 'utf8');
+// The classic state and signal stubs (app/modules/react-bridges/shell.ts), run as they are against the fake window.
+const classic = moduleSource(new URL('../../app/modules/react-bridges/shell.ts', import.meta.url).pathname);
 function source(name) {
   const start = classic.indexOf(`function ${name}(`);
   assert.ok(start >= 0, `${name} is missing from react-bridges/shell.js`);

@@ -1,4 +1,3 @@
-// @ts-check
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectBrackets,selectCourtActiveDivision,selectCourtState,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectDivisionCourts,selectDivisions,selectMatches,selectPoolViewDivision,selectTeamBracketNodes} from '../selectors.ts';
 import {ksmClearHistory,ksmEmptyScore,ksmSetCurrentCourt,ksmSetPoolViewDivision,ksmSetPublicCourt,ksmSetScore,ksmShowDivision,ksmShowMatch} from '../app-state.js';
@@ -14,20 +13,20 @@ import {singleElimOrderMap} from '../engine/engine-single-elim.ts';
 import {esc} from '../html-text.ts';
 import {show} from '../navigation.ts';
 import {ksmSignalCourtHeader} from '../react-bridges/court.js';
-import {ksmDivisionName,ksmTeamDivisions} from '../registration/team-divisions.js';
+import {ksmDivisionName,ksmTeamDivisions} from '../registration/team-divisions.ts';
 import {renderPublic} from '../results/live-scores.ts';
 import {canCloudWrite} from '../session/staff-session-and-library.js';
 import {applyCourtSides,localCourtDivision,pinCourtLocally,rememberLocalCourtDivision} from '../sync/sync-state-and-rebase.js';
 import * as KSMEngine from '../../engine/index.ts';
-export function isTeamMatch(m){return KSMEngine.isTeamMatch(m);// moved to app/engine/match-helpers.ts
+export function isTeamMatch(m?){return KSMEngine.isTeamMatch(m);// moved to app/engine/match-helpers.ts
   }
 /** Node id -> its place in the bracket; `nodes` (a draw not in the store yet) instead of the division's nodes. */
-function teamNodeOrderMap(div,nodes=selectTeamBracketNodes(getState())?.[div]){let map={};(nodes||[]).forEach((n,i)=>map[n.id]=i);return map}
-function teamPairOrderMap(div,list=selectAllMatches(getState())[div]){let map={},next=0;(list||[]).forEach(m=>{if(isTeamMatch(m)&&m.teamPair&&map[m.teamPair]==null)map[m.teamPair]=next++});return map}
-function teamPositionOrder(m){return KSMEngine.teamPositionOrder(m);// moved to app/engine/match-helpers.ts
+function teamNodeOrderMap(div?,nodes=selectTeamBracketNodes(getState())?.[div]){let map={};(nodes||[]).forEach((n,i)=>map[n.id]=i);return map}
+function teamPairOrderMap(div?,list=selectAllMatches(getState())[div]){let map={},next=0;(list||[]).forEach(m=>{if(isTeamMatch(m)&&m.teamPair&&map[m.teamPair]==null)map[m.teamPair]=next++});return map}
+function teamPositionOrder(m?){return KSMEngine.teamPositionOrder(m);// moved to app/engine/match-helpers.ts
   }
 // `list` / `pairOrder`: the division's list and its pair order as they were before a sort (sortTeamMatches()).
-function teamMatchSortKey(div,m,map=teamNodeOrderMap(div),list=selectAllMatches(getState())[div],pairOrder){let node=(m.teamNodeId&&map[m.teamNodeId]!=null)?map[m.teamNodeId]:null;if(node==null && m.teamPair){let sib=(list||[]).find(x=>x.teamPair===m.teamPair && x.teamNodeId && map[x.teamNodeId]!=null);if(sib)node=map[sib.teamNodeId];}
+function teamMatchSortKey(div?,m?,map=teamNodeOrderMap(div),list=selectAllMatches(getState())[div],pairOrder?){let node=(m.teamNodeId&&map[m.teamNodeId]!=null)?map[m.teamNodeId]:null;if(node==null && m.teamPair){let sib=(list||[]).find(x=>x.teamPair===m.teamPair && x.teamNodeId && map[x.teamNodeId]!=null);if(sib)node=map[sib.teamNodeId];}
   // Round-robin position Match Objects belong to one authoritative team pairing.
   // Keep Senpo -> ... -> Taisho -> representative playoff together before
   // advancing the court to another pair. Elimination continues to use node order.
@@ -36,18 +35,18 @@ function teamMatchSortKey(div,m,map=teamNodeOrderMap(div),list=selectAllMatches(
 // The division's list sorted through match-writes.js (#15 PR 13c-1); returns it as it is after, read again. The sort keys
 // read the list as it was before the sort (V8 sorts a copy and writes it back at the end, so the in-place sort's
 // comparator read that order too; 13c-2 sorts a copy of the store's list).
-export function sortTeamMatches(div,nodes){let arr=selectAllMatches(getState())[div]||[];if(!arr.some(isTeamMatch))return arr;const map=teamNodeOrderMap(div,nodes),before=[...arr],pairOrder=teamPairOrderMap(div,before);return ksmSortDivisionMatches(div,(a,b)=>{
+export function sortTeamMatches(div?,nodes?){let arr=selectAllMatches(getState())[div]||[];if(!arr.some(isTeamMatch))return arr;const map=teamNodeOrderMap(div,nodes),before=[...arr],pairOrder=teamPairOrderMap(div,before);return ksmSortDivisionMatches(div,(a,b)=>{
   let at=isTeamMatch(a),bt=isTeamMatch(b);if(at&&bt)return teamMatchSortKey(div,a,map,before,pairOrder)-teamMatchSortKey(div,b,map,before,pairOrder);if(at&&!bt)return -1;if(!at&&bt)return 1;return 0;
 });}
-export function individualMatchReady(m){return KSMEngine.individualMatchReady(m);// moved to app/engine/match-helpers.ts
+export function individualMatchReady(m?){return KSMEngine.individualMatchReady(m);// moved to app/engine/match-helpers.ts
   }
-function championshipRoundIndex(div,round){
+function championshipRoundIndex(div?,round?){
   const first=firstRoundName((selectBrackets(getState())?.[div]||championshipLabels(div)||[]).length);
   const seq=roundSequenceFromFirst(first);
   const idx=seq.indexOf(round);
   return idx<0?999:idx;
 }
-export function sortIndividualDivisionMatches(div,arr){
+export function sortIndividualDivisionMatches(div?,arr?){
   const indexed=arr.map((m,i)=>({m,i}));
   indexed.sort((a,b)=>{
     const ac=a.m.championship?1:0,bc=b.m.championship?1:0;
@@ -64,7 +63,7 @@ export function sortIndividualDivisionMatches(div,arr){
   });
   const out=indexed.map(x=>x.m);ksmSetDivisionMatches(div,out);return selectAllMatches(getState())[div];
 }
-export function findNextForCourt(court,preferredDiv=null,startIndex=0){
+export function findNextForCourt(court?,preferredDiv=null,startIndex=0){
   // The active match must always be pulled from the same ordered queue that
   // is displayed to the scorekeeper. Team brackets are especially sensitive:
   // play-ins must remain ahead of any dependent or later-round match, even if
@@ -92,18 +91,13 @@ export function findNextForCourt(court,preferredDiv=null,startIndex=0){
  * court's shared pointer (courtState[c], courtActiveDivision[c], currentByDivision); on any other device it changes only
  * this device's view (docs/STORE.md section 1.2, decided in #15 PR 6). Structural edits (generation, pool edits, division setup, grand champion, the
  * rebase) re-resolve the pointers on any writable device, as before.
- * @param {string} court
  */
-export function isCourtScorekeeper(court){return canCloudWrite()&&selectCurrentCourt(getState())===court}
+export function isCourtScorekeeper(court:string){return canCloudWrite()&&selectCurrentCourt(getState())===court}
 /**
  * Moves Court `court`'s shared pointer to `cs` (only from that court's own actions: see isCourtScorekeeper()): one
  * court/pointerMoved (or `type`), with the division's queue position when `queue` is given (#15 PR 13a).
- * @param {string} court
- * @param {{division:string|null,index:number}} cs
- * @param {'pointerMoved'|'divisionSelected'} [type]
- * @param {number} [queue]
  */
-export function setCourtPointer(court,cs,type='pointerMoved',queue){ksmMoveCourtPointers(type,ksmCourtPointer(court,cs,queue),court)}
+export function setCourtPointer(court:string,cs:{division:string|null,index:number},type:'pointerMoved'|'divisionSelected'='pointerMoved',queue?:number){ksmMoveCourtPointers(type,ksmCourtPointer(court,cs,queue),court)}
 /**
  * Brings this court's shared pointer to this device's view, when this device is the court's scorekeeper and they
  * differ: a division picked before Staff Login (a spectator's pick moves only its own view) is the court's division
@@ -131,12 +125,8 @@ export function syncOwnCourtPointer(){
  * This device shows Court `court` at `cs`; on the court's scorekeeper the court's shared pointer (and the division's queue
  * position, the shown index) moves there too, as one court/… action (`type`: 'divisionSelected' for a court opened or a
  * division picked, else 'pointerMoved': Next Match, a load's reconciliation, the view rebuilt after Undo/Redo).
- * @param {string} court
- * @param {{division:string|null,index:number}} cs
- * @param {boolean} [keepScore]
- * @param {'pointerMoved'|'divisionSelected'} [type]
  */
-export function applyCourtState(court,cs,keepScore=true,type='pointerMoved'){
+export function applyCourtState(court:string,cs:{division:string|null,index:number},keepScore:boolean=true,type:'pointerMoved'|'divisionSelected'='pointerMoved'){
   // Every caller passes this device's court (openCourt() sets it first), so this checks write access for that court.
   const runsCourt=isCourtScorekeeper(court);
   ksmSetCurrentCourt(court);
@@ -162,7 +152,7 @@ export function renderDivisions(){
     ksmSignalCourtHeader({court,divisions:opts,currentDivision:selectCurrentDivision(getState())||''});
   }
 }
-export function openCourt(c){
+export function openCourt(c?){
   c=pinCourtLocally(c);
   ksmSetCurrentCourt(c);
   const preferred=localCourtDivision(c);
@@ -175,4 +165,4 @@ export function openCourt(c){
   if(cs?.division)rememberLocalCourtDivision(c,cs.division);
   renderDivisions();renderScore();show('score');
 }
-export function openPublicCourt(c){ksmSetPublicCourt(c);if(window.publicTitle)publicTitle.textContent='Live Scores • Court '+c;renderPublic();show('public')}
+export function openPublicCourt(c?){ksmSetPublicCourt(c);if(window.publicTitle)publicTitle.textContent='Live Scores • Court '+c;renderPublic();show('public')}

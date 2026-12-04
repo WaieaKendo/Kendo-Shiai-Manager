@@ -1,13 +1,13 @@
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectMatches} from '../selectors.ts';
-import {applyCourtState,findNextForCourt,individualMatchReady} from './court-match-order.js';
+import {applyCourtState,findNextForCourt,individualMatchReady} from './court-match-order.ts';
 import {fusen,matchRequiresWinner} from './court-scoring-and-history.js';
 import {renderContext,renderQueue,setCourtCompletePresentation} from './split-court-templates.ts';
 import {matchBelongsToCourt} from '../engine/engine-generation.js';
 import {ksmSignalCourtHeader,ksmSignalCourtScoreboard} from '../react-bridges/court.js';
-import {ksmSetFusenOpen} from '../react-bridges/shell.js';
+import {ksmSetFusenOpen} from '../react-bridges/shell.ts';
 import {renderPublic} from '../results/live-scores.ts';
-import {divisionComplete} from '../results/results-and-awards.js';
+import {divisionComplete} from '../results/results-and-awards.ts';
 import {redOnLeftForCourt} from '../sync/sync-state-and-rebase.js';
 import {ksmSetting} from '../sync/cloud-session-and-autosave.js';
 // ---------- KSM v3.9.1 Scorekeeper redesign helpers ----------

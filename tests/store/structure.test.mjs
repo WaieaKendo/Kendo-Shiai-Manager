@@ -163,7 +163,7 @@ test('source: every write to the draw is an action (no assignment, delete, list 
   // change's pool courts, the grand champion's stand-in, Registration's follow into the entrants, the load's default.
   const gen = read('app/modules/engine/engine-generation.js');
   assert.doesNotMatch(gen, /pool\.players=|pool\.size=|comps\[idx\]=null|state\.pools\[div\]=|state\.brackets\[div\]=/);
-  assert.doesNotMatch(read('app/modules/setup/division-setup.js'), /delete p\.court/);
+  assert.doesNotMatch(read('app/modules/setup/division-setup.ts'), /delete p\.court/);
   assert.doesNotMatch(read('app/modules/engine/engine-pools.ts'), /if\(pool\)pool\.court=court/);
   assert.doesNotMatch(read('app/modules/registration/grand-champion.js'), /forEach\(c=>swap\(c|forEach\(x=>swap\(x/);
   // (PR 12b: `teamElimTeams` is store data too, so the follow builds new lists for both maps; tests/store/bracket-nodes.test.mjs.)

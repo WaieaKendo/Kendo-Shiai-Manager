@@ -1,6 +1,6 @@
 import {getState} from '../../store/index.ts';
 import {selectCompetitors,selectDivisionCourts,selectDivisionTypes,selectPools,selectTeamDivisions,selectTeams} from '../selectors.ts';
-import {ksmTeamDivision} from '../registration/team-divisions.js';
+import {ksmTeamDivision} from '../registration/team-divisions.ts';
 import {ksmDrawHolds,ksmEditedPools,ksmSetDraw} from './structure-store.ts';
 import * as KSMEngine from '../../engine/index.ts';
 /**

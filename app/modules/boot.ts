@@ -5,8 +5,8 @@
 import {ksmKeepFailedStartup} from './auth/auth0-access.ts';
 import {renderAll} from './court/court-context-and-pool-editing.js';
 import {initializeCloudRoleFromUrl,showHomePage} from './session/staff-session-and-library.js';
-import {ksmShowLibrary} from './session/tournament-switcher.js';
-import {syncSetupHeader} from './setup/division-setup.js';
+import {ksmShowLibrary} from './session/tournament-switcher.ts';
+import {syncSetupHeader} from './setup/division-setup.ts';
 import {restoreAutoSaveIfWanted} from './sync/cloud-realtime-save-and-load.js';
 import {cloudSession,setConnectionStatus} from './sync/cloud-session-and-autosave.js';
 

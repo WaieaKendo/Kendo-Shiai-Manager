@@ -120,7 +120,7 @@ test('the rename is one tournament/divisionRenamed: the players move with the di
   assert.equal(t(s).competitors[1], before.competitors[1], 'a player of another division is the same object');
   assert.ok(t(s).divisions.includes('Under 12') && !t(s).divisions.includes('Kids'));
   // The app: the list includes competitors, and since #15 item 14a nothing else of the rename is assigned to `state`.
-  const store = read('app/modules/setup/divisions-store.ts'), setup = read('app/modules/react-bridges/setup.js');
+  const store = read('app/modules/setup/divisions-store.ts'), setup = read('app/modules/react-bridges/setup.ts');
   assert.match(store, /export const KSM_RENAMED_STATE_KEYS=Object\.freeze\(\[\.\.\.KSM_DIVISION_STATE_KEYS,'competitors','grandChampions','courtState','courtActiveDivision'\]\);/);
   assert.match(store, /for\(const key of KSM_RENAMED_STATE_KEYS\)/);
   // (#15 PR 13c-1: `allMatches` goes through its write module; item 14a: no plain assign, the engine rewrites only these keys.)
@@ -181,8 +181,8 @@ test('source: every write to the four lists is an action (no assignment, list me
   assert.deepEqual(bad, []);
   // The old alias writes, by name (each became an action): a status cycled, a team moved or given a format, a team
   // division's fields or order.
-  const reg = read('app/modules/registration/registration.js'), td = read('app/modules/registration/team-divisions.js'),
-    bridge = read('app/modules/react-bridges/registration.js');
+  const reg = read('app/modules/registration/registration.ts'), td = read('app/modules/registration/team-divisions.ts'),
+    bridge = read('app/modules/react-bridges/registration.ts');
   assert.doesNotMatch(reg, /\b[ct]\.status=/);
   assert.doesNotMatch(td, /\b(t|team)\.(teamDivisionId|type)=(?!=)|\bd\.order=(?!=)|Object\.assign\(d,/);
   assert.doesNotMatch(bridge, /\]\.status=|\]\[key\]=value/);

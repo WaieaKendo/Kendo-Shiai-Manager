@@ -4,7 +4,7 @@ import {renderAll} from './court-context-and-pool-editing.js';
 import {matchRequiresWinner} from './court-scoring-and-history.js';
 import {matchBelongsToCourt} from '../engine/engine-generation.js';
 import {isReadOnlySession} from '../session/staff-session-and-library.js';
-import {saveSetup} from '../setup/division-setup.js';
+import {saveSetup} from '../setup/division-setup.ts';
 import {isTvSession} from '../sync/cloud-realtime-save-and-load.js';
 import {cloudSession,getSetupSnapshot,ksmSetSetting} from '../sync/cloud-session-and-autosave.js';
 import {matchSyncIdentity} from '../sync/sync-state-and-rebase.js';
