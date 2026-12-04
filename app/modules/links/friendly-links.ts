@@ -1,5 +1,5 @@
 import {cloudHeaders} from '../auth/auth0-access.ts';
-import {ksmReplaceUrl,ksmResolvedUrl} from './path-urls.js';
+import {ksmReplaceUrl,ksmResolvedUrl} from './path-urls.ts';
 import {isReadOnlySession,openTournamentAccess,rememberTournament} from '../session/staff-session-and-library.js';
 import {ksmRefreshTournamentChip} from '../session/tournament-switcher.js';
 import {readCloudDiagnosticsState} from '../sync/cloud-diagnostics.ts';

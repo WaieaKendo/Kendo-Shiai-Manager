@@ -1,14 +1,13 @@
-// @ts-check
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectCourtActiveDivision,selectCourtState,selectDivisionCourts,selectPools,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes,selectTeams} from '../selectors.ts';
 import {isTeamMatch,sortTeamMatches} from '../court/court-match-order.js';
-import {championshipLabels,firstRoundName,nextRoundFromName} from '../engine/engine-championship.js';
+import {championshipLabels,firstRoundName,nextRoundFromName} from '../engine/engine-championship.ts';
 import {matchBelongsToCourt} from '../engine/engine-generation.js';
 import {championshipCourtFor,isTeamDivision} from '../engine/engine-pools.ts';
 import {ksmRenderOverview} from '../react-bridges/overview.ts';
 import {ksmTeamSettings} from '../registration/team-divisions.js';
 import * as KSMEngine from '../../engine/index.ts';
-function directorMatchLabel(m){return KSMEngine.directorMatchLabel(m);// moved to app/engine/match-helpers.ts
+function directorMatchLabel(m?){return KSMEngine.directorMatchLabel(m);// moved to app/engine/match-helpers.ts
   }
 // Director progress is a read-only projection of canonical tournament state.
 // Totals intentionally follow the operational units shown in Court Queue/Context:
@@ -16,7 +15,7 @@ function directorMatchLabel(m){return KSMEngine.directorMatchLabel(m);// moved t
 // - direct individual elimination: all scoreable Court Context bracket nodes
 // - 3/5-person teams: team pairings x roster size (+ any created representative playoff)
 // - kachinuki: completed bouts only; no fixed total is displayed
-function directorTeamFormat(div){
+function directorTeamFormat(div?){
   const matches=selectAllMatches(getState())?.[div]||[];
   const teamDivision=matches.some(isTeamMatch)||(selectTeamBracketNodes(getState())?.[div]||[]).length>0||isTeamDivision(div);
   if(!teamDivision)return null;
@@ -24,10 +23,10 @@ function directorTeamFormat(div){
   const registered=(selectTeams(getState())||[]).find(t=>t.teamDivisionId===div||(!t.teamDivisionId&&div==='Team Tournament'));
   return (registered?.teamDivisionId?ksmTeamSettings(div).teamFormat:registered?.type)||ksmTeamSettings(div).teamFormat||'5-Person Team';
 }
-function directorTeamSize(div){
+function directorTeamSize(div?){
   return directorTeamFormat(div)==='3-Person Team'?3:5;
 }
-function directorPoolTotal(div,court=null){
+function directorPoolTotal(div?,court=null){
   const all=selectAllMatches(getState())?.[div]||[];
   const belongs=m=>!court||matchBelongsToCourt(m,court);
   const poolBouts=all.filter(m=>belongs(m)&&m.type==='individual'&&!m.championship).length;
@@ -36,14 +35,14 @@ function directorPoolTotal(div,court=null){
   if(firstRound){let round=firstRoundName(firstRound),count=firstRound;while(count>=1){for(let slot=0;slot<count;slot++){let assigned=championshipCourtFor(div,round,slot,count);if(!court||assigned===court)championshipBouts++;}if(round==='Final')break;round=nextRoundFromName(round);count=Math.ceil(count/2)}}
   return poolBouts+championshipBouts;
 }
-export function directorSingleElimTotal(div,court=null){
+export function directorSingleElimTotal(div?,court=null){
   const nodes=selectSingleElimNodes(getState())?.[div]||[];
   if(nodes.length){return nodes.filter(node=>node.left&&node.right&&(!court||(selectDivisionCourts(getState())?.[div]==='split'?(node.round==='Final'?'A':node.court):(selectDivisionCourts(getState())?.[div]||'A'))===court)).length}
   const entrants=(selectSingleElimComps(getState())?.[div]||[]).filter(Boolean).length;
   if(!court||court===(selectDivisionCourts(getState())?.[div]||'A'))return Math.max(0,entrants-1);
   return 0;
 }
-function directorTeamPairCount(div,court=null){
+function directorTeamPairCount(div?,court=null){
   const nodes=selectTeamBracketNodes(getState())?.[div]||[];
   if(nodes.length){
     return nodes.filter(node=>{
@@ -57,7 +56,7 @@ function directorTeamPairCount(div,court=null){
     .map(m=>m.teamPair));
   return pairs.size;
 }
-export function directorDivisionProgress(div,court=null){
+export function directorDivisionProgress(div?,court=null){
   const all=(selectAllMatches(getState())?.[div]||[]).filter(m=>!court||matchBelongsToCourt(m,court));
   const isTeam=all.some(isTeamMatch)||(selectTeamBracketNodes(getState())?.[div]||[]).length>0||isTeamDivision(div);
   const isKachinuki=isTeam&&(directorTeamFormat(div)==='Kachinuki'||all.some(m=>m.type==='kachinuki'));
@@ -87,7 +86,7 @@ export function directorDivisionProgress(div,court=null){
   const completed=all.filter(m=>m.done).length,total=all.length;
   return {completed,total,remaining:Math.max(0,total-completed),variable:false};
 }
-export function courtSummaryFor(court){
+export function courtSummaryFor(court?){
   const cs=selectCourtState(getState())?.[court]||{};
   const div=cs.division||selectCourtActiveDivision(getState())?.[court]||null;
   const all=div?(selectAllMatches(getState())?.[div]||[]):[];
@@ -126,7 +125,7 @@ export function renderDirector(){
 let directorRefreshTimer=null;
 // Read and cleared by app/modules/session (ksmResetTournament()).
 export function ksmDirectorRefreshTimer(){return directorRefreshTimer}
-export function setDirectorRefreshTimer(value){directorRefreshTimer=value}
+export function setDirectorRefreshTimer(value?){directorRefreshTimer=value}
 export function startDirectorRefresh(){stopDirectorRefresh();renderDirector();directorRefreshTimer=setInterval(()=>{if(!document.getElementById('director')?.classList.contains('hidden'))renderDirector();},5000)}
 export function stopDirectorRefresh(){if(directorRefreshTimer){clearInterval(directorRefreshTimer);directorRefreshTimer=null}}
 // The visibility listener (app/js, where 30- used to load).

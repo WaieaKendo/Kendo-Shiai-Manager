@@ -5,7 +5,7 @@ import {ksmShowMatch,state} from '../app-state.js';
 import {individualMatchReady} from '../court/court-match-order.js';
 import {ksmMoveCourtPointers} from '../court/court-pointers-store.ts';
 import {ksmAppendMatches,ksmInsertMatches,ksmSetDivisionMatches} from '../court/match-writes.ts';
-import {poolPositionsResolved,requiredSeedPlaces} from './engine-championship.js';
+import {poolPositionsResolved,requiredSeedPlaces} from './engine-championship.ts';
 import {eligibleTeams,isTeamDivision,poolCourtFor} from './engine-pools.ts';
 import {replaceable} from '../replaceable.ts';
 import {ksmTeamSettings} from '../registration/team-divisions.js';

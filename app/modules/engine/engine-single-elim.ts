@@ -2,7 +2,7 @@ import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectChampionshipNodes,selectDivisionCourts,selectSingleElimComps,selectSingleElimNodes} from '../selectors.ts';
 import {syncIndividualSingleElim} from '../court/split-court-templates.ts';
 import {ksmSetDivisionMatches} from '../court/match-writes.ts';
-import {champWinnerObj,seedNameForLabel} from './engine-championship.js';
+import {champWinnerObj,seedNameForLabel} from './engine-championship.ts';
 import {eligibleIndividuals} from './engine-pools.ts';
 import {teamBracketNodesForCount} from './engine-team-bracket.ts';
 import * as KSMEngine from '../../engine/index.ts';

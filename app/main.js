@@ -20,9 +20,9 @@ import {activeScoreArrays,courtCurrentMatch,setShowDojoProfile,showCompProfile,s
 import {KSMCommands} from './modules/commands/index.ts';
 import {hansoku,matchRequiresWinner,nextMatch,point,redo,undo,updateUndoButton} from './modules/court/court-scoring-and-history.js';
 import {ksmMatchTimerInput,ksmNormalizeTimerSettings,ksmSaveTimerSettings,ksmSetCourtTimerEnabled,ksmSetCourtTimerSound} from './modules/court/match-timer.ts';
-import {closeFusenDialog,confirmFusen,openFusenDialog,renderScore,updateScoreTournamentName} from './modules/court/scorekeeper-screen.js';
+import {closeFusenDialog,confirmFusen,openFusenDialog,renderScore,updateScoreTournamentName} from './modules/court/scorekeeper-screen.ts';
 import {contextDivisionForCourt,renderContext,renderQueue,setCourtCompletePresentation,syncIndividualSingleElim} from './modules/court/split-court-templates.ts';
-import {buildChampionshipTemplateMatches,champMatchBySlot,championshipLabels,championshipTemplateForTotal,enforceUniqueIndividualMatches,expectedRoundCount,firstRoundName,individualLogicalMatchKey,maybeAdvanceChampionship,maybeCreateChampionship,poolSeedResolution,previousRoundName,recomputeChampionshipAdvancement,requiredSeedPlaces,roundSequenceFromFirst,seedNameForLabel,sourceLabelForRound,syncChampionshipTemplate} from './modules/engine/engine-championship.js';
+import {buildChampionshipTemplateMatches,champMatchBySlot,championshipLabels,championshipTemplateForTotal,enforceUniqueIndividualMatches,expectedRoundCount,firstRoundName,individualLogicalMatchKey,maybeAdvanceChampionship,maybeCreateChampionship,poolSeedResolution,previousRoundName,recomputeChampionshipAdvancement,requiredSeedPlaces,roundSequenceFromFirst,seedNameForLabel,sourceLabelForRound,syncChampionshipTemplate} from './modules/engine/engine-championship.ts';
 import {applyIndividualNoShow,applyWholeTeamNoShow,eliminationFinalDone,generateDivisionState,generatePools,matchBelongsToCourt,regenerateSingleDivision,renderPools,selectScorekeeperDivision,setActiveDivision} from './modules/engine/engine-generation.js';
 import {buildPoolMatches,championshipCourtFor,divisionCourtMode,eligibleIndividuals,eligibleTeams,isTeamDivision,poolMatchPairs,poolPlayerSlot,poolPlayerSlotLetter} from './modules/engine/engine-pools.ts';
 import {winnerOf} from './modules/engine/engine-result-integrity.ts';
@@ -32,12 +32,12 @@ import {maybeAdvanceTeamBracket,teamBracketNodesForCount} from './modules/engine
 import {nodePairId,teamSlots} from './modules/engine/engine-team-matches.ts';
 import {jsArg} from './modules/html-text.ts';
 import {initFriendlyLinks,ksmEditTournamentSlug,ksmPendingSlug,ksmRenameTournamentSlug,ksmSaveShortUrl} from './modules/links/friendly-links.ts';
-import {initPathUrls,ksmHeaderLogo,ksmIsExplicitSpectatorUrl,ksmLinkParams,ksmLinkUrl,ksmRecordScreenPath,ksmReplaceUrl,ksmResolveSlug,ksmResolvedUrl,ksmShowRequestedScreen,ksmTournamentHomeUrl} from './modules/links/path-urls.js';
+import {initPathUrls,ksmHeaderLogo,ksmIsExplicitSpectatorUrl,ksmLinkParams,ksmLinkUrl,ksmRecordScreenPath,ksmReplaceUrl,ksmResolveSlug,ksmResolvedUrl,ksmShowRequestedScreen,ksmTournamentHomeUrl} from './modules/links/path-urls.ts';
 import {copyStreamOverlayLink} from './modules/links/stream-overlay-links.ts';
-import {chooseCourt,closeNavMenus,exportResultsAwards,exportTournamentBrackets,initNavigation,navigateTo,openRegistrationTab,regTab,renderProgress,show,toggleNavMenu} from './modules/navigation.js';
+import {chooseCourt,closeNavMenus,exportResultsAwards,exportTournamentBrackets,initNavigation,navigateTo,openRegistrationTab,regTab,renderProgress,show,toggleNavMenu} from './modules/navigation.ts';
 import {ksmAlignedRow,ksmBracket,ksmDaihyosenLabel,ksmDivisionCompleteInput,ksmFinalResults,ksmHansokuCounts,ksmIsRoundRobinDaihyosen,ksmKachinukiSheet,ksmCourtDivisionList, ksmNextCourtDivision,ksmOpenCourtSetup,ksmPlaceholderRow,ksmPoolStandingRows,ksmSetCourtRedSide,ksmSetCourtTvRedSide,ksmSignalCourtActions,ksmSignalCourtHeader,ksmSingleElimContext,ksmSingleElimRoundCard,ksmTeamResults,ksmTeamSheet,ksmText} from './modules/react-bridges/court.js';
 import {initReactBridges} from './modules/react-bridges/index.ts';
-import {ksmAuthorizeLibraryTournament,ksmDecorateLibraryInput,ksmDeleteLibraryTournament,ksmDiscardLocalDraft,ksmDownloadDeleteBackup,ksmExportLibraryTournament,ksmLibraryAuthorizedIds,ksmOpenLocalDraft,ksmReadLocalDraft,ksmRenderLibrary,ksmReturnFromLibrary} from './modules/react-bridges/library.js';
+import {ksmAuthorizeLibraryTournament,ksmDecorateLibraryInput,ksmDeleteLibraryTournament,ksmDiscardLocalDraft,ksmDownloadDeleteBackup,ksmExportLibraryTournament,ksmLibraryAuthorizedIds,ksmOpenLocalDraft,ksmReadLocalDraft,ksmRenderLibrary,ksmReturnFromLibrary} from './modules/react-bridges/library.ts';
 import {ksmBetweenMatches,ksmRenderLiveScores,ksmUpNext} from './modules/react-bridges/live-scores.ts';
 import {ksmRenderOverview} from './modules/react-bridges/overview.ts';
 import {ksmPoolEditPools,ksmPoolEditToSave,ksmPoolEditorClick,ksmRenderPoolEditor} from './modules/react-bridges/pools.ts';
@@ -50,16 +50,16 @@ import {ksmRenderTv} from './modules/react-bridges/tv.ts';
 import {ksmAddGrandChampion,ksmDecideGrandChampion,ksmGrandChampion,ksmGrandChampionChoose,ksmGrandChampions,ksmMoveGrandChampion,ksmOpenGrandChampionWithdraw,ksmRemoveGrandChampion,ksmSwapGrandChampionSources,ksmSyncGrandChampions,ksmToggleGrandChampionSource,ksmUpdateGrandChampion} from './modules/registration/grand-champion.js';
 import {addAutoTeam,addExhibitionRow,addRow,addTeamRow,clearCompetitors,clearExhibitions,clearTeams,closeManagementModal,continueRegenerateDivision,cycleCompetitorStatus,cycleTeamStatus,loadFullTournament,loadSamples,loadTeamSamples,openRegenerateDivisionDialog,renderExhibitions,renderReg,renderTeams} from './modules/registration/registration.js';
 import {ksmAddTeamDivision,ksmAssignTeamDivision,ksmDivisionName,ksmMoveTeamDivision,ksmNewTeamRows,ksmRemoveTeamDivision,ksmRenderTeamDivisions,ksmSetTeamCourt,ksmTeamDivisions,ksmTeamSettings,ksmUpdateTeamDivision} from './modules/registration/team-divisions.js';
-import {renderTournamentStatus,requestTournamentGeneration,validateTournament} from './modules/registration/validation.js';
-import {audienceMeta,initTvAssignedCourt,launchTvDisplay,poolDisplayComplete,renderPublic,tvAssignedCourt,tvIndividualSideLabel,tvUpcomingMatches} from './modules/results/live-scores.js';
+import {renderTournamentStatus,requestTournamentGeneration,validateTournament} from './modules/registration/validation.ts';
+import {audienceMeta,initTvAssignedCourt,launchTvDisplay,poolDisplayComplete,renderPublic,tvAssignedCourt,tvIndividualSideLabel,tvUpcomingMatches} from './modules/results/live-scores.ts';
 import {previewAllDivisionSheets,previewFullPrintPacket,previewResultsSheet,previewSelectedDivisionSheet,printDivisionSheet} from './modules/results/print.ts';
 import {canModifyRepresentative,divisionComplete,exportCSV,setRepresentative,teamRoster} from './modules/results/results-and-awards.js';
-import {addResultAward,closeResultsBracket,initResultsScreen,openResultsBracket,removeResultAward,renderResultsDashboard,resultPlacements} from './modules/results/results-screen.js';
+import {addResultAward,closeResultsBracket,initResultsScreen,openResultsBracket,removeResultAward,renderResultsDashboard,resultPlacements} from './modules/results/results-screen.ts';
 import {buildTV3ViewModel,renderTvDisplay} from './modules/results/tv-display.ts';
 import {KSM_STAFF_TOURNAMENT,KSM_V316_STAFF_SESSION,canCloudWrite,createNewTournament,initializeCloudRoleFromUrl,installRoleBanner,isReadOnlySession,ksmAccountSetRole,ksmKeepStaffOutbox,ksmRouteLoading,openTournamentAccess,openTournamentFromHome,performCloudSave,promptNewStaffPassword,rememberTournament,sessionKey,setKsmRouteLoading,showHomePage,spectatorLink,v316StaffPassword} from './modules/session/staff-session-and-library.js';
 import {KSM_DETACHED_DRAFT_KEY,initEmptySetup,initEmptyState,initTournamentSwitcher,ksmEmptySetup,ksmEmptyState,ksmRefreshTournamentChip,ksmResetTournament,ksmShowLibrary,ksmStartupHasCache,ksmStartupLoadFailed,ksmTournamentTransition,setKsmStartupHasCache,setKsmTournamentTransition} from './modules/session/tournament-switcher.js';
 import {ksmDangerRegenerate,ksmSyncDangerZone} from './modules/setup/danger-zone.ts';
-import {courtSummaryFor,directorDivisionProgress,directorSingleElimTotal,initDirectorRefresh,ksmDirectorRefreshTimer,renderDirector,setDirectorRefreshTimer,tournamentSummary} from './modules/setup/director-progress.js';
+import {courtSummaryFor,directorDivisionProgress,directorSingleElimTotal,initDirectorRefresh,ksmDirectorRefreshTimer,renderDirector,setDirectorRefreshTimer,tournamentSummary} from './modules/setup/director-progress.ts';
 import {addCustomDivision,initSetupHeader,renderDivisionSetup,saveSetup,setDivisionCourt,setDivisionFormat,setSetDivisionCourt,syncSetupHeader,toggleDivision} from './modules/setup/division-setup.js';
 import {ksmReplaceDivisions} from './modules/setup/divisions-store.ts';
 import {ksmLoadPeople} from './modules/registration/people-store.ts';
@@ -71,7 +71,7 @@ import {applyRemoteCloudRecord,applyTournamentPayload,closeCloudModal,cloudDiagn
 import {applySetupSnapshot,autoSaveTournament,clearOutbox,cloudSession,downloadRecoveryFile,getSetupSnapshot,initCloudSession,initSetupSettings,ksmSetSetting,ksmSetting,ksmSessionRole,markLocalSave,persistCloudSession,readOutbox,renderPersistentSaveStatus,saveNow,setConnectionStatus,setKsmSessionRole,tournamentPayload,tournamentSettings,updateSaveStatus,writeOutbox} from './modules/sync/cloud-session-and-autosave.js';
 import {KSM_AUTOSAVE_CLOUD_ID,KSM_CLOUD_OUTBOX_KEY,KSM_CLOUD_SESSION_KEY,KSM_MERGE_LABELS,KSM_SAVE_KEY,applyCourtSides,cloneJson,historyEntryIdentity,isValidMatchObject,ksmDeferredSyncRecord,ksmKeepRestoreRecovery,ksmRestoreRecoveries,localChangesPending,localCourtDivision,matchBelongsToCourtInState,matchHasSyncIdentity,matchSyncIdentity,mergeLocalEditsThreeWay,nextReadyIndexInState,normalizeCourt,pinCourtLocally,rebaseLocalPayloadOnRecord,redOnLeftForCourt,rememberLocalCourtDivision,replayCourtMatchOps,setKsmDeferredSyncRecord} from './modules/sync/sync-state-and-rebase.js';
 import {KSM_TAB_ID,initTwoTabs,ksmOutboxKey,ksmReleaseReplaceBackups,ksmWriterId} from './modules/sync/two-tabs.ts';
-import {initUndoRegenerate,ksmRefreshRestorePoint,ksmRenderUndoRegenerate,ksmUndoRegenerateOffered} from './modules/sync/undo-regenerate.js';
+import {initUndoRegenerate,ksmRefreshRestorePoint,ksmRenderUndoRegenerate,ksmUndoRegenerateOffered} from './modules/sync/undo-regenerate.ts';
 import {scheduleAutoSave,scheduleAutoSaveOriginal} from './modules/sync/cloud-session-and-autosave.js';
 
 // ---------- Load-time calls, in their old order ----------

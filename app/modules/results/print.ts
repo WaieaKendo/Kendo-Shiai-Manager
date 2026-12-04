@@ -1,8 +1,8 @@
-import {firstRoundName,nextRoundFromName} from '../engine/engine-championship.js';
+import {firstRoundName,nextRoundFromName} from '../engine/engine-championship.ts';
 import {poolPlayerSlot} from '../engine/engine-pools.ts';
 import {slotLabel} from '../engine/engine-team-matches.ts';
 import {esc} from '../html-text.ts';
-import {KSM_TEAM_PLACE_TIED} from './results-screen.js';
+import {KSM_TEAM_PLACE_TIED} from './results-screen.ts';
 import {tournamentPayload} from '../sync/cloud-session-and-autosave.js';
 import * as KSMEngine from '../../engine/index.ts';
 // One renderer for Setup and Library exports. Its input is a snapshot, never the live app.

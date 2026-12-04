@@ -6,25 +6,25 @@ import {deviceSlice,dispatch} from '../store/index.ts';
 import {renderAll} from './court/court-context-and-pool-editing.js';
 import {chooseScoringCourt,followLiveCourt} from './commands/court-view.ts';
 import {renderPools} from './engine/engine-generation.js';
-import {ksmRecordScreenPath} from './links/path-urls.js';
+import {ksmRecordScreenPath} from './links/path-urls.ts';
 import {ksmRenderRegistrationTab} from './react-bridges/registration.js';
 import {ksmCloseNavMenus,ksmNavOpenMenu,ksmPositionNavMenu,ksmSetActiveNav,ksmSetNavMenuState,ksmUnplaceNavMenu} from './react-bridges/shell.js';
 import {previewAllDivisionSheets,previewResultsSheet} from './results/print.ts';
-import {renderResultsDashboard} from './results/results-screen.js';
+import {renderResultsDashboard} from './results/results-screen.ts';
 import {isSpectatorSession} from './session/staff-session-and-library.js';
-import {startDirectorRefresh,stopDirectorRefresh} from './setup/director-progress.js';
+import {startDirectorRefresh,stopDirectorRefresh} from './setup/director-progress.ts';
 
 // ---------- KSM v3.9.1 Minimal navigation ----------
-function setNavMenuState(menu,open){
+function setNavMenuState(menu?,open?){
   ksmSetNavMenuState(menu,open);
 }
-function positionMobileNavMenu(menu,trigger){
+function positionMobileNavMenu(menu?,trigger?){
   ksmPositionNavMenu(menu,trigger);
 }
-export function closeNavMenus(exceptId){
+export function closeNavMenus(exceptId?){
   ksmCloseNavMenus(exceptId);
 }
-export function toggleNavMenu(id,event){
+export function toggleNavMenu(id?,event?){
   if(event){event.preventDefault();event.stopPropagation();}
   const menu=document.getElementById(id);
   if(!menu)return false;
@@ -35,21 +35,21 @@ export function toggleNavMenu(id,event){
   if(opening)positionMobileNavMenu(menu,trigger);
   return false;
 }
-export function navigateTo(id){
+export function navigateTo(id?){
   if(isSpectatorSession()&&!['score','public','results','director'].includes(id)){navigateTo('public');return}
   closeNavMenus();
   show(id);
   if(id==='director') startDirectorRefresh(); else stopDirectorRefresh();
 }
-export function chooseCourt(court){
+export function chooseCourt(court?){
   closeNavMenus();
   chooseScoringCourt(court);
 }
-export function chooseLiveCourt(court){
+export function chooseLiveCourt(court?){
   closeNavMenus();
   followLiveCourt(court);
 }
-export function openRegistrationTab(mode){
+export function openRegistrationTab(mode?){
   if(isSpectatorSession())return;
   closeNavMenus();
   show('registration');
@@ -66,12 +66,12 @@ export function exportResultsAwards(){
   show('print');
   previewResultsSheet();
 }
-export function regTab(mode){
+export function regTab(mode?){
   dispatch(deviceSlice.actions.registrationTabChanged(mode));
-  if(window.indReg)indReg.classList.toggle('hidden',mode!=='individual');
-  if(window.teamReg)teamReg.classList.toggle('hidden',mode!=='team');
-  if(window.exhibitionReg)exhibitionReg.classList.toggle('hidden',mode!=='exhibition');
-  if(window.poolsReg)poolsReg.classList.toggle('hidden',mode!=='pools');
+  if((window as any).indReg)(window as any).indReg.classList.toggle('hidden',mode!=='individual');
+  if((window as any).teamReg)(window as any).teamReg.classList.toggle('hidden',mode!=='team');
+  if((window as any).exhibitionReg)(window as any).exhibitionReg.classList.toggle('hidden',mode!=='exhibition');
+  if((window as any).poolsReg)(window as any).poolsReg.classList.toggle('hidden',mode!=='pools');
   ksmRenderRegistrationTab(mode);
   if(mode==='pools')renderPools();
   if(!document.getElementById('registration').classList.contains('hidden'))ksmRecordScreenPath('registration');
@@ -79,11 +79,11 @@ export function regTab(mode){
 export function renderProgress(){ return; }
 
 // ---------- KSM v3.9.1 Active navigation state ----------
-function setActiveNavForView(viewId){
+function setActiveNavForView(viewId?){
   ksmSetActiveNav(viewId);
 }
 
-export function show(id){
+export function show(id?){
   document.querySelectorAll('.view').forEach(v=>v.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');renderAll();if(id==='print')previewAllDivisionSheets();ksmRecordScreenPath(id);
   // Was 24-court-queue-and-context.js: the active nav item.
   setActiveNavForView(id);
@@ -94,7 +94,7 @@ export function show(id){
 // Load-time listeners (initNavigation(), run from app/main.js).
 export function initNavigation(){
 document.addEventListener('click',function(event){
-  if(!event.target.closest('.nav-menu'))closeNavMenus();
+  if(!(event.target as Element).closest('.nav-menu'))closeNavMenus();
 });
 document.addEventListener('keydown',function(event){
   if(event.key==='Escape')closeNavMenus();

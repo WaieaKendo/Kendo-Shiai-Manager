@@ -1,4 +1,3 @@
-// @ts-check
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectPools} from '../selectors.ts';
 import {isTeamDivision} from '../engine/engine-pools.ts';
@@ -15,7 +14,7 @@ import * as KSMEngine from '../../engine/index.ts';
 // ==========================================================
 /** A team round robin's place with an award whose teams are still level (external PR review, #35). */
 export const KSM_TEAM_PLACE_TIED='Tied — daihyosen needed';
-export function resultPlacements(div){
+export function resultPlacements(div?){
   if(!divisionComplete(div))return [];
   if(isTeamDivision(div)){
     const p=teamFinalPlacements(div);
@@ -42,7 +41,7 @@ export function addResultAward(){
   saveAuto();
   renderResultsDashboard();
 }
-export function removeResultAward(index){
+export function removeResultAward(index?){
   ksmRemoveAward(index);
   saveAuto();
   renderResultsDashboard();
@@ -53,7 +52,7 @@ export function renderResultsDashboard(){
   if(!window.resultsBody)return;
   ksmRenderResults();
 }
-export function openResultsBracket(div){
+export function openResultsBracket(div?){
   // The modal's title and body are React (38-react-results.js): the division's detail is
   // published to them; the modal itself stays legacy markup (M.13).
   const modal=document.getElementById('resultsBracketModal');

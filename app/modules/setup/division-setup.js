@@ -13,7 +13,7 @@ import {ksmRenderSetupDivisions,ksmRenderSetupHeader} from '../react-bridges/set
 import {ksmRenderGrandChampionSetup} from '../registration/grand-champion.js';
 import {renderReg} from '../registration/registration.js';
 import {ksmRenderTeamDivisions,ksmSetTeamCourt,ksmSyncLegacyTeamDivision} from '../registration/team-divisions.js';
-import {renderTournamentStatus} from '../registration/validation.js';
+import {renderTournamentStatus} from '../registration/validation.ts';
 import {ksmRefreshTournamentChip} from '../session/tournament-switcher.js';
 import {showKsmToast} from '../sync/cloud-realtime-save-and-load.js';
 import {ksmSetSetting,ksmSetting} from '../sync/cloud-session-and-autosave.js';

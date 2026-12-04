@@ -1,21 +1,20 @@
-// @ts-check
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectChampionshipNodes,selectCurrentDivision,selectSingleElimNodes,selectTeamBracketNodes} from '../selectors.ts';
 import {isTeamMatch,sortIndividualDivisionMatches,sortTeamMatches} from '../court/court-match-order.js';
 import {teamSideLabel} from '../court/court-queue-and-views.ts';
-import {championshipLabels,firstRoundName,previousRoundName,sourceLabelForRound} from '../engine/engine-championship.js';
+import {championshipLabels,firstRoundName,previousRoundName,sourceLabelForRound} from '../engine/engine-championship.ts';
 import {matchBelongsToCourt} from '../engine/engine-generation.js';
 import {sideLabelGeneric} from '../engine/engine-single-elim.ts';
 import * as KSMEngine from '../../engine/index.ts';
-import {ksmLinkParams} from '../links/path-urls.js';
-import {closeNavMenus} from '../navigation.js';
+import {ksmLinkParams} from '../links/path-urls.ts';
+import {closeNavMenus} from '../navigation.ts';
 import {ksmRenderLiveScores} from '../react-bridges/live-scores.ts';
 import {tvLink} from '../sync/cloud-realtime-save-and-load.js';
 import {cloudSession,saveNow} from '../sync/cloud-session-and-autosave.js';
 // ==========================================================
 // KSM v3.9.1 — Live Scores render modes
 // ==========================================================
-export function audienceMeta(m){
+export function audienceMeta(m?){
   if(!m)return {division:'—',line:'No active match'};
   let line='';
   if(m.type==='teamPosition'||m.type==='teamPlayoff'||m.type==='kachinuki'){
@@ -32,7 +31,7 @@ export function renderPublic(){
   // signals; publish.ts computes the screen (M.13, #136) and, on a TV device, redraws the TV too.
   ksmRenderLiveScores();
 }
-export function tvIndividualSideLabel(match,side){
+export function tvIndividualSideLabel(match?,side?){
   const direct=side==='white'?match?.white:match?.red;if(direct)return direct;
   if(match?.championship){
     const node=(selectChampionshipNodes(getState())?.[match.division]||[]).find(n=>n.id===match.champNodeId);
@@ -42,7 +41,7 @@ export function tvIndividualSideLabel(match,side){
   if(match?.singleElim&&match.elimNodeId){const node=(selectSingleElimNodes(getState())?.[match.division]||[]).find(n=>n.id===match.elimNodeId);if(node)return sideLabelGeneric(side==='white'?node.right:node.left,match.division)}
   return 'TBD';
 }
-function tvTeamNodeEntries(court,current){
+function tvTeamNodeEntries(court?,current?){
   const div=current.division,nodes=selectTeamBracketNodes(getState())?.[div]||[],all=selectAllMatches(getState())?.[div]||[],entries=[],seen=new Set();
   let currentNodeIndex=nodes.findIndex(n=>n.id===current.teamNodeId);
   if(currentNodeIndex<0&&current.teamPair){
@@ -64,7 +63,7 @@ function tvTeamNodeEntries(court,current){
   });
   return entries;
 }
-export function tvUpcomingMatches(court,current,teamMode=false){
+export function tvUpcomingMatches(court?,current?,teamMode=false){
   let all=selectAllMatches(getState())[current.division]||[];
   if(all.some(isTeamMatch))all=sortTeamMatches(current.division);else all=sortIndividualDivisionMatches(current.division,all);
   const idx=KSMEngine.matchIndexIn(all,current); // by sync identity, not Match Object identity (#15, before 13c)
@@ -84,7 +83,7 @@ export function tvUpcomingMatches(court,current,teamMode=false){
   }
   return candidates.slice(0,2);
 }
-export async function launchTvDisplay(court){closeNavMenus();if(!cloudSession.tournamentId)await saveNow();if(!cloudSession.tournamentId){alert('Save the tournament to cloud before opening TV Display.');return}window.open(tvLink(court),'_blank','noopener')}
+export async function launchTvDisplay(court?){closeNavMenus();if(!cloudSession.tournamentId)await saveNow();if(!cloudSession.tournamentId){alert('Save the tournament to cloud before opening TV Display.');return}window.open(tvLink(court),'_blank','noopener')}
 
 // The TV's assigned court (step 4a of #136; was app/js/25-live-scores.js). Read from the address by initTvAssignedCourt()
 // (app/js, where 25- used to load): ksmLinkParams() cannot be read while the modules load. Tests read the name.
@@ -95,7 +94,7 @@ export function tvAssignedCourt(){return KSM_TV_ASSIGNED_COURT}
 // ==========================================================
 // KSM v3.10.9 — spectator presentation refinements (was app/js/31-spectator-refinements.js)
 // ==========================================================
-export function poolDisplayComplete(div,label){
+export function poolDisplayComplete(div?,label?){
   const matches=(selectAllMatches(getState())?.[div]||[]).filter(match=>match.pool===label&&!match.championship);
   return matches.length>0&&matches.every(match=>match.done);
 }

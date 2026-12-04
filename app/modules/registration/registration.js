@@ -10,7 +10,7 @@ import {ksmSetting,scheduleAutoSave} from '../sync/cloud-session-and-autosave.js
 import {ksmConfirmNoShow,ksmRenderExhibitions,ksmRenderRegistration,ksmRenderTeams} from '../react-bridges/registration.js';
 import {ksmCloseShellDialog,ksmContinueRegenerateDivision,ksmOpenRegenerateDialog} from '../react-bridges/shell.js';
 import {ksmDefaultTeamDivisionId,ksmNewTeamIdentity,ksmNewTeamRows,ksmSetTeamCourt,ksmTeamDivision,ksmTeamSettings} from './team-divisions.js';
-import {renderTournamentStatus} from './validation.js';
+import {renderTournamentStatus} from './validation.ts';
 import {ksmOfferDivision,ksmReplaceDivisions} from '../setup/divisions-store.ts';
 import {ksmAddPeople,ksmCyclePersonStatus,ksmLoadPeople,ksmUpdatePerson} from './people-store.ts';
 import * as KSMEngine from '../../engine/index.ts';
