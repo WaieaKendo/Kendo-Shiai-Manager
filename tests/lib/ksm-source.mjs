@@ -204,7 +204,7 @@ export function withDependencies(source, code, { exclude = [] } = {}) {
   return [code, ...engineDefs, ...constantDefs, ...otherDefs].join('\n');
 }
 
-// #15 PR 13c-1 / 13c-2: every write to `allMatches` goes through app/modules/court/match-writes.js. A vm test that runs app
+// #15 PR 13c-1 / 13c-2: every write to `allMatches` goes through app/modules/court/match-writes.ts. A vm test that runs app
 // functions over the helper's real store (tests/lib/vm-store.mjs) adds these (withDependencies() finds them on its own too).
 export const MATCH_WRITE_FUNCTIONS = ['ksmInStore', 'ksmMatchWrite', 'ksmOwnMap', 'ksmMatchList', 'ksmSameEntries', 'ksmSetAllMatches', 'ksmSetDivisionMatches', 'ksmDeleteDivisionMatches',
   'ksmUpdateMatches', 'ksmWriteUpdates', 'ksmUpdateChanges', 'ksmUpdateMatch', 'ksmInsertMatches', 'ksmAppendMatches', 'ksmRemoveMatches', 'ksmSortDivisionMatches', 'ksmWriteMatchPath',

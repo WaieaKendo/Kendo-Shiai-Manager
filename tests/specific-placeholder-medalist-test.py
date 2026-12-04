@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 from ksm_source import app_source, court_react_source
 s=app_source()
@@ -7,7 +8,7 @@ react=court_react_source()
 # tests/golden/court/*.json pin the result. The court checks below point at that code. #136 step 2: the queue
 # builders moved into the court module (publish.ts).
 checks={
- 'specific label helper':'function specificMatchSideLabel(match,side)' in s,
+ 'specific label helper':re.search(r'function specificMatchSideLabel\(match\s*,\s*side\s*\)',s),
  'championship source labels':'function championshipSideLabel(side,div)' in s,
  'queue uses specific white':"white: { name: text(legacy('specificMatchSideLabel')(m, 'white'))" in react,
  'queue uses specific red':"red: { name: text(legacy('specificMatchSideLabel')(m, 'red'))" in react,

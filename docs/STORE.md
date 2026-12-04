@@ -894,7 +894,7 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
       plain field (done, below); **13c-2** moves it into the `tournament` slice by changing only that module's bodies.
     Done (**PR 13c-1**, #206), no behaviour change (no golden changed, no saved-format or store change; the store bundle is
     the same):
-    - **One write module**: `app/modules/court/match-writes.js`.
+    - **One write module**: `app/modules/court/match-writes.ts`.
       - `ksmSetAllMatches(map)`: Generate Tournament's reset, the rename's renamed map; assigned as given.
       - `ksmSetDivisionMatches(div, list)`: a draw, a rebuild, a reorder into a new list, a dedupe. `undefined` is stored
         as the old assignment stored it (the regenerate's restore of a division that had none).
@@ -1018,7 +1018,7 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
       (`ksmInsertMatches()`, `ksmAppendMatches()`), `tournament/matchesRemoved`, `tournament/matchesSorted`,
       `tournament/matchesPatched` (`ksmWriteMatchPath()`, `ksmWriteMatchPaths()`). Each carries one write, the new map at
       `['tournament', 'allMatches']`, applied by the root reducer (`applyStoreWrites()`); no Immer reducer.
-    - **The bodies** (`app/modules/court/match-writes.js`): on the live `state` a helper runs its old body on a working root
+    - **The bodies** (`app/modules/court/match-writes.ts`): on the live `state` a helper runs its old body on a working root
       whose objects are copied on first write (`ksmCopyOnWrite()`: the map, the touched lists, the touched bouts, a point
       list on a path), then dispatches the new map once; nothing is dispatched when the body threw or wrote nothing. A
       payload copy (`root !== state`) is written in place as before. A vm test's own plain `state` too

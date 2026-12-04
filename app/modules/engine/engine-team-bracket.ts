@@ -1,93 +1,57 @@
-// @ts-check
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectTeamElimTeams} from '../selectors.ts';
 import {eligibleTeams} from './engine-pools.ts';
 import {teamPairMatches} from './engine-standings-and-tiebreaks.js';
-import {syncTeamBracket} from './engine-team-matches.js';
+import {syncTeamBracket} from './engine-team-matches.ts';
 import {ksmTeamSettings} from '../registration/team-divisions.js';
 import * as KSMEngine from '../../engine/index.ts';
 /**
  * Bracket side: team number n (1-based registration order).
- * @param {number} n
- * @returns {BracketSource}
  */
-function T(n){
+function T(n:number):BracketSource{
   return KSMEngine.teamSource(n);
 }
 /**
  * Bracket side: winner of node id.
- * @param {string} id
- * @returns {BracketSource}
  */
-function W(id){
+function W(id:string):BracketSource{
   return KSMEngine.winnerSource(id);
 }
-/**
- * @param {string} id
- * @param {RoundName} round
- * @param {Court} court
- * @param {BracketSource|null} left
- * @param {BracketSource|null} right
- * @param {number} slot
- * @returns {TeamBracketNode}
- */
-function N(id,round,court,left,right,slot){
+function N(id:string,round:RoundName,court:Court,left:BracketSource|null,right:BracketSource|null,slot:number):TeamBracketNode{
   return KSMEngine.teamNode(id,round,court,left,right,slot);
 }
 /**
  * Frozen bracket template for n teams (also used for individual single elimination).
- * @param {number} n
- * @returns {TeamBracketNode[]}
  */
-export function teamBracketNodesForCount(n){
+export function teamBracketNodesForCount(n:number):TeamBracketNode[]{
   const nodes=KSMEngine.teamBracketNodesForCount(n);
   if(!nodes){alert('Team single-elimination templates currently support 2–32 teams.');return [];}
   return nodes;
 }
 /**
  * Adds a pairing's bouts (one kachinuki bout, or one per position).
- * @param {Match[]} m
- * @param {string} div
- * @param {Team} a White team
- * @param {Team} b Red team
- * @param {string} pool
- * @param {string} pairId
- * @param {Court} court
- * @param {string} matchFmt
- * @param {TeamPosition[]} slots
+ * White team
+ * Red team
  */
-function addTeamPairMatches(m,div,a,b,pool,pairId,court,matchFmt,slots){
-  m.push(.../** @type {Match[]} */(KSMEngine.teamPairMatchObjects(div,a,b,pool,pairId,court,matchFmt,slots)));
+function addTeamPairMatches(m:Match[],div:string,a:Team,b:Team,pool:string,pairId:string,court:Court,matchFmt:string,slots:TeamPosition[]){
+  m.push(...((KSMEngine.teamPairMatchObjects(div,a,b,pool,pairId,court,matchFmt,slots)) as Match[]));
 }
 /**
  * Next lineup indexes after a kachinuki bout: the winner stays, a draw eliminates both (except a last player).
- * @param {Match} m
- * @returns {{wi: number, ri: number, whiteExhausted: boolean, redExhausted: boolean}}
  */
-function kachinukiTransitionState(m){
+function kachinukiTransitionState(m:Match):{wi: number, ri: number, whiteExhausted: boolean, redExhausted: boolean}{
   return KSMEngine.kachinukiTransitionState(m);
 }
-/**
- * @param {string} div
- * @param {string} pair
- * @returns {string|null}
- */
-function kachinukiPairWinner(div,pair){
+function kachinukiPairWinner(div:string,pair:string):string|null{
   return KSMEngine.kachinukiPairWinner(teamPairMatches(div,pair));
 }
 /**
  * Winning team name of a pairing, or null while undecided.
- * @param {string} div
- * @param {string} pair
- * @returns {string|null}
  */
-export function teamWinner(div,pair){
+export function teamWinner(div:string,pair:string):string|null{
   return KSMEngine.teamWinner(selectAllMatches(getState())[div]||[],pair);
 }
-/**
- * @param {Match} m
- */
-export function maybeAdvanceTeamBracket(m){
+export function maybeAdvanceTeamBracket(m:Match){
   if(!m || !(m.type==='teamPosition'||m.type==='teamPlayoff'||m.type==='kachinuki'))return;
   let div=m.division, fmt=ksmTeamSettings(div).teamTournamentFormat||'Single Elimination';
   if(fmt!=='Single Elimination')return;

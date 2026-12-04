@@ -1,5 +1,4 @@
-// @ts-check
-import {ksmAccountCacheTournament,ksmAccountFetchTournament} from '../links/friendly-links.js';
+import {ksmAccountCacheTournament,ksmAccountFetchTournament} from '../links/friendly-links.ts';
 import {ksmIsExplicitSpectatorUrl,ksmLinkParams} from '../links/path-urls.js';
 import {KSM_STAFF_TOURNAMENT,KSM_V316_STAFF_SESSION,initializeCloudRoleFromUrl,installRoleBanner,isReadOnlySession,ksmAccountExpire,ksmAccountHeaders,ksmAccountLoad,ksmAccountReadLibrary,ksmAccountRenderLibrary,ksmAccountSetRole,ksmAccountSocketUrl,ksmAccountToggleStaff,ksmAccountWriteLibrary,paintHomeTournamentLibrary,v316StaffPassword} from '../session/staff-session-and-library.js';
 import {ksmAccountCreate,ksmAccountFailedStartup,ksmShowLibrary,setKsmStartupHasCache,setKsmStartupLoadFailed} from '../session/tournament-switcher.js';
@@ -18,8 +17,8 @@ import {cloudSession,ksmSessionRole,ksmSetting,writeOutbox} from '../sync/cloud-
 // The SDK lives in the module bundle. This bridge keeps legacy scoring on its existing staff /
 // spectator model; the server alone decides whether an account has tournament access.
 export const ksmAccount={enabled:false,token:'',role:'spectator',globalRole:'spectator',tournamentId:'',email:'',passwordFallback:true};
-/** Resolved by the account module (window.ksmResolveAuthReady); created by initAuth0Access(). @type {Promise<void>} */
-export let ksmAuthReady;
+/** Resolved by the account module (window.ksmResolveAuthReady); created by initAuth0Access(). */
+export let ksmAuthReady:Promise<void>;
 export function ksmUsesAccountAuth(){return ksmAccount.enabled}
 export function ksmReadHeaders(){return typeof ksmAccount!=='undefined'&&ksmAccount.enabled&&ksmAccount.token?{authorization:`Bearer ${ksmAccount.token}`}:{}}
 function ksmAccountCanEdit(){
@@ -38,8 +37,8 @@ export function setSessionRole(role){
   window.dispatchEvent(new CustomEvent('ksm:account'));
 }
 export function toggleStaffSession(){
-  if(ksmAccountCanEdit()){/** @type {HTMLElement|null} */(document.querySelector('[data-testid=auth0-sign-in]'))?.click();return}
-  if(ksmAccount.enabled&&!ksmAccount.passwordFallback){/** @type {HTMLElement|null} */(document.querySelector('[data-testid=auth0-sign-in]'))?.click();return}
+  if(ksmAccountCanEdit()){((document.querySelector('[data-testid=auth0-sign-in]')) as HTMLElement|null)?.click();return}
+  if(ksmAccount.enabled&&!ksmAccount.passwordFallback){((document.querySelector('[data-testid=auth0-sign-in]')) as HTMLElement|null)?.click();return}
   return ksmAccountToggleStaff();
 }
 export function cloudHeaders(){const headers=ksmAccountHeaders();if(ksmAccount.enabled&&ksmAccount.token)headers.authorization=`Bearer ${ksmAccount.token}`;return headers}
@@ -54,7 +53,7 @@ export async function loadTournamentFromCloud(id,options={}){
 }
 export function connectCloudSocket(){
   ksmAccountConnect();
-  const socket=/** @type {any} */(ksmCloudSocket),id=cloudSession.tournamentId;
+  const socket=(ksmCloudSocket as any),id=cloudSession.tournamentId;
   if(!ksmAccount.enabled||!socket||socket.ksmPrivacyListener)return;
   socket.ksmPrivacyListener=true;
   socket.addEventListener('close',event=>{
@@ -119,7 +118,7 @@ export function ksmKeepFailedStartup(error){
   const back=document.createElement('button');back.textContent='Tournament Library';back.onclick=()=>ksmShowLibrary();
   notice.append(title,text,login,back);document.querySelector('main').prepend(notice);return true;
 }
-export function ksmExpireStaffSession(payload){
+export function ksmExpireStaffSession(payload?){
   if(ksmAccountCanEdit()){
     if(payload)writeOutbox(payload,'Sign-in expired');
     ksmAccount.token='';ksmAccount.role='spectator';ksmAccount.globalRole='spectator';
@@ -132,7 +131,7 @@ export function ksmRevealReadyUi(){document.documentElement.classList.add('ksm-u
 // Load-time side effects (the auth-ready promise and its resolver on window, the bridge the account module uses),
 // run from app/js where this file was loaded.
 export function initAuth0Access(){
-ksmAuthReady=new Promise(resolve=>{window.ksmResolveAuthReady=resolve});
+ksmAuthReady=new Promise<void>(resolve=>{window.ksmResolveAuthReady=resolve as ()=>void});
 window.ksmAuthBridge={
   state:()=>ksmAccount,
   tournament:()=>cloudSession.tournamentId||'',

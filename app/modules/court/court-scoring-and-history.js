@@ -4,16 +4,16 @@ import {ksmEmptyScore,ksmLoadedKeyOrder,ksmSetScore,state,stateFieldIsDerived,st
 import {maybeCreateKachinukiNext,renderAll} from './court-context-and-pool-editing.js';
 import {applyCourtState,findNextForCourt,syncOwnCourtPointer} from './court-match-order.js';
 import {KSM_UNDO_LOG_LIMIT,ksmMoveCourtHistory,ksmRecordCourtAction,ksmSetCourtHistories} from './court-history-store.ts';
-import {ksmPlanMatchPaths,ksmUpdateMatch,ksmWriteMatchPath} from './match-writes.js';
+import {ksmPlanMatchPaths,ksmUpdateMatch,ksmWriteMatchPath} from './match-writes.ts';
 import {getState,holdNotifications} from '../../store/index.ts';
 import {selectAllMatches,selectCourtActionHistory,selectCourtRedoHistory,selectCourtState,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectMatches,selectScore,selectTournamentField} from '../selectors.ts';
 import {renderScore} from './scorekeeper-screen.js';
 import {enforceUniqueIndividualMatches,maybeAdvanceChampionship,maybeCreateChampionship} from '../engine/engine-championship.js';
 import {renderPools} from '../engine/engine-generation.js';
 import {completedResultSnapshot} from '../engine/engine-result-integrity.ts';
-import {maybeAdvanceIndividualSingleElim} from '../engine/engine-single-elim.js';
+import {maybeAdvanceIndividualSingleElim} from '../engine/engine-single-elim.ts';
 import {maybeCreateTeamTiebreak,maybeCreateTiebreaks} from '../engine/engine-standings-and-tiebreaks.js';
-import {maybeAdvanceTeamBracket} from '../engine/engine-team-bracket.js';
+import {maybeAdvanceTeamBracket} from '../engine/engine-team-bracket.ts';
 import {criticalAutoSave} from '../sync/cloud-session-and-autosave.js';
 import {renderProgress} from '../navigation.js';
 import {ksmSignalCourtActions} from '../react-bridges/court.js';
@@ -21,7 +21,7 @@ import {renderPublic} from '../results/live-scores.js';
 import {showKsmToast} from '../sync/cloud-realtime-save-and-load.js';
 import {cloudSession,updateSaveStatus} from '../sync/cloud-session-and-autosave.js';
 import {KSM_LOCAL_VIEW_STATE_KEYS,cloneJson,courtMatchOpsWrites,historyEntryIdentity,matchHasSyncIdentity,matchSyncIdentity} from '../sync/sync-state-and-rebase.js';
-import {KSM_TAB_ID} from '../sync/two-tabs.js';
+import {KSM_TAB_ID} from '../sync/two-tabs.ts';
 import * as KSMEngine from '../../engine/index.ts';
 export function loadScoreFromMatch(m){
   if(!m || m.done){ksmSetScore(ksmEmptyScore());return;}

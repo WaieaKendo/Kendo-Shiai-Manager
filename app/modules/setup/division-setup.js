@@ -5,7 +5,7 @@ import {DIVISION_PRESETS,ksmShowDivision,ksmShowMatch} from '../app-state.js';
 import {findNextForCourt,individualMatchReady,isTeamMatch,renderDivisions} from '../court/court-match-order.js';
 import {ksmDivisionReadyOnCourt} from '../react-bridges/court.js';
 import {ksmResolveCourts} from '../court/court-pointers-store.ts';
-import {ksmUpdateMatches} from '../court/match-writes.js';
+import {ksmUpdateMatches} from '../court/match-writes.ts';
 import {matchBelongsToCourt} from '../engine/engine-generation.js';
 import {championshipCourtFor,divisionCourtMode,poolCourtFor} from '../engine/engine-pools.ts';
 import {ksmEditedPools,ksmSetDraw} from '../engine/structure-store.ts';
@@ -45,7 +45,7 @@ export function ksmReassignDivisionCourt(d,moved=true){
   const roundSize={};all.forEach(m=>{if(m&&m.championship&&!m.singleElim)roundSize[m.position]=(roundSize[m.position]||0)+1});
   const elimNodes=selectSingleElimNodes(getState())?.[d]||[];
   // Every unplayed bout's court in one write (#15 PR 13c-1: match-writes.js).
-  /** @type {import('../court/match-writes.js').MatchUpdate[]} */ const updates=[];
+  /** @type {import('../court/match-writes.ts').MatchUpdate[]} */ const updates=[];
   all.forEach((m,index)=>{
     if(!m||m.done||isTeamMatch(m))return;
     let court;

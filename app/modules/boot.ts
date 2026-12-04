@@ -2,7 +2,7 @@
 // load-time code and before the React bridges' (initReactBridges()) and the Auth0 module's (initAuth0Access(),
 // app/modules/auth/auth0-access.js). Order inside it is unchanged: the cloud-role start-up and its catch,
 // ksmBootstrapReady, syncSetupHeader(), the file: notice, the service worker registration.
-import {ksmKeepFailedStartup} from './auth/auth0-access.js';
+import {ksmKeepFailedStartup} from './auth/auth0-access.ts';
 import {renderAll} from './court/court-context-and-pool-editing.js';
 import {initializeCloudRoleFromUrl,showHomePage} from './session/staff-session-and-library.js';
 import {ksmShowLibrary} from './session/tournament-switcher.js';

@@ -1,5 +1,5 @@
 // #15 PR 13c-1 and 13c-2 (docs/STORE.md section 3 item 13): every write to `allMatches` goes through one module,
-// app/modules/court/match-writes.js. Since 13c-2 `allMatches` is the `tournament` slice's: on the live `state` each helper
+// app/modules/court/match-writes.ts. Since 13c-2 `allMatches` is the `tournament` slice's: on the live `state` each helper
 // call is one action (matchActions) carrying the new map as a path copy; a payload copy is written in place, as before.
 // Here: the helpers' rules on a plain object, the live state (one dispatch per call, nothing when nothing changes, only
 // the written path copied, the old objects as they were, frozen in tests, applied in production), a unit test per
@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import { ksmLoadTournamentState, state, storeFieldPath } from '../../app/modules/app-state.js';
 import { createKsmStore, dispatch, getState, matchActions, setStoreStrict, store } from '../../app/store/index.ts';
 import * as KSMEngine from '../../app/engine/index.ts';
+import { moduleSource } from '../../scripts/app-sources.mjs';
 
 const read = file => fs.readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
 const json = v => JSON.parse(JSON.stringify(v));
@@ -21,7 +22,7 @@ const bout = (id, extra = {}) => ({ id, white: `W${id}`, red: `R${id}`, done: fa
 const NAMES = ['ksmSetAllMatches', 'ksmSetDivisionMatches', 'ksmDeleteDivisionMatches', 'ksmUpdateMatches', 'ksmUpdateMatch', 'ksmInsertMatches', 'ksmAppendMatches',
   'ksmRemoveMatches', 'ksmSortDivisionMatches', 'ksmWriteMatchPath', 'ksmWriteMatchPaths', 'ksmPlanMatchPaths'];
 const MW = new Function('state', 'dispatch', 'matchActions', 'settingsMeta', 'KSMEngine',
-  `${read('app/modules/court/match-writes.js').replace(/^import .*$/gm, '').replace(/^export /gm, '')}\nreturn {${NAMES.join(',')}};`,
+  `${moduleSource(new URL('../../app/modules/court/match-writes.ts', import.meta.url).pathname).replace(/^import .*$/gm, '').replace(/^export /gm, '')}\nreturn {${NAMES.join(',')}};`,
 )(state, a => dispatch(a), matchActions, () => ({ device: 'c-1/t-1' }), KSMEngine);
 test('each helper writes a plain root in place, as the code it replaced did', () => {
   const root = { allMatches: { D: [bout(1), bout(2), bout(3)] } };
@@ -267,7 +268,7 @@ test('source: no app code outside match-writes.js assigns, deletes or mutates al
   const list = dir => fs.readdirSync(new URL(`../../${dir}`, import.meta.url), { recursive: true })
     .filter(f => /\.(js|ts|tsx)$/.test(f)).map(f => `${dir}/${f}`);
   const files = ['app/main.js', ...list('app/modules'), ...list('app/react'), ...list('app/engine')];
-  const own = 'app/modules/court/match-writes.js';
+  const own = 'app/modules/court/match-writes.ts';
   // Plan objects in the engine (pure: the app writes them through the helpers), allowed by their exact line.
   const allowed = {
     'app/engine/integrity.ts': ['set.wp = [...snapshot.wp]', 'set.rp = [...snapshot.rp]', 'set.wt = Number(totals.wt)', 'set.rt = Number(totals.rt)'], // a repair plan's `set`

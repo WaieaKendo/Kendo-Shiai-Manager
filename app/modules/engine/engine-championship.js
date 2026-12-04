@@ -1,7 +1,7 @@
 // @ts-check
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectBrackets,selectByeWinners,selectChampionshipNodes,selectCurrentDivision,selectDivisionCourts,selectGenerated,selectMatches,selectPools} from '../selectors.ts';
-import {ksmAppendMatches,ksmSetDivisionMatches,ksmUpdateMatches} from '../court/match-writes.js';
+import {ksmAppendMatches,ksmSetDivisionMatches,ksmUpdateMatches} from '../court/match-writes.ts';
 import {championshipCourtFor} from './engine-pools.ts';
 import {ksmDrawWith,ksmSetDraw} from './structure-store.ts';
 import {isPoolOnlyDivision} from '../results/results-and-awards.js';

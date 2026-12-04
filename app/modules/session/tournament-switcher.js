@@ -1,8 +1,8 @@
 // @ts-check
 import {holdNotifications} from '../../store/index.ts';
 import {ksmResetCourtPads,ksmSetCurrentCourt,ksmSetPublicCourt,ksmLoadTournamentState,ksmShowDivision,ksmSnapshot} from '../app-state.js';
-import {ksmKeepFailedStartup,ksmUsesAccountAuth,renderHomeTournamentLibrary,setSessionRole} from '../auth/auth0-access.js';
-import {ksmPendingSlug,setKsmPendingSlug} from '../links/friendly-links.js';
+import {ksmKeepFailedStartup,ksmUsesAccountAuth,renderHomeTournamentLibrary,setSessionRole} from '../auth/auth0-access.ts';
+import {ksmPendingSlug,setKsmPendingSlug} from '../links/friendly-links.ts';
 import {ksmIsExplicitSpectatorUrl,ksmLinkParams,ksmLinkUrl,ksmRecordScreenPath,ksmShowRequestedScreen} from '../links/path-urls.js';
 import {closeNavMenus,navigateTo,show} from '../navigation.js';
 import {ksmPublishHeader,setKsmForgotTournament} from '../react-bridges/shell.js';
@@ -11,7 +11,7 @@ import {ksmDirectorRefreshTimer,setDirectorRefreshTimer} from '../setup/director
 import {applyTournamentPayload,closeCloudModal,disconnectCloudSocket,flushCloudOutbox,ksmCloudSaveInFlight,ksmCloudTimer,ksmDeferredRemoteTimer,ksmLocalMutationVersion,ksmQueuedSaveRetryTimer,ksmSaveTimer,mergeQueuedStaffWork,noteQueuedMutation,saveTournamentToCloudWithReason,setKsmCloudTimer,setKsmConfirmedMutationVersion,setKsmDeferredRemoteRecord,setKsmFileReplace,setKsmLastSuccessfulSaveAt,setKsmLocalMutationVersion,setKsmOutboxMutationVersion,setKsmQueuedSaveRetryAttempt,setKsmQueuedSaveRetryTimer,setKsmSaveStatusMode,setKsmSaveTimer,setKsmTvLastVerifiedAt,setKsmTvRefreshInFlight,showKsmToast} from '../sync/cloud-realtime-save-and-load.js';
 import {applySetupSnapshot,clearOutbox,cloudSession,getSetupSnapshot,ksmSessionRole,ksmSetSetting,ksmSetting,markLocalSave,persistCloudSession,setConnectionStatus,tournamentPayload,writeOutbox} from '../sync/cloud-session-and-autosave.js';
 import {KSM_UNCONFIRMED_MUTATIONS,KSM_AUTOSAVE_CLOUD_ID,KSM_CLOUD_BASE,KSM_CLOUD_DIAGNOSTICS_KEY,KSM_CLOUD_RECOVERY_KEY,KSM_PINNED_COURT_PREFIX,KSM_SAVE_KEY,clearLocalCourtDivisions,ksmDeferredSyncTimer,localChangesPending,rememberCloudBase,setKsmDeferredSyncRecord,setKsmDeferredSyncTimer} from '../sync/sync-state-and-rebase.js';
-import {ksmOwnOutbox,ksmTabHasUnsavedWork} from '../sync/two-tabs.js';
+import {ksmOwnOutbox,ksmTabHasUnsavedWork} from '../sync/two-tabs.ts';
 import * as KSMEngine from '../../engine/index.ts';
 // Switching tournaments: open, create, leave, reset, the startup load failure (step 3d of #136, from
 // app/js/33-tournament-switcher.js). Its load-time side effects (the address and the popstate listener) are

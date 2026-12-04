@@ -20,8 +20,8 @@ assert.equal(await response,cachedResponse);assert.equal(reads,1);
 console.log('PASS API reads bypass even pre-existing PWA cache entries; app assets retain offline caching');
 
 // Exercise the actual application cache and offline fetch overrides, separately from the PWA.
-// app/modules/auth/auth0-access.js (step 3d of #136): ksmCacheTournament() calls the plain ksmAccountCacheTournament().
-const source=fs.readFileSync(new URL('../app/modules/auth/auth0-access.js',import.meta.url),'utf8');
+// app/modules/auth/auth0-access.ts (step 3d of #136): ksmCacheTournament() calls the plain ksmAccountCacheTournament().
+const source=fs.readFileSync(new URL('../app/modules/auth/auth0-access.ts',import.meta.url),'utf8');
 const entries=new Map();
 const app={ksmAccount:{enabled:true},navigator:{onLine:false},Response,JSON,
   localStorage:{getItem:key=>entries.get(key)||null,setItem:(key,value)=>entries.set(key,value),removeItem:key=>entries.delete(key)},

@@ -7,12 +7,12 @@ import {renderAll} from '../court/court-context-and-pool-editing.js';
 import {findNextForCourt,renderDivisions} from '../court/court-match-order.js';
 import {ksmSetCourtHistories} from '../court/court-history-store.ts';
 import {ksmResolveCourts} from '../court/court-pointers-store.ts';
-import {ksmDeleteDivisionMatches,ksmUpdateMatch,ksmUpdateMatches} from '../court/match-writes.js';
+import {ksmDeleteDivisionMatches,ksmUpdateMatch,ksmUpdateMatches} from '../court/match-writes.ts';
 import {enforceUniqueIndividualMatches,maybeAdvanceChampionship,maybeCreateChampionship} from '../engine/engine-championship.js';
 import {generateDivisionState} from '../engine/engine-generation.js';
 import {KSM_DRAW_KEYS,ksmDrawWith,ksmEditedPools,ksmSetDraw} from '../engine/structure-store.ts';
 import {completedResultSnapshot} from '../engine/engine-result-integrity.ts';
-import {maybeAdvanceIndividualSingleElim} from '../engine/engine-single-elim.js';
+import {maybeAdvanceIndividualSingleElim} from '../engine/engine-single-elim.ts';
 import {maybeCreateTiebreaks} from '../engine/engine-standings-and-tiebreaks.js';
 import {scheduleAutoSave} from '../sync/cloud-session-and-autosave.js';
 import {ksmPublishSetup} from '../react-bridges/setup.js';
@@ -192,7 +192,7 @@ function ksmDrawGrandChampion(gc){
 function ksmSubstituteGrandChampion(gc,swaps){
   const same=(name,dojo,e)=>name===e.name&&(dojo||'')===(e.dojo||'');
   // The unplayed bouts' names in one write (#15 PR 13c-1: match-writes.js), each bout's keys in the old order.
-  /** @type {import('../court/match-writes.js').MatchUpdate[]} */ const updates=[];
+  /** @type {import('../court/match-writes.ts').MatchUpdate[]} */ const updates=[];
   const swap=(o,set,nameKey,dojoKey)=>{const s=o&&swaps.find(x=>same(o[nameKey],o[dojoKey],x.from));if(s){set[nameKey]=s.to.name;set[dojoKey]=s.to.dojo}};
   (selectAllMatches(getState())?.[gc.id]||[]).forEach((m,index)=>{if(m&&!KSMEngine.grandChampionStarted([m])){const set={};swap(m,set,'white','wdojo');swap(m,set,'red','rdojo');if(Object.keys(set).length)updates.push({index,set})}});
   ksmUpdateMatches(gc.id,updates);

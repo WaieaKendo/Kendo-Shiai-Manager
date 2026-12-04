@@ -2,10 +2,10 @@
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectChampionshipNodes,selectCurrentDivision,selectSingleElimNodes,selectTeamBracketNodes} from '../selectors.ts';
 import {isTeamMatch,sortIndividualDivisionMatches,sortTeamMatches} from '../court/court-match-order.js';
-import {teamSideLabel} from '../court/court-queue-and-views.js';
+import {teamSideLabel} from '../court/court-queue-and-views.ts';
 import {championshipLabels,firstRoundName,previousRoundName,sourceLabelForRound} from '../engine/engine-championship.js';
 import {matchBelongsToCourt} from '../engine/engine-generation.js';
-import {sideLabelGeneric} from '../engine/engine-single-elim.js';
+import {sideLabelGeneric} from '../engine/engine-single-elim.ts';
 import * as KSMEngine from '../../engine/index.ts';
 import {ksmLinkParams} from '../links/path-urls.js';
 import {closeNavMenus} from '../navigation.js';

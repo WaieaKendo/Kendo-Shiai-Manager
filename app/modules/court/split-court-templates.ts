@@ -1,9 +1,8 @@
-// @ts-check
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectCourtActiveDivision,selectCourtState,selectCurrentCourt,selectCurrentDivision,selectDivisionCourts,selectSingleElimNodes} from '../selectors.ts';
 import {enforceUniqueIndividualMatches} from '../engine/engine-championship.js';
-import {singleElimMatchCompare} from '../engine/engine-single-elim.js';
-import {ksmSetDivisionMatches,ksmSortDivisionMatches,ksmUpdateMatches} from './match-writes.js';
+import {singleElimMatchCompare} from '../engine/engine-single-elim.ts';
+import {ksmSetDivisionMatches,ksmSortDivisionMatches,ksmUpdateMatches} from './match-writes.ts';
 import {ksmAdvanceBracket,ksmNodesWithWinners} from '../engine/structure-store.ts';
 import * as KSMEngine from '../../engine/index.ts';
 // ==========================================================
@@ -19,14 +18,10 @@ function canonicalSingleElimMatch(div,node,arr){return KSMEngine.canonicalSingle
  * one tournament/advancementApplied (#15 PR 12b), so no store notification shows a finished bout whose node has not got
  * its winner. `draft` (a draw being built: generation, a No Show, a load's repair): the nodes are read from and written
  * to `draft.singleElimNodes` instead, and the caller puts them in its own action.
- * @param {string} div
- * @param {Match[]} arr
- * @param {Competitor[]} comps
- * @param {{singleElimNodes?:any[]}} [draft]
  */
-export function syncIndividualSingleElim(div,arr,comps,draft){
+export function syncIndividualSingleElim(div:string,arr:Match[],comps:Competitor[],draft?:{singleElimNodes?:any[]}){
   const nodes=(draft?draft.singleElimNodes:selectSingleElimNodes(getState())?.[div])||[];
-  const plan=KSMEngine.syncIndividualSingleElim(nodes,arr,comps,/** @type {Court|'split'} */(selectDivisionCourts(getState())[div]||'A'));
+  const plan=KSMEngine.syncIndividualSingleElim(nodes,arr,comps,((selectDivisionCourts(getState())[div]||'A') as Court|'split'));
   plan.missing.forEach(id=>console.error('KSM template invariant: missing Match Object for',div,id));
   const next=ksmNodesWithWinners(nodes,plan.winners);
   if(arr!==selectAllMatches(getState())?.[div])ksmSetDivisionMatches(div,arr);

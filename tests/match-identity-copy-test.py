@@ -9,7 +9,7 @@ is the guard 13c relies on. Two offline pages run the same scripted tournaments 
              store notification, every app event (`window.dispatchEvent`: the render signals) and after every step;
              harsher than the store (where only the matches a write changes get new objects).
 
-Since #15 PR 13c-2 `allMatches` is store data (app/modules/court/match-writes.js: one action per write, a path copy), so
+Since #15 PR 13c-2 `allMatches` is store data (app/modules/court/match-writes.ts: one action per write, a path copy), so
 in both pages a write gives the bouts it changes new objects and leaves the old ones as they were (an object held across
 a write is stale), and the browser tests' strict store deep-freezes the map, every list and every bout, so a write that
 misses the helpers throws (13c-1's third, "frozen" page imitated this on a plain field: tests/lib/match-freeze-hook.js,

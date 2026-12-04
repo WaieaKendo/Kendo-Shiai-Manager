@@ -3,7 +3,7 @@ import {selectCurrentCourt} from '../selectors.ts';
 import {DIVISION_PRESETS,ksmSetCurrentCourt,ksmSetPublicCourt} from '../app-state.js';
 import {deviceSlice,dispatch,getState} from '../../store/index.ts';
 import {KSM_UNDO_LOG_LIMIT} from '../court/court-scoring-and-history.js';
-import {ksmAppendMatches,ksmDeleteDivisionMatches,ksmSetDivisionMatches,ksmWriteMatchPaths} from '../court/match-writes.js';
+import {ksmAppendMatches,ksmDeleteDivisionMatches,ksmSetDivisionMatches,ksmWriteMatchPaths} from '../court/match-writes.ts';
 import {repairCompletedMatchResults} from '../engine/engine-result-integrity.ts';
 import {isIndividualPoolTiebreakMatch,normalizeAllIndividualPoolTiebreakOrder,normalizeIndividualPoolTiebreakOrderInState} from '../engine/engine-standings-and-tiebreaks.js';
 import {ksmLinkParams} from '../links/path-urls.js';
@@ -12,7 +12,7 @@ import {ksmTeamDivisionPayload,ksmTeamInDrawOf} from '../registration/team-divis
 import {writeCloudDiagnosticsState} from './cloud-diagnostics.ts';
 import {applyRemoteCloudRecord,isTvSession,ksmCloudSaveInFlight,ksmCloudSavePending,ksmCloudTimer,ksmConfirmedMutationVersion,ksmLocalMutationVersion,ksmSaveTimer,setKsmLocalMutationVersion,showKsmToast} from './cloud-realtime-save-and-load.js';
 import {cloudSession,persistCloudSession,readOutbox} from './cloud-session-and-autosave.js';
-import {ksmOtherRebaseCourts,ksmOwnHistoryEntry} from './two-tabs.js';
+import {ksmOtherRebaseCourts,ksmOwnHistoryEntry} from './two-tabs.ts';
 import {replaceable} from '../replaceable.ts';
 import * as KSMEngine from '../../engine/index.ts';
 // Sync state and the 409 rebase (step 3d of #136, from app/js/18-sync-state-and-rebase.js): the storage keys, the

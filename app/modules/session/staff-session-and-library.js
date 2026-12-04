@@ -2,8 +2,8 @@
 import {getState} from '../../store/index.ts';
 import {selectCurrentCourt,selectCurrentDivision} from '../selectors.ts';
 import {syncOwnCourtPointer} from '../court/court-match-order.js';
-import {cloudHeaders,connectCloudSocket,ksmCacheTournament,ksmCreateTournament,ksmExpireStaffSession,ksmFetchTournament,ksmUsesAccountAuth,loadTournamentFromCloud,readTournamentLibrary,renderHomeTournamentLibrary,setSessionRole,writeTournamentLibrary} from '../auth/auth0-access.js';
-import {ksmPendingSlug,setKsmPendingSlug} from '../links/friendly-links.js';
+import {cloudHeaders,connectCloudSocket,ksmCacheTournament,ksmCreateTournament,ksmExpireStaffSession,ksmFetchTournament,ksmUsesAccountAuth,loadTournamentFromCloud,readTournamentLibrary,renderHomeTournamentLibrary,setSessionRole,writeTournamentLibrary} from '../auth/auth0-access.ts';
+import {ksmPendingSlug,setKsmPendingSlug} from '../links/friendly-links.ts';
 import {ksmIsExplicitSpectatorUrl,ksmLinkParams,ksmLinkUrl,ksmResolveSlug,ksmShowRequestedScreen} from '../links/path-urls.js';
 import {closeNavMenus,navigateTo,show} from '../navigation.js';
 import {ksmRenderLibrary} from '../react-bridges/library.js';
@@ -15,7 +15,7 @@ import {analyzeTournamentSnapshot,writeCloudDiagnosticsState} from '../sync/clou
 import {applyTournamentPayload,cloudSaveTimeoutSignal,disconnectCloudSocket,ksmAnnounceTournamentGone,ksmCloudSocket,ksmGoneError,mergeQueuedStaffWork,renderTvRealtimeDiagnostics,setKsmApplyingRemoteSnapshot,setKsmLastSuccessfulSaveAt,setKsmSaveStatusMode,showKsmToast} from '../sync/cloud-realtime-save-and-load.js';
 import {clearOutbox,cloudEnvelope,cloudSession,ensureClientIdentity,ksmSessionRole,ksmSetSetting,ksmStoreAutosave,markLocalSave,scheduleAutoSave,persistCloudSession,preserveRecovery,readOutbox,renderPersistentSaveStatus,saveNow,setConnectionStatus,setKsmSessionRole,tournamentPayload,writeOutbox} from '../sync/cloud-session-and-autosave.js';
 import {KSM_AUTOSAVE_CLOUD_ID,KSM_CLOUD_REBASE_MAX_ATTEMPTS,KSM_SAVE_KEY,cloudBaseFor,normalizeCourt,pendingLocalCourtActionsForRebase,pinCourtLocally,pinnedCourt,rebaseLocalPayloadOnRecord,rememberCloudBase,storedCourtPin} from '../sync/sync-state-and-rebase.js';
-import {ksmWriterId} from '../sync/two-tabs.js';
+import {ksmWriterId} from '../sync/two-tabs.ts';
 import {ksmClearRestoreMark,ksmPendingRestoreMark,ksmRestoredSince} from '../sync/undo-regenerate.js';
 // Staff sessions, the role and the Tournament Library (step 3d of #136, from app/js/33-staff-session-and-library.js).
 // setSessionRole(), toggleStaffSession(), cloudHeaders(), cloudSocketUrl(), loadTournamentFromCloud(),

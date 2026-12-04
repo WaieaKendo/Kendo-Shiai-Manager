@@ -164,7 +164,7 @@ test('no app code reads a Setup value from an input (source check)', () => {
   walk('app/modules'); walk('app/react'); walk('app/engine'); files.push('app/main.js');
   // The print renderer reads a saved snapshot, never the page: its tName / tDate / tLocation are {value} objects made
   // from payload.setup (checked below).
-  files.splice(files.indexOf(path.join('app/modules/results/print.js')), 1);
+  files.splice(files.indexOf(path.join('app/modules/results/print.ts')), 1);
   const found = [];
   for (const file of files) {
     fs.readFileSync(path.join(ROOT, file), 'utf8').split('\n').forEach((line, i) => {
@@ -173,7 +173,7 @@ test('no app code reads a Setup value from an input (source check)', () => {
     });
   }
   assert.deepEqual(found, []);
-  const print = fs.readFileSync(path.join(ROOT, 'app/modules/results/print.js'), 'utf8');
+  const print = fs.readFileSync(path.join(ROOT, 'app/modules/results/print.ts'), 'utf8');
   assert.match(print, /const tName=\{value:setup\.tName\},tDate=\{value:setup\.tDate\},tLocation=\{value:setup\.tLocation\}/);
   // The three reads the store owns, in the adapter.
   const adapter = fs.readFileSync(path.join(ROOT, 'app/modules/sync/cloud-session-and-autosave.js'), 'utf8');
