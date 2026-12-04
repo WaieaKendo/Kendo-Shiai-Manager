@@ -24,10 +24,10 @@ const asLegacy = fn => { const was = storeIsStrict(); setStoreStrict(false); try
 const PR6 = '37b48d0'; // next/4.1 before this PR (#180 merged)
 const CHANGED = {
   'app/modules/court/court-match-order.js': ['applyCourtState', 'syncOwnCourtPointer'],
-  'app/modules/court/scorekeeper-screen.ts': ['ensureScorableCurrentMatch'],
+  'app/modules/court/scorekeeper-screen.js': ['ensureScorableCurrentMatch'],
   'app/modules/court/court-scoring-and-history.js': ['loadScoreFromMatch', 'point', 'hansoku', 'fusen'],
   'app/modules/engine/engine-generation.js': ['setActiveDivision'],
-  'app/modules/engine/engine-championship.ts': ['enforceUniqueIndividualMatches'],
+  'app/modules/engine/engine-championship.js': ['enforceUniqueIndividualMatches'],
 };
 let failed = false, count = 0;
 const check = (ok, name) => { count++; if (!ok) { console.log(`FAIL ${name}`); failed = true; } };
