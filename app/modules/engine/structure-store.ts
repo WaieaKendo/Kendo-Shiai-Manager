@@ -10,10 +10,10 @@
 // Like the old in-place writes, none of these schedules a save or renders: the caller does what it did before.
 import {selectManagementRevision,selectTournamentField} from '../selectors.ts';
 import {dispatch,getState,tournamentSlice} from '../../store/index.ts';
-import {settingsMeta} from '../sync/cloud-session-and-autosave.js';
+import {settingsMeta} from '../sync/cloud-session-and-autosave.ts';
 import type {DrawLists} from '../../store/index.ts';
-type DrawKey='pools'|'teamPools'|'brackets'|'singleElimComps'|'byeWinners'|'championshipNodes'|'singleElimNodes'|'teamBracketNodes'|'teamElimTeams'|'currentByDivision';
-type DrawAction='drawReset'|'divisionGenerated'|'tournamentGenerated'|'divisionRegenerated'|'divisionCleared'|'poolsEdited'|'drawEntriesUpdated'|'advancementApplied';
+export type DrawKey='pools'|'teamPools'|'brackets'|'singleElimComps'|'byeWinners'|'championshipNodes'|'singleElimNodes'|'teamBracketNodes'|'teamElimTeams'|'currentByDivision';
+export type DrawAction='drawReset'|'divisionGenerated'|'tournamentGenerated'|'divisionRegenerated'|'divisionCleared'|'poolsEdited'|'drawEntriesUpdated'|'advancementApplied';
 /** The nine maps by division (KSM_STRUCTURAL_DIVISION_KEYS has them with `allMatches`); a division's queue position (`currentByDivision`, #15 PR 13a) goes with its draw too. */
 export const KSM_DRAW_KEYS:readonly DrawKey[]=Object.freeze(['pools','teamPools','brackets','singleElimComps','byeWinners','championshipNodes','singleElimNodes','teamBracketNodes','teamElimTeams']);
 /** One structure action; none for an empty edit. */

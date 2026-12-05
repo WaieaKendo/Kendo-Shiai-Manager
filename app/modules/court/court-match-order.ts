@@ -2,21 +2,21 @@ import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectBrackets,selectCourtActiveDivision,selectCourtState,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectDivisionCourts,selectDivisions,selectMatches,selectPoolViewDivision,selectTeamBracketNodes} from '../selectors.ts';
 import {ksmClearHistory,ksmEmptyScore,ksmSetCurrentCourt,ksmSetPoolViewDivision,ksmSetPublicCourt,ksmSetScore,ksmShowDivision,ksmShowMatch} from '../app-state.js';
 import {ksmDefaultDivisionCourts} from '../setup/divisions-store.ts';
-import {loadScoreFromMatch} from './court-scoring-and-history.js';
+import {loadScoreFromMatch} from './court-scoring-and-history.ts';
 import {ksmCourtPointer,ksmMoveCourtPointers,ksmResolveCourts} from './court-pointers-store.ts';
 import {ksmSetDivisionMatches,ksmSortDivisionMatches} from './match-writes.ts';
 import {renderScore} from './scorekeeper-screen.ts';
 import {championshipLabels,firstRoundName,roundSequenceFromFirst} from '../engine/engine-championship.ts';
-import {matchBelongsToCourt} from '../engine/engine-generation.js';
+import {matchBelongsToCourt} from '../engine/engine-generation.ts';
 import {isTeamDivision} from '../engine/engine-pools.ts';
 import {singleElimOrderMap} from '../engine/engine-single-elim.ts';
 import {esc} from '../html-text.ts';
 import {show} from '../navigation.ts';
-import {ksmSignalCourtHeader} from '../react-bridges/court.js';
+import {ksmSignalCourtHeader} from '../react-bridges/court.ts';
 import {ksmDivisionName,ksmTeamDivisions} from '../registration/team-divisions.ts';
 import {renderPublic} from '../results/live-scores.ts';
-import {canCloudWrite} from '../session/staff-session-and-library.js';
-import {applyCourtSides,localCourtDivision,pinCourtLocally,rememberLocalCourtDivision} from '../sync/sync-state-and-rebase.js';
+import {canCloudWrite} from '../session/staff-session-and-library.ts';
+import {applyCourtSides,localCourtDivision,pinCourtLocally,rememberLocalCourtDivision} from '../sync/sync-state-and-rebase.ts';
 import * as KSMEngine from '../../engine/index.ts';
 export function isTeamMatch(m?){return KSMEngine.isTeamMatch(m);// moved to app/engine/match-helpers.ts
   }

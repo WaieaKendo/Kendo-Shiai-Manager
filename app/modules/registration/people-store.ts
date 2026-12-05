@@ -17,7 +17,7 @@
 // (followDraw()); a list a load or a remote apply gave holds copies, which no edit ever reached, then or now.
 import {selectTournamentField} from '../selectors.ts';
 import {dispatch,getState,tournamentSlice} from '../../store/index.ts';
-import {settingsMeta} from '../sync/cloud-session-and-autosave.js';
+import {settingsMeta} from '../sync/cloud-session-and-autosave.ts';
 import {ksmSetDraw} from '../engine/structure-store.ts';
 type PersonKind='competitor'|'team'|'exhibition';
 type PersonRow=Record<string,unknown>;

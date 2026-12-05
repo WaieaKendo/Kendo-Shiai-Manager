@@ -1,7 +1,6 @@
-// @ts-check
 import {replaceable} from '../replaceable.ts';
 import {ksmEmptyScore,ksmLoadedKeyOrder,ksmSetScore,state,stateFieldIsDerived,storeFieldPath} from '../app-state.js';
-import {maybeCreateKachinukiNext,renderAll} from './court-context-and-pool-editing.js';
+import {maybeCreateKachinukiNext,renderAll} from './court-context-and-pool-editing.ts';
 import {applyCourtState,findNextForCourt,syncOwnCourtPointer} from './court-match-order.ts';
 import {KSM_UNDO_LOG_LIMIT,ksmMoveCourtHistory,ksmRecordCourtAction,ksmSetCourtHistories} from './court-history-store.ts';
 import {ksmPlanMatchPaths,ksmUpdateMatch,ksmWriteMatchPath} from './match-writes.ts';
@@ -9,21 +8,21 @@ import {getState,holdNotifications} from '../../store/index.ts';
 import {selectAllMatches,selectCourtActionHistory,selectCourtRedoHistory,selectCourtState,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectMatches,selectScore,selectTournamentField} from '../selectors.ts';
 import {renderScore} from './scorekeeper-screen.ts';
 import {enforceUniqueIndividualMatches,maybeAdvanceChampionship,maybeCreateChampionship} from '../engine/engine-championship.ts';
-import {renderPools} from '../engine/engine-generation.js';
+import {renderPools} from '../engine/engine-generation.ts';
 import {completedResultSnapshot} from '../engine/engine-result-integrity.ts';
 import {maybeAdvanceIndividualSingleElim} from '../engine/engine-single-elim.ts';
 import {maybeCreateTeamTiebreak,maybeCreateTiebreaks} from '../engine/engine-standings-and-tiebreaks.ts';
 import {maybeAdvanceTeamBracket} from '../engine/engine-team-bracket.ts';
-import {criticalAutoSave} from '../sync/cloud-session-and-autosave.js';
+import {criticalAutoSave} from '../sync/cloud-session-and-autosave.ts';
 import {renderProgress} from '../navigation.ts';
-import {ksmSignalCourtActions} from '../react-bridges/court.js';
+import {ksmSignalCourtActions} from '../react-bridges/court.ts';
 import {renderPublic} from '../results/live-scores.ts';
-import {showKsmToast} from '../sync/cloud-realtime-save-and-load.js';
-import {cloudSession,updateSaveStatus} from '../sync/cloud-session-and-autosave.js';
-import {KSM_LOCAL_VIEW_STATE_KEYS,cloneJson,courtMatchOpsWrites,historyEntryIdentity,matchHasSyncIdentity,matchSyncIdentity} from '../sync/sync-state-and-rebase.js';
+import {showKsmToast} from '../sync/cloud-realtime-save-and-load.ts';
+import {cloudSession,updateSaveStatus} from '../sync/cloud-session-and-autosave.ts';
+import {KSM_LOCAL_VIEW_STATE_KEYS,cloneJson,courtMatchOpsWrites,historyEntryIdentity,matchHasSyncIdentity,matchSyncIdentity} from '../sync/sync-state-and-rebase.ts';
 import {KSM_TAB_ID} from '../sync/two-tabs.ts';
 import * as KSMEngine from '../../engine/index.ts';
-export function loadScoreFromMatch(m){
+export function loadScoreFromMatch(m?){
   if(!m || m.done){ksmSetScore(ksmEmptyScore());return;}
   ksmSetScore({W:[...(m.wp||[])],R:[...(m.rp||[])],WT:m.wt||0,RT:m.rt||0});
 }
@@ -32,7 +31,7 @@ export function loadScoreFromMatch(m){
 function syncActiveScoreToMatch(){
   let m=selectMatches(getState())?.[selectCurrentIndex(getState())];
   if(!m || m.done)return;
-  ksmUpdateMatch(/** @type {string} */(selectCurrentDivision(getState())),selectCurrentIndex(getState()),{wp:[...(selectScore(getState())?.W||[])],rp:[...(selectScore(getState())?.R||[])],wt:selectScore(getState())?.WT||0,rt:selectScore(getState())?.RT||0});
+  ksmUpdateMatch(((selectCurrentDivision(getState())) as string),selectCurrentIndex(getState()),{wp:[...(selectScore(getState())?.W||[])],rp:[...(selectScore(getState())?.R||[])],wt:selectScore(getState())?.WT||0,rt:selectScore(getState())?.RT||0});
 }
 
 // ---------- KSM v3.17.8-test Compact action-patch court Undo / Redo ----------
@@ -45,9 +44,9 @@ const KSM_HISTORY_MISSING={__ksmMissing:true};
  * were not so (a load of an old save), none when both are (every other call: the render runs it).
  */
 export function ensureCourtHistory(){
-  /** @type {any} */ const out={};
+  const out:any={};
   for(const key of ['courtActionHistory','courtRedoHistory']){
-    const map=/** @type {any} */ (selectTournamentField(getState(),/** @type {any} */ (key)));let changed=!map;const next={...(map||{A:[],B:[]})};
+    const map=((selectTournamentField(getState(),(key as any))) as any);let changed=!map;const next={...(map||{A:[],B:[]})};
     for(const c of ['A','B']){
       const list=Array.isArray(next[c])?next[c]:(changed=true,[]);
       // Legacy snapshot entries are intentionally discarded because they can exceed storage limits.
@@ -59,7 +58,7 @@ export function ensureCourtHistory(){
   }
   ksmSetCourtHistories('historyNormalized',out);
 }
-function cloneHistoryValue(value){return value===undefined?{...KSM_HISTORY_MISSING}:JSON.parse(JSON.stringify(value))}
+function cloneHistoryValue(value?){return value===undefined?{...KSM_HISTORY_MISSING}:JSON.parse(JSON.stringify(value))}
 // A key whose value is undefined is left out, as an absent key was before its group moved into the store (a moved key is a
 // getter that is always a key of `state`): comparing two "missing" markers made a no-op patch for it in every court action.
 function historyComparableState(){const out={};historyKeyOrder(Object.keys(state)).forEach(k=>{if(!KSM_HISTORY_KEYS.has(k)&&state[k]!==undefined)out[k]=cloneHistoryValue(state[k])});return out}
@@ -68,9 +67,8 @@ function historyComparableState(){const out={};historyKeyOrder(Object.keys(state
  * their order in its saved entry. A load (ksmLoadTournamentState()) deletes the plain keys and adds them back after the store
  * getters, in the payload's order, where `allMatches` came right before `history` and `contextMode`; as a getter it keeps
  * its place in the literal. So once the plain keys are behind it (a load happened), it moves back among them.
- * @param {string[]} keys
  */
-export function historyKeyOrder(keys){
+export function historyKeyOrder(keys:string[]){
   // The three dead keys are store getters now (#15 item 14c-6) but keep the place the plain keys had once a load happened:
   // after every other key, in the payload's order (ksmLoadedKeyOrder(), the unknown plain keys among them), `allMatches` right
   // before the first of `history` / `contextMode`. Before any load every key is where the literal had it.
@@ -80,9 +78,9 @@ export function historyKeyOrder(keys){
   tail.splice(before<0?tail.length:before,0,'allMatches');
   return [...rest,...tail];
 }
-function historyValuesEqual(a,b){return KSMEngine.historyValuesEqual(a,b);// moved to app/engine/sync-helpers.ts
+function historyValuesEqual(a?,b?){return KSMEngine.historyValuesEqual(a,b);// moved to app/engine/sync-helpers.ts
   }
-function buildHistoryPatches(before,after,path=[],patches=[]){
+function buildHistoryPatches(before?,after?,path=[],patches=[]){
   if(historyValuesEqual(before,after))return patches;
   const beforeMissing=before&&before.__ksmMissing===true;
   const afterMissing=after&&after.__ksmMissing===true;
@@ -103,7 +101,7 @@ function buildHistoryPatches(before,after,path=[],patches=[]){
   return patches;
 }
 function currentHistoryCourt(){const c=String(selectCurrentCourt(getState())||cloudSession?.court||'A').toUpperCase();return c==='B'?'B':'A'}
-function stampHistoryPatchMatchIdentity(patch,before,after){return KSMEngine.stampHistoryPatchMatchIdentity(patch,before,after);// moved to app/engine/sync-helpers.ts
+function stampHistoryPatchMatchIdentity(patch?,before?,after?){return KSMEngine.stampHistoryPatchMatchIdentity(patch,before,after);// moved to app/engine/sync-helpers.ts
   }
 /**
  * A court action (a point, a hansoku, Next Match, a representative, …): `fn` runs between two copies of the state, and the
@@ -111,7 +109,7 @@ function stampHistoryPatchMatchIdentity(patch,before,after){return KSMEngine.sta
  * pointer, the entry: #15 PR 13c-2) notify the store's subscribers once, at its end (holdNotifications()), so no
  * subscriber sees a bout finished whose node has not got its winner yet (the sync writes the bouts, then the nodes).
  */
-export function performCourtAction(label,fn){return holdNotifications(()=>{
+export function performCourtAction(label?,fn?){return holdNotifications(()=>{
   // A division picked before Staff Login reaches the court's pointer with this action's save (not its Undo entry).
   syncOwnCourtPointer();
   ensureCourtHistory();const court=currentHistoryCourt(),before=historyComparableState();
@@ -120,7 +118,7 @@ export function performCourtAction(label,fn){return holdNotifications(()=>{
   if(patches.length)ksmRecordCourtAction(court,withCourtHistoryIdentity({format:'patch-v1',label:label||'Action',court,when:new Date().toISOString(),clientId:cloudSession?.clientId||'',tabId:KSM_TAB_ID,revision:cloudSession?.revision||0,patches},before,after));
   updateUndoButton();return result;
 })}
-function historyPathParent(path,root=state){
+function historyPathParent(path?,root=state){
   let target=root;
   for(let i=0;i<path.length-1;i++){
     const key=path[i],next=path[i+1];
@@ -147,7 +145,7 @@ function historyPathParent(path,root=state){
  *     court/redo (#15 PR 13b), with the entry's bouts (allMatches, PR 13c-2). A patch is only applied inside an entry
  *     (applyHistoryValues()); since #15 item 14a a store-owned patch outside one throws (it had a fallback write, never reached).
  */
-function applyHistoryPatch(patch,direction){
+function applyHistoryPatch(patch?,direction?){
   const value=patch?.[direction],path=patch?.path||[];
   if(!path.length||KSM_LOCAL_VIEW_STATE_KEYS.has(path[0]))return;
   const missing=value&&value.__ksmMissing===true,key=String(path[0]);
@@ -165,7 +163,7 @@ function applyHistoryPatch(patch,direction){
   }
 }
 /** Writes a patch's value (or removes it, `missing`) at `path` under `root`, creating missing parents. */
-function writeHistoryValue(root,path,value,missing){
+function writeHistoryValue(root?,path?,value?,missing?){
   const {target,key}=historyPathParent(path,root);
   if(Array.isArray(target)&&typeof key==='number'){
     if(missing){if(key>=0&&key<target.length)target.splice(key,1)}
@@ -175,7 +173,7 @@ function writeHistoryValue(root,path,value,missing){
   else target[key]=JSON.parse(JSON.stringify(value));
 }
 /** The store-owned keys an Undo/Redo entry's patches change, while it is applied: key → its new value (#15 PR 13b). */
-/** @type {Record<string,unknown>|null} */ let ksmHistoryStoreValues=null;
+let ksmHistoryStoreValues:Record<string,unknown>|null=null;
 /** The entry's store values being collected; a store write outside an Undo/Redo entry is a bug (no action carries it). */
 function historyStoreValues(){if(!ksmHistoryStoreValues)throw new Error('A court history patch on store data outside an Undo/Redo entry');return ksmHistoryStoreValues}
 /**
@@ -183,9 +181,8 @@ function historyStoreValues(){if(!ksmHistoryStoreValues)throw new Error('A court
  * change are returned (dispatched by the caller with the history move), `allMatches` among them since #15 PR 13c-2 (the
  * bouts as the entry's one batch leaves them). Null for an entry without patches (nothing applied, no court view to
  * rebuild).
- * @returns {Record<string,unknown>|null}
  */
-function applyHistoryValues(action,direction){
+function applyHistoryValues(action?,direction?):Record<string,unknown>|null{
   if(!(action?.format==='patch-v1'&&Array.isArray(action.patches)))return null;
   ksmHistoryStoreValues={};
   // A throw anywhere in it (before the bouts' batch, inside it, or after it with the index fields) makes no store write:
@@ -214,7 +211,7 @@ export function updateUndoButton(){
 // who/when, like a court action: courtUndoLogEntry()) so the rebase replays it in time order with the court actions.
 export {KSM_UNDO_LOG_LIMIT};
 /** The match lists of the divisions `action` changes, before its Undo/Redo is applied (for courtUndoMatchOps()). */
-function courtUndoMatchesBefore(action){
+function courtUndoMatchesBefore(action?){
   const out={};
   (action?.patches||[]).forEach(patch=>{const div=patch?.path?.[0]==='allMatches'?patch.path[1]:null;if(div!=null&&!(div in out)&&Array.isArray(selectAllMatches(getState())?.[div]))out[div]=cloneJson(selectAllMatches(getState())[div])});
   Object.keys(action?.matchOps||{}).forEach(div=>{if(!(div in out)&&Array.isArray(selectAllMatches(getState())?.[div]))out[div]=cloneJson(selectAllMatches(getState())[div])});
@@ -233,7 +230,7 @@ function courtUndoMatchesBefore(action){
  * division instead of the index patches (replayCourtMatchOps(), 18-).
  * matchesBefore: the touched divisions' matches before; matchesAfter: all divisions' matches after.
  */
-function courtUndoMatchOps(matchesBefore,matchesAfter=selectAllMatches(getState())){
+function courtUndoMatchOps(matchesBefore?,matchesAfter=selectAllMatches(getState())){
   const ops={};
   Object.keys(matchesBefore||{}).forEach(div=>{
     const before=matchesBefore[div],after=Array.isArray(matchesAfter?.[div])?matchesAfter[div]:[];
@@ -241,7 +238,7 @@ function courtUndoMatchOps(matchesBefore,matchesAfter=selectAllMatches(getState(
     const beforeIds=before.map(matchSyncIdentity),afterIds=after.map(matchSyncIdentity);
     if(beforeIds.join('\n')===afterIds.join('\n'))return; // same matches in the same order: the index patches replay it
     if(beforeIds.some(id=>!id)||afterIds.some(id=>!id)||new Set(beforeIds).size!==beforeIds.length||new Set(afterIds).size!==afterIds.length)return;
-    const op={remove:beforeIds.filter(id=>!afterIds.includes(id)),insert:[],patches:[]};
+    const op:any={remove:beforeIds.filter(id=>!afterIds.includes(id)),insert:[],patches:[]};
     // The removed matches themselves (with the match they followed), so an Undo on the device can put them back (invertCourtMatchOps()).
     if(op.remove.length)op.restore=beforeIds.map((id,i)=>afterIds.includes(id)?null:{after:i?beforeIds[i-1]:null,match:cloneJson(before[i])}).filter(Boolean);
     afterIds.forEach((id,i)=>{
@@ -254,15 +251,15 @@ function courtUndoMatchOps(matchesBefore,matchesAfter=selectAllMatches(getState(
   return Object.keys(ops).length?ops:null;
 }
 /** A new court action's entry, with its matchOps when it inserted or removed matches (beforeAll/afterAll: allMatches before and after). */
-function withCourtMatchOps(entry,beforeAll,afterAll){
+function withCourtMatchOps(entry?,beforeAll?,afterAll?){
   const divisions={};
   (entry.patches||[]).forEach(patch=>{const div=patch?.path?.[0]==='allMatches'?patch.path[1]:null;if(div!=null&&Array.isArray(beforeAll?.[div]))divisions[div]=beforeAll[div]});
   const matchOps=courtUndoMatchOps(divisions,afterAll);if(matchOps)entry.matchOps=matchOps;
   return entry;
 }
 /** The F30 Undo log entry of an Undo/Redo (`action` as it applied, courtHistoryAppliedEntry(); `matchesAfter`: the bouts as it leaves them), recorded with its history move. */
-function courtUndoLogEntry(court,kind,action,matchesBefore,matchesAfter){
-  const entry={format:'history-op-v1',kind,court,when:new Date().toISOString(),clientId:cloudSession?.clientId||'',tabId:KSM_TAB_ID,revision:cloudSession?.revision||0,
+function courtUndoLogEntry(court?,kind?,action?,matchesBefore?,matchesAfter?){
+  const entry:any={format:'history-op-v1',kind,court,when:new Date().toISOString(),clientId:cloudSession?.clientId||'',tabId:KSM_TAB_ID,revision:cloudSession?.revision||0,
     target:historyEntryIdentity(action),label:action.label||'Action',patches:cloneJson(action.patches||[])};
   const matchOps=courtUndoMatchOps(matchesBefore,matchesAfter);if(matchOps)entry.matchOps=matchOps;
   return entry;
@@ -278,7 +275,7 @@ function courtUndoLogEntry(court,kind,action,matchesBefore,matchesAfter){
  * match that index pointed to (indexRefs); applyCourtHistoryEntry() resolves them by identity.
  * before/after: historyComparableState() before and after the action.
  */
-function withCourtHistoryIdentity(entry,before,after){
+function withCourtHistoryIdentity(entry?,before?,after?){
   entry.patches=(entry.patches||[]).map(patch=>{
     const path=patch?.path||[];
     if(path[0]==='allMatches'&&typeof path[2]==='number'){
@@ -299,9 +296,9 @@ function withCourtHistoryIdentity(entry,before,after){
  * replayed from them on the device (applyCourtHistoryEntry(), mode 'ops') and on a rebase
  * (replayPendingCourtHistory(), sync-state-and-rebase.js), never from its index patches, so those are left out.
  */
-function compactCourtActionEntryImpl(entry,before,after){
-  const ops=entry.matchOps||{},compact=new Set();
-  Object.entries(ops).forEach(([div,op])=>{
+function compactCourtActionEntryImpl(entry?,before?,after?){
+  const ops:any=entry.matchOps||{},compact=new Set();
+  Object.entries(ops).forEach(([div,op]:[string,any])=>{
     if(!op||!((op.insert||[]).length||(op.remove||[]).length))return;
     const list=entry.patches.filter(patch=>patch?.path?.[0]==='allMatches'&&patch.path[1]===div&&typeof patch.path[2]==='number');
     if(list.every(patch=>patch.matchIdentity))compact.add(div);
@@ -318,14 +315,14 @@ function compactCourtActionEntryImpl(entry,before,after){
 // A test turns it off to record court actions as an older version did (KSMTest.historyCompaction()).
 export const compactCourtActionEntry=replaceable('compactCourtActionEntry',compactCourtActionEntryImpl);
 /** The division whose match list a match-index field (courtState.<court>.index, current, currentByDivision.<div>) points into, in `st`. */
-function historyIndexDivision(path,st){
+function historyIndexDivision(path?,st?){
   if(path.length===3&&path[0]==='courtState'&&path[2]==='index')return st?.courtState?.[path[1]]?.division??null;
   if(path.length===1&&path[0]==='current')return st?.currentDivision??null;
   if(path.length===2&&path[0]==='currentByDivision')return path[1];
   return null;
 }
 /** What match index `value` points to in `st`'s list of `division`: {division,id}, {division,end:true} past the last match, or null. */
-function historyIndexRef(st,division,value){
+function historyIndexRef(st?,division?,value?){
   const arr=division!=null?st?.allMatches?.[division]:null;
   if(!Array.isArray(arr)||!Number.isInteger(value))return null;
   if(value>=arr.length)return {division,end:true};
@@ -333,7 +330,7 @@ function historyIndexRef(st,division,value){
   return id?{division,id}:null;
 }
 /** The index `ref` points to in the match list of `all` (the recorded `value` when that match is gone). */
-function resolveHistoryIndexRef(ref,value,all=selectAllMatches(getState())){
+function resolveHistoryIndexRef(ref?,value?,all=selectAllMatches(getState())){
   const arr=all?.[ref?.division];
   if(!Array.isArray(arr))return value;
   if(ref.end)return arr.length;
@@ -341,7 +338,7 @@ function resolveHistoryIndexRef(ref,value,all=selectAllMatches(getState())){
   return i>=0?i:value;
 }
 /** The Undo of a division's matchOps (courtUndoMatchOps()): the inserted matches removed, the removed ones put back, the field changes reversed. Null when the removed matches were not kept. */
-function invertCourtMatchOps(op){
+function invertCourtMatchOps(op?){
   if(!op||((op.remove||[]).length&&!Array.isArray(op.restore)))return null;
   return {remove:(op.insert||[]).map(item=>matchSyncIdentity(item?.match)).filter(Boolean),insert:cloneJson(op.restore||[]),
     patches:[...(op.patches||[])].reverse().map(patch=>({...patch,before:patch.after,after:patch.before}))};
@@ -356,16 +353,16 @@ let ksmLastHistoryOutcome=null,ksmLastHistorySkipped=0;
  * match is gone is skipped. A match-index field (courtState.<court>.index ...) is set to where its match is now.
  * Returns {patches: the patches applied, in the action's direction, at the indexes they applied to; skipped: how many were not}.
  */
-function applyCourtHistoryEntry(action,direction){
+function applyCourtHistoryEntry(action?,direction?){
   const undoing=direction==='before',now=undoing?'after':'before',other=undoing?'before':'after';
   const all=Array.isArray(action?.patches)?action.patches:[],matchOps=action?.matchOps&&typeof action.matchOps==='object'?action.matchOps:{};
   const divOf=patch=>patch?.path?.[0]==='allMatches'&&typeof patch.path[2]==='number'?patch.path[1]:null;
-  const byDivision={};all.forEach(patch=>{const div=divOf(patch);if(div!=null)(byDivision[div]=byDivision[div]||[]).push(patch)});
+  const byDivision:any={};all.forEach(patch=>{const div=divOf(patch);if(div!=null)(byDivision[div]=byDivision[div]||[]).push(patch)});
   // A division whose index patches were left out (compactCourtActionEntry()) is replayed from its matchOps alone.
-  Object.entries(matchOps).forEach(([div,op])=>{if(op&&((op.insert||[]).length||(op.remove||[]).length))byDivision[div]=byDivision[div]||[]});
+  Object.entries(matchOps as any).forEach(([div,op]:[string,any])=>{if(op&&((op.insert||[]).length||(op.remove||[]).length))byDivision[div]=byDivision[div]||[]});
   const identityNow=patch=>patch.matchIdentities?patch.matchIdentities[now]:patch.matchIdentity;
-  const mode={},ops={};
-  Object.entries(byDivision).forEach(([div,list])=>{
+  const mode:any={},ops:any={};
+  Object.entries(byDivision).forEach(([div,list]:[string,any])=>{
     const arr=selectAllMatches(getState())?.[div],op=matchOps[div];
     if(!Array.isArray(arr)||list.some(patch=>!patch.matchIdentity)){mode[div]='index';return}
     if(op&&((op.insert||[]).length||(op.remove||[]).length)){ops[div]=undoing?invertCourtMatchOps(op):op;mode[div]=ops[div]?'ops':'skip';return}
@@ -426,12 +423,12 @@ function applyCourtHistoryEntry(action,direction){
   return {patches:applied,skipped};
 }
 /** `action` as its Undo/Redo was applied (for the Undo log the rebase replays): only the patches that applied, at the indexes they applied to. */
-function courtHistoryAppliedEntry(action){
+function courtHistoryAppliedEntry(action?){
   const outcome=ksmLastHistoryOutcome;ksmLastHistoryOutcome=null;ksmLastHistorySkipped=outcome?.skipped||0;
   return outcome?{...action,patches:outcome.patches}:action;
 }
 /** The note added to "Undid …"/"Redid …" when part of it could not be applied (its match no longer exists); also shown as a toast. */
-function courtHistorySkippedNote(kind){
+function courtHistorySkippedNote(kind?){
   const skipped=ksmLastHistorySkipped;ksmLastHistorySkipped=0;
   if(!skipped)return '';
   if(typeof showKsmToast==='function')showKsmToast(`${kind}: a match it changed no longer exists, so that part was not applied`,3500,true);
@@ -444,7 +441,7 @@ function courtHistorySkippedNote(kind){
  * shows half an entry (#199 review L1: a node's winner before its bout). Then the court view is rebuilt from the court's
  * pointer and everything is drawn, as before (undo() / redo() hold the notifications until then).
  */
-function moveCourtHistory(kind,court,action){
+function moveCourtHistory(kind?,court?,action?){
   const matchesBefore=courtUndoMatchesBefore(action),values=applyHistoryValues(action,kind==='undo'?'before':'after');
   const matchesAfter=values&&Object.hasOwn(values,'allMatches')?values.allMatches:selectAllMatches(getState());
   ksmMoveCourtHistory(kind,court,courtUndoLogEntry(court,kind==='undo'?'UNDO':'REDO',courtHistoryAppliedEntry(action),matchesBefore,matchesAfter),values||{});
@@ -465,10 +462,10 @@ export function redo(){return holdNotifications(()=>{
   updateUndoButton();updateSaveStatus('Redid '+action.label+courtHistorySkippedNote('Redo'));criticalAutoSave('Redo: '+action.label);return true;
 })}
 // The score pad is store data (selectScore(getState()), device/scoreChanged, #15 PR 7): each change builds a new pad.
-export function point(side,letter){performCourtAction(`${side==='W'?'White':'Red'} ${letter}`,()=>{const s=selectScore(getState());ksmSetScore({...s,[side]:[...s[side],letter]});window.dispatchEvent(new Event('ksm:timer-point'));syncActiveScoreToMatch();renderScore()})}
-export function hansoku(side){performCourtAction(`${side==='W'?'White':'Red'} Hansoku`,()=>{window.dispatchEvent(new Event('ksm:timer-point'));const s=selectScore(getState());if(side==='W'){const WT=s.WT+1;ksmSetScore({...s,WT,R:WT%2===0?[...s.R,'H']:s.R})}else{const RT=s.RT+1;ksmSetScore({...s,RT,W:RT%2===0?[...s.W,'H']:s.W})}syncActiveScoreToMatch();renderScore()})}
-export function fusen(side){performCourtAction(`${side==='W'?'White':'Red'} Fusen-gachi`,()=>{const s=selectScore(getState());ksmSetScore(side==='W'?{...s,W:[],R:['F','F']}:{...s,R:[],W:['F','F']});syncActiveScoreToMatch();renderScore()})}
-export function matchRequiresWinner(m){
+export function point(side?,letter?){performCourtAction(`${side==='W'?'White':'Red'} ${letter}`,()=>{const s=selectScore(getState());ksmSetScore({...s,[side]:[...s[side],letter]});window.dispatchEvent(new Event('ksm:timer-point'));syncActiveScoreToMatch();renderScore()})}
+export function hansoku(side?){performCourtAction(`${side==='W'?'White':'Red'} Hansoku`,()=>{window.dispatchEvent(new Event('ksm:timer-point'));const s=selectScore(getState());if(side==='W'){const WT=s.WT+1;ksmSetScore({...s,WT,R:WT%2===0?[...s.R,'H']:s.R})}else{const RT=s.RT+1;ksmSetScore({...s,RT,W:RT%2===0?[...s.W,'H']:s.W})}syncActiveScoreToMatch();renderScore()})}
+export function fusen(side?){performCourtAction(`${side==='W'?'White':'Red'} Fusen-gachi`,()=>{const s=selectScore(getState());ksmSetScore(side==='W'?{...s,W:[],R:['F','F']}:{...s,R:[],W:['F','F']});syncActiveScoreToMatch();renderScore()})}
+export function matchRequiresWinner(m?){
   return KSMEngine.matchRequiresWinner(m);
 }
 export function nextMatch(){
@@ -493,7 +490,7 @@ export function nextMatch(){
       // from the bout with its final points, before `done`, as before. The write returns the bout as it is after it
       // (a new object since #15 PR 13c-2: the held `m` keeps its old values); every read after it uses that.
       const result={wp:[...selectScore(getState()).W],rp:[...selectScore(getState()).R],wt:selectScore(getState()).WT||0,rt:selectScore(getState()).RT||0};
-      const final={...result,completedResult:completedResultSnapshot(/** @type {Match} */({...m,...result})),done:true};
+      const final={...result,completedResult:completedResultSnapshot((({...m,...result}) as Match)),done:true};
       // A bout no longer in its list (none is today: nothing writes between the look-up and here) gets the result on a copy.
       m=at>=0?ksmUpdateMatch(div,at,final)||m:{...m,...final};
       maybeCreateTiebreaks(m);maybeCreateTeamTiebreak(m);maybeCreateKachinukiNext(m,m.division===div?index:undefined);maybeAdvanceTeamBracket(m);maybeCreateChampionship(m);maybeAdvanceChampionship(m);maybeAdvanceIndividualSingleElim(m);

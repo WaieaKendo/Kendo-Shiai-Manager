@@ -1,8 +1,8 @@
 import {ksmLinkUrl} from './path-urls.ts';
 import {closeNavMenus} from '../navigation.ts';
-import {copyTextValue} from '../sync/cloud-realtime-save-and-load.js';
-import {cloudSession,saveNow} from '../sync/cloud-session-and-autosave.js';
-import {normalizeCourt} from '../sync/sync-state-and-rebase.js';
+import {copyTextValue} from '../sync/cloud-realtime-save-and-load.ts';
+import {cloudSession,saveNow} from '../sync/cloud-session-and-autosave.ts';
+import {normalizeCourt} from '../sync/sync-state-and-rebase.ts';
 // Step 3d of #136: from app/js/33-stream-overlay-links.js.
 // ==========================================================
 // Stream overlay links (feat/react-overlay)

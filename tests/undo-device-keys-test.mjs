@@ -1,6 +1,6 @@
 // #15 PR 3 (docs/STORE.md section 2 point 6, section 3 item 3): Undo/Redo stop writing device keys.
 //
-// applyHistoryPatch() (app/modules/court/court-scoring-and-history.js) skips patches on KSM_LOCAL_VIEW_STATE_KEYS
+// applyHistoryPatch() (app/modules/court/court-scoring-and-history.ts) skips patches on KSM_LOCAL_VIEW_STATE_KEYS
 // (currentCourt, publicCourt, currentDivision, matches, current, score), the set the rebase already skips, and the
 // court view is rebuilt after the entry by applyHistoryValues() (applyCourtState() reloads score from the match).
 // Entries are still recorded with those patches (historyComparableState() is unchanged), so every entry here is one
@@ -28,7 +28,7 @@ import { setStoreStrict, storeIsStrict } from '../app/store/index.ts';
 const asLegacy = fn => { const was = storeIsStrict(); setStoreStrict(false); try { return fn(); } finally { setStoreStrict(was); } };
 
 const BASE = 'f8240cae77b991285f4a5be53620f1076f17c6ea'; // next/4.1 before this PR (#173 merged)
-const FILE = 'app/modules/court/court-scoring-and-history.js';
+const FILE = 'app/modules/court/court-scoring-and-history.js'; // as it was at BASE
 let failed = false, count = 0;
 const check = (ok, name) => { count++; if (!ok) { console.log(`FAIL ${name}`); failed = true; } };
 const json = v => JSON.stringify(v);

@@ -3,15 +3,15 @@
 // and the Results redraw, in that order; the order of the calls below is the same.
 import './app-state.js';
 import {deviceSlice,dispatch} from '../store/index.ts';
-import {renderAll} from './court/court-context-and-pool-editing.js';
+import {renderAll} from './court/court-context-and-pool-editing.ts';
 import {chooseScoringCourt,followLiveCourt} from './commands/court-view.ts';
-import {renderPools} from './engine/engine-generation.js';
+import {renderPools} from './engine/engine-generation.ts';
 import {ksmRecordScreenPath} from './links/path-urls.ts';
 import {ksmRenderRegistrationTab} from './react-bridges/registration.ts';
 import {ksmCloseNavMenus,ksmNavOpenMenu,ksmPositionNavMenu,ksmSetActiveNav,ksmSetNavMenuState,ksmUnplaceNavMenu} from './react-bridges/shell.ts';
 import {previewAllDivisionSheets,previewResultsSheet} from './results/print.ts';
 import {renderResultsDashboard} from './results/results-screen.ts';
-import {isSpectatorSession} from './session/staff-session-and-library.js';
+import {isSpectatorSession} from './session/staff-session-and-library.ts';
 import {startDirectorRefresh,stopDirectorRefresh} from './setup/director-progress.ts';
 
 // ---------- KSM v3.9.1 Minimal navigation ----------

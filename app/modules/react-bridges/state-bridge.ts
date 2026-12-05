@@ -1,5 +1,5 @@
 import {state} from '../app-state.js';
-import {cloudSession} from '../sync/cloud-session-and-autosave.js';
+import {cloudSession} from '../sync/cloud-session-and-autosave.ts';
 // ==========================================================
 // React islands bridge: the legacy `state` and the cloud session, for the islands' publishers
 // (app/react/features/*/publish.ts read them through window). An island that re-renders when

@@ -211,7 +211,7 @@ test('#206 re-review L-c: a refused path write never builds its value (clone onl
   // value undefined with clone: JSON.parse(undefined) would throw if it were cloned before the walk
   assert.deepEqual(MW.ksmWriteMatchPaths([{ path: ['allMatches', 'D', 4, 'done'], value: undefined, missing: false, how: 'replay', clone: true }], root).map(r => r.applied), [false]);
   assert.deepEqual(MW.ksmWriteMatchPaths([{ path: ['allMatches', 'D', 3], value: undefined, missing: false, how: 'replay', clone: true }], root).map(r => r.applied), [false]);
-  const source = read('app/modules/sync/sync-state-and-rebase.js');
+  const source = read('app/modules/sync/sync-state-and-rebase.ts');
   assert.doesNotMatch(source, /ksmWriteMatchPath\(resolved\.path,[^)]*cloneJson\(/, 'the rebase\'s replay clones inside the walk');
 });
 
@@ -275,7 +275,7 @@ test('source: no app code outside match-writes.js assigns, deletes or mutates al
     'app/engine/single-elim.ts': ['set.ready = false', 'set.bracketSlot = node.slot', "set.red = red?.name || ''", "set.white = white?.name || ''", 'set.ready = !!(red && white)'], // a sync plan's `set`
     'app/engine/teams.ts': ['bouts.forEach(x => { x.teamNodeId = node.id; x.bracketSlot = node.slot || 0; })'], // new bouts, before the plan returns them
     // An Undo/Redo's values for its one court/undo or court/redo (a plain object of new values, not the store's map).
-    'app/modules/court/court-scoring-and-history.js': ['historyStoreValues().allMatches=planned.allMatches;'],
+    'app/modules/court/court-scoring-and-history.ts': ['historyStoreValues().allMatches=planned.allMatches;'],
   };
   const bad = [];
   for (const file of files.filter(f => f !== own)) {

@@ -129,7 +129,7 @@ test('ksmLoadTournamentState() puts the nodes in the store; a 4.0 save without t
   const { teamElimTeams, ...old } = loaded;
   ksmLoadTournamentState(old);
   assert.ok(!('teamElimTeams' in json(state)));
-  assert.match(read('app/modules/sync/cloud-realtime-save-and-load.js'), /loaded\.teamElimTeams=loaded\.teamElimTeams\|\|\{\}/);
+  assert.match(read('app/modules/sync/cloud-realtime-save-and-load.ts'), /loaded\.teamElimTeams=loaded\.teamElimTeams\|\|\{\}/);
   ksmLoadTournamentState(saved);
   assert.deepEqual(json(state), saved);
 });
@@ -147,10 +147,10 @@ test('source: every write to the nodes is an action (no assignment, delete, list
   }
   assert.deepEqual(bad, []);
   // The old in-place writes, by name: the syncs' winners, a team's No Show, the load's repair, the dead builders.
-  assert.doesNotMatch(read('app/modules/engine/engine-generation.js'), /teams\[idx\]=null|nodes\.forEach\(n=>n\.winner/);
+  assert.doesNotMatch(read('app/modules/engine/engine-generation.ts'), /teams\[idx\]=null|nodes\.forEach\(n=>n\.winner/);
   assert.doesNotMatch(read('app/modules/court/split-court-templates.ts'), /nodes\[w\.index\]|syncSingleElimNodeWinnerFromMatch/);
   assert.doesNotMatch(read('app/modules/engine/engine-team-matches.ts'), /nodes\[w\.index\]|function buildTeamMatches/);
-  assert.doesNotMatch(read('app/modules/sync/cloud-realtime-save-and-load.js'), /forEach\(node=>\{node\.winner=null\}\)/);
+  assert.doesNotMatch(read('app/modules/sync/cloud-realtime-save-and-load.ts'), /forEach\(node=>\{node\.winner=null\}\)/);
   assert.doesNotMatch(read('app/modules/registration/people-store.ts'), /list\[i\]=to/);
   // Only structure-store.js dispatches advancementApplied (through ksmSetDraw()).
   for (const file of files.filter(f => f !== 'app/modules/engine/structure-store.ts')) {

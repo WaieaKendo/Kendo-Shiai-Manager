@@ -1,15 +1,15 @@
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectMatches} from '../selectors.ts';
 import {applyCourtState,findNextForCourt,individualMatchReady} from './court-match-order.ts';
-import {fusen,matchRequiresWinner} from './court-scoring-and-history.js';
+import {fusen,matchRequiresWinner} from './court-scoring-and-history.ts';
 import {renderContext,renderQueue,setCourtCompletePresentation} from './split-court-templates.ts';
-import {matchBelongsToCourt} from '../engine/engine-generation.js';
-import {ksmSignalCourtHeader,ksmSignalCourtScoreboard} from '../react-bridges/court.js';
+import {matchBelongsToCourt} from '../engine/engine-generation.ts';
+import {ksmSignalCourtHeader,ksmSignalCourtScoreboard} from '../react-bridges/court.ts';
 import {ksmSetFusenOpen} from '../react-bridges/shell.ts';
 import {renderPublic} from '../results/live-scores.ts';
 import {divisionComplete} from '../results/results-and-awards.ts';
-import {redOnLeftForCourt} from '../sync/sync-state-and-rebase.js';
-import {ksmSetting} from '../sync/cloud-session-and-autosave.js';
+import {redOnLeftForCourt} from '../sync/sync-state-and-rebase.ts';
+import {ksmSetting} from '../sync/cloud-session-and-autosave.ts';
 // ---------- KSM v3.9.1 Scorekeeper redesign helpers ----------
 export function matchDisplayMeta(m?){
   if(!m)return {division:'—', line:'No active match'};

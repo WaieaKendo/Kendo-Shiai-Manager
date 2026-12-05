@@ -9,7 +9,7 @@
 import {selectDivisionCourts,selectDivisionRenames,selectDivisionTypes,selectDivisions,selectHiddenPresets} from '../selectors.ts';
 import {dispatch,getState,tournamentSlice} from '../../store/index.ts';
 import {ksmSetTeamCourt} from '../registration/team-divisions.ts';
-import {settingsMeta} from '../sync/cloud-session-and-autosave.js';
+import {settingsMeta} from '../sync/cloud-session-and-autosave.ts';
 import * as KSMEngine from '../../engine/index.ts';
 import type {DivisionListsState as DivisionLists} from '../../engine/index.ts';
 type DivisionAction='divisionAdded'|'divisionRemoved'|'divisionMoved'|'divisionRenamed'|'divisionFormatChanged'|'divisionCourtChanged'|'divisionsReplaced'|'presetHidden'|'presetsRestored';

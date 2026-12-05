@@ -250,11 +250,11 @@ fields remain serialized for compatibility; division records now supply each com
 | `app/modules/results/results-and-awards.ts` | Builds representative rosters with the team's division format and division identity. |
 | `app/js/13-engine-standings-and-tiebreaks.js` | Division-specific standings, representative playoffs, round-robin daihyosen and award places. |
 | `app/modules/results/print.ts` | Snapshot-only migration and division settings for independent rosters, standings, brackets and awards. |
-| `app/modules/sync/sync-state-and-rebase.js` | Includes division records in the merge base, merges by ID, and labels assignment conflicts. |
-| `app/modules/sync/cloud-session-and-autosave.js` | Serializes legacy Setup fields; loads division courts from the migrated records; returns save success. |
+| `app/modules/sync/sync-state-and-rebase.ts` | Includes division records in the merge base, merges by ID, and labels assignment conflicts. |
+| `app/modules/sync/cloud-session-and-autosave.ts` | Serializes legacy Setup fields; loads division courts from the migrated records; returns save success. |
 | `app/modules/results/results-screen.ts` | Uses each division's award mode. |
 | `app/js/30-setup-header-and-director.js` | Uses each division's team format in Overview progress estimates. |
-| `app/modules/react-bridges/court.js` | Uses each division's award mode for completion panels and its scoped representative roster. |
+| `app/modules/react-bridges/court.ts` | Uses each division's award mode for completion panels and its scoped representative roster. |
 | `app/js/43-react-registration.js` | Publishes a division selector and per-team format/slots; preserves both filters. |
 | `app/react/features/registration/RegistrationTeams.tsx` | Draws the selector and each team's own roster slots. |
 | `app/react/features/registration/teams-model.ts` | Typed registration input with per-card division, slots and format. |

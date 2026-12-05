@@ -161,14 +161,14 @@ test('source: every write to the draw is an action (no assignment, delete, list 
   assert.deepEqual(bad, []);
   // The old in-place writes, by name (each became an action): a No Show's pool and entrant, Edit Pool's map, the court
   // change's pool courts, the grand champion's stand-in, Registration's follow into the entrants, the load's default.
-  const gen = read('app/modules/engine/engine-generation.js');
+  const gen = read('app/modules/engine/engine-generation.ts');
   assert.doesNotMatch(gen, /pool\.players=|pool\.size=|comps\[idx\]=null|state\.pools\[div\]=|state\.brackets\[div\]=/);
   assert.doesNotMatch(read('app/modules/setup/division-setup.ts'), /delete p\.court/);
   assert.doesNotMatch(read('app/modules/engine/engine-pools.ts'), /if\(pool\)pool\.court=court/);
-  assert.doesNotMatch(read('app/modules/registration/grand-champion.js'), /forEach\(c=>swap\(c|forEach\(x=>swap\(x/);
+  assert.doesNotMatch(read('app/modules/registration/grand-champion.ts'), /forEach\(c=>swap\(c|forEach\(x=>swap\(x/);
   // (PR 12b: `teamElimTeams` is store data too, so the follow builds new lists for both maps; tests/store/bracket-nodes.test.mjs.)
   assert.doesNotMatch(read('app/modules/registration/people-store.ts'), /list\[i\]=to/);
-  assert.doesNotMatch(read('app/modules/court/court-context-and-pool-editing.js'), /state\.brackets=state\.brackets\|\|\{\}/);
+  assert.doesNotMatch(read('app/modules/court/court-context-and-pool-editing.ts'), /state\.brackets=state\.brackets\|\|\{\}/);
   // Only structure-store.js dispatches the draw actions (through ksmSetDraw()).
   for (const file of files.filter(f => f !== 'app/modules/engine/structure-store.ts')) {
     assert.doesNotMatch(read(file), new RegExp(`\\.(${ACTIONS.join('|')})\\(`), file);

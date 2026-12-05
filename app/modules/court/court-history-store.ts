@@ -8,7 +8,7 @@
 import {storeWrites} from '../app-state.js';
 import {courtHistoryActions,dispatch,getState} from '../../store/index.ts';
 import {selectTournamentField} from '../selectors.ts';
-import {settingsMeta} from '../sync/cloud-session-and-autosave.js';
+import {settingsMeta} from '../sync/cloud-session-and-autosave.ts';
 import type {CourtHistoryEntry,StoreWrite} from '../../store/index.ts';
 type HistoryKey='courtActionHistory'|'courtRedoHistory'|'courtUndoLog';
 /** How many entries each court's Undo and Redo lists keep. */

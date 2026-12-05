@@ -1,33 +1,32 @@
-// @ts-check
 import {selectAllMatches,selectChampionshipNodes,selectCourtActiveDivision,selectCourtState,selectCurrentByDivision,selectCurrentCourt,selectCurrentDivision,selectDivisions,selectMatches,selectPublicCourt,selectSingleElimComps,selectSingleElimNodes} from '../selectors.ts';
 import {getState,holdNotifications} from '../../store/index.ts';
 import {ksmEmptyScore,ksmSetCurrentCourt,ksmSetPublicCourt,ksmSetScore,ksmLoadTournamentState,ksmShowDivision,ksmShowMatch,state} from '../app-state.js';
 import {cloudSocketUrl,connectCloudSocket,ksmCacheTournament,ksmReadHeaders,ksmUsesAccountAuth,loadTournamentFromCloud,setSessionRole} from '../auth/auth0-access.ts';
-import {renderAll} from '../court/court-context-and-pool-editing.js';
+import {renderAll} from '../court/court-context-and-pool-editing.ts';
 import {applyCourtState,findNextForCourt,individualMatchReady} from '../court/court-match-order.ts';
-import {ensureCourtHistory,updateUndoButton} from '../court/court-scoring-and-history.js';
+import {ensureCourtHistory,updateUndoButton} from '../court/court-scoring-and-history.ts';
 import {syncIndividualSingleElim} from '../court/split-court-templates.ts';
 import {syncChampionshipTemplate} from '../engine/engine-championship.ts';
-import {matchBelongsToCourt} from '../engine/engine-generation.js';
+import {matchBelongsToCourt} from '../engine/engine-generation.ts';
 import {eligibleIndividuals} from '../engine/engine-pools.ts';
 import {repairCompletedMatchResults} from '../engine/engine-result-integrity.ts';
 import {ksmDrawWith,ksmSetDraw} from '../engine/structure-store.ts';
 import {ksmAddDaihyosenForTeamAwards,normalizeAllIndividualPoolTiebreakOrder} from '../engine/engine-standings-and-tiebreaks.ts';
 import {esc} from '../html-text.ts';
-import {noteLocalMutation} from './sync-state-and-rebase.js';
-import {scheduleAutoSave} from './cloud-session-and-autosave.js';
+import {noteLocalMutation} from './sync-state-and-rebase.ts';
+import {scheduleAutoSave} from './cloud-session-and-autosave.ts';
 import {ksmLinkParams,ksmLinkUrl,ksmReplaceUrl} from '../links/path-urls.ts';
 import {ksmHtmlText} from '../react-bridges/registration.ts';
 import {ksmCloseCloudModal,ksmOpenCloudModal,ksmOpenDiagnostics,ksmOpenFileLoadModal,ksmRenderPresence} from '../react-bridges/shell.ts';
-import {ksmSyncGrandChampions} from '../registration/grand-champion.js';
+import {ksmSyncGrandChampions} from '../registration/grand-champion.ts';
 import {ksmNoteTeamsReassigned} from '../registration/team-divisions.ts';
 import {tvAssignedCourt} from '../results/live-scores.ts';
 import {renderTvDisplay} from '../results/tv-display.ts';
-import {KSM_V316_STAFF_SESSION,canCloudWrite,installRoleBanner,isReadOnlySession,performCloudSave,promptNewStaffPassword,spectatorLink,v316StaffPassword} from '../session/staff-session-and-library.js';
+import {KSM_V316_STAFF_SESSION,canCloudWrite,installRoleBanner,isReadOnlySession,performCloudSave,promptNewStaffPassword,spectatorLink,v316StaffPassword} from '../session/staff-session-and-library.ts';
 import {ksmStartupHasCache,ksmStartupLoadFailed,ksmTournamentEpoch} from '../session/tournament-switcher.ts';
 import {analyzeCourtActionHistory,analyzeTournamentSnapshot,formatDiagnosticTime,formatSnapshotBytes,payloadByteSize,readCloudDiagnosticsState,writeCloudDiagnosticsState} from './cloud-diagnostics.ts';
-import {applySetupSnapshot,autoSaveTournament,clearOutbox,cloudSession,ksmSessionRole,ksmSetting,ksmStoreAutosave,markLocalSave,persistCloudSession,preserveRecovery,readOutbox,renderPersistentSaveStatus,setConnectionStatus,tournamentPayload,updateSaveStatus,writeOutbox} from './cloud-session-and-autosave.js';
-import {KSM_SAVE_KEY,applyDeferredSyncRecord,clearLocalCourtDivisions,cloudBaseFor,deferRemoteRecord,ksmKnownRestoredRevision,localChangesPending,localCourtDivision,normalizeCourt,pinCourtLocally,pinnedCourt,rebaseLocalPayloadOnRecord,rememberCloudBase,rememberLocalCourtDivision,restorePinnedCourt,setLocalCourtDivision,sanitizeLoadedTournamentState} from './sync-state-and-rebase.js';
+import {applySetupSnapshot,autoSaveTournament,clearOutbox,cloudSession,ksmSessionRole,ksmSetting,ksmStoreAutosave,markLocalSave,persistCloudSession,preserveRecovery,readOutbox,renderPersistentSaveStatus,setConnectionStatus,tournamentPayload,updateSaveStatus,writeOutbox} from './cloud-session-and-autosave.ts';
+import {KSM_SAVE_KEY,applyDeferredSyncRecord,clearLocalCourtDivisions,cloudBaseFor,deferRemoteRecord,ksmKnownRestoredRevision,localChangesPending,localCourtDivision,normalizeCourt,pinCourtLocally,pinnedCourt,rebaseLocalPayloadOnRecord,rememberCloudBase,rememberLocalCourtDivision,restorePinnedCourt,setLocalCourtDivision,sanitizeLoadedTournamentState} from './sync-state-and-rebase.ts';
 import {KSM_REPLACE_BACKUP_PREFIX,KSM_TAB_ID,ksmDropOutboxesFor,ksmMarkOutboxMerged,ksmOutboxKey,ksmRetagHistory,ksmSendAdoptedOutbox,ksmTakeOrphanNow,ksmWriterId} from './two-tabs.ts';
 import {ksmClearRestoreMark,ksmDropQueuedWorkBeforeRestore,ksmDropWorkBeforeRestore,ksmRestoredSince,ksmSetRestoreMark,setKsmRestorePoint} from './undo-regenerate.ts';
 import * as KSMEngine from '../../engine/index.ts';
@@ -38,45 +37,45 @@ import * as KSMEngine from '../../engine/index.ts';
 // ksmAccountFileAsNew() below are the plain ones they call (54-auth0-access.js replaced them at load until step 3d).
 export let ksmSaveTimer=null;
 // A module's `let` is read-only to importers: app/js, the window accessors and the other sync modules assign it here.
-export function setKsmSaveTimer(value){ksmSaveTimer=value}
+export function setKsmSaveTimer(value?){ksmSaveTimer=value}
 export let ksmCloudTimer=null;
 // A module's `let` is read-only to importers: app/js, the window accessors and the other sync modules assign it here.
-export function setKsmCloudTimer(value){ksmCloudTimer=value}
+export function setKsmCloudTimer(value?){ksmCloudTimer=value}
 export let ksmCloudSocket=null;
 // A module's `let` is read-only to importers: app/js, the window accessors and the other sync modules assign it here.
-export function setKsmCloudSocket(value){ksmCloudSocket=value}
+export function setKsmCloudSocket(value?){ksmCloudSocket=value}
 export let ksmCloudReconnectTimer=null;
 // A module's `let` is read-only to importers: app/js, the window accessors and the other sync modules assign it here.
-export function setKsmCloudReconnectTimer(value){ksmCloudReconnectTimer=value}
+export function setKsmCloudReconnectTimer(value?){ksmCloudReconnectTimer=value}
 let ksmTvInitialSyncTimer=null;
 let ksmTvVerificationTimer=null;
 let ksmTvRefreshInFlight=null;
 // A module's `let` is read-only to importers: app/js, the window accessors and the other sync modules assign it here.
-export function setKsmTvRefreshInFlight(value){ksmTvRefreshInFlight=value}
+export function setKsmTvRefreshInFlight(value?){ksmTvRefreshInFlight=value}
 let ksmTvLastVerifiedAt=0;
 // A module's `let` is read-only to importers: app/js, the window accessors and the other sync modules assign it here.
-export function setKsmTvLastVerifiedAt(value){ksmTvLastVerifiedAt=value}
+export function setKsmTvLastVerifiedAt(value?){ksmTvLastVerifiedAt=value}
 export let ksmApplyingRemoteSnapshot=false;
 // A module's `let` is read-only to importers: app/js, the window accessors and the other sync modules assign it here.
-export function setKsmApplyingRemoteSnapshot(value){ksmApplyingRemoteSnapshot=value}
+export function setKsmApplyingRemoteSnapshot(value?){ksmApplyingRemoteSnapshot=value}
 export let ksmCloudSaveInFlight=false;
 // A module's `let` is read-only to importers: app/js, the window accessors and the other sync modules assign it here.
-export function setKsmCloudSaveInFlight(value){ksmCloudSaveInFlight=value}
+export function setKsmCloudSaveInFlight(value?){ksmCloudSaveInFlight=value}
 export let ksmCloudSavePending=null;
 // A module's `let` is read-only to importers: app/js, the window accessors and the other sync modules assign it here.
-export function setKsmCloudSavePending(value){ksmCloudSavePending=value}
+export function setKsmCloudSavePending(value?){ksmCloudSavePending=value}
 export let ksmLastSuccessfulSaveAt=null;
 // A module's `let` is read-only to importers: app/js, the window accessors and the other sync modules assign it here.
-export function setKsmLastSuccessfulSaveAt(value){ksmLastSuccessfulSaveAt=value}
+export function setKsmLastSuccessfulSaveAt(value?){ksmLastSuccessfulSaveAt=value}
 export let ksmSaveStatusMode='idle';
 // A module's `let` is read-only to importers: app/js, the window accessors and the other sync modules assign it here.
-export function setKsmSaveStatusMode(value){ksmSaveStatusMode=value}
+export function setKsmSaveStatusMode(value?){ksmSaveStatusMode=value}
 export let ksmLocalMutationVersion=0;
 // A module's `let` is read-only to importers: app/js, the window accessors and the other sync modules assign it here.
-export function setKsmLocalMutationVersion(value){ksmLocalMutationVersion=value}
+export function setKsmLocalMutationVersion(value?){ksmLocalMutationVersion=value}
 export let ksmConfirmedMutationVersion=0;
 // A module's `let` is read-only to importers: app/js, the window accessors and the other sync modules assign it here.
-export function setKsmConfirmedMutationVersion(value){ksmConfirmedMutationVersion=value}
+export function setKsmConfirmedMutationVersion(value?){ksmConfirmedMutationVersion=value}
 export const ksmTvRealtimeDiagnostics={status:'Not connected',messages:0,ignored:0,lastMessageAt:null,lastReceivedRevision:0,lastAppliedRevision:0,lastVerifiedRevision:0,lastVerifiedAt:null,refreshes:0,lastReason:'Waiting'};
 export function isTvSession(){return document.body.classList.contains('ksm-tv')||ksmLinkParams().get('view')==='tv'}
 function preserveLocalDivisionForRemoteSync(){
@@ -86,14 +85,14 @@ function preserveLocalDivisionForRemoteSync(){
   // courtState/courtActiveDivision published by the scorekeeper.
   return canCloudWrite()&&!isTvSession();
 }
-function formatTvDiagTime(value){return value?new Date(value).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'}):'—'}
+function formatTvDiagTime(value?){return value?new Date(value).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'}):'—'}
 export function renderTvRealtimeDiagnostics(){
   const el=document.getElementById('tvRealtimeDiagnostics');
   if(!el||!document.body.classList.contains('ksm-tv'))return;
   const d=ksmTvRealtimeDiagnostics;
   el.innerHTML=`<strong>TV Realtime Diagnostics</strong><div class="tvdiag-grid"><span class="tvdiag-label">Status</span><span>${esc(d.status)}</span><span class="tvdiag-label">Messages</span><span>${d.messages}</span><span class="tvdiag-label">Last message</span><span>${esc(formatTvDiagTime(d.lastMessageAt))}</span><span class="tvdiag-label">Received revision</span><span>${d.lastReceivedRevision||'—'}</span><span class="tvdiag-label">Applied revision</span><span>${d.lastAppliedRevision||'—'}</span><span class="tvdiag-label">Verified revision</span><span>${d.lastVerifiedRevision||'—'}</span><span class="tvdiag-label">Last verified</span><span>${esc(formatTvDiagTime(d.lastVerifiedAt))}</span><span class="tvdiag-label">Full refreshes</span><span>${d.refreshes}</span><span class="tvdiag-label">Ignored</span><span>${d.ignored}</span><span class="tvdiag-label">Last action</span><span>${esc(d.lastReason)}</span></div><button type="button" onclick="reconnectTvRealtime()">Reconnect Realtime</button>`;
 }
-export function updateTvRealtimeDiagnostics(patch){Object.assign(ksmTvRealtimeDiagnostics,patch);renderTvRealtimeDiagnostics()}
+export function updateTvRealtimeDiagnostics(patch?){Object.assign(ksmTvRealtimeDiagnostics,patch);renderTvRealtimeDiagnostics()}
 export function clearTvSyncTimers(){clearTimeout(ksmTvInitialSyncTimer);ksmTvInitialSyncTimer=null;clearInterval(ksmTvVerificationTimer);ksmTvVerificationTimer=null}
 function scheduleTvVerification(){
   if(!isTvSession())return;
@@ -103,8 +102,8 @@ function scheduleTvVerification(){
 // Issue #26: how the cloud code tells the app that a tournament was deleted (the answer is in
 // 44-react-shell.js: ksmTournamentGone()). Events, so the save and load code does not depend on
 // the Library and the dialogs.
-export function ksmAnnounceTournamentGone(id,fromLoad){window.dispatchEvent(new CustomEvent('ksm:tournament-gone',{detail:{id,fromLoad:!!fromLoad}}))}
-export function ksmAnnounceSocketEnd(id,reason){window.dispatchEvent(new CustomEvent('ksm:tournament-socket-end',{detail:{id,reason}}))}
+export function ksmAnnounceTournamentGone(id?,fromLoad?){window.dispatchEvent(new CustomEvent('ksm:tournament-gone',{detail:{id,fromLoad:!!fromLoad}}))}
+export function ksmAnnounceSocketEnd(id?,reason?){window.dispatchEvent(new CustomEvent('ksm:tournament-socket-end',{detail:{id,reason}}))}
 export function ksmGoneError(){return Object.assign(new Error('Tournament deleted'),{code:'tournament-deleted'})}
 export async function refreshTvFromCloud(reason='TV full refresh',forceApply=true){
   if(!isTvSession()||!cloudSession.tournamentId||location.protocol==='file:'||!navigator.onLine)return false;
@@ -149,7 +148,7 @@ export function ksmTieFlashConnectionChanged(){window.dispatchEvent(new Event('k
 // throw here would stop the rest of this script from running.)
 export function ksmClockId(){try{return crypto.randomUUID()}catch(_){return Math.random().toString(36).slice(2)+Date.now().toString(36)}}
 let ksmClockSource;
-export function ksmSendCourtClock(court,state){
+export function ksmSendCourtClock(court?,state?){
   if(!ksmTieFlashConnected()||(court!=='A'&&court!=='B')||!['running','stopped','off'].includes(state))return;
   try{ksmCloudSocket.send(JSON.stringify({type:'clock',court,source:ksmClockSource,state}))}catch(_){ksmTieFlashConnectionChanged()}
 }
@@ -194,7 +193,7 @@ export function ksmAccountConnect(){
 export function renderCloudPresence(clients=[]){cloudSession.presence=clients;ksmRenderPresence(clients);}
 export let ksmDeferredRemoteRecord=null;
 // A module's `let` is read-only to importers: app/js, the window accessors and the other sync modules assign it here.
-export function setKsmDeferredRemoteRecord(value){ksmDeferredRemoteRecord=value}
+export function setKsmDeferredRemoteRecord(value?){ksmDeferredRemoteRecord=value}
 let ksmLastEditorInputAt=0;
 export let ksmDeferredRemoteTimer=null;
 function activeEditorHasFocus(){
@@ -210,7 +209,7 @@ function applyDeferredRemoteRecord(){
   }
   const record=ksmDeferredRemoteRecord;ksmDeferredRemoteRecord=null;applyRemoteCloudRecord(record,true);
 }
-export function applyRemoteCloudRecord(record,allowWhileEditing=false,forceApply=false){
+export function applyRemoteCloudRecord(record?,allowWhileEditing=false,forceApply=false){
   const tvCourt=isTvSession()?tvAssignedCourt():normalizeCourt(cloudSession.court||selectPublicCourt(getState())||'A');
   const priorTvDivision=selectCourtActiveDivision(getState())?.[tvCourt]||selectCourtState(getState())?.[tvCourt]?.division||null;
   if(!record||record.tournamentId!==cloudSession.tournamentId){updateTvRealtimeDiagnostics({ignored:ksmTvRealtimeDiagnostics.ignored+1,lastReason:'Ignored wrong tournament'});return false}
@@ -357,16 +356,16 @@ const KSM_CLOUD_SAVE_TIMEOUT_MS=20000;
 const KSM_QUEUED_SAVE_RETRY_MS=[2000,5000,10000,30000];
 export let ksmOutboxMutationVersion=0,ksmQueuedSaveRetryTimer=null,ksmQueuedSaveRetryAttempt=0;
 // A module's `let` is read-only to importers: app/js, the window accessors and the other sync modules assign it here.
-export function setKsmOutboxMutationVersion(value){ksmOutboxMutationVersion=value}
-export function setKsmQueuedSaveRetryTimer(value){ksmQueuedSaveRetryTimer=value}
-export function setKsmQueuedSaveRetryAttempt(value){ksmQueuedSaveRetryAttempt=value}
+export function setKsmOutboxMutationVersion(value?){ksmOutboxMutationVersion=value}
+export function setKsmQueuedSaveRetryTimer(value?){ksmQueuedSaveRetryTimer=value}
+export function setKsmQueuedSaveRetryAttempt(value?){ksmQueuedSaveRetryAttempt=value}
 // The local changes a queued snapshot carries (the outbox lives in localStorage, the change
 // counter only in this page): confirmed when the queue is sent, else the device would stay
 // "unsaved" until its next edit. Only when the queued snapshot is this payload (a logged-out
 // device keeps an older staff snapshot instead; see ksmKeepStaffOutbox()).
-export function noteQueuedMutation(payload,version){if(readOutbox()?.payload?.savedAt===payload?.savedAt)ksmOutboxMutationVersion=Math.max(ksmOutboxMutationVersion,version)}
+export function noteQueuedMutation(payload?,version?){if(readOutbox()?.payload?.savedAt===payload?.savedAt)ksmOutboxMutationVersion=Math.max(ksmOutboxMutationVersion,version)}
 function confirmQueuedMutation(){ksmConfirmedMutationVersion=Math.max(ksmConfirmedMutationVersion,ksmOutboxMutationVersion);ksmOutboxMutationVersion=0;ksmQueuedSaveRetryAttempt=0}
-function scheduleQueuedSaveRetry(err){
+function scheduleQueuedSaveRetry(err?){
   const outbox=readOutbox();
   if(ksmQueuedSaveRetryTimer||!outbox||isReadOnlySession()||(outbox.tournamentId&&outbox.tournamentId!==cloudSession.tournamentId))return;
   // A refused staff session needs Staff Login, not another try.
@@ -379,7 +378,7 @@ function scheduleQueuedSaveRetry(err){
     if(!await flushCloudOutbox())scheduleQueuedSaveRetry();
   },delay);
 }
-export function cloudSaveTimeoutSignal(existing){
+export function cloudSaveTimeoutSignal(existing?){
   // Only for saves to an existing tournament: a create that timed out and was sent again could
   // create a second tournament.
   if(!existing||typeof AbortController!=='function')return undefined;
@@ -391,28 +390,28 @@ export async function retryQueuedCloudSave(){if(!readOutbox()){showKsmToast('No 
 export function scheduleCloudSave(reason='Autosave',delay=1200){if(ksmApplyingRemoteSnapshot||isReadOnlySession())return;clearTimeout(ksmCloudTimer);ksmCloudTimer=setTimeout(()=>{ksmCloudTimer=null;saveTournamentToCloudWithReason(reason)},delay)}
 async function promptLoadTournamentFromCloud(){const id=prompt('Enter Tournament ID',cloudSession.tournamentId||'');if(!id)return;try{await loadTournamentFromCloud(id,{spectator:true});updateSaveStatus('Loaded cloud tournament')}catch(err){alert('Unable to load that cloud tournament.');console.error(err);setConnectionStatus('Cloud load failed','offline')}}
 export async function copyTournamentId(){if(!cloudSession.tournamentId)await saveTournamentToCloud();if(!cloudSession.tournamentId){alert('A Tournament ID could not be created while offline.');return}await copyTextValue(cloudSession.tournamentId,'Tournament ID copied')}
-export function showKsmToast(message,duration=2000,isError=false){let toast=document.getElementById('ksmToast');if(!toast){toast=document.createElement('div');toast.id='ksmToast';toast.className='ksm-toast';toast.dataset.testid='toast';document.body.appendChild(toast)}clearTimeout(/** @type {any} */(showKsmToast).timer);toast.textContent=message;toast.classList.toggle('error',Boolean(isError));requestAnimationFrame(()=>toast.classList.add('show'));if(duration>0)/** @type {any} */(showKsmToast).timer=setTimeout(()=>toast.classList.remove('show'),duration)}
-export async function copyTextValue(value,success,closeAfter=false){try{await navigator.clipboard.writeText(value);showKsmToast('✓ '+success,1200);if(closeAfter)setTimeout(closeCloudModal,850);return true}catch(_){prompt(success.replace(/ copied$/,'')+' (copy it from here):',value);return false}}
-function roleLink(role,court=''){if(!cloudSession.tournamentId)return '';const id=cloudSession.tournamentId;return ksmLinkUrl(court?{screen:'court',id,court:normalizeCourt(court)}:{screen:'tournament',id},[['role',role==='spectator'?'':role],['key',cloudSession.credentials?.[role]]])}
-export function tvLink(court){if(!cloudSession.tournamentId)return '';return ksmLinkUrl({screen:'tv',id:cloudSession.tournamentId,court:normalizeCourt(court)},[['key',cloudSession.credentials?.spectator]])}
+export function showKsmToast(message?,duration=2000,isError=false){let toast=document.getElementById('ksmToast');if(!toast){toast=document.createElement('div');toast.id='ksmToast';toast.className='ksm-toast';toast.dataset.testid='toast';document.body.appendChild(toast)}clearTimeout((showKsmToast as any).timer);toast.textContent=message;toast.classList.toggle('error',Boolean(isError));requestAnimationFrame(()=>toast.classList.add('show'));if(duration>0)(showKsmToast as any).timer=setTimeout(()=>toast.classList.remove('show'),duration)}
+export async function copyTextValue(value?,success?,closeAfter=false){try{await navigator.clipboard.writeText(value);showKsmToast('✓ '+success,1200);if(closeAfter)setTimeout(closeCloudModal,850);return true}catch(_){prompt(success.replace(/ copied$/,'')+' (copy it from here):',value);return false}}
+function roleLink(role?,court=''){if(!cloudSession.tournamentId)return '';const id=cloudSession.tournamentId;return ksmLinkUrl(court?{screen:'court',id,court:normalizeCourt(court)}:{screen:'tournament',id},[['role',role==='spectator'?'':role],['key',cloudSession.credentials?.[role]]])}
+export function tvLink(court?){if(!cloudSession.tournamentId)return '';return ksmLinkUrl({screen:'tv',id:cloudSession.tournamentId,court:normalizeCourt(court)},[['key',cloudSession.credentials?.spectator]])}
 function directorLink(){return roleLink('director')}
 async function copySpectatorLink(){if(!cloudSession.tournamentId)await saveTournamentToCloud();const link=spectatorLink();if(!link){alert('Create the cloud tournament while online first.');return}await copyTextValue(link,'Spectator link copied')}
 async function copyDirectorLink(){const link=directorLink();if(!link||!cloudSession.credentials?.director){alert('This device does not have director access.');return}await copyTextValue(link,'Director link copied')}
 // Court access helpers remain available: copyScorekeeperLink('A') copyScorekeeperLink('B')
-async function copyScorekeeperLink(court){const link=roleLink('scorekeeper',court);if(!link||!cloudSession.credentials?.scorekeeper){alert('This device does not have the scorekeeper credential.');return}await copyTextValue(link,`Court ${court} scorekeeper link copied`)}
+async function copyScorekeeperLink(court?){const link=roleLink('scorekeeper',court);if(!link||!cloudSession.credentials?.scorekeeper){alert('This device does not have the scorekeeper credential.');return}await copyTextValue(link,`Court ${court} scorekeeper link copied`)}
 async function copyAdminLink(){const link=roleLink('admin');if(!link||!cloudSession.credentials?.admin){alert('This device does not have admin access.');return}await copyTextValue(link,'Admin link copied')}
 export function closeCloudModal(){if(ksmFileReplace?.record)return ksmCancelReplace();ksmCloseCloudModal();}
 export function cloudDiagnostics(){const outbox=readOutbox(),presence=cloudSession.presence||[],diag=readCloudDiagnosticsState(),currentAnalysis=analyzeTournamentSnapshot(),analysis=diag.snapshotAnalysis||currentAnalysis,historyAnalysis=analyzeCourtActionHistory();const details=[['Connection',navigator.onLine?'Online':'Offline'],['Realtime',ksmCloudSocket?.readyState===1?'Connected':'Not connected'],['Last successful save',ksmLastSuccessfulSaveAt?new Date(ksmLastSuccessfulSaveAt).toLocaleString():'None'],['Pending offline changes',outbox?'1 queued snapshot':'None'],['Tournament ID',cloudSession.tournamentId||'None'],['Role',ksmSessionRole],['Pinned court',pinnedCourt()||'—'],['Displayed court',selectCurrentCourt(getState())||'—'],['Local changes pending',localChangesPending()?'Yes':'No'],['Court',cloudSession.court||selectCurrentCourt(getState())||'—'],['Connected devices',String(presence.length)],['Cloud revision',String(cloudSession.revision||0)],['Last save stage',diag.stage||'No diagnostic attempt recorded'],['Last attempt',formatDiagnosticTime(diag.lastAttemptAt)],['HTTP status',diag.httpStatus==null?'None':String(diag.httpStatus)],['Last error',diag.errorMessage||'None'],['Server response',diag.errorBody||'None'],['Retry count',String(diag.retryCount||0)],['Queued base revision',outbox?String(outbox.baseRevision||0):'None'],['Queued since',outbox?formatDiagnosticTime(outbox.queuedAt):'None'],['Snapshot size',formatSnapshotBytes(outbox?payloadByteSize(outbox.payload):(diag.snapshotBytes||currentAnalysis.totalBytes))]];ksmOpenDiagnostics(details,analysis,historyAnalysis,outbox&&!isReadOnlySession());}
-function promptDeviceName(role,current){if(role==='spectator')return current||'Spectator';const suggested=current&&current!=='KSM Device'?current:(role==='scorekeeper'?`Court Device`:'Director Device');return prompt('Name this device for live session status',suggested)||suggested}
+function promptDeviceName(role?,current?){if(role==='spectator')return current||'Spectator';const suggested=current&&current!=='KSM Device'?current:(role==='scorekeeper'?`Court Device`:'Director Device');return prompt('Name this device for live session status',suggested)||suggested}
 export function triggerLoadRecoveryFile(){document.getElementById('ksmRecoveryFile')?.click()}
 // F7: Load Recovery File always makes a new tournament from the file's snapshot. Ask first when a
 // tournament is open (its old "different Tournament ID" confirm ran after the ID was cleared, so
 // it never showed), and never load while this device still has work queued for the cloud: the
 // file's outbox would replace it and that work would never arrive. Same rule as Load Tournament
 // File (0.5).
-async function confirmRecoveryFileLoad(pack){
+async function confirmRecoveryFileLoad(pack?){
   const name=pack.latestLocalSnapshot?.setup?.tName||'Unnamed tournament';
-  const when=pack.createdAt&&!isNaN(/** @type {any} */(new Date(pack.createdAt)))?new Date(pack.createdAt).toLocaleString():'unknown date';
+  const when=pack.createdAt&&!isNaN(((new Date(pack.createdAt)) as any))?new Date(pack.createdAt).toLocaleString():'unknown date';
   if(cloudSession.tournamentId){
     const open=ksmSetting('tName')||'The open tournament';
     if(!confirm(`Load this recovery file as a new tournament? File: ${name}, saved ${when}. ${open} stays unchanged.`))return false;
@@ -422,8 +421,8 @@ async function confirmRecoveryFileLoad(pack){
   if(!saved||readOutbox()){alert('This device has changes that could not be saved to the cloud yet. Connect to the internet (or use Save Now), then load the recovery file again. Nothing was changed.');return false}
   return true;
 }
-export async function loadRecoveryFile(event){const file=event.target.files&&event.target.files[0];if(!file)return;try{const pack=JSON.parse(await file.text());if(pack.fileType!=='KSM_RECOVERY'||!pack.latestLocalSnapshot?.state)throw new Error('Invalid recovery file');if(!(await confirmRecoveryFileLoad(pack)))return;const restoredPassword=ksmUsesAccountAuth()?'':promptNewStaffPassword();if(!ksmUsesAccountAuth()&&!restoredPassword)throw new Error('New Staff password required');sessionStorage.setItem(KSM_V316_STAFF_SESSION,restoredPassword);setSessionRole('staff');cloudSession.tournamentId=null;cloudSession.revision=0;if(cloudSession.tournamentId&&pack.tournamentId&&cloudSession.tournamentId!==pack.tournamentId&&!confirm('This recovery file belongs to a different Tournament ID. Load its local snapshot anyway?'))return;applyTournamentPayload(pack.latestLocalSnapshot,false);ksmStoreAutosave(pack.latestLocalSnapshot);if(pack.outbox){ksmRetagHistory(pack.outbox,KSM_TAB_ID);const {adoptedFrom:_,...entry}=pack.outbox;localStorage.setItem(ksmOutboxKey(),JSON.stringify({...entry,writer:KSM_TAB_ID}))};cloudSession.tournamentId=null;cloudSession.revision=0;if(pack.assignedCourt)cloudSession.court=pack.assignedCourt;persistCloudSession();ksmSaveStatusMode='offline';setConnectionStatus(navigator.onLine?'Connected':'Offline',navigator.onLine?'online':'offline');renderPersistentSaveStatus();if(navigator.onLine&&pack.outbox)await flushCloudOutbox();updateSaveStatus('Recovery file loaded')}catch(err){console.error(err);alert('Unable to load this recovery file.')}finally{event.target.value=''}}
-export function manualSaveTournament(options={}){
+export async function loadRecoveryFile(event?){const file=event.target.files&&event.target.files[0];if(!file)return;try{const pack=JSON.parse(await file.text());if(pack.fileType!=='KSM_RECOVERY'||!pack.latestLocalSnapshot?.state)throw new Error('Invalid recovery file');if(!(await confirmRecoveryFileLoad(pack)))return;const restoredPassword=ksmUsesAccountAuth()?'':promptNewStaffPassword();if(!ksmUsesAccountAuth()&&!restoredPassword)throw new Error('New Staff password required');sessionStorage.setItem(KSM_V316_STAFF_SESSION,restoredPassword);setSessionRole('staff');cloudSession.tournamentId=null;cloudSession.revision=0;if(cloudSession.tournamentId&&pack.tournamentId&&cloudSession.tournamentId!==pack.tournamentId&&!confirm('This recovery file belongs to a different Tournament ID. Load its local snapshot anyway?'))return;applyTournamentPayload(pack.latestLocalSnapshot,false);ksmStoreAutosave(pack.latestLocalSnapshot);if(pack.outbox){ksmRetagHistory(pack.outbox,KSM_TAB_ID);const {adoptedFrom:_,...entry}=pack.outbox;localStorage.setItem(ksmOutboxKey(),JSON.stringify({...entry,writer:KSM_TAB_ID}))};cloudSession.tournamentId=null;cloudSession.revision=0;if(pack.assignedCourt)cloudSession.court=pack.assignedCourt;persistCloudSession();ksmSaveStatusMode='offline';setConnectionStatus(navigator.onLine?'Connected':'Offline',navigator.onLine?'online':'offline');renderPersistentSaveStatus();if(navigator.onLine&&pack.outbox)await flushCloudOutbox();updateSaveStatus('Recovery file loaded')}catch(err){console.error(err);alert('Unable to load this recovery file.')}finally{event.target.value=''}}
+export function manualSaveTournament(options:any={}){
   try{
     const payload=tournamentFilePayload();
     const base=(payload.setup?.tName||'KSM_Tournament').replace(/[^a-z0-9]+/gi,'_').replace(/^_+|_+$/g,'') || 'KSM_Tournament';
@@ -437,7 +436,7 @@ export function manualSaveTournament(options={}){
   }catch(err){ if(options.throwOnError)throw err;alert('Unable to save tournament file.'); console.error(err); }
 }
 export function triggerLoadTournament(){ document.getElementById('ksmLoadFile')?.click(); }
-export function loadTournamentFromFile(event){
+export function loadTournamentFromFile(event?){
   const file=event.target.files && event.target.files[0];
   if(!file) return;
   const reader=new FileReader();
@@ -457,7 +456,7 @@ export function loadTournamentFromFile(event){
 // Download Tournament File; older files without an ID count as another tournament.
 // An invalid file changes nothing.
 export function tournamentFilePayload(){return {...tournamentPayload(),tournamentId:cloudSession.tournamentId||null,revision:Number(cloudSession.revision)||0}}
-export function tournamentFileProblem(payload){
+export function tournamentFileProblem(payload?){
   if(!payload||typeof payload!=='object'||Array.isArray(payload))return 'it is not a tournament file';
   if(payload.fileType==='KSM_RECOVERY')return 'it is a recovery file (use Load Recovery File)';
   const s=payload.state;
@@ -468,20 +467,20 @@ export function tournamentFileProblem(payload){
 }
 // The details the confirmation shows: [label, value, test ID] (the React shell draws them,
 // app/js/44-react-shell.js).
-function tournamentFileDetails(payload){
-  const saved=payload.savedAt&&!isNaN(/** @type {any} */(new Date(payload.savedAt)))?new Date(payload.savedAt).toLocaleString():'Unknown';
+function tournamentFileDetails(payload?){
+  const saved=payload.savedAt&&!isNaN(((new Date(payload.savedAt)) as any))?new Date(payload.savedAt).toLocaleString():'Unknown';
   return [['File',payload.setup?.tName||'Unnamed tournament','file-load-name'],['Saved',saved,'file-load-saved'],['Revision',payload.revision==null?'Unknown':String(payload.revision),'file-load-revision'],['Tournament ID',payload.tournamentId||'None (older file)','file-load-id'],['Open tournament',`${ksmSetting('tName')||'Kendo Tournament'} · revision ${Number(cloudSession.revision)||0}`,'file-load-open']];
 }
 // #129: what Replace trades, in finished matches: the open tournament's and the file's.
-function ksmReplaceCounts(payload){
+function ksmReplaceCounts(payload?){
   const open=KSMEngine.finishedMatchSummary(selectAllMatches(getState())).total,file=KSMEngine.finishedMatchSummary(payload.state?.allMatches).total;
   const n=count=>`${count} finished ${count===1?'match':'matches'}`;
   return `The open tournament has ${n(open)}; the file has ${file}.`;
 }
 export let ksmPendingTournamentFile=null;
 // A module's `let` is read-only to importers: app/js, the window accessors and the other sync modules assign it here.
-export function setKsmPendingTournamentFile(value){ksmPendingTournamentFile=value}
-export function confirmTournamentFileLoad(payload,fileName){
+export function setKsmPendingTournamentFile(value?){ksmPendingTournamentFile=value}
+export function confirmTournamentFileLoad(payload?,fileName?){
   const problem=tournamentFileProblem(payload);
   if(problem){alert(`Unable to load ${fileName}: ${problem}. Nothing was changed.`);return}
   ksmPendingTournamentFile={payload,fileName};
@@ -493,7 +492,7 @@ export function confirmTournamentFileLoad(payload,fileName){
   // The React shell (app/js/44-react-shell.js) draws the confirmation.
   ksmOpenFileLoadModal(title,tournamentFileDetails(payload),message,same);
 }
-export function applyTournamentFilePayload(payload,saveAfter){
+export function applyTournamentFilePayload(payload?,saveAfter?){
   const before=tournamentPayload();
   // This device's view before the file (#177 review): a load that throws after ksmLoadTournamentState() may already have moved
   // it to the file's court entry, so the restore is given this view, not the one the failed load left.
@@ -524,9 +523,9 @@ export function replaceTournamentFromFile(){
 // device's copy while the director is asked}. Ordinary saves wait meanwhile (they would merge the file away).
 export let ksmFileReplace=null;
 // A module's `let` is read-only to importers: app/js, the window accessors and the other sync modules assign it here.
-export function setKsmFileReplace(value){ksmFileReplace=value}
+export function setKsmFileReplace(value?){ksmFileReplace=value}
 // baseRevision: Replace anyway's (the other device's copy); else this device's after its own save in flight.
-async function ksmSendFileReplace(replace,baseRevision=null){
+async function ksmSendFileReplace(replace?,baseRevision=null){
   ksmFileReplace=replace;
   clearTimeout(ksmSaveTimer);ksmSaveTimer=null;clearTimeout(ksmCloudTimer);ksmCloudTimer=null;
   let waited=false;
@@ -596,7 +595,7 @@ export function ksmCancelReplace(){
   if(!localChangesPending())applyDeferredSyncRecord();
 }
 // Puts back the copy from before the Replace (or the server's newer one) and this device's queued work.
-function ksmUndoFileReplace(replace,record){
+function ksmUndoFileReplace(replace?,record?){
   ksmApplyingRemoteSnapshot=true;
   try{
     const payload=record?.payload||replace.before.payload;
@@ -611,7 +610,7 @@ function ksmUndoFileReplace(replace,record){
 }
 // Whether this tab's Replace reached the server although its answer did not: the next revision is this
 // tab's save (F36: updatedBy.clientId is this tab's writer id).
-async function ksmFileReplaceLanded(baseRevision){
+async function ksmFileReplaceLanded(baseRevision?){
   try{
     const response=await fetch(`/api/tournaments/${encodeURIComponent(cloudSession.tournamentId)}`,{cache:'no-store',headers:ksmReadHeaders()});
     if(!response.ok)return false;
@@ -668,7 +667,7 @@ function repairLoadedEliminationAdvancement(source='tournament load'){
 // (ksmLocalCourtDivision, kept on a writable court device) and the court's shared courtState entry (tournament data).
 // With no shared entry the court's first scorable match is used. options.deviceView is this device's view from before
 // the load (applyTournamentPayload); its division is kept when the court has nothing to show.
-function rehydrateLoadedTournamentState(options){
+function rehydrateLoadedTournamentState(options?){
   options=options||{};
   const court=selectCurrentCourt(getState())||'A';
   const own=options.deviceView||{};
@@ -714,7 +713,7 @@ function rehydrateLoadedTournamentState(options){
  * tournament/loaded, then this device's court view, the Setup and the load-time repairs. Store subscribers are notified
  * once, at the end (holdNotifications(), #15 item 14a), so no island renders a tournament loaded but not yet repaired.
  */
-export function applyTournamentPayload(payload,saveAfter,options={}){return holdNotifications(()=>{
+export function applyTournamentPayload(payload?,saveAfter?,options:any={}){return holdNotifications(()=>{
   if(!payload || !payload.state) throw new Error('Invalid KSM file');
   const localCourt=options.pinnedCourt||pinnedCourt()||cloudSession.court||selectCurrentCourt(getState())||null;
   const localPublicCourt=selectPublicCourt(getState())||localCourt||'A';
@@ -778,7 +777,7 @@ ksmClockSource=(()=>{try{let id=sessionStorage.getItem('ksm:clock-source');if(!i
 window.addEventListener('online',()=>{if(isTvSession()){updateTvRealtimeDiagnostics({status:'Reconnecting',lastReason:'Network restored'});disconnectCloudSocket();connectCloudSocket()}});
 document.addEventListener('visibilitychange',()=>{if(isTvSession()&&!document.hidden)refreshTvFromCloud('TV became visible')});
 document.addEventListener('input',event=>{
-  if(/** @type {any} */(event.target)?.matches?.('input,textarea,[contenteditable="true"]')){
+  if((event.target as any)?.matches?.('input,textarea,[contenteditable="true"]')){
     ksmLastEditorInputAt=Date.now();
     clearTimeout(ksmDeferredRemoteTimer);
     if(ksmDeferredRemoteRecord)ksmDeferredRemoteTimer=setTimeout(applyDeferredRemoteRecord,3200);

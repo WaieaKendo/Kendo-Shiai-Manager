@@ -1,11 +1,10 @@
-// @ts-check
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectDivisionCourts,selectDivisions,selectScore,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes} from '../selectors.ts';
 import {individualMatchReady,isTeamMatch} from '../court/court-match-order.ts';
 import {SINGLE_ELIM_CONTEXT_LAYOUTS} from '../court/court-queue-and-context.ts';
 import {activeScoreArrays,isScoringMatch,teamSideLabel} from '../court/court-queue-and-views.ts';
 import {champMatchBySlot,championshipLabels,expectedRoundCount,firstRoundName,nextRoundFromName,previousRoundName,roundSequenceFromFirst,seedNameForLabel,sourceLabelForRound} from '../engine/engine-championship.ts';
-import {matchBelongsToCourt} from '../engine/engine-generation.js';
+import {matchBelongsToCourt} from '../engine/engine-generation.ts';
 import {divisionCourtMode,isTeamDivision} from '../engine/engine-pools.ts';
 import {winnerOf} from '../engine/engine-result-integrity.ts';
 import {sideLabelGeneric,specificMatchSideLabel} from '../engine/engine-single-elim.ts';
@@ -14,12 +13,12 @@ import {teamWinner} from '../engine/engine-team-bracket.ts';
 import {poolStandings} from '../engine/engine-standings-and-tiebreaks.ts';
 import * as KSMEngine from '../../engine/index.ts';
 import {navigateTo} from '../navigation.ts';
-import {ksmGrandChampion} from '../registration/grand-champion.js';
+import {ksmGrandChampion} from '../registration/grand-champion.ts';
 import {ksmDivisionName,ksmTeamDivisions,ksmTeamSettings} from '../registration/team-divisions.ts';
 import {divisionComplete,isPoolOnlyDivision,teamFinalPlacements} from '../results/results-and-awards.ts';
 import {KSM_TEAM_PLACE_TIED,resultPlacements} from '../results/results-screen.ts';
-import {isValidMatchObject,normalizeCourt} from '../sync/sync-state-and-rebase.js';
-import {ksmSetSetting,ksmSetting} from '../sync/cloud-session-and-autosave.js';
+import {isValidMatchObject,normalizeCourt} from '../sync/sync-state-and-rebase.ts';
+import {ksmSetSetting,ksmSetting} from '../sync/cloud-session-and-autosave.ts';
 // ==========================================================
 // React court screen (app/react/features/court/, roadmap M.8, #136 step 2)
 // The court (scorekeeper) screen is drawn only by React: app/react/features/court/main.tsx mounts
@@ -75,11 +74,11 @@ import {ksmSetSetting,ksmSetting} from '../sync/cloud-session-and-autosave.js';
 // screen, Live Scores and the TV. It still ends with Next Match (no automatic end at the point).
 // (A function, not a const: app.js publishes before this file's top level has run.)
 export function ksmDaihyosenLabel(){return 'Daihyosen — first point wins'}
-export function ksmIsRoundRobinDaihyosen(m){return !!(m&&m.roundRobinTiebreak&&m.type==='teamPlayoff')}
+export function ksmIsRoundRobinDaihyosen(m?){return !!(m&&m.roundRobinTiebreak&&m.type==='teamPlayoff')}
 // Owner decision 5 (#29): a match's hansoku per side, as the court screen shows them: the live
 // count for the match this device is scoring (state.score, as activeScoreArrays() reads its
 // points), else the match's stored wt/rt. Live Scores and the TV show them too.
-export function ksmHansokuCounts(m){
+export function ksmHansokuCounts(m?){
   if(!m)return {W:0,R:0};
   if(isScoringMatch(m)&&!m.done)return {W:Number(selectScore(getState())?.WT)||0,R:Number(selectScore(getState())?.RT)||0};
   return {W:Number(m.wt)||0,R:Number(m.rt)||0};
@@ -87,14 +86,14 @@ export function ksmHansokuCounts(m){
 // #38 "Configure court": set this court's Red side by editing Setup's field (Court A/B — Red side), so
 // it saves and syncs exactly like a Setup edit (the field's own onchange, and the document's change
 // listener that schedules the autosave).
-export function ksmSetCourtRedSide(side){
+export function ksmSetCourtRedSide(side?){
   const key=normalizeCourt(selectCurrentCourt(getState()))==='B'?'court2RedSide':'court1RedSide',el=document.getElementById(key);
   if(!el||ksmSetting(key)===side||(side!=='left'&&side!=='right'))return;
   ksmSetSetting(key,side);
   el.dispatchEvent(new Event('change',{bubbles:true}));
 }
 // #40: the audience setting uses the same Setup change path, independently of the table.
-export function ksmSetCourtTvRedSide(side){
+export function ksmSetCourtTvRedSide(side?){
   const key=normalizeCourt(selectCurrentCourt(getState()))==='B'?'court2TvRedSide':'court1TvRedSide',el=document.getElementById(key);
   if(!el||ksmSetting(key)===side||(side!=='left'&&side!=='right'))return;
   ksmSetSetting(key,side);
@@ -108,25 +107,25 @@ export function ksmOpenCourtSetup(){
 }
 // divisionCompletePanelHtml() (32-; removed in M.13, the TV was its last user) as data: esc()
 // text (String(x||'')).
-export function ksmDivisionCompleteInput(div,complete){
+export function ksmDivisionCompleteInput(div?,complete?){
   if(!complete)return {complete:false,placements:[]};
   return {complete:true,placements:resultPlacements(div).map(p=>({place:ksmText(p.place),name:ksmText(p.name),tier:ksmText(p.tier)}))};
 }
 // Issue #31: a court's division list in Setup's running order, filtered to the court: the court
 // dropdown's options (renderDivisions(), 02-: state.divisions, then any other generated division
 // such as the team event; the divisions on this court, split ones and a team event on both).
-export function ksmCourtDivisionList(court){
+export function ksmCourtDivisionList(court?){
   const all=[...new Set([...selectDivisions(getState()),...ksmTeamDivisions().filter(d=>selectAllMatches(getState())?.[d.id]).map(d=>d.id),...Object.keys(selectAllMatches(getState())||{})])].filter(Boolean);
   return all.filter(d=>{const c=selectDivisionCourts(getState())[d]||'A';return c===court||c==='split'||(isTeamDivision(d)&&(selectDivisionCourts(getState())[d]||'Both')==='Both')});
 }
 // A division has a match ready to play on the court (as findNextForCourt() picks one): generated,
 // not finished, and not waiting for the other court.
-export function ksmDivisionReadyOnCourt(d,court){
+export function ksmDivisionReadyOnCourt(d?,court?){
   return (selectAllMatches(getState())?.[d]||[]).some(m=>isValidMatchObject(m)&&individualMatchReady(m)&&matchBelongsToCourt(m,court));
 }
 // Owner decision 7 / #31: the division a court continues to after `current`: the next one in the
 // court's list that has a match ready on the court (after `current`, then from the top), or null.
-export function ksmNextCourtDivision(court,current){
+export function ksmNextCourtDivision(court?,current?){
   const list=ksmCourtDivisionList(court),i=list.indexOf(current);
   const order=i<0?list:[...list.slice(i+1),...list.slice(0,i)];
   return order.find(d=>d!==current&&ksmDivisionReadyOnCourt(d,court))||null;
@@ -134,23 +133,23 @@ export function ksmNextCourtDivision(court,current){
 
 // Signals (see the header). Each records its request on window and dispatches; the module
 // computes the input. No function of the module is called here.
-export function ksmSignalCourtScoreboard(m){
+export function ksmSignalCourtScoreboard(m?){
   window.ksmCourtScoreboardRequested={match:m};
   window.dispatchEvent(new CustomEvent('ksm:court-scoreboard'));
 }
 // Cumulative: each writer sends only its own fields, merged over the earlier requests.
-export function ksmSignalCourtHeader(fields){
+export function ksmSignalCourtHeader(fields?){
   window.ksmCourtHeaderRequested={...(window.ksmCourtHeaderRequested||{}),...fields};
   window.dispatchEvent(new CustomEvent('ksm:court-header'));
 }
-export function ksmSignalCourtActions(actions){
+export function ksmSignalCourtActions(actions?){
   window.ksmCourtActionsRequested=actions;
   window.dispatchEvent(new CustomEvent('ksm:court-actions'));
 }
 // Text is what esc() showed (String(x||'')); numbers the templates printed as is are String(x).
-export function ksmText(s){return String(s||'')}
+export function ksmText(s?){return String(s||'')}
 // alignedMatchRowHtml(match,options) (28-, removed) with its option defaults resolved.
-export function ksmAlignedRow(match,options={}){
+export function ksmAlignedRow(match?,options:any={}){
   const white=options.white ?? (match?specificMatchSideLabel(match,'white'):'TBD');
   const red=options.red ?? (match?specificMatchSideLabel(match,'red'):'TBD');
   const wp=options.wp ?? match?.wp ?? [];
@@ -160,16 +159,16 @@ export function ksmAlignedRow(match,options={}){
   return {kind:'aligned',white:ksmText(white),red:ksmText(red),wp:slots(wp),rp:slots(rp),status:ksmText(status),current:!!options.current,compact:!!options.compact};
 }
 // alignedPlaceholderRowHtml() (28-, removed).
-export function ksmPlaceholderRow(white,red,status='awaiting',compact=false){return ksmAlignedRow(null,{white,red,wp:[],rp:[],status,compact})}
+export function ksmPlaceholderRow(white?,red?,status='awaiting',compact=false){return ksmAlignedRow(null,{white,red,wp:[],rp:[],status,compact})}
 // A first-round championship slot before its match exists (bracketHtml(), 28-, removed).
-function ksmSeedPlaceholderRow(div,pair){
+function ksmSeedPlaceholderRow(div?,pair?){
   const redLabel=pair[0],whiteLabel=pair[1];
   const redSeed=seedNameForLabel(div,redLabel,true),whiteSeed=seedNameForLabel(div,whiteLabel,true);
   return ksmPlaceholderRow(whiteSeed?whiteSeed.name:(whiteLabel||'BYE'),redSeed?redSeed.name:(redLabel||'TBD'),
     (String(whiteLabel).toUpperCase()==='BYE'||!whiteLabel)?'BYE':'awaiting',true);
 }
 // futureRoundsHtml() (14-, removed): placeholder rounds after a first round that has no matches yet.
-function ksmFutureRoundCards(startRound,matchCount){
+function ksmFutureRoundCards(startRound?,matchCount?){
   const cards=[];let round=startRound,count=matchCount;
   while(round&&count>=1){
     const prev=previousRoundName(round)||'Previous Round',nextCount=Math.ceil(count/2),rows=[];
@@ -184,7 +183,7 @@ function ksmFutureRoundCards(startRound,matchCount){
   return cards;
 }
 // singleElimRoundCardHtml() (24-/28-, removed); null for a round without nodes.
-export function ksmSingleElimRoundCard(div,round){
+export function ksmSingleElimRoundCard(div?,round?){
   const nodes=(selectSingleElimNodes(getState())?.[div]||[]).filter(node=>node.round===round);
   if(!nodes.length)return null;
   return {round:ksmText(round),rows:nodes.map(node=>{
@@ -194,7 +193,7 @@ export function ksmSingleElimRoundCard(div,round){
   })};
 }
 // teamRoundRobinStandingsHtml() (28-, removed).
-function ksmTeamStandings(div,options={}){
+function ksmTeamStandings(div?,options:any={}){
   const rows=teamStandings(div),progress=teamRoundRobinProgress(div),complete=divisionComplete(div);
   if(!rows.length)return {kind:'results-empty',text:'No team standings are available.'};
   const standings={complete:!!complete,progress:{complete:progress.complete,total:progress.total},compact:!!options.compact,
@@ -209,7 +208,7 @@ function ksmTeamStandings(div,options={}){
 }
 // bracketHtml() (28-, removed in M.13: the Pools view was its last user); also the Pools view's
 // Championship Preview / Team Standings (41-react-pools.js) and the Results modal.
-export function ksmBracket(div){
+export function ksmBracket(div?){
   if(isTeamRoundRobinDivision(div))return ksmTeamStandings(div,{compact:true,includePairResults:false});
   if(selectSingleElimNodes(getState())&&selectSingleElimNodes(getState())[div]){
     // singleElimBracketHtml() (28-, removed)
@@ -248,7 +247,7 @@ export function ksmBracket(div){
   return {kind:'message',text:'Championship bracket will appear after pools are generated.'};
 }
 // teamResultsBracketHtml() (28-, removed in M.13: the Results modal was its last user).
-export function ksmTeamResults(div){
+export function ksmTeamResults(div?){
   if(isTeamRoundRobinDivision(div))return ksmTeamStandings(div,{includePairResults:true});
   const nodes=selectTeamBracketNodes(getState())?.[div]||[];
   if(!nodes.length)return {kind:'results-empty',text:'No team bracket is available.'};
@@ -269,7 +268,7 @@ export function ksmTeamResults(div){
 // the table explains ("* Wins and points include the tiebreak. A, B and C were tied after the pool
 // at 1 win, 1 pt; the tiebreak only decides their order."). Individual pools only (a team pool's
 // tiebreak is not counted in these stats), once every tiebreak bout of the pool is done.
-export function ksmPoolStandingRows(div,poolLabel){
+export function ksmPoolStandingRows(div?,poolLabel?){
   const standings=poolStandings(poolLabel,div);
   const tiebreaks=(selectAllMatches(getState())?.[div]||[]).filter(m=>m&&m.pool===poolLabel&&m.tiebreak);
   const played=tiebreaks.length>0&&tiebreaks.every(m=>m.done&&!isTeamMatch(m));
@@ -284,7 +283,7 @@ export function ksmPoolStandingRows(div,poolLabel){
     :{name:ksmText(row.name),dojo:ksmText(row.dojo||''),wins:String(row.wins),pts:String(row.pts),tiebreak:false})};
 }
 // renderSingleElimContext() (the 32- wrapper around 24-, removed).
-export function ksmSingleElimContext(div){
+export function ksmSingleElimContext(div?){
   if(divisionCourtMode(div)==='split'){
     // splitTemplateContextHtml() (32-, removed)
     const nodes=selectSingleElimNodes(getState())?.[div]||[];
@@ -297,11 +296,11 @@ export function ksmSingleElimContext(div){
   return {kind:'single-elim',left:cards(layout.left),right:cards(layout.right)};
 }
 // teamSheetHtml() (11-/28-, removed in M.13).
-export function ksmTeamSheet(div,pair,heldMatch){
+export function ksmTeamSheet(div?,pair?,heldMatch?){
   // The current bout as an entry of this list (by sync identity, not Match Object identity: #15, before 13c).
   const all=selectAllMatches(getState())[div]||[],currentMatch=KSMEngine.findMatchAgain(all,heldMatch,div===selectCurrentDivision(getState())?selectCurrentIndex(getState()):null);
   const matches=all.filter(m=>m.teamPair===pair&&(m.type==='teamPosition'||m.type==='teamPlayoff'));
-  const first=/** @type {any} */ (matches[0]||{}),s=teamPairSummary(div,pair);
+  const first=((matches[0]||{}) as any),s=teamPairSummary(div,pair);
   return {teamWhite:ksmText(first.teamWhite||'White Team'),teamRed:ksmText(first.teamRed||'Red Team'),
     rows:matches.map(match=>{
       const pts=activeScoreArrays(match);
@@ -311,14 +310,14 @@ export function ksmTeamSheet(div,pair,heldMatch){
     totals:{wWins:String(s.wWins),wPts:String(s.wPts),rWins:String(s.rWins),rPts:String(s.rPts)}};
 }
 // kachinukiSheetHtml() (16-/28-, removed in M.13).
-export function ksmKachinukiSheet(m){
+export function ksmKachinukiSheet(m?){
   const pts=activeScoreArrays(m);
   const side=(lineup,index)=>({lineup:(lineup||[]).map(ksmText),index:index??null});
   return {teamWhite:ksmText(m.teamWhite),teamRed:ksmText(m.teamRed),current:ksmAlignedRow(m,{wp:pts.W,rp:pts.R,status:'NOW',current:true}),
     white:side(m.lineupW,m.wIndex),red:side(m.lineupR,m.rIndex)};
 }
 // finalResultsHtml() (11-, removed) as data; null where it returned ''.
-export function ksmFinalResults(div){
+export function ksmFinalResults(div?){
   if(isTeamDivision(div)){
     if(!divisionComplete(div))return null;
     // teamFinalResultsHtml() (09-, removed in M.13)
@@ -349,7 +348,7 @@ export function ksmFinalResults(div){
 // DOMContentLoaded, so a working page never shows this.
 function ksmShowCourtModuleMissing(){
   if(window.ksmCourtScreenMounted)return;
-  const shell=/** @type {HTMLElement|null} */ (document.querySelector('#score .scorekeeper-shell'));
+  const shell=((document.querySelector('#score .scorekeeper-shell')) as HTMLElement|null);
   if(!shell||document.getElementById('courtModuleMissing'))return;
   const notice=document.createElement('div');
   notice.id='courtModuleMissing';notice.className='card';notice.setAttribute('role','alert');notice.setAttribute('data-testid','court-module-missing');

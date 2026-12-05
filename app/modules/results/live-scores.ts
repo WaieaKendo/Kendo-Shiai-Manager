@@ -3,14 +3,14 @@ import {selectAllMatches,selectChampionshipNodes,selectCurrentDivision,selectSin
 import {isTeamMatch,sortIndividualDivisionMatches,sortTeamMatches} from '../court/court-match-order.ts';
 import {teamSideLabel} from '../court/court-queue-and-views.ts';
 import {championshipLabels,firstRoundName,previousRoundName,sourceLabelForRound} from '../engine/engine-championship.ts';
-import {matchBelongsToCourt} from '../engine/engine-generation.js';
+import {matchBelongsToCourt} from '../engine/engine-generation.ts';
 import {sideLabelGeneric} from '../engine/engine-single-elim.ts';
 import * as KSMEngine from '../../engine/index.ts';
 import {ksmLinkParams} from '../links/path-urls.ts';
 import {closeNavMenus} from '../navigation.ts';
 import {ksmRenderLiveScores} from '../react-bridges/live-scores.ts';
-import {tvLink} from '../sync/cloud-realtime-save-and-load.js';
-import {cloudSession,saveNow} from '../sync/cloud-session-and-autosave.js';
+import {tvLink} from '../sync/cloud-realtime-save-and-load.ts';
+import {cloudSession,saveNow} from '../sync/cloud-session-and-autosave.ts';
 // ==========================================================
 // KSM v3.9.1 — Live Scores render modes
 // ==========================================================

@@ -192,7 +192,7 @@ test('source: every write to the history is an action (no assignment, delete, li
   }
   assert.deepEqual(bad, []);
   // The old in-place writes, by name.
-  const history = read('app/modules/court/court-scoring-and-history.js');
+  const history = read('app/modules/court/court-scoring-and-history.ts');
   assert.doesNotMatch(history, /stack\.(pop|push)\(|state\.courtUndoLog=|log\.push\(/);
   // Only court-history-store.js dispatches the history actions.
   for (const file of files.filter(f => f !== 'app/modules/court/court-history-store.ts')) assert.doesNotMatch(read(file), /courtHistoryActions\b/, file);

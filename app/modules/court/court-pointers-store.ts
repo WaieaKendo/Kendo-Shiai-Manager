@@ -9,7 +9,7 @@
 // Like the old in-place writes, none of these schedules a save or renders: the caller does what it did before.
 import {courtActions,dispatch,getState} from '../../store/index.ts';
 import {selectTournamentField} from '../selectors.ts';
-import {settingsMeta} from '../sync/cloud-session-and-autosave.js';
+import {settingsMeta} from '../sync/cloud-session-and-autosave.ts';
 import type {CourtPointers} from '../../store/index.ts';
 type CourtPointerAction=keyof typeof courtActions;
 /** The three pointer maps, in the order of `state`'s literal. */

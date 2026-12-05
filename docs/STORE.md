@@ -17,7 +17,7 @@ court, `app/store/meta.ts`).
 ## 1. What is in `state` today
 
 Every field of `state` goes into **all three saved copies**: `tournamentPayload()`
-(`app/modules/sync/cloud-session-and-autosave.js`) is `JSON.parse(JSON.stringify(state))` plus the Setup form, and
+(`app/modules/sync/cloud-session-and-autosave.ts`) is `JSON.parse(JSON.stringify(state))` plus the Setup form, and
 the cloud save, the autosave (`localStorage`), the outbox and the file export (`tournamentFilePayload()`) all use
 it. The device fields are kept out on the way *in* only in part: a court-action replay in the rebase skips them
 (`KSM_LOCAL_VIEW_STATE_KEYS` in `sync-state-and-rebase.js`), but a load (`applyTournamentPayload()`) puts the

@@ -1,10 +1,10 @@
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectTeamBracketNodes} from '../selectors.ts';
 import {individualMatchReady,isTeamMatch,sortIndividualDivisionMatches,sortTeamMatches} from '../court/court-match-order.ts';
-import {matchBelongsToCourt} from '../engine/engine-generation.js';
-import {ksmNextCourtDivision,ksmText} from './court.js';
+import {matchBelongsToCourt} from '../engine/engine-generation.ts';
+import {ksmNextCourtDivision,ksmText} from './court.ts';
 import {ksmDivisionName} from '../registration/team-divisions.ts';
-import {isValidMatchObject} from '../sync/sync-state-and-rebase.js';
+import {isValidMatchObject} from '../sync/sync-state-and-rebase.ts';
 // ==========================================================
 // React Live Scores (app/react/features/live-scores/, roadmap M.13, #136 step 2)
 // The Live Scores screen (#public) is drawn only by React: one island (LiveScores), mounted by
