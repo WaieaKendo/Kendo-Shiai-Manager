@@ -1,6 +1,6 @@
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectGenerated,selectGrandChampions,selectTeamDivisions,selectTeams} from '../selectors.ts';
-import {ksmSnapshot} from '../app-state.js';
+import {ksmSnapshot} from '../app-state.ts';
 import {ksmLoadPeople,ksmSetPeople,ksmUpdatePerson} from './people-store.ts';
 import {ksmSetDivisionCourt} from '../setup/divisions-store.ts';
 import {renderDivisions} from '../court/court-match-order.ts';

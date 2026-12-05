@@ -1,5 +1,5 @@
 // The awards and the grand champions in the store (#15 PR 11, docs/STORE.md section 3 item 11): `awards` and
-// `grandChampions` are the `tournament` slice's; `state` reads them through getters (app/modules/app-state.js). Every
+// `grandChampions` are the `tournament` slice's; `state` reads them through getters (app/modules/app-state.ts). Every
 // write is one of these helpers, one tournament/… action each. Rows are store data (frozen in the tests): a row is never
 // edited in place.
 // An award has no id: its row is named by its index (the awards editor's handlers pass the index of the row they draw),

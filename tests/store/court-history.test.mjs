@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { applyStoreWrites, courtActions, courtHistoryActions, createKsmStore, getState, matchActions, setStoreStrict, tournamentLoaded } from '../../app/store/index.ts';
-import { ksmLoadTournamentState, state, storeFieldPath, storeWrites } from '../../app/modules/app-state.js';
+import { ksmLoadTournamentState, state, storeFieldPath, storeWrites } from '../../app/modules/app-state.ts';
 import { extractFunction, html } from '../lib/ksm-source.mjs';
 import { plainSelectors } from '../lib/plain-selectors.mjs';
 
@@ -187,7 +187,7 @@ test('source: every write to the history is an action (no assignment, delete, li
   const F = '(courtActionHistory|courtRedoHistory|courtUndoLog)';
   const write = new RegExp(`(?<![\\w.])state(\\[key\\]|\\.${F})(\\??\\.?\\[[^\\]]*\\])*\\s*(=(?!=)|\\.(push|pop|shift|unshift|splice|sort|reverse)\\()|delete\\s+state\\.${F}|Object\\.assign\\(state\\.${F}`);
   const bad = [];
-  for (const file of files.filter(f => f !== 'app/modules/app-state.js')) {
+  for (const file of files.filter(f => f !== 'app/modules/app-state.ts')) {
     read(file).split('\n').forEach((line, i) => { if (!/^\s*(\*|\/\/)/.test(line) && write.test(line)) bad.push(`${file}:${i + 1}: ${line.trim().slice(0, 120)}`); });
   }
   assert.deepEqual(bad, []);

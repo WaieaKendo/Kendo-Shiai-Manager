@@ -1,11 +1,11 @@
 // The court history in the store (#15 PR 13b, docs/STORE.md section 3 item 13): each court's Undo list
 // (`courtActionHistory`), Redo list (`courtRedoHistory`) and F30 Undo log (`courtUndoLog`) are the `tournament` slice's;
-// `state` reads them through getters (app/modules/app-state.js). Every write is one court/… action through these
+// `state` reads them through getters (app/modules/app-state.ts). Every write is one court/… action through these
 // helpers (`meta.court`: the court whose history it is). An entry is store data (frozen in the tests): it is built
 // whole before it is recorded and never edited afterwards. What is not in the store yet (`allMatches`: PR 13c) the
 // caller writes as before, in the same synchronous step, before the dispatch.
 // Like the old in-place writes, none of these schedules a save or renders: the caller does what it did before.
-import {storeWrites} from '../app-state.js';
+import {storeWrites} from '../app-state.ts';
 import {courtHistoryActions,dispatch,getState} from '../../store/index.ts';
 import {selectTournamentField} from '../selectors.ts';
 import {settingsMeta} from '../sync/cloud-session-and-autosave.ts';

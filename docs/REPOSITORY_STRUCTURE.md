@@ -14,7 +14,7 @@ app/                 Front-end source (built by Vite into dist/, which is not co
                       modules into the single /app.js file
   modules/            Real ES modules the entry imports, plain `.js` with `// @ts-check`
                       (#136 step 3d, area by area; a module never imports from the entry):
-                        app-state.js: `state` and DIVISION_PRESETS;
+                        app-state.ts: `state` and DIVISION_PRESETS;
                         engine/engine-*.js: the adapters around the KSMEngine global (pools,
                         team matches, single elimination, team bracket, result integrity,
                         standings and tiebreaks, championship, plus the two single-elimination

@@ -1,7 +1,7 @@
 // A real store for a vm test (#15 item 14b). A vm test runs the app's own functions (cut out by tests/lib/ksm-source.mjs)
 // in a context whose globals it supplies; since the app's `state` is a set of getters over the store, the context gets
 // the same: a store of its own (createKsmStore()), a `state` built from the app's literal and wired to it exactly as
-// app-state.js wires the app's (wireState()), the store's `dispatch` / `getState` / `holdNotifications` and its action
+// app-state.ts wires the app's (wireState()), the store's `dispatch` / `getState` / `holdNotifications` and its action
 // creators as globals. The match writes, the court pointers and history helpers, `historyKeyOrder()` and the rest are the
 // app's own source (withDependencies() finds them), so a write lands in the store as in the app, and a write the
 // conversion missed throws (strict mode). Nothing here is shared between contexts: each call makes a new store.
@@ -9,7 +9,7 @@ import * as storeApi from '../../app/store/index.ts';
 import * as selectorApi from '../../app/modules/selectors.ts';
 import {
   freshState, ksmLoadTournamentState, ksmLoadedKeyOrder, ksmSnapshot, seedLegacyKeys, stateFieldIsDerived, storeFieldPath, storeWrites, wireState,
-} from '../../app/modules/app-state.js';
+} from '../../app/modules/app-state.ts';
 import { assignStoreKeys, TEST_KEYS_ASSIGNED } from './store-keys.mjs';
 
 // The store API names a vm context sees as globals (the bound ones are set below, per store).

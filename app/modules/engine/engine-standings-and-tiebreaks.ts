@@ -1,6 +1,6 @@
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectCurrentDivision,selectMatches,selectPools,selectTeamBracketNodes} from '../selectors.ts';
-import {state} from '../app-state.js';
+import {state} from '../app-state.ts';
 import {ksmShowMatch} from '../device-actions.ts';
 import {individualMatchReady} from '../court/court-match-order.ts';
 import {ksmMoveCourtPointers} from '../court/court-pointers-store.ts';

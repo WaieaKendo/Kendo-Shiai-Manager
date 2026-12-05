@@ -39,7 +39,7 @@ export interface DeviceSliceState {
   activeScore: Record<string, ActiveScore>;
 }
 
-// The defaults of the `state` object in app/modules/app-state.js.
+// The defaults of the `state` object in app/modules/app-state.ts.
 export const initialDeviceState: DeviceSliceState = {
   sliceVersion: DEVICE_SLICE_VERSION,
   regMode: 'individual',

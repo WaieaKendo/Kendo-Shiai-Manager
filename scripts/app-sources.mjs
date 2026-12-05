@@ -11,7 +11,7 @@
 //                       may be declared twice (tests/no-duplicate-declarations-test.mjs).
 //                       /app.js is the rolldown bundle of the entry + modules (appBundle()), ONE ES module file.
 // app/modules/          the modules the entry imports, plain `.js` with `// @ts-check` (step 3d of #136,
-//                       area by area: app-state.js, engine/engine-*.js, court/*.js, registration/*.js, setup/*.js,
+//                       area by area: app-state.ts, engine/engine-*.js, court/*.js, registration/*.js, setup/*.js,
 //                       results/*.js, sync/*.js, session/*.js, links/*.js, auth/*.js, html-text.js, boot.js, react-bridges/*.js).
 //                       A module never imports from the entry. The few functions tests replace after
 //                       load (KSMTest.app.NAME = ..., the goldens' window wrappers) are made with

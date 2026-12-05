@@ -6,7 +6,7 @@
 // `teamPools`, `brackets`, `singleElimComps`, `byeWinners`, `generated`, `managementRevision`); PR 12b the bracket nodes
 // (`championshipNodes`, `singleElimNodes`, `teamBracketNodes`, `teamElimTeams`); PR 13a the court pointers (`courtState`,
 // `courtActiveDivision`, `currentByDivision`); PR 13b the court history (`courtActionHistory`, `courtRedoHistory`,
-// `courtUndoLog`); PR 13c-2 the bouts (`allMatches`). `state` reads them through getters (app/modules/app-state.js).
+// `courtUndoLog`); PR 13c-2 the bouts (`allMatches`). `state` reads them through getters (app/modules/app-state.ts).
 import { createAction, createNextState, createSlice, type ActionCreatorWithPreparedPayload, type PayloadAction } from '@reduxjs/toolkit';
 import { DIVISION_PRESETS, TEAM_COURT_KEY, type DivisionRename } from '../../engine/division-lists.ts';
 import { statusCycle } from '../../engine/registration.ts';
@@ -173,7 +173,7 @@ export const initialTournamentState: TournamentSliceState = {
   teams: [],
   exhibitions: [],
   awards: [],
-  // Where the literal of app/modules/app-state.js had them: `singleElimComps` and `byeWinners` stay absent.
+  // Where the literal of app/modules/app-state.ts had them: `singleElimComps` and `byeWinners` stay absent.
   pools: {},
   teamPools: {},
   brackets: {},
@@ -183,7 +183,7 @@ export const initialTournamentState: TournamentSliceState = {
   singleElimNodes: {},
   teamBracketNodes: {},
   teamElimTeams: {},
-  // Where the literal of app/modules/app-state.js had them.
+  // Where the literal of app/modules/app-state.ts had them.
   currentByDivision: {},
   courtState: { A: { division: null, index: 0 }, B: { division: null, index: 0 } },
   courtActiveDivision: { A: null, B: null },
@@ -299,7 +299,7 @@ export const matchActions = Object.fromEntries((['matchUpdated', 'allMatchesSet'
  * each store-owned tournament key's value at its path (['tournament', key]; a key the payload lacks as undefined), applied
  * by the root reducer as a path copy like the history and match actions (no Immer walk over a whole loaded tournament).
  * Never the device fields (this device's view, point 4) nor the Setup fields (applySetupSnapshot() sets those with the
- * Setup's precedence). Built by ksmLoadTournamentState() (app/modules/app-state.js), which replaced replaceState().
+ * Setup's precedence). Built by ksmLoadTournamentState() (app/modules/app-state.ts), which replaced replaceState().
  */
 export const tournamentLoaded = createAction('tournament/loaded', (loaded: HistoryWrites) => {
   // (Development and the tests only: the production bundle is at its size budget, and its one caller, ksmLoadTournamentState(), never sends another path.)

@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dispatch, getState, setStoreStrict, tournamentSlice } from '../../app/store/index.ts';
-import { ksmLoadTournamentState, state, storeFieldPath } from '../../app/modules/app-state.js';
+import { ksmLoadTournamentState, state, storeFieldPath } from '../../app/modules/app-state.ts';
 import { assignStoreKeys } from '../lib/store-keys.mjs';
 
 const set = value => dispatch(tournamentSlice.actions.settingChanged({ key: 'teamAwardMode', value }, { device: 'test' }));
@@ -70,8 +70,8 @@ test('source: no app code assigns either copy; the team court entry is written o
     for (const m of text.matchAll(/divisionCourts\s*\[\s*(['"])Team Tournament\1\s*\]\s*=[^=]|divisionCourts\s*\[\s*(?:KSMEngine\.)?LEGACY_TEAM_DIVISION_ID\s*\]\s*=[^=]/g)) {
       const before = text.slice(0, m.index), fn = before.lastIndexOf('function ksmSetTeamCourt(');
       const inHelper = fn >= 0 && !/\n}\n/.test(text.slice(fn, m.index));
-      // app-state.js: the initial value of the empty state (= the Setup field's default), before any code runs.
-      if (!inHelper && !file.endsWith('app-state.js')) bad.push(`${file}: ${m[0]}`);
+      // app-state.ts: the initial value of the empty state (= the Setup field's default), before any code runs.
+      if (!inHelper && !file.endsWith('app-state.ts')) bad.push(`${file}: ${m[0]}`);
     }
   }
   assert.deepEqual(bad, []);

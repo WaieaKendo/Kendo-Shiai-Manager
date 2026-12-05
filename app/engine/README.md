@@ -34,7 +34,7 @@ The only exception is the pool objects that `generateDivision` creates itself: i
 on them. Each moved legacy function keeps its name. Its body is a
 marked `engine-bridge` delegation that reads `state`, calls `KSMEngine.*`, and writes the result
 back. Settings come from `tournamentSettings()`. Since #136 step 3d most of these adapters live in
-`app/modules/engine/engine-*.js` (ES modules importing `state` from `app/modules/app-state.js`, importing
+`app/modules/engine/engine-*.js` (ES modules importing `state` from `app/modules/app-state.ts`, importing
 the engine as `KSMEngine`); the ones that still call an `app/js` function stay in `app/js`.
 
 These parts are still in `app/js`, and why:

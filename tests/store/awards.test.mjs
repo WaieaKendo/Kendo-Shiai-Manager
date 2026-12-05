@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createKsmStore, dispatch, getState, setStoreStrict, tournamentSlice } from '../../app/store/index.ts';
-import { ksmLoadTournamentState, state, storeFieldPath } from '../../app/modules/app-state.js';
+import { ksmLoadTournamentState, state, storeFieldPath } from '../../app/modules/app-state.ts';
 import { assignStoreKeys } from '../lib/store-keys.mjs';
 import * as KSMEngine from '../../app/engine/index.ts';
 
@@ -133,7 +133,7 @@ test('source: every write to the two fields is an action (no assignment, list me
     .filter(f => f.endsWith('.js')).map(f => `app/modules/${f}`)];
   const bad = [];
   const write = /state\.(awards|grandChampions)\b(\[[^\]]*\](\.\w+|\[[^\]]*\])?)?\s*(=(?!=)|\+\+|\+=)|state\.(awards|grandChampions)\.(push|splice|sort|reverse|unshift|pop|shift|fill|copyWithin)\(|Object\.assign\((gc|a|g|row),/;
-  for (const file of files.filter(f => f !== 'app/modules/app-state.js')) {
+  for (const file of files.filter(f => f !== 'app/modules/app-state.ts')) {
     read(file).split('\n').forEach((line, i) => { if (write.test(line)) bad.push(`${file}:${i + 1}: ${line.trim().slice(0, 120)}`); });
   }
   assert.deepEqual(bad, []);

@@ -1,7 +1,7 @@
 // Navigation (step 4a of #136): the screens, the nav menus and the registration tabs. `show()` is one final function:
 // before, app/js declared it (01-state-and-setup.js) and 24- and 27- reassigned it at load to add the active nav item
 // and the Results redraw, in that order; the order of the calls below is the same.
-import './app-state.js';
+import './app-state.ts';
 import {deviceSlice,dispatch} from '../store/index.ts';
 import {renderAll} from './court/court-context-and-pool-editing.ts';
 import {chooseScoringCourt,followLiveCourt} from './commands/court-view.ts';

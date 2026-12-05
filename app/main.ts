@@ -10,7 +10,7 @@
 
 import * as KSMEngine from './engine/index.ts';
 import {setStoreStrict,store as KSMStore} from './store/index.ts';
-import {state} from './modules/app-state.js';
+import {state} from './modules/app-state.ts';
 import {ksmSetCurrentCourt,ksmSetPoolViewDivision,ksmSetPublicCourt,ksmSetScore,ksmShowDivision,ksmShowMatch} from './modules/device-actions.ts';
 import {cloudHeaders,connectCloudSocket,initAuth0Access,ksmAuthReady,ksmCacheTournament,ksmFetchTournament,ksmReadHeaders,ksmRevealReadyUi,ksmUsesAccountAuth,loadTournamentFileAsNew,loadTournamentFromCloud,renderHomeTournamentLibrary,setSessionRole,toggleStaffSession} from './modules/auth/auth0-access.ts';
 import {initBootstrap,initFirstRender,ksmBootstrapInitialization} from './modules/boot.ts';
@@ -190,7 +190,7 @@ Object.assign(window, {
   KSMStore,
   // app/modules/commands: the user actions (docs/COMMANDS.md); the inline handlers keep their old names meanwhile.
   KSMCommands,
-  // app/modules/app-state.js: the Pools division select's inline handler; the court view's setters (tests/lib/ksm-test-api.js)
+  // app/modules/app-state.ts: the Pools division select's inline handler; the court view's setters (tests/lib/ksm-test-api.js)
   ksmSetPoolViewDivision, ksmSetCurrentCourt, ksmSetPublicCourt, ksmSetScore, ksmShowDivision, ksmShowMatch,
   // app/modules/links/path-urls.js
   ksmHeaderLogo, ksmIsExplicitSpectatorUrl, ksmLinkParams, ksmLinkUrl, ksmRecordScreenPath, ksmReplaceUrl, ksmResolvedUrl, ksmResolveSlug,
@@ -212,7 +212,7 @@ Object.assign(window, {
   ksmDrawWith,ksmSetDraw,
   // app/modules/court/match-writes.js: the bouts, one action per call (tests/lib/ksm-test-api.js)
   ksmSetAllMatches,ksmSetDivisionMatches,ksmUpdateMatch,ksmUpdateMatches,
-  // app/modules/session/tournament-switcher.js, app/modules/app-state.js
+  // app/modules/session/tournament-switcher.js, app/modules/app-state.ts
   ksmEmptyState, state,
   // app/modules/registration/team-divisions.js
   ksmAddTeamDivision, ksmAssignTeamDivision, ksmDivisionName, ksmMoveTeamDivision, ksmNewTeamRows, ksmRemoveTeamDivision,

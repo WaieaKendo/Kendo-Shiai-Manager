@@ -1,6 +1,6 @@
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectCompetitors,selectDivisions,selectExhibitions,selectGenerated,selectTeams} from '../selectors.ts';
-import {DIVISION_PRESETS} from '../app-state.js';
+import {DIVISION_PRESETS} from '../app-state.ts';
 import {ksmShowDivision} from '../device-actions.ts';
 import {renderAll} from '../court/court-context-and-pool-editing.ts';
 import {renderDivisions} from '../court/court-match-order.ts';
