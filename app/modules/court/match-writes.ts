@@ -10,11 +10,11 @@
 //     completedResult and done): one dispatch per step;
 //   - every read after a write uses the match (and the list, and the map) looked up again, never an object read before
 //     the call: a write gives the list, the map and every match it changes new objects and leaves the old ones as they
-//     were. The helpers that write one match return it as it is after the write, read again from `state`.
+//     were. The helpers that write one match return it as it is after the write, read again from the store.
 // Outside this file app code never assigns, deletes or mutates `allMatches`, a division's list or a match in it
 // (tests/store/match-writes.test.mjs checks the sources; in the tests the store's data is deep-frozen, so a write that
 // misses these helpers throws; in production it is not frozen and such a write lands in place, docs/STORE.md point 8).
-// `root`: the object that holds `allMatches`. `state` (the default) is the live tournament; any other object is a payload
+// `root`: the object that holds `allMatches`. `LIVE` (the default) is the live tournament; any other object is a payload
 // copy (a load being built, the rebase's server copy), written in place, as before.
 // Like the old in-place writes, none of these saves or renders: the caller does what it did before.
 // No write when nothing changes (#206 review M1): a list set to one with the same entries, or a sort that keeps the order,
@@ -284,7 +284,7 @@ export function ksmWriteMatchPaths(writes:readonly any[],root:MatchRoot=LIVE):{a
  * entry and puts in the entry's one court/undo or court/redo.
  */
 export function ksmPlanMatchPaths(writes:readonly any[]):{results:{applied:boolean,path?:(string|number)[]}[],allMatches:Record<string,Match[]>|undefined}{
-  const inStore=true,r={allMatches:selectAllMatches(getState())},own=ksmCopyOnWrite();
+  const r={allMatches:selectAllMatches(getState())},own=ksmCopyOnWrite();
   const results=writes.length?ksmApplyMatchPaths(r,own,writes):[];
   // (Objects copied on the way to a write that was refused change nothing: then the store's own map, #207 review L1.)
   return {results,allMatches:own.changed?r.allMatches:selectAllMatches(getState())};

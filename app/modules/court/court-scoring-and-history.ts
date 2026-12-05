@@ -4,7 +4,7 @@ import {ksmEmptyScore,ksmSetScore} from '../device-actions.ts';
 import {maybeCreateKachinukiNext,renderAll} from './court-context-and-pool-editing.ts';
 import {applyCourtState,findNextForCourt,syncOwnCourtPointer} from './court-match-order.ts';
 import {KSM_UNDO_LOG_LIMIT,ksmMoveCourtHistory,ksmRecordCourtAction,ksmSetCourtHistories} from './court-history-store.ts';
-import {ksmPlanMatchPaths,ksmUpdateMatch,ksmWriteMatchPath} from './match-writes.ts';
+import {LIVE,ksmPlanMatchPaths,ksmUpdateMatch,ksmWriteMatchPath} from './match-writes.ts';
 import {getState,holdNotifications} from '../../store/index.ts';
 import {selectAllMatches,selectCourtActionHistory,selectCourtRedoHistory,selectCourtState,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectMatches,selectScore,selectTournamentField} from '../selectors.ts';
 import {renderScore} from './scorekeeper-screen.ts';
@@ -119,6 +119,8 @@ export function performCourtAction(label?,fn?){return holdNotifications(()=>{
   if(patches.length)ksmRecordCourtAction(court,withCourtHistoryIdentity({format:'patch-v1',label:label||'Action',court,when:new Date().toISOString(),clientId:cloudSession?.clientId||'',tabId:KSM_TAB_ID,revision:cloudSession?.revision||0,patches},before,after));
   updateUndoButton();return result;
 })}
+/** The store's value of a store-owned `state` key (the value `state[key]` returned). */
+function storeValueOf(key:string){const path=storeFieldPath(key);let v:any=getState();for(const p of path||[])v=v==null?undefined:v[p];return v}
 function historyPathParent(path?,root=state){
   let target=root;
   for(let i=0;i<path.length-1;i++){
@@ -158,7 +160,7 @@ function applyHistoryPatch(patch?,direction?){
   if(path.length===1)values[key]=missing?undefined:JSON.parse(JSON.stringify(value));
   else{
     // The key's copy: the one an earlier patch of this entry made, else the store's value.
-    const owned={[key]:Object.hasOwn(values,key)?values[key]:JSON.parse(JSON.stringify(state[key]??null))};
+    const owned={[key]:Object.hasOwn(values,key)?values[key]:JSON.parse(JSON.stringify(storeValueOf(key)??null))};
     writeHistoryValue(owned,path,value,missing);
     values[key]=owned[key];
   }
@@ -381,7 +383,7 @@ function applyCourtHistoryEntry(action?,direction?){
   const historyWrite=(patch,path)=>{const value=patch[direction];return {path,value,missing:Boolean(value&&value.__ksmMissing===true),how:'history',clone:true}};
   Object.entries(ops).forEach(([div,op])=>{
     if(!op)return;
-    const built=courtMatchOpsWrites(state,{[div]:op});
+    const built=courtMatchOpsWrites(LIVE,{[div]:op});
     skipped+=built.skipped;
     built.writes.forEach((write,i)=>{const patch=built.patches[i];if(patch)batch(write,result=>{const done={...patch,path:result.path};return undoing?{...done,before:done.after,after:done.before}:done});else{writes.push(write);slots.push(null)}});
   });
