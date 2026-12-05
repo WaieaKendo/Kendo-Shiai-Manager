@@ -3,7 +3,7 @@ import {selectAllMatches,selectBrackets,selectByeWinners,selectChampionshipNodes
 import {ksmAppendMatches,ksmSetDivisionMatches,ksmUpdateMatches} from '../court/match-writes.ts';
 import {championshipCourtFor} from './engine-pools.ts';
 import {ksmDrawWith,ksmSetDraw} from './structure-store.ts';
-import {isPoolOnlyDivision} from '../results/results-and-awards.js';
+import {isPoolOnlyDivision} from '../results/results-and-awards.ts';
 import {replaceable} from '../replaceable.ts';
 import * as KSMEngine from '../../engine/index.ts';
 const CHAMPIONSHIP_TEMPLATE_VERSION='v1.0';

@@ -2,10 +2,10 @@ import {connectCloudSocket,ksmAccount,ksmLibraryAuthInvalid,ksmReadHeaders,ksmVi
 import {esc} from '../html-text.ts';
 import {ksmIsExplicitSpectatorUrl,ksmLinkParams} from '../links/path-urls.ts';
 import {navigateTo,show} from '../navigation.ts';
-import {ksmOpenCloudModal,ksmOpenDeleteTournament,ksmShellDialogsState} from './shell.js';
+import {ksmOpenCloudModal,ksmOpenDeleteTournament,ksmShellDialogsState} from './shell.ts';
 import {ksmPrintRenderer} from '../results/print.ts';
 import {installRoleBanner,isReadOnlySession,v316StaffPassword} from '../session/staff-session-and-library.js';
-import {KSM_DETACHED_DRAFT_KEY,ksmCanLeaveTournament,ksmLibraryReturnView,ksmRefreshTournamentChip,ksmResetTournament} from '../session/tournament-switcher.js';
+import {KSM_DETACHED_DRAFT_KEY,ksmCanLeaveTournament,ksmLibraryReturnView,ksmRefreshTournamentChip,ksmResetTournament} from '../session/tournament-switcher.ts';
 import {applyTournamentPayload,manualSaveTournament,showKsmToast,tournamentFileProblem} from '../sync/cloud-realtime-save-and-load.js';
 import {cloudSession,downloadJson,ksmClearAutosave,ksmStoreAutosave,updateSaveStatus} from '../sync/cloud-session-and-autosave.js';
 import {KSM_AUTOSAVE_CLOUD_ID,KSM_SAVE_KEY,cloudBaseFor} from '../sync/sync-state-and-rebase.js';

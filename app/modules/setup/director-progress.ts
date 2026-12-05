@@ -1,11 +1,11 @@
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectCourtActiveDivision,selectCourtState,selectDivisionCourts,selectPools,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes,selectTeams} from '../selectors.ts';
-import {isTeamMatch,sortTeamMatches} from '../court/court-match-order.js';
+import {isTeamMatch,sortTeamMatches} from '../court/court-match-order.ts';
 import {championshipLabels,firstRoundName,nextRoundFromName} from '../engine/engine-championship.ts';
 import {matchBelongsToCourt} from '../engine/engine-generation.js';
 import {championshipCourtFor,isTeamDivision} from '../engine/engine-pools.ts';
 import {ksmRenderOverview} from '../react-bridges/overview.ts';
-import {ksmTeamSettings} from '../registration/team-divisions.js';
+import {ksmTeamSettings} from '../registration/team-divisions.ts';
 import * as KSMEngine from '../../engine/index.ts';
 function directorMatchLabel(m?){return KSMEngine.directorMatchLabel(m);// moved to app/engine/match-helpers.ts
   }

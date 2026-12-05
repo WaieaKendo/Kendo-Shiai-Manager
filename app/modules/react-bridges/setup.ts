@@ -1,14 +1,13 @@
-// @ts-check
 import {selectAllMatches,selectCompetitors,selectDivisionRenames,selectDivisions} from '../selectors.ts';
 import {DIVISION_PRESETS,ksmShowDivision,ksmSnapshot} from '../app-state.js';
 import {deviceSlice,dispatch,getState} from '../../store/index.ts';
-import {renderDivisions} from '../court/court-match-order.js';
+import {renderDivisions} from '../court/court-match-order.ts';
 import {ksmSetAllMatches} from '../court/match-writes.ts';
 import {scheduleAutoSave} from '../sync/cloud-session-and-autosave.js';
-import {renderReg} from '../registration/registration.js';
+import {renderReg} from '../registration/registration.ts';
 import {renderTournamentStatus} from '../registration/validation.ts';
 import {isReadOnlySession} from '../session/staff-session-and-library.js';
-import {removeDivision,renderDivisionSetup} from '../setup/division-setup.js';
+import {removeDivision,renderDivisionSetup} from '../setup/division-setup.ts';
 import {cloudSession} from '../sync/cloud-session-and-autosave.js';
 import {ksmLocalCourtDivision,setLocalCourtDivision} from '../sync/sync-state-and-rebase.js';
 import {ksmHidePreset,ksmMoveDivision,ksmRemoveDivision,ksmRenameDivisionLists,ksmRestorePresets} from '../setup/divisions-store.ts';
@@ -40,14 +39,14 @@ import * as KSMEngine from '../../engine/index.ts';
 // shows a notice in place of the divisions table (the end of this file).
 // ==========================================================
 // Still used by app/modules/registration/grand-champion.js (ksmRenderGrandChampionSetup).
-export function ksmPublishSetup(event,key,input){
+export function ksmPublishSetup(event?,key?,input?){
   window[key]=input;
   window.dispatchEvent(new CustomEvent(event));
 }
 // Issue #31: a row's move up / down button. Swaps the division with its neighbour in the running
 // order (state.divisions), saved and synced like every Setup edit (the button's click asks for the
 // autosave, the document-wide listener in 21-).
-export function ksmMoveSetupDivision(d,direction){
+export function ksmMoveSetupDivision(d?,direction?){
   const i=selectDivisions(getState()).indexOf(d),j=i+(direction==='up'?-1:1);
   if(i<0||j<0||j>=selectDivisions(getState()).length)return;
   ksmMoveDivision(d,direction);
@@ -63,17 +62,17 @@ export function ksmMoveSetupDivision(d,direction){
 // Returns why it was refused (shown in the row; nothing changed), or null. Saved and synced like
 // every Setup edit.
 export function ksmDivisionPresetNames(){return KSMEngine.presetNames(DIVISION_PRESETS.map(p=>p[0]),selectDivisionRenames(getState()))}
-function ksmDivisionRenameError(from,to){return KSMEngine.divisionRenameError(/** @type {any} */ (ksmSnapshot()),DIVISION_PRESETS.map(p=>p[0]),String(from??''),String(to??''))}
+function ksmDivisionRenameError(from?,to?){return KSMEngine.divisionRenameError(((ksmSnapshot()) as any),DIVISION_PRESETS.map(p=>p[0]),String(from??''),String(to??''))}
 // Why the row's Rename cannot open (after the draw), or null.
-export function ksmDivisionRenameBlocked(d){return ksmDivisionRenameError(d,d)}
-export function ksmRenameSetupDivision(from,to){
+export function ksmDivisionRenameBlocked(d?){return ksmDivisionRenameError(d,d)}
+export function ksmRenameSetupDivision(from?,to?){
   from=String(from??'');const name=String(to??'').trim();
   const error=ksmDivisionRenameError(from,name);
   if(error)return error;
   if(name===from)return null;
   const client=(typeof cloudSession==='object'&&cloudSession?.clientId)||'local';
   const record={id:`${client}:${Date.now().toString(36)}:${Math.random().toString(36).slice(2,8)}`,from,to:name};
-  const renamed=KSMEngine.renamedDivisionState(/** @type {any} */ (ksmSnapshot()),from,name,record);
+  const renamed=KSMEngine.renamedDivisionState(((ksmSnapshot()) as any),from,name,record);
   // #15 PR 9 / PR 10: one rename, one store action for the division lists and the players (tournament/divisionRenamed,
   // with its divisionRenames record, the renamed `competitors`, since PR 11 the grand champions' renamed sources and since
   // PR 13a the courts' pointers). That is everything the engine rewrites besides the two device fields (the Pools tab's
@@ -81,7 +80,7 @@ export function ksmRenameSetupDivision(from,to){
   // assign of the rest was always empty: tests/store/divisions.test.mjs checks the engine's keys).
   const {poolViewDivision,currentDivision,...rest}=renamed;
   // `allMatches` (the division's key renamed) through its write module (#15 PR 13c-1), if the engine ever renames it.
-  if(Object.hasOwn(rest,'allMatches'))ksmSetAllMatches(/** @type {any} */(rest).allMatches);
+  if(Object.hasOwn(rest,'allMatches'))ksmSetAllMatches((rest as any).allMatches);
   ksmRenameDivisionLists(rest);
   if(poolViewDivision!==undefined)dispatch(deviceSlice.actions.poolViewDivisionChanged(poolViewDivision));
   if(currentDivision!==undefined)ksmShowDivision(currentDivision??null);
@@ -102,8 +101,8 @@ export function ksmRenderSetupHeader(){
 // Owner request (4.0): every row has × before its draw, presets too. A removed preset is hidden for
 // this tournament (state.hiddenPresets, merged like the other Setup lists on a save conflict); its
 // registered players stay in Registration without a division, after a question.
-export function ksmDivisionRemoveBlocked(d){return (selectAllMatches(getState())?.[d]||[]).length?`${d} is drawn: it can no longer be removed.`:null}
-export function ksmRemoveSetupDivision(d){
+export function ksmDivisionRemoveBlocked(d?){return (selectAllMatches(getState())?.[d]||[]).length?`${d} is drawn: it can no longer be removed.`:null}
+export function ksmRemoveSetupDivision(d?){
   if(isReadOnlySession())return;
   const blocked=ksmDivisionRemoveBlocked(d);if(blocked){alert(blocked);return}
   const players=(selectCompetitors(getState())||[]).filter(c=>c.division===d&&c.name).length;
@@ -125,7 +124,7 @@ export function ksmRestoreStandardDivisions(){
 // DOMContentLoaded, so a working page never shows this. Existing styles only (.muted-card, .small).
 function ksmShowSetupModuleMissing(){
   if(window.ksmSetupMounted)return;
-  const table=/** @type {HTMLElement|null} */ (document.querySelector('#setup .setup-division-table-wrap'));
+  const table=((document.querySelector('#setup .setup-division-table-wrap')) as HTMLElement|null);
   if(!table||document.getElementById('setupModuleMissing'))return;
   const notice=document.createElement('div');
   notice.id='setupModuleMissing';notice.className='muted-card';notice.setAttribute('role','alert');notice.setAttribute('data-testid','setup-module-missing');

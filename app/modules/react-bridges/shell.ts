@@ -1,18 +1,17 @@
-// @ts-check
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectDivisions,selectGenerated} from '../selectors.ts';
 import {cloudHeaders,ksmAccount,readTournamentLibrary,renderHomeTournamentLibrary,setSessionRole,writeTournamentLibrary} from '../auth/auth0-access.ts';
-import {closeManagementModal,divisionRegenerationStatus} from '../registration/registration.js';
-import {ksmDivisionName,ksmTeamDivisions} from '../registration/team-divisions.js';
+import {closeManagementModal,divisionRegenerationStatus} from '../registration/registration.ts';
+import {ksmDivisionName,ksmTeamDivisions} from '../registration/team-divisions.ts';
 import {KSM_V316_STAFF_SESSION,isReadOnlySession} from '../session/staff-session-and-library.js';
-import {ksmResetTournament,ksmShowLibrary,ksmStartupHasCache,ksmStartupLoadFailed} from '../session/tournament-switcher.js';
+import {ksmResetTournament,ksmShowLibrary,ksmStartupHasCache,ksmStartupLoadFailed} from '../session/tournament-switcher.ts';
 import {formatDiagnosticTime,formatSnapshotBytes} from '../sync/cloud-diagnostics.ts';
 import {closeCloudModal,cloudDiagnostics,disconnectCloudSocket,ksmCancelReplace,ksmCloudSavePending,ksmCloudTimer,ksmDeferredRemoteTimer,ksmFileReplace,ksmLocalMutationVersion,ksmQueuedSaveRetryTimer,ksmSaveStatusMode,ksmSaveTimer,setKsmCloudSavePending,setKsmCloudTimer,setKsmConfirmedMutationVersion,setKsmDeferredRemoteRecord,setKsmFileReplace,setKsmLastSuccessfulSaveAt,setKsmOutboxMutationVersion,setKsmQueuedSaveRetryAttempt,setKsmQueuedSaveRetryTimer,setKsmSaveStatusMode,setKsmSaveTimer,showKsmToast} from '../sync/cloud-realtime-save-and-load.js';
 import {clearOutbox,cloudSession,humanSaveAge,ksmClearAutosave,ksmSessionRole,ksmSetting,persistCloudSession,readOutbox,renderPersistentSaveStatus,tournamentSettings} from '../sync/cloud-session-and-autosave.js';
 import {KSM_CLOUD_BASE,KSM_CLOUD_RECOVERY_KEY,ksmClearRestoreRecoveries,ksmDeferredSyncTimer,setKsmDeferredSyncRecord,setKsmDeferredSyncTimer} from '../sync/sync-state-and-rebase.js';
 import {ksmDropOutboxesFor} from '../sync/two-tabs.ts';
 import {ksmCanManageLibraryTournament,ksmLibraryStaffTokens,ksmRenderLibrary} from './library.ts';
-import {ksmHtmlText} from './registration.js';
+import {ksmHtmlText} from './registration.ts';
 import * as KSMEngine from '../../engine/index.ts';
 // ==========================================================
 // React shell (app/react/features/shell/, roadmap M.13: the navigation bar and its menus, the
@@ -58,8 +57,8 @@ import * as KSMEngine from '../../engine/index.ts';
 // (showKsmToast() in 21).
 // ==========================================================
 // A focused element inside `el` loses the focus, as when the legacy code replaced it.
-function ksmShellBlurIn(el){
-  const active=/** @type {HTMLElement|null} */ (document.activeElement);
+function ksmShellBlurIn(el?){
+  const active=(document.activeElement as HTMLElement|null);
   if(window.ksmShellMounted&&el&&active&&active!==document.body&&el.contains(active))active.blur();
 }
 
@@ -67,32 +66,29 @@ function ksmShellBlurIn(el){
 // The open menu's id, its placement on a phone or tablet ({top,left,right,maxHeight} as CSS texts)
 // and the label of the screen shown. Declared without a value: the app's boot code runs before
 // this part of app.js, and a value here would undo what it set.
-/** @type {string|null|undefined} */
-export let ksmNavOpenMenu;
-/** @type {any} */
-export let ksmNavMenuStyle;
-/** @type {string|null|undefined} */
-export let ksmNavActive;
+export let ksmNavOpenMenu:string|null|undefined;
+export let ksmNavMenuStyle:any;
+export let ksmNavActive:string|null|undefined;
 // Signal: publish.ts computes the input (with the Courts and TV menus' links, ksmNavLinks()).
 function ksmPublishNav(){
   window.ksmShellNavRequested=true;
   window.dispatchEvent(new CustomEvent('ksm:shell-nav'));
 }
 // setNavMenuState(menu,open): a menu shown or hidden; hiding it drops its placement.
-export function ksmSetNavMenuState(menu,open){
+export function ksmSetNavMenuState(menu?,open?){
   if(!menu)return;
   if(open)ksmNavOpenMenu=menu.id;
   else if(ksmNavOpenMenu===menu.id){ksmNavOpenMenu=null;ksmNavMenuStyle=null}
   ksmPublishNav();
 }
 // closeNavMenus(exceptId): every menu but that one hidden.
-export function ksmCloseNavMenus(exceptId){
+export function ksmCloseNavMenus(exceptId?){
   if(ksmNavOpenMenu&&ksmNavOpenMenu!==exceptId){ksmNavOpenMenu=null;ksmNavMenuStyle=null}
   ksmPublishNav();
 }
 // positionMobileNavMenu(menu,trigger): on a phone or tablet (900 px or less) the open menu is
 // placed under its tile, inside the window, with a height limit.
-export function ksmPositionNavMenu(menu,trigger){
+export function ksmPositionNavMenu(menu?,trigger?){
   if(!menu||!trigger||!window.matchMedia('(max-width:900px)').matches)return;
   const rect=trigger.getBoundingClientRect();
   const margin=12;
@@ -107,7 +103,7 @@ export function ksmUnplaceNavMenu(){
 }
 // setActiveNavForView(viewId): the tile of the screen shown (the first tile whose text starts with
 // the screen's label; the island finds it).
-export function ksmSetActiveNav(viewId){
+export function ksmSetActiveNav(viewId?){
   const mapping={
     setup:"Setup",
     registration:"Registration",
@@ -123,13 +119,12 @@ export function ksmSetActiveNav(viewId){
 }
 
 // ---------------------------------------------------------- the status row
-/** @type {any} */
-let ksmShellHeader;
+let ksmShellHeader:any;
 export function ksmShellHeaderState(){
   if(!ksmShellHeader)ksmShellHeader={staffLabel:'Staff Login',role:{text:'Spectator',dataRole:null},connection:{text:'Local',mode:null,title:null},presence:'',save:'Not saved yet'};
   return ksmShellHeader;
 }
-export function ksmPublishHeader(patch){
+export function ksmPublishHeader(patch?){
   Object.assign(ksmShellHeaderState(),patch);
   window.ksmShellHeaderRequested=true;
   window.dispatchEvent(new CustomEvent('ksm:shell-header'));
@@ -141,7 +136,7 @@ export function ksmRenderSessionRole(){
   if(window.ksmLibraryInput?.kind==='library')ksmRenderLibrary(readTournamentLibrary());
 }
 // setConnectionStatus(text,mode) (20): the mode's label, the mode and the text as the tooltip.
-export function ksmRenderConnectionStatus(text,mode='local'){
+export function ksmRenderConnectionStatus(text?,mode='local'){
   const labels={online:'🟢 Online',offline:'🟠 Offline',connecting:'🟡 Connecting',error:'🔴 Attention',local:'Local'};
   const label=String(labels[mode]||text||'Local');
   ksmPublishHeader({connection:{text:label,mode:String(mode),title:String(text||label)}});
@@ -160,7 +155,7 @@ export function ksmPersistentSaveStatusText(){
 // renderPersistentSaveStatus() and updateSaveStatus(text) (20): the save status (textContent).
 const KSM_UNSENT_STAFF_WORK='Unsent staff changes on this device · Staff Login to send';
 function ksmSpectatorHoldsStaffWork(){const q=readOutbox();return q?.role==='staff'&&(!q.tournamentId||q.tournamentId===cloudSession.tournamentId)}
-export function ksmRenderSaveStatus(text){
+export function ksmRenderSaveStatus(text?){
   const spectator=isReadOnlySession();
   const warning=spectator?ksmSpectatorHoldsStaffWork():!!readOutbox()||['offline','error'].includes(ksmSaveStatusMode);
   const blocked=ksmStartupLoadFailed&&!ksmStartupHasCache;
@@ -172,18 +167,15 @@ export function ksmRenderSaveStatus(text){
   ksmPublishHeader({save,warning,retry});
 }
 // renderCloudPresence(clients) (21): the devices online (hidden).
-export function ksmRenderPresence(clients){
+export function ksmRenderPresence(clients?){
   ksmPublishHeader({presence:clients.length?`${clients.length} online`:''});
   ksmRefreshDeleteDevices();
 }
 
 // ---------------------------------------------------------- the dialogs
-/** @type {any} */
-export let ksmShellDialogs;
-/** @type {number|undefined} */
-let ksmShellDialogKey;
-/** @type {any} */
-let ksmValidationConfirm;
+export let ksmShellDialogs:any;
+let ksmShellDialogKey:number|undefined;
+let ksmValidationConfirm:any;
 export function ksmShellDialogsState(){
   if(!ksmShellDialogs)ksmShellDialogs={
     fusen:{open:false},
@@ -193,7 +185,7 @@ export function ksmShellDialogsState(){
   };
   return ksmShellDialogs;
 }
-function ksmPublishDialogs(part,value){
+function ksmPublishDialogs(part?,value?){
   const d=ksmShellDialogsState();
   d[part]=value;
   window.ksmShellDialogsRequested=true;
@@ -202,10 +194,10 @@ function ksmPublishDialogs(part,value){
 function ksmNextDialogKey(){ksmShellDialogKey=(ksmShellDialogKey||0)+1;return ksmShellDialogKey}
 // openFusenDialog() / closeFusenDialog() (22).
 // #38: the dialog asks who won: it also gets the bout's fighters and the court's Red side.
-export function ksmSetFusenOpen(open,info){ksmPublishDialogs('fusen',{open:!!open,...(open&&info?info:{})})}
+export function ksmSetFusenOpen(open?,info?){ksmPublishDialogs('fusen',{open:!!open,...(open&&info?info:{})})}
 // closeManagementModal(id) (03): the generation check or Regenerate hidden; whether it was one of
 // them.
-export function ksmCloseShellDialog(id){
+export function ksmCloseShellDialog(id?){
   if(id!=='validationModal'&&id!=='regenerateModal')return false;
   const part=id==='validationModal'?'validation':'regenerate';
   ksmPublishDialogs(part,{...ksmShellDialogsState()[part],open:false});
@@ -214,7 +206,7 @@ export function ksmCloseShellDialog(id){
 // showValidationDialog(result,onConfirm) (03): the title, the issues or the question, and the
 // buttons, drawn afresh; Generate closes it and runs onConfirm (what the legacy code assigned to
 // the button's onclick).
-export function ksmShowValidationDialog(result,onConfirm){
+export function ksmShowValidationDialog(result?,onConfirm?){
   ksmShellBlurIn(document.getElementById('validationModalBody'));
   ksmShellBlurIn(document.getElementById('validationModalActions'));
   ksmValidationConfirm=result.valid?onConfirm:null;
@@ -231,7 +223,7 @@ export function ksmConfirmValidation(){
   closeManagementModal('validationModal');
   if(onConfirm)onConfirm();
 }
-function ksmShowRegenerate(title,content){
+function ksmShowRegenerate(title?,content?){
   ksmShellBlurIn(document.getElementById('regenerateModalBody'));
   ksmShellBlurIn(document.getElementById('regenerateModalActions'));
   ksmPublishDialogs('regenerate',{open:true,key:ksmNextDialogKey(),title:String(title),content});
@@ -240,7 +232,7 @@ function ksmShowRegenerate(title,content){
 // first ready one chosen.
 // Owner decision 3 (#29): the Pools tab's Regenerate (ksmRegeneratePoolDivision()) opens it with
 // the Pools select's division chosen when it is ready (none chosen when it is not).
-export function ksmOpenRegenerateDialog(preferred){
+export function ksmOpenRegenerateDialog(preferred?){
   // A division added after generation ('new', not drawn yet) is drawn here too, team divisions included.
   // #86: a grand champion's draw follows its source divisions; it is never regenerated by hand.
   const teamIds=selectGenerated(getState())&&tournamentSettings().teamEnabled!=='Disabled'?ksmTeamDivisions().map(d=>d.id):[];
@@ -260,11 +252,11 @@ export function ksmRegeneratePoolDivision(){
 // continueRegenerateDivision() (03): the division chosen in the list (read from the page) to
 // confirm.
 export function ksmContinueRegenerateDivision(){
-  let selected=/** @type {HTMLInputElement|null} */ (document.querySelector('input[name="regenDiv"]:checked'))?.value;if(!selected){alert('No division is ready to regenerate.');return}const status=divisionRegenerationStatus(selected);if(!['ready','new'].includes(status)){alert('This division cannot be regenerated.');return}
+  let selected=((document.querySelector('input[name="regenDiv"]:checked')) as HTMLInputElement|null)?.value;if(!selected){alert('No division is ready to regenerate.');return}const status=divisionRegenerationStatus(selected);if(!['ready','new'].includes(status)){alert('This division cannot be regenerated.');return}
   ksmShowRegenerate(`${status==='new'?'Draw':'Regenerate'} ${ksmDivisionName(selected)}?`,{view:'confirm',division:selected,isNew:status==='new'});
 }
 // regenerateSingleDivision(div) (08): done.
-export function ksmRegenerateDone(div){
+export function ksmRegenerateDone(div?){
   ksmShowRegenerate('Division Regenerated',{view:'done',division:ksmHtmlText(div),label:ksmHtmlText(ksmDivisionName(div))});
 }
 // Escape closes the generation check, Regenerate Single Division and the cloud modal (Tournament
@@ -272,7 +264,7 @@ export function ksmRegenerateDone(div){
 // or the backdrop does, like the open menu, Fusen-gachi and the Results bracket (quirk pass).
 // openCloudModal(title,body) (21): a new cloud modal at the end of <body> (the one open closed
 // first).
-export function ksmOpenCloudModal(title,body){
+export function ksmOpenCloudModal(title?,body?){
   // F37: another dialog never silently replaces the Replace question: that is Cancel first.
   if(ksmFileReplace?.record&&body?.kind!=='replace-conflict')ksmCancelReplace();
   ksmShellBlurIn(document.getElementById('ksmCloudModal'));
@@ -286,17 +278,17 @@ export function ksmCloseCloudModal(){
   ksmPublishDialogs('cloud',null);
 }
 // openTournamentAccess() (33): the spectator link, Copy Link and its QR code.
-export function ksmOpenTournamentAccess(link,qr){
+export function ksmOpenTournamentAccess(link?,qr?){
   ksmOpenCloudModal('Tournament Access',{kind:'access',link:ksmHtmlText(link),copy:String(link),qr:String(qr),canEditSlug:!isReadOnlySession(),slug:cloudSession.slug||''});
 }
 // cloudDiagnostics() (21): Developer Tools with the details, the snapshot analysis
 // (snapshotAnalysisHtml()), the action history analysis (actionHistoryAnalysisHtml(),
 // historyEntryCard()) and the buttons ("Retry queued save" with work queued on a staff device).
-function ksmSizeText(bytes){return ksmHtmlText(formatSnapshotBytes(bytes))}
+function ksmSizeText(bytes?){return ksmHtmlText(formatSnapshotBytes(bytes))}
 // Owner decision 4 (#29): a court action's label as shown: "Fusen-gachi" reads "Fusen-sho" (the
 // stored label in state.courtActionHistory is unchanged, so saved tournaments are unaffected).
-function ksmActionLabelText(label){return String(label??'').replace(/Fusen-gachi/g,'Fusen-sho')}
-function ksmHistoryEntryCard(title,item){
+function ksmActionLabelText(label?){return String(label??'').replace(/Fusen-gachi/g,'Fusen-sho')}
+function ksmHistoryEntryCard(title?,item?){
   if(!item)return {title:ksmHtmlText(title),entry:null};
   const largestChanges=(item.changes||[]).slice(0,6).map(x=>`${x.key}: ${formatSnapshotBytes(x.bytes)}`).join(' • ');
   return {title:ksmHtmlText(title),entry:{heading:`${ksmHtmlText(title)} • #${item.index+1}`,line:`${ksmHtmlText(ksmActionLabelText(item.label))} — ${ksmSizeText(item.totalBytes)}`,changes:ksmHtmlText(largestChanges||'No changed state properties')}};
@@ -308,13 +300,13 @@ function ksmHistoryEntryCard(title,item){
 const KSM_TEST_TOOLS_KEY='ksm-test-tools';
 function ksmTestToolsOn(){try{return localStorage.getItem(KSM_TEST_TOOLS_KEY)==='1'}catch(_){return false}}
 function ksmApplyTestTools(){if(document.body)document.body.classList.toggle('ksm-test-tools',ksmTestToolsOn())}
-export function ksmSetTestTools(on){
+export function ksmSetTestTools(on?){
   try{if(on)localStorage.setItem(KSM_TEST_TOOLS_KEY,'1');else localStorage.removeItem(KSM_TEST_TOOLS_KEY)}catch(_){}
   ksmApplyTestTools();
 }
 // Developer Tools' button: switch them and show Developer Tools again with the new label.
 export function ksmToggleTestTools(){ksmSetTestTools(!ksmTestToolsOn());cloudDiagnostics()}
-export function ksmOpenDiagnostics(details,analysis,historyAnalysis,retry){
+export function ksmOpenDiagnostics(details?,analysis?,historyAnalysis?,retry?){
   ksmOpenCloudModal('Developer Tools',{kind:'diagnostics',
     details:details.map(([a,b])=>({label:ksmHtmlText(a),value:ksmHtmlText(b)})),
     analysis:analysis?{
@@ -335,15 +327,14 @@ export function ksmOpenDiagnostics(details,analysis,historyAnalysis,retry){
 // closes the live connections ('Tournament deleted'). Every device that learns of it (the socket,
 // any 410) goes through ksmTournamentGone(): it forgets the tournament (cache, outbox, recovery,
 // session, retry timers) and returns to the Tournament Library with a message; nothing is retried.
-/** @type {string|null} */
-let ksmDeletingTournamentId=null;
+let ksmDeletingTournamentId:string|null=null;
 // Staff of the open cloud tournament (a spectator never sees the action).
 // The original (no account) and the final function: the account rule app/js/54-auth0-access.js used to add by reassigning it at
 // load (step 3d of #136). No account can be enabled before 54 runs, so until then the final function does what the original did.
 function ksmAccountCanDelete(){return ksmSessionRole==='staff'&&!!cloudSession.tournamentId}
 export function ksmCanDeleteTournament(){return ksmAccount.enabled?ksmAccount.globalRole==='admin'&&!!ksmAccount.token&&!!cloudSession.tournamentId:ksmAccountCanDelete()}
 function ksmDeleteDevices(){return (cloudSession.presence||[]).length}
-function ksmDeleteBody(patch){
+function ksmDeleteBody(patch?){
   return Object.assign({kind:'delete',name:String(ksmSetting('tName')||''),devices:ksmDeleteDevices(),busy:false,error:''},patch);
 }
 export function ksmOpenDeleteTournament(){
@@ -351,7 +342,7 @@ export function ksmOpenDeleteTournament(){
   ksmOpenCloudModal('Delete Tournament',ksmDeleteBody({}));
 }
 // Republish the open delete dialog with a changed part (the same modal: the typed name stays).
-function ksmUpdateDeleteDialog(patch){
+function ksmUpdateDeleteDialog(patch?){
   const cloud=ksmShellDialogsState().cloud;
   if(!cloud||cloud.body.kind!=='delete')return;
   ksmPublishDialogs('cloud',{...cloud,body:{...cloud.body,...patch}});
@@ -399,7 +390,7 @@ export async function ksmConfirmDeleteTournament(){
 }
 // Everything this device keeps for the tournament: its Library entry, queued and recovery copies,
 // the autosave, the session and any timer that would send or retry a save.
-function ksmForgetTournament(id){
+function ksmForgetTournament(id?){
   if(cloudSession.tournamentId===id)setKsmFileReplace(null);
   localStorage.removeItem('ksm.tournament.record:'+id);
   if(cloudSession.tournamentId===id){clearOutbox();ksmResetTournament()}
@@ -444,12 +435,12 @@ function ksmLeaveTournamentAddress(){
 // the next start offers to restore: not for a tournament deleted here, while the Library is shown.
 let ksmForgotTournament=false;
 // Set by app/modules/session (ksmResetTournament(), ksmShowLibrary()) (through a setter: a module cannot assign another module's `let`).
-export function setKsmForgotTournament(value){ksmForgotTournament=value}
+export function setKsmForgotTournament(value?){ksmForgotTournament=value}
 // This device learned that tournament `id` was deleted (the socket closed with 'Tournament deleted',
 // or a request answered 410 tournament-deleted): forget it and return to the Library. Not for the
 // device that is deleting it (its own flow finishes), nor for a tournament it no longer has open
 // (unless opening it just failed: fromLoad).
-function ksmTournamentGone(id,fromLoad){
+function ksmTournamentGone(id?,fromLoad?){
   if(!id||ksmDeletingTournamentId===id||(id!==cloudSession.tournamentId&&!fromLoad))return false;
   ksmForgetTournament(id);
   closeCloudModal();
@@ -461,7 +452,7 @@ function ksmTournamentGone(id,fromLoad){
 // The cloud code announces them (ksmAnnounceTournamentGone(), ksmAnnounceSocketEnd(), 21).
 // A live connection of `id` ended: told so by the server ('Tournament deleted'), or ended without
 // a reason (a refused upgrade shows only as a failed connection): ask whether it is gone.
-function ksmCheckGoneAfterSocketEnd(id,reason){
+function ksmCheckGoneAfterSocketEnd(id?,reason?){
   if(reason==='Tournament deleted'){ksmTournamentGone(id);return}
   if(!id||id!==cloudSession.tournamentId||!navigator.onLine||location.protocol==='file:')return;
   fetch(`/api/tournaments/${encodeURIComponent(id)}/status`,{cache:'no-store'}).then(response=>{if(response.status===410)ksmTournamentGone(id)}).catch(()=>{});
@@ -469,7 +460,7 @@ function ksmCheckGoneAfterSocketEnd(id,reason){
 
 // confirmTournamentFileLoad() (21, roadmap 0.5): the file's and the open tournament's details,
 // what loading it does, Cancel and Replace open tournament / Load as new tournament.
-export function ksmOpenFileLoadModal(title,details,message,same){
+export function ksmOpenFileLoadModal(title?,details?,message?,same?){
   ksmOpenCloudModal(title,{kind:'file',same:!!same,details:details.map(([a,b,id])=>({label:ksmHtmlText(a),value:ksmHtmlText(b),testId:id})),message});
 }
 
@@ -504,7 +495,7 @@ export function initShellBridge(){
   window.addEventListener('beforeunload',function(){
     if(ksmForgotTournament&&!cloudSession.tournamentId&&document.body.classList.contains('ksm-home'))ksmClearAutosave();
   });
-  window.addEventListener('ksm:tournament-gone',function(/** @type {any} */ event){ksmTournamentGone(event.detail.id,event.detail.fromLoad)});
-  window.addEventListener('ksm:tournament-socket-end',function(/** @type {any} */ event){ksmCheckGoneAfterSocketEnd(event.detail.id,event.detail.reason)});
+  window.addEventListener('ksm:tournament-gone',function(event:any){ksmTournamentGone(event.detail.id,event.detail.fromLoad)});
+  window.addEventListener('ksm:tournament-socket-end',function(event:any){ksmCheckGoneAfterSocketEnd(event.detail.id,event.detail.reason)});
   document.addEventListener('DOMContentLoaded',ksmShowShellModuleMissing);
 }

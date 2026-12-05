@@ -7,7 +7,7 @@ const checks=[
   ['static redo',html.includes('<span class="action-label">Redo</span>')],
   ['no dynamic undo label',!html.includes('`Undo ${undoStack[undoStack.length-1].label}`')],
   ['no dynamic redo label',!html.includes('`Redo ${redoStack[redoStack.length-1].label}`')],
-  ['representative permission helper',html.includes('function canModifyRepresentative(m)')],
+  ['representative permission helper',/function canModifyRepresentative\(m\s*\)/.test(html)],
   ['spectator guard',html.includes("isReadOnlySession())return false")],
   ['assigned court guard',html.includes("matchBelongsToCourt(m,assigned)")],
   ['readonly representative rendering',html.includes('representative-readonly')],

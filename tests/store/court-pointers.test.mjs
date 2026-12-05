@@ -173,7 +173,7 @@ test('source: every write to the pointers is an action (no assignment, delete or
   }
   assert.deepEqual(bad, []);
   // The old in-place writes, by name.
-  assert.doesNotMatch(read('app/modules/court/court-match-order.js'), /state\.courtState=state\.courtState\|\||state\.currentByDivision\[[^\]]+\]=/);
+  assert.doesNotMatch(read('app/modules/court/court-match-order.ts'), /state\.courtState=state\.courtState\|\||state\.currentByDivision\[[^\]]+\]=/);
   assert.match(extractFunction(html, 'reindexPointersAfterMatchReorder'), /if\(live\)moved\.courtState\[court\]=\{\.\.\.cs,index\};else cs\.index=index;/, 'the live state gets a new pointer; a payload copy is written in place');
   // Only court-pointers-store.js dispatches the court actions.
   for (const file of files.filter(f => f !== 'app/modules/court/court-pointers-store.ts')) assert.doesNotMatch(read(file), /courtActions\b/, file);

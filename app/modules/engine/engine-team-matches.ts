@@ -1,8 +1,8 @@
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectTeamBracketNodes} from '../selectors.ts';
-import {sortTeamMatches} from '../court/court-match-order.js';
+import {sortTeamMatches} from '../court/court-match-order.ts';
 import {ksmAppendMatches,ksmSetDivisionMatches} from '../court/match-writes.ts';
-import {ksmTeamSettings} from '../registration/team-divisions.js';
+import {ksmTeamSettings} from '../registration/team-divisions.ts';
 import {ksmAdvanceBracket,ksmNodesWithWinners} from './structure-store.ts';
 import * as KSMEngine from '../../engine/index.ts';
 export function slotLabel(k:string):string{

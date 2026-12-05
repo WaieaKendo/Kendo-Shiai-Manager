@@ -1,12 +1,11 @@
-// @ts-check
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectCompetitors,selectDivisions,selectExhibitions,selectGenerated,selectPools,selectRegMode,selectTeams} from '../selectors.ts';
-import {renderDivisions} from '../court/court-match-order.js';
+import {renderDivisions} from '../court/court-match-order.ts';
 import {ksmSetting,scheduleAutoSave} from '../sync/cloud-session-and-autosave.js';
 import {regTab} from '../navigation.ts';
 import {ksmText} from './court.js';
-import {renderExhibitions,renderReg,renderTeams,updateComp} from '../registration/registration.js';
-import {ksmAssignTeamDivision,ksmDivisionName,ksmTeamDivisions} from '../registration/team-divisions.js';
+import {renderExhibitions,renderReg,renderTeams,updateComp} from '../registration/registration.ts';
+import {ksmAssignTeamDivision,ksmDivisionName,ksmTeamDivisions} from '../registration/team-divisions.ts';
 import {renderTournamentStatus} from '../registration/validation.ts';
 import {isReadOnlySession} from '../session/staff-session-and-library.js';
 import {showKsmToast} from '../sync/cloud-realtime-save-and-load.js';
@@ -47,7 +46,7 @@ import {ksmAddPeople,ksmCurrentPerson,ksmCyclePersonStatus,ksmRemovePerson,ksmUp
 // ==========================================================
 // A text as the legacy markup showed it: esc() (String(x||'')) and then the HTML parser, which
 // turns CR LF and a lone CR into LF (in text and attribute values alike).
-export function ksmHtmlText(s){return ksmText(s).replace(/\r\n?/g,'\n')}
+export function ksmHtmlText(s?){return ksmText(s).replace(/\r\n?/g,'\n')}
 // F17: a row's fields belong to the competitor the row showed, not to a place in the list. The
 // redraw commits the field being edited (its change event) after the new list is in place, so an
 // applied live update (a 409 rebase, the cloud copy loaded, Staff Login with queued work) used to
@@ -56,19 +55,18 @@ export function ksmHtmlText(s){return ksmText(s).replace(/\r\n?/g,'\n')}
 // competitor is the one entry with every field as the row showed it. If there is none (removed,
 // or changed on the other device too) or more than one, the edit is dropped with a notice.
 // (var, the map made on first use: renderReg() runs at boot, before this part of app.js.)
-/** @type {WeakMap<object,any>|null} */
-let ksmRegistrationRowCompetitors=null;
+let ksmRegistrationRowCompetitors:WeakMap<object,any>|null=null;
 // Written from outside through window (the React registration module clears it; tests set it): setKsmRegistrationRowsStale().
 export let ksmRegistrationRowsStale=false;
-export function setKsmRegistrationRowsStale(value){ksmRegistrationRowsStale=value}
-export function ksmBindRegistrationRow(competitor,row){
+export function setKsmRegistrationRowsStale(value?){ksmRegistrationRowsStale=value}
+export function ksmBindRegistrationRow(competitor?,row?){
   if(!ksmRegistrationRowCompetitors)ksmRegistrationRowCompetitors=new WeakMap();
   ksmRegistrationRowCompetitors.set(row,competitor);return row;
 }
-function ksmSameCompetitor(a,b){return ['name','dojo','division','seed','status'].every(k=>String(a?.[k]??'')===String(b?.[k]??''))}
+function ksmSameCompetitor(a?,b?){return ['name','dojo','division','seed','status'].every(k=>String(a?.[k]??'')===String(b?.[k]??''))}
 // A row's field changed (its change event): what the inline onchange's updateComp(index,...) did,
 // for the competitor the row belongs to.
-export function ksmUpdateCompetitor(row,key,value){
+export function ksmUpdateCompetitor(row?,key?,value?){
   // #15 PR 10: the row object it showed, or the one an edit since made of it (people-store.js, as identity did).
   const competitor=ksmCurrentPerson(ksmRegistrationRowCompetitors?.get(row));
   let index=competitor?selectCompetitors(getState()).indexOf(competitor):row.index;
@@ -95,12 +93,12 @@ export function ksmRenderRegistration(){
   ksmSyncExhibitionTab();
 }
 // renderTournamentStatus() (03): the validation result and the counts; the module adds the courts.
-export function ksmRenderTournamentStatus(valid,competitors,divisions,errors){
+export function ksmRenderTournamentStatus(valid?,competitors?,divisions?,errors?){
   window.ksmRegistrationStatusRequested={valid,competitors,divisions,errors};
   window.dispatchEvent(new CustomEvent('ksm:registration-status'));
 }
 // × of a row: what its inline handler ran.
-export function ksmRemoveCompetitor(i){
+export function ksmRemoveCompetitor(i?){
   // Owner decision 18 (#29): × on a player of a generated division asks first.
   const c=selectCompetitors(getState())[i];if(c&&c.name&&ksmInGeneratedDivision(c.name,c.division,false)&&!ksmConfirmRemove(c.name,c.division))return;
   ksmRemovePerson('competitor',i);renderReg();renderTournamentStatus();
@@ -109,15 +107,15 @@ export function ksmRemoveCompetitor(i){
 // or bracket (applyIndividualNoShow(), applyWholeTeamNoShow()) and × leaves its matches in place,
 // so both ask first (cycleCompetitorStatus(), cycleTeamStatus() in 03; ksmRemoveCompetitor(),
 // ksmRemoveTeam() here). Before generation nothing asks.
-export function ksmConfirmNoShow(name,division){
+export function ksmConfirmNoShow(name?,division?){
   return confirm(`Mark ${name} as No Show? ${ksmDivisionName(division)} is already generated: ${name} is taken out of its pools or bracket.`);
 }
-function ksmInGeneratedDivision(name,division,team){
+function ksmInGeneratedDivision(name?,division?,team?){
   if(!selectGenerated(getState())||!name)return false;
   return (selectAllMatches(getState())?.[division]||[]).some(m=>m&&(team?(m.teamWhite===name||m.teamRed===name):(m.white===name||m.red===name)))
     ||(selectPools(getState())?.[division]||[]).some(p=>(p.players||[]).some(x=>x&&x.name===name));
 }
-function ksmConfirmRemove(name,division){
+function ksmConfirmRemove(name?,division?){
   return confirm(`Remove ${name}? ${ksmDivisionName(division)} is already generated: removing the entry does not change its pools, bracket or matches (regenerate the division for that).`);
 }
 
@@ -135,14 +133,14 @@ function ksmConfirmRemove(name,division){
 // change event, then blur and focusout, after the new cards had been computed); React replaces
 // them later, so the focus leaves the island at the same moment (the module calls this, F20, as
 // ksmRenderRegistration()'s blur is F17).
-export function ksmBlurRedrawn(island){
-  const active=/** @type {HTMLElement|null} */ (document.activeElement);
+export function ksmBlurRedrawn(island?){
+  const active=(document.activeElement as HTMLElement|null);
   if(window.ksmRegistrationTeamsMounted&&active&&active!==document.body&&island&&island.contains(active))active.blur();
 }
 // renderTeams() (03): the filter's options are rebuilt here (DOM work), then the module computes the
 // cards (publish.ts: compute, blur, compute again if the blur set ksmTeamsStale: F20).
 export function ksmRenderTeams(){
-  const filter=/** @type {HTMLSelectElement|null} */ (document.getElementById('teamDivisionFilter'));if(filter){const selected=filter.value;filter.replaceChildren(new Option('All team divisions',''),...ksmTeamDivisions().map(d=>new Option(d.name,d.id)));filter.value=selected}
+  const filter=((document.getElementById('teamDivisionFilter')) as HTMLSelectElement|null);if(filter){const selected=filter.value;filter.replaceChildren(new Option('All team divisions',''),...ksmTeamDivisions().map(d=>new Option(d.name,d.id)));filter.value=selected}
   window.ksmRegistrationTeamsRequested=true;
   window.dispatchEvent(new CustomEvent('ksm:registration-teams'));
 }
@@ -157,17 +155,16 @@ export function ksmRenderExhibitions(){
 // offered (empty: the first division) and a known status (empty: Registered; Registered, Checked
 // In / Checked, No Show / NoShow, in any case); other rows are not added (before: an unknown
 // division was created, an unknown status kept as typed) and ksmPasteNotice() names them.
-/** @type {any[]} */
-let ksmPasteRefused=[];
+let ksmPasteRefused:any[]=[];
 const KSM_PASTE_STATUSES={'':'Registered','registered':'Registered','checked in':'Checked','checked':'Checked','no show':'NoShow','noshow':'NoShow'};
 // A typed division matches an offered one ignoring case, extra spaces, the dash kind ("1-3" for
 // Setup's "1–3") and the apostrophe kind ("Women's" for "Women’s"); the offered spelling is kept.
 // '' when none matches.
-function ksmOfferedDivision(division){
+function ksmOfferedDivision(division?){
   const key=d=>String(d).toLowerCase().replace(/[‐-―−]/g,'-').replace(/[‘’ʼ′]/g,"'").replace(/\s+/g,' ').trim();
   return selectDivisions(getState()).find(d=>key(d)===key(division))||'';
 }
-export function ksmPasteRow(name,dojo,division,seed,status){
+export function ksmPasteRow(name?,dojo?,division?,seed?,status?){
   const st=KSM_PASTE_STATUSES[String(status||'').trim().toLowerCase()],why=[];
   if(division)division=ksmOfferedDivision(division)||division;
   if(division&&!selectDivisions(getState()).includes(division))why.push(`division "${division}" is not offered`);
@@ -190,7 +187,7 @@ export function ksmPasteHelp(){
 // (ksmPasteRow(): an unknown division or status is not added and is listed); a player already
 // registered in that division is skipped, so Export CSV's own file can be imported again.
 const KSM_IMPORT_COLUMNS={name:'name',player:'name',firstname:'first',lastname:'last',dojo:'dojo',club:'dojo',academy:'dojo',division:'division',seed:'seed',status:'status'};
-function ksmParseCsv(text){
+function ksmParseCsv(text?){
   const rows=[];let row=[],cell='',quoted=false;
   text=String(text||'').replace(/^﻿/,'');
   for(let i=0;i<text.length;i++){
@@ -206,14 +203,14 @@ function ksmParseCsv(text){
 }
 export function ksmImportCSV(){
   if(typeof isReadOnlySession==='function'&&isReadOnlySession())return;
-  const input=/** @type {HTMLInputElement|null} */ (document.getElementById('ksmImportCsvFile'));
+  const input=((document.getElementById('ksmImportCsvFile')) as HTMLInputElement|null);
   input.value='';input.click();
 }
-export function ksmImportCSVFile(event){
+export function ksmImportCSVFile(event?){
   const file=event.target.files&&event.target.files[0];
   if(file)file.text().then(text=>ksmImportCSVText(text,file.name));
 }
-function ksmImportCSVText(text,fileName){
+function ksmImportCSVText(text?,fileName?){
   const rows=ksmParseCsv(text),cols={};
   (rows[0]||[]).forEach((h,i)=>{const key=KSM_IMPORT_COLUMNS[h.toLowerCase().replace(/[^a-z]/g,'')];if(key&&!(key in cols))cols[key]=i});
   if(!('name' in cols)&&!('first' in cols||'last' in cols)){
@@ -253,7 +250,7 @@ function ksmImportCSVText(text,fileName){
 export function ksmExhibitionsEnabled(){return ksmSetting('exhibitionEnabled')==='Enabled'}
 // #129: the tournament is drawn: the tab bar drops Generate Tournament (Regenerate Tournament lives in Setup's Danger zone).
 export function ksmTournamentGenerated(){return !!selectGenerated(getState())}
-export function ksmRenderRegistrationTab(mode){
+export function ksmRenderRegistrationTab(mode?){
   window.ksmRegistrationTabRequested={mode};
   window.dispatchEvent(new CustomEvent('ksm:registration-tab'));
 }
@@ -273,20 +270,19 @@ function ksmSyncExhibitionTab(){
 // (removed, or changed on the other device too) or more than one, the edit is dropped with a
 // notice. (var without a value, the map made on first use: renderTeams() runs at boot, before this part of
 // app.js, and a declaration with a value would drop that map when it runs.)
-/** @type {WeakMap<object,any>|undefined} */
-let ksmRegistrationEntries;
+let ksmRegistrationEntries:WeakMap<object,any>|undefined;
 // Written from outside through window (the React registration module clears them; tests set them): the setters.
 export let ksmTeamsStale,ksmExhibitionsStale;
-export function setKsmTeamsStale(value){ksmTeamsStale=value}
-export function setKsmExhibitionsStale(value){ksmExhibitionsStale=value}
+export function setKsmTeamsStale(value?){ksmTeamsStale=value}
+export function setKsmExhibitionsStale(value?){ksmExhibitionsStale=value}
 const KSM_TEAM_FIELDS=['id','teamDivisionId','team','division','type','senpo','jiho','chuken','fukusho','taisho','status'];
 const KSM_EXHIBITION_FIELDS=['white','red','division','status'];
-export function ksmBindRegistrationEntry(entry,row){
+export function ksmBindRegistrationEntry(entry?,row?){
   if(!ksmRegistrationEntries)ksmRegistrationEntries=new WeakMap();
   ksmRegistrationEntries.set(row,entry);return row;
 }
 // The entry's index in `list` now: its own place, the one equal entry of a new list, or -1.
-function ksmRegistrationEntryIndex(list,row,fields){
+function ksmRegistrationEntryIndex(list?,row?,fields?){
   const entry=ksmCurrentPerson(ksmRegistrationEntries?.get(row));
   if(!entry)return row.index;
   const own=list.indexOf(entry);
@@ -294,31 +290,31 @@ function ksmRegistrationEntryIndex(list,row,fields){
   const same=list.map((x,i)=>x&&fields.every(k=>String(x[k]??'')===String(entry[k]??''))?i:-1).filter(i=>i>=0);
   return same.length===1?same[0]:-1;
 }
-function ksmEditDropped(what,list){
+function ksmEditDropped(what?,list?){
   showKsmToast(`Your change to ${what} was not saved: the ${list} was updated from another device while you were typing. Enter it again.`,10000,true);
 }
 // What the cards' and rows' inline handlers ran (`state` is not a window property), for the
 // entry the card or row showed (F20).
-export function ksmSetTeamField(card,key,value){
+export function ksmSetTeamField(card?,key?,value?){
   const index=ksmRegistrationEntryIndex(selectTeams(getState()),card,KSM_TEAM_FIELDS);
   if(index<0){ksmEditDropped(ksmCurrentPerson(ksmRegistrationEntries.get(card)).team||'a team','team list');return}
   if(selectTeams(getState())[index]!==ksmCurrentPerson(ksmRegistrationEntries?.get(card)))ksmTeamsStale=true;
   if(key==='teamDivisionId'){ksmAssignTeamDivision(selectTeams(getState())[index],value);return}
   ksmUpdatePerson('team',index,{[key]:value});
 }
-export function ksmRemoveTeam(i){
+export function ksmRemoveTeam(i?){
   // Owner decision 18 (#29): × on a team of the generated team division asks first.
   const t=selectTeams(getState())[i];if(t&&t.team&&ksmInGeneratedDivision(t.team,t.teamDivisionId||'Team Tournament',true)&&!ksmConfirmRemove(t.team,t.teamDivisionId||'Team Tournament'))return;
   ksmRemovePerson('team',i);renderTeams();renderTournamentStatus();
 }
-export function ksmSetExhibitionField(row,key,value){
+export function ksmSetExhibitionField(row?,key?,value?){
   const index=ksmRegistrationEntryIndex(selectExhibitions(getState())||[],row,KSM_EXHIBITION_FIELDS);
   if(index<0){const x=ksmCurrentPerson(ksmRegistrationEntries.get(row));ksmEditDropped(x.white||x.red?`the exhibition match ${x.white||'?'} vs ${x.red||'?'}`:'an exhibition match','exhibition list');return}
   if(selectExhibitions(getState())[index]!==ksmCurrentPerson(ksmRegistrationEntries?.get(row)))ksmExhibitionsStale=true;
   ksmUpdatePerson('exhibition',index,{[key]:value});
 }
-export function ksmCycleExhibitionStatus(i){ksmCyclePersonStatus('exhibition',i);renderExhibitions()}
-export function ksmRemoveExhibition(i){ksmRemovePerson('exhibition',i);renderExhibitions()}
+export function ksmCycleExhibitionStatus(i?){ksmCyclePersonStatus('exhibition',i);renderExhibitions()}
+export function ksmRemoveExhibition(i?){ksmRemovePerson('exhibition',i);renderExhibitions()}
 
 // If the React module (app/react/main.tsx, a module script after app.js) did not run, say so on
 // Individual Players instead of an empty table, which nothing fills any more (e.g. an offline

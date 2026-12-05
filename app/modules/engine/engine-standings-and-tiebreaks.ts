@@ -1,106 +1,63 @@
-// @ts-check
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectCurrentDivision,selectMatches,selectPools,selectTeamBracketNodes} from '../selectors.ts';
 import {ksmShowMatch,state} from '../app-state.js';
-import {individualMatchReady} from '../court/court-match-order.js';
+import {individualMatchReady} from '../court/court-match-order.ts';
 import {ksmMoveCourtPointers} from '../court/court-pointers-store.ts';
 import {ksmAppendMatches,ksmInsertMatches,ksmSetDivisionMatches} from '../court/match-writes.ts';
 import {poolPositionsResolved,requiredSeedPlaces} from './engine-championship.ts';
 import {eligibleTeams,isTeamDivision,poolCourtFor} from './engine-pools.ts';
 import {replaceable} from '../replaceable.ts';
-import {ksmTeamSettings} from '../registration/team-divisions.js';
-import {divisionComplete} from '../results/results-and-awards.js';
+import {ksmTeamSettings} from '../registration/team-divisions.ts';
+import {divisionComplete} from '../results/results-and-awards.ts';
 import {isReadOnlySession} from '../session/staff-session-and-library.js';
 import {matchBelongsToCourtInState,matchHasSyncIdentity,matchSyncIdentity,nextReadyIndexInState} from '../sync/sync-state-and-rebase.js';
 import * as KSMEngine from '../../engine/index.ts';
 // Replaceable by tests (KSMTest.app.NAME = ...): see app/modules/replaceable.js. Callers use the exported const.
 /**
  * All regular bouts of the pool are done (tiebreaks aside); 0 when the pool has no bouts.
- * @param {string} poolLabel
- * @param {string} [div]
- * @returns {boolean|number}
  */
-function poolFinishedImpl(poolLabel,div=selectCurrentDivision(getState())){
+function poolFinishedImpl(poolLabel:string,div:string=selectCurrentDivision(getState())):boolean|number{
   return KSMEngine.poolFinished(selectAllMatches(getState())[div]||[],poolLabel);
 }
 export const poolFinished=replaceable('poolFinished',poolFinishedImpl);
-/**
- * @param {string} poolLabel
- * @param {string} div
- * @returns {boolean}
- */
-function pendingTiebreakImpl(poolLabel,div){
+function pendingTiebreakImpl(poolLabel:string,div:string):boolean{
   return KSMEngine.pendingTiebreak(selectAllMatches(getState())[div]||[],poolLabel);
 }
 export const pendingTiebreak=replaceable('pendingTiebreak',pendingTiebreakImpl);
 /**
  * Pool record only (wins, then points, then name).
- * @param {string} poolLabel
- * @param {string} [div]
- * @returns {PoolStandingRow[]}
  */
-function initialPoolStandingsImpl(poolLabel,div=selectCurrentDivision(getState())){
+function initialPoolStandingsImpl(poolLabel:string,div:string=selectCurrentDivision(getState())):PoolStandingRow[]{
   return KSMEngine.initialPoolStandings((selectPools(getState())[div]||[]).find(p=>p.label===poolLabel),selectAllMatches(getState())[div]||[]);
 }
 export const initialPoolStandings=replaceable('initialPoolStandings',initialPoolStandingsImpl);
 /**
  * Orders a tied group by its tiebreak series, one series after another.
- * @param {string} poolLabel
- * @param {string} div
- * @param {TiedGroup} target
- * @returns {{locked: TiebreakStatsRow[], unresolved: PoolStandingRow[], ordered: (PoolStandingRow|TiebreakStatsRow)[], lastStats: TiebreakStatsRow[]}}
  */
-function resolveTiebreakBaseGroupImpl(poolLabel,div,target){
+function resolveTiebreakBaseGroupImpl(poolLabel:string,div:string,target:TiedGroup):{locked: TiebreakStatsRow[], unresolved: PoolStandingRow[], ordered: (PoolStandingRow|TiebreakStatsRow)[], lastStats: TiebreakStatsRow[]}{
   return KSMEngine.resolveTiebreakBaseGroup(selectAllMatches(getState())[div]||[],poolLabel,target);
 }
 export const resolveTiebreakBaseGroup=replaceable('resolveTiebreakBaseGroup',resolveTiebreakBaseGroupImpl);
 /**
  * Pool standings; tied groups are ordered by their tiebreaks (their pool record is kept in wins/pts).
- * @param {string} poolLabel
- * @param {string} [div]
- * @returns {PoolStandingRow[]}
  */
-function poolStandingsImpl(poolLabel,div=selectCurrentDivision(getState())){
+function poolStandingsImpl(poolLabel:string,div:string=selectCurrentDivision(getState())):PoolStandingRow[]{
   const pool=(selectPools(getState())[div]||[]).find(p=>p.label===poolLabel);return pool?KSMEngine.poolStandings(pool,selectAllMatches(getState())[div]||[],requiredSeedPlaces(div)[poolLabel]||2):[];
 }
 export const poolStandings=replaceable('poolStandings',poolStandingsImpl);
-/**
- * @param {string} poolLabel
- * @param {string} div
- * @param {PoolStandingRow[]} players
- * @returns {{stats: TiebreakStatsRow[], done: Match[]}}
- */
-function tiebreakStatsForPlayers(poolLabel,div,players){
+function tiebreakStatsForPlayers(poolLabel:string,div:string,players:PoolStandingRow[]):{stats: TiebreakStatsRow[], done: Match[]}{
   return KSMEngine.tiebreakStatsForPlayers(selectAllMatches(getState())[div]||[],poolLabel,players);
 }
-/**
- * @param {string} poolLabel
- * @param {string} div
- * @param {PoolStandingRow[]} players
- * @param {number} series
- * @returns {{stats: TiebreakStatsRow[], matches: Match[]}}
- */
-function tiebreakSeriesStats(poolLabel,div,players,series){
+function tiebreakSeriesStats(poolLabel:string,div:string,players:PoolStandingRow[],series:number):{stats: TiebreakStatsRow[], matches: Match[]}{
   return KSMEngine.tiebreakSeriesStats(selectAllMatches(getState())[div]||[],poolLabel,players,series);
 }
 /**
  * Players still tied for a place that matters (up to reqSeed), or null.
- * @param {string} poolLabel
- * @param {string} div
- * @param {TiedGroup} target
- * @param {number} reqSeed
- * @returns {PoolStandingRow[]|null}
  */
-export function unresolvedRequiredTiebreakGroup(poolLabel,div,target,reqSeed){
+export function unresolvedRequiredTiebreakGroup(poolLabel:string,div:string,target:TiedGroup,reqSeed:number):PoolStandingRow[]|null{
   return KSMEngine.unresolvedRequiredTiebreakGroup(selectAllMatches(getState())[div]||[],poolLabel,target,reqSeed);
 }
-/**
- * @param {string} div
- * @param {string} pool
- * @param {PoolStandingRow[]} players
- * @returns {Match[]}
- */
-export function tiebreakMatchesForGroup(div,pool,players){
+export function tiebreakMatchesForGroup(div:string,pool:string,players:PoolStandingRow[]):Match[]{
   return KSMEngine.tiebreakMatchesForGroup(selectAllMatches(getState())?.[div]||[],div,pool,players,poolCourtFor(div,pool));
 }
 export const APPROVED_DYNAMIC_MATCH_TYPES=Object.freeze(new Set([
@@ -112,123 +69,54 @@ export const APPROVED_DYNAMIC_MATCH_TYPES=Object.freeze(new Set([
   'TEAM_5_PERSON_ROUND_ROBIN_TIEBREAK',
   'KACHINUKI_ROUND_ROBIN_TIEBREAK'
 ]));
-/**
- * @param {Match} match
- * @returns {boolean}
- */
-export function isIndividualPoolTiebreakMatch(match){return KSMEngine.isIndividualPoolTiebreakMatch(match);// moved to app/engine/match-helpers.ts
+export function isIndividualPoolTiebreakMatch(match:Match):boolean{return KSMEngine.isIndividualPoolTiebreakMatch(match);// moved to app/engine/match-helpers.ts
   }
-/**
- * @param {string} division
- * @param {string} pool
- * @param {{name: string, dojo: string}} a
- * @param {{name: string, dojo: string}} b
- * @param {boolean} [requiresWinner]
- * @param {number} [tiebreakSeries]
- * @param {number} [tiebreakIndex]
- * @returns {Match}
- */
-export function makeTiebreakMatch(division,pool,a,b,requiresWinner=false,tiebreakSeries=1,tiebreakIndex=0){
+export function makeTiebreakMatch(division:string,pool:string,a:{name: string, dojo: string},b:{name: string, dojo: string},requiresWinner:boolean=false,tiebreakSeries:number=1,tiebreakIndex:number=0):Match{
   return KSMEngine.makeTiebreakMatch(division,pool,a,b,requiresWinner,tiebreakSeries,tiebreakIndex,poolCourtFor(division,pool));
 }
-/**
- * @param {string} div
- * @param {string} pair
- * @returns {Match[]}
- */
-export function teamPairMatches(div,pair){
+export function teamPairMatches(div:string,pair:string):Match[]{
   return KSMEngine.teamPairMatches(selectAllMatches(getState())[div]||[],pair);
 }
-/**
- * @param {string} div
- * @param {string} pair
- * @returns {Match[]}
- */
-function teamPositionMatches(div,pair){
+function teamPositionMatches(div:string,pair:string):Match[]{
   return KSMEngine.teamPositionMatches(selectAllMatches(getState())[div]||[],pair);
 }
-/**
- * @param {string} div
- * @param {string} pair
- * @returns {TeamPairSummary}
- */
-export function teamPairSummary(div,pair){
+export function teamPairSummary(div:string,pair:string):TeamPairSummary{
   return KSMEngine.teamPairSummary(selectAllMatches(getState())[div]||[],pair);
 }
-/**
- * @param {string} [div]
- * @returns {string[]}
- */
-export function teamPairIds(div='Team Tournament'){
+export function teamPairIds(div:string='Team Tournament'):string[]{
   return KSMEngine.teamPairIds(selectAllMatches(getState())[div]||[]);
 }
-/**
- * @param {string} div
- * @param {string} pair
- * @returns {boolean}
- */
-export function teamRoundRobinPairResolved(div,pair){
+export function teamRoundRobinPairResolved(div:string,pair:string):boolean{
   return KSMEngine.teamRoundRobinPairResolved(selectAllMatches(getState())[div]||[],pair);
 }
-/**
- * @param {string} [div]
- * @returns {{complete: number, total: number}}
- */
-export function teamRoundRobinProgress(div='Team Tournament'){
+export function teamRoundRobinProgress(div:string='Team Tournament'):{complete: number, total: number}{
   return KSMEngine.teamRoundRobinProgress(selectAllMatches(getState())[div]||[]);
 }
-/**
- * @param {string} div
- */
-function allPoolMatchesComplete(div){let arr=selectAllMatches(getState())[div]||[];let poolMs=arr.filter(m=>m&&m.type==='individual' && !m.championship);return poolMs.length && poolMs.every(m=>m.done)}
-/**
- * @param {string} div
- * @returns {boolean}
- */
-function hasPendingIndividualTiebreak(div){return (selectAllMatches(getState())[div]||[]).some(m=>m&&m.type==='individual'&&m.tiebreak&&!m.done)}
-/**
- * @param {string} [div]
- * @returns {boolean}
- */
-export function isTeamRoundRobinDivision(div='Team Tournament'){
+function allPoolMatchesComplete(div:string){let arr=selectAllMatches(getState())[div]||[];let poolMs=arr.filter(m=>m&&m.type==='individual' && !m.championship);return poolMs.length && poolMs.every(m=>m.done)}
+function hasPendingIndividualTiebreak(div:string):boolean{return (selectAllMatches(getState())[div]||[]).some(m=>m&&m.type==='individual'&&m.tiebreak&&!m.done)}
+export function isTeamRoundRobinDivision(div:string='Team Tournament'):boolean{
   if(!isTeamDivision(div))return false;
   if((selectTeamBracketNodes(getState())?.[div]||[]).length)return false;
   const matches=selectAllMatches(getState())?.[div]||[];
   return matches.some(match=>match.teamPair&&(match.type==='teamPosition'||match.type==='teamPlayoff'||match.type==='kachinuki'));
 }
-/**
- * @param {string} [div]
- * @returns {TeamStandingRow[]}
- */
-export function teamStandings(div='Team Tournament'){
+export function teamStandings(div:string='Team Tournament'):TeamStandingRow[]{
   return KSMEngine.teamStandings(selectAllMatches(getState())[div]||[],eligibleTeams(div)||[],KSMEngine.teamRoundRobinCountedPlaces(ksmTeamSettings(div).teamAwardMode));
 }
 /**
  * After a team bout: a representative playoff when the pairing is level.
- * @param {Match} m
  */
-export function maybeCreateTeamTiebreak(m){
+export function maybeCreateTeamTiebreak(m:Match){
   const plan=KSMEngine.maybeCreateTeamTiebreak(m,selectAllMatches(getState())[m?.division]||[],ksmTeamSettings(m?.division).teamFormat);
-  if(plan)appendApprovedDynamicMatches(m.division,plan.anchor,/** @type {Match} */(plan.playoff),plan.dynamicType);
+  if(plan)appendApprovedDynamicMatches(m.division,plan.anchor,(plan.playoff as Match),plan.dynamicType);
   // F27: once every pairing of a team round robin is decided, teams still level on team wins,
   // bout wins and points for a place with an award (D2: Setup's team award mode) get a one-point
   // daihyosen (KSMEngine.teamRoundRobinTiebreakPlan).
   const rr=m&&isTeamRoundRobinDivision(m.division)?KSMEngine.teamRoundRobinTiebreakPlan(m,selectAllMatches(getState())[m.division]||[],eligibleTeams(m.division)||[],ksmTeamSettings(m.division).teamFormat,KSMEngine.teamRoundRobinCountedPlaces(ksmTeamSettings(m.division).teamAwardMode)):null;
-  if(rr)appendApprovedDynamicMatches(m.division,rr.anchor,/** @type {Match[]} */(rr.bouts),rr.dynamicType);
+  if(rr)appendApprovedDynamicMatches(m.division,rr.anchor,(rr.bouts as Match[]),rr.dynamicType);
 }
-/**
- * @param {string} poolLabel
- * @param {string} [div]
- * @returns {boolean}
- */
-function topSeedsResolved(poolLabel,div=selectCurrentDivision(getState())){return poolPositionsResolved(poolLabel,div);}
-/**
- * @param {TournamentState} targetState
- * @param {string} div
- * @param {Match[]} beforeArr
- * @param {Match[]} afterArr
- */
-function reindexPointersAfterMatchReorder(targetState,div,beforeArr,afterArr){
+function topSeedsResolved(poolLabel:string,div:string=selectCurrentDivision(getState())):boolean{return poolPositionsResolved(poolLabel,div);}
+function reindexPointersAfterMatchReorder(targetState:TournamentState,div:string,beforeArr:Match[],afterArr:Match[]){
   if(!targetState||!Array.isArray(beforeArr)||!Array.isArray(afterArr))return;
   const findMovedIndex=(oldIndex,court)=>{
     const n=Number(oldIndex);
@@ -241,10 +129,10 @@ function reindexPointersAfterMatchReorder(targetState,div,beforeArr,afterArr){
   // On the live `state` the court pointers are store data (#15 PR 13a): the new pointers (a new object per court, the
   // same keys) go in one court/pointersResolved at the end; a payload copy is a plain object, written in place.
   const live=targetState===state;
-  /** @type {any} */ const moved={courtState:{},courtActiveDivision:{}};
+  const moved:any={courtState:{},courtActiveDivision:{}};
   if(!live){
-    targetState.courtState=targetState.courtState||/** @type {ByCourt<CourtState>} */({});
-    targetState.courtActiveDivision=targetState.courtActiveDivision||/** @type {ByCourt<string|null>} */({});
+    targetState.courtState=targetState.courtState||(({}) as ByCourt<CourtState>);
+    targetState.courtActiveDivision=targetState.courtActiveDivision||(({}) as ByCourt<string|null>);
   }
   for(const court of ['A','B']){
     const cs=targetState.courtState?.[court];
@@ -265,12 +153,7 @@ function reindexPointersAfterMatchReorder(targetState,div,beforeArr,afterArr){
   }
   if(live)ksmMoveCourtPointers('pointersResolved',moved);
 }
-/**
- * @param {TournamentState} targetState
- * @param {string} div
- * @param {string} [source]
- */
-export function normalizeIndividualPoolTiebreakOrderInState(targetState,div,source='tiebreak order repair'){
+export function normalizeIndividualPoolTiebreakOrderInState(targetState:TournamentState,div:string,source:string='tiebreak order repair'){
   const arr=targetState?.allMatches?.[div];
   if(!Array.isArray(arr)||!arr.some(isIndividualPoolTiebreakMatch))return false;
   const before=[...arr];
@@ -303,23 +186,15 @@ export function normalizeIndividualPoolTiebreakOrderInState(targetState,div,sour
   console.info('[KSM Tiebreak Order] Repaired pool-local tiebreak placement',{source,division:div});
   return true;
 }
-/**
- * @param {TournamentState} targetState
- * @param {string} [source]
- */
-export function normalizeAllIndividualPoolTiebreakOrder(targetState,source='tiebreak order repair'){
+export function normalizeAllIndividualPoolTiebreakOrder(targetState:TournamentState,source:string='tiebreak order repair'){
   let repaired=0;
   Object.keys(targetState?.allMatches||{}).forEach(div=>{if(normalizeIndividualPoolTiebreakOrderInState(targetState,div,source))repaired++});
   return repaired;
 }
 /**
  * Inserts tiebreak/representative matches after `afterMatch`; only APPROVED_DYNAMIC_MATCH_TYPES.
- * @param {string} div
- * @param {Match} afterMatch
- * @param {Match|Match[]} matches
- * @param {DynamicMatchType} dynamicType
  */
-export function appendApprovedDynamicMatches(div,afterMatch,matches,dynamicType){
+export function appendApprovedDynamicMatches(div:string,afterMatch:Match,matches:Match|Match[],dynamicType:DynamicMatchType){
   if(!APPROVED_DYNAMIC_MATCH_TYPES.has(dynamicType))throw new Error('Unauthorized dynamic Match Object type: '+dynamicType);
   const arr=selectAllMatches(getState())[div]||[];
   const list=(Array.isArray(matches)?matches:[matches]).filter(Boolean);
@@ -342,9 +217,8 @@ export function appendApprovedDynamicMatches(div,afterMatch,matches,dynamicType)
 }
 /**
  * After a pool bout: creates tiebreak matches for ties that decide a needed place.
- * @param {Match} m
  */
-export function maybeCreateTiebreaks(m){
+export function maybeCreateTiebreaks(m:Match){
   if(!m || m.type!=='individual') return;
   let div=m.division, arr=selectAllMatches(getState())[div]||selectMatches(getState());
   let originalDone=(arr.filter(x=>x.pool===m.pool&&x.type==='individual'&&!x.tiebreak&&!x.championship).every(x=>x.done));
@@ -362,10 +236,7 @@ export function maybeCreateTiebreaks(m){
     if(newMatches.length){appendApprovedDynamicMatches(div,m,newMatches,'INDIVIDUAL_POOL_TIEBREAK');return;}
   }
 }
-/**
- * @param {string} [div]
- */
-export function teamRoundRobinPlacements(div='Team Tournament'){
+export function teamRoundRobinPlacements(div:string='Team Tournament'){
   return KSMEngine.teamRoundRobinPlacements(!!divisionComplete(div),selectAllMatches(getState())[div]||[],eligibleTeams(div)||[],KSMEngine.teamRoundRobinCountedPlaces(ksmTeamSettings(div).teamAwardMode));
 }
 // Found in external PR review (#35): the places a daihyosen decides follow Setup's team award mode
@@ -386,7 +257,7 @@ export function ksmAddDaihyosenForTeamAwards(){
     if(!isTeamRoundRobinDivision(div))return;
     const rr=KSMEngine.teamRoundRobinMissingDaihyosen(selectAllMatches(getState())[div]||[],eligibleTeams(div)||[],ksmTeamSettings(div).teamFormat,KSMEngine.teamRoundRobinCountedPlaces(ksmTeamSettings(div).teamAwardMode));
     if(!rr)return;
-    appendApprovedDynamicMatches(div,rr.anchor,/** @type {Match[]} */(rr.bouts),rr.dynamicType);
+    appendApprovedDynamicMatches(div,rr.anchor,(rr.bouts as Match[]),rr.dynamicType);
     added.push(div);
   });
   return added;

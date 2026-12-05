@@ -1,10 +1,10 @@
 import {getState} from '../../store/index.ts';
 import {selectCourtActiveDivision,selectCourtState} from '../selectors.ts';
-import {isTeamMatch} from '../court/court-match-order.js';
+import {isTeamMatch} from '../court/court-match-order.ts';
 import {courtCurrentMatch,teamSideLabel} from '../court/court-queue-and-views.ts';
 import {ksmRenderTv} from '../react-bridges/tv.ts';
 import {audienceMeta,tvIndividualSideLabel,tvUpcomingMatches} from './live-scores.ts';
-import {divisionComplete} from './results-and-awards.js';
+import {divisionComplete} from './results-and-awards.ts';
 import {resultPlacements} from './results-screen.ts';
 // ==========================================================
 // KSM v3.15.14 — clean-room fixed-grid TV renderer

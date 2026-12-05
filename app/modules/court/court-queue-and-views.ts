@@ -1,6 +1,6 @@
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectCompetitors,selectCourtActiveDivision,selectCourtState,selectCurrentDivision,selectCurrentIndex,selectScore,selectTeamBracketNodes,selectTeams} from '../selectors.ts';
-import {findNextForCourt,isCourtScorekeeper,isTeamMatch,setCourtPointer,sortTeamMatches} from './court-match-order.js';
+import {findNextForCourt,isCourtScorekeeper,isTeamMatch,setCourtPointer,sortTeamMatches} from './court-match-order.ts';
 import {eliminationFinalDone,matchBelongsToCourt} from '../engine/engine-generation.js';
 import {eligibleTeams} from '../engine/engine-pools.ts';
 import {esc,jsArg} from '../html-text.ts';

@@ -8,7 +8,7 @@
 // equal after every action); a court change for that key is the Setup's (ksmSetTeamCourt()), never a division action.
 import {selectDivisionCourts,selectDivisionRenames,selectDivisionTypes,selectDivisions,selectHiddenPresets} from '../selectors.ts';
 import {dispatch,getState,tournamentSlice} from '../../store/index.ts';
-import {ksmSetTeamCourt} from '../registration/team-divisions.js';
+import {ksmSetTeamCourt} from '../registration/team-divisions.ts';
 import {settingsMeta} from '../sync/cloud-session-and-autosave.js';
 import * as KSMEngine from '../../engine/index.ts';
 import type {DivisionListsState as DivisionLists} from '../../engine/index.ts';

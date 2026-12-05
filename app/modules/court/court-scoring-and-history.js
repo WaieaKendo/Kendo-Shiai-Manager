@@ -2,7 +2,7 @@
 import {replaceable} from '../replaceable.ts';
 import {ksmEmptyScore,ksmLoadedKeyOrder,ksmSetScore,state,stateFieldIsDerived,storeFieldPath} from '../app-state.js';
 import {maybeCreateKachinukiNext,renderAll} from './court-context-and-pool-editing.js';
-import {applyCourtState,findNextForCourt,syncOwnCourtPointer} from './court-match-order.js';
+import {applyCourtState,findNextForCourt,syncOwnCourtPointer} from './court-match-order.ts';
 import {KSM_UNDO_LOG_LIMIT,ksmMoveCourtHistory,ksmRecordCourtAction,ksmSetCourtHistories} from './court-history-store.ts';
 import {ksmPlanMatchPaths,ksmUpdateMatch,ksmWriteMatchPath} from './match-writes.ts';
 import {getState,holdNotifications} from '../../store/index.ts';
@@ -12,7 +12,7 @@ import {enforceUniqueIndividualMatches,maybeAdvanceChampionship,maybeCreateChamp
 import {renderPools} from '../engine/engine-generation.js';
 import {completedResultSnapshot} from '../engine/engine-result-integrity.ts';
 import {maybeAdvanceIndividualSingleElim} from '../engine/engine-single-elim.ts';
-import {maybeCreateTeamTiebreak,maybeCreateTiebreaks} from '../engine/engine-standings-and-tiebreaks.js';
+import {maybeCreateTeamTiebreak,maybeCreateTiebreaks} from '../engine/engine-standings-and-tiebreaks.ts';
 import {maybeAdvanceTeamBracket} from '../engine/engine-team-bracket.ts';
 import {criticalAutoSave} from '../sync/cloud-session-and-autosave.js';
 import {renderProgress} from '../navigation.ts';

@@ -1,6 +1,6 @@
 // Court view commands (step 3 of #15, docs/COMMANDS.md): which court this device scores, and which court Live Scores
 // follows. Behaviour as the nav's handlers had it; the nav still closes its own menus (view state stays out of commands).
-import {openCourt,openPublicCourt} from '../court/court-match-order.js';
+import {openCourt,openPublicCourt} from '../court/court-match-order.ts';
 import {pinCourtLocally} from '../sync/sync-state-and-rebase.js';
 import {OK} from './result.ts';
 import type {CommandResult} from './result.ts';

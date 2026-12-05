@@ -1,9 +1,9 @@
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectTeamElimTeams} from '../selectors.ts';
 import {eligibleTeams} from './engine-pools.ts';
-import {teamPairMatches} from './engine-standings-and-tiebreaks.js';
+import {teamPairMatches} from './engine-standings-and-tiebreaks.ts';
 import {syncTeamBracket} from './engine-team-matches.ts';
-import {ksmTeamSettings} from '../registration/team-divisions.js';
+import {ksmTeamSettings} from '../registration/team-divisions.ts';
 import * as KSMEngine from '../../engine/index.ts';
 /**
  * Bracket side: team number n (1-based registration order).
