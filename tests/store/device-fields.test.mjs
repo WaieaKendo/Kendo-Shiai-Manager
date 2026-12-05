@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createKsmStore, deviceSlice, dispatch, getState, setStoreStrict, rootReducer } from '../../app/store/index.ts';
-import {ksmLoadTournamentState, state, storeFieldPath} from '../../app/modules/app-state.js';
+import {ksmLoadTournamentState, state, storeFieldPath} from '../../app/modules/app-state.ts';
 import {ksmSetPoolViewDivision} from '../../app/modules/device-actions.ts';
 
 const actions = deviceSlice.actions;

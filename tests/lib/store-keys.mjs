@@ -3,7 +3,7 @@
 // text rule included); a derived key (state.matches) is ignored; a plain key is assigned to `target`. The action type is
 // the tests' own: the root reducer applies any action's `payload.writes` (app/store/store.ts), the app never sends it.
 import { dispatch } from '../../app/store/index.ts';
-import { state, stateFieldIsDerived, storeFieldPath, storeWrites } from '../../app/modules/app-state.js';
+import { state, stateFieldIsDerived, storeFieldPath, storeWrites } from '../../app/modules/app-state.ts';
 
 export const TEST_KEYS_ASSIGNED = 'test/storeKeysAssigned';
 

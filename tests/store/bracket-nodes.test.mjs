@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { createKsmStore, getState, setStoreStrict, tournamentSlice } from '../../app/store/index.ts';
-import { ksmLoadTournamentState, state, storeFieldPath } from '../../app/modules/app-state.js';
+import { ksmLoadTournamentState, state, storeFieldPath } from '../../app/modules/app-state.ts';
 import { drawHelpers } from '../lib/draw-helpers.mjs';
 import { vmStore } from '../lib/vm-store.mjs';
 
@@ -41,7 +41,7 @@ test('the four fields are enumerable store getters at the literal\'s places, {} 
   const snap = json(state);
   assert.deepEqual(NODE_KEYS.map(k => snap[k]), [{}, {}, {}, {}]);
   const keys = Object.keys(state);
-  // The literal's order (app-state.js): brackets, championshipNodes, teamBracketState, teamBracketNodes, singleElimNodes, …, teamElimTeams.
+  // The literal's order (app-state.ts): brackets, championshipNodes, teamBracketState, teamBracketNodes, singleElimNodes, …, teamElimTeams.
   assert.deepEqual(keys.slice(0, 5), ['brackets', 'championshipNodes', 'teamBracketState', 'teamBracketNodes', 'singleElimNodes']);
   assert.ok(keys.indexOf('generated') < keys.indexOf('teamElimTeams') && keys.indexOf('teamElimTeams') < keys.indexOf('managementRevision'));
 });
@@ -140,7 +140,7 @@ test('source: every write to the nodes is an action (no assignment, delete, list
   const F = '(championshipNodes|singleElimNodes|teamBracketNodes|teamElimTeams)';
   const write = new RegExp(`(?<![\\w.])state\\.${F}\\b(\\??\\.?\\[[^\\]]*\\](\\.\\w+|\\[[^\\]]*\\])?)?\\s*(=(?!=)|\\+\\+|\\+=)|delete\\s+state\\.${F}\\b|(?<![\\w.])state\\.${F}(\\?\\.)?(\\[[^\\]]*\\])?\\.(push|splice|sort|reverse|unshift|pop|shift|fill|copyWithin)\\(`);
   const bad = [];
-  for (const file of files.filter(f => f !== 'app/modules/app-state.js')) {
+  for (const file of files.filter(f => f !== 'app/modules/app-state.ts')) {
     read(file).split('\n').forEach((line, i) => {
       if (write.test(line) || /\.winner\s*=(?!=)/.test(line)) bad.push(`${file}:${i + 1}: ${line.trim().slice(0, 120)}`);
     });

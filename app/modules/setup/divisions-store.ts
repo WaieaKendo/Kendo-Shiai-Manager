@@ -1,6 +1,6 @@
 // The division lists in the store (#15 PR 9, docs/STORE.md section 3 item 9): `divisions`, `divisionTypes`,
 // `divisionCourts`, `hiddenPresets` and `divisionRenames` are the `tournament` slice's; `state` reads them through
-// getters (app/modules/app-state.js). Every write is one of these helpers: the edit is pure engine code
+// getters (app/modules/app-state.ts). Every write is one of these helpers: the edit is pure engine code
 // (app/engine/division-lists.ts, divisions.ts) run on the current lists, and its result is one tournament/division…
 // action. Nothing is dispatched when nothing changes. Like the old in-place writes, none of them schedules a save or
 // renders: the caller does what it did before.

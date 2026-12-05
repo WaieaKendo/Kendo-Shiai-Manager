@@ -10,7 +10,7 @@ import { createSelector } from '@reduxjs/toolkit';
 import {
   createKsmStore, getState, setStoreStrict, storeIsStrict, subscribe, tournamentLoaded, PRODUCTION_BUILD,
 } from '../../app/store/index.ts';
-import { ksmLoadTournamentState, ksmLoadedKeyOrder, ksmSnapshot, moveToStore, state, stateFieldIsDerived, storeFieldPath } from '../../app/modules/app-state.js';
+import { ksmLoadTournamentState, ksmLoadedKeyOrder, ksmSnapshot, moveToStore, state, stateFieldIsDerived, storeFieldPath } from '../../app/modules/app-state.ts';
 import { assignStoreKeys } from '../lib/store-keys.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');

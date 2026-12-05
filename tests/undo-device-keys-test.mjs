@@ -20,7 +20,7 @@ import vm from 'node:vm';
 import { extractFunction, html, withDependencies } from './lib/ksm-source.mjs';
 import { gitShow } from './lib/git-show.mjs';
 import { vmStore } from './lib/vm-store.mjs';
-import { moveToStore } from '../app/modules/app-state.js';
+import { moveToStore } from '../app/modules/app-state.ts';
 import { setStoreStrict, storeIsStrict } from '../app/store/index.ts';
 
 // The 4.0 code assigns `state.matches` / `current` / `score` and writes the bouts in place, as production tolerates (docs/STORE.md point 8): its

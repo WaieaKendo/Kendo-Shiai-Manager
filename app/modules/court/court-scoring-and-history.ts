@@ -1,5 +1,5 @@
 import {replaceable} from '../replaceable.ts';
-import {ksmLoadedKeyOrder,state,stateFieldIsDerived,storeFieldPath} from '../app-state.js';
+import {ksmLoadedKeyOrder,state,stateFieldIsDerived,storeFieldPath} from '../app-state.ts';
 import {ksmEmptyScore,ksmSetScore} from '../device-actions.ts';
 import {maybeCreateKachinukiNext,renderAll} from './court-context-and-pool-editing.ts';
 import {applyCourtState,findNextForCourt,syncOwnCourtPointer} from './court-match-order.ts';

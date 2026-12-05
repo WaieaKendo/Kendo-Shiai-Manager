@@ -7,7 +7,7 @@ export interface DivisionRename { id: string; from: string; to: string }
 
 /**
  * The standard divisions a new tournament starts with: name, format, court (#15 PR 9: here so the store's initial
- * `tournament` slice and app/modules/app-state.js build the same values).
+ * `tournament` slice and app/modules/app-state.ts build the same values).
  */
 export const DIVISION_PRESETS: readonly (readonly [string, string, 'A' | 'B'])[] = [
   ['Yonenbu (11 years and under)', 'Round Robin', 'A'], ['Shonenbu (12–14 years old)', 'Round Robin', 'A'],

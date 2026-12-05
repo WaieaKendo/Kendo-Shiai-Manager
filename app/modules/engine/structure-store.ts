@@ -1,7 +1,7 @@
 // The draw structure in the store (#15 PR 12a and 12b, docs/STORE.md section 3 item 12): `pools`, `teamPools`, `brackets`,
 // `singleElimComps`, `byeWinners`, `generated`, `managementRevision` and the bracket nodes (`championshipNodes`,
 // `singleElimNodes`, `teamBracketNodes`, `teamElimTeams`) are the `tournament` slice's; `state` reads them through getters
-// (app/modules/app-state.js). Every write is one tournament/… action through ksmSetDraw(), with maps the caller computed
+// (app/modules/app-state.ts). Every write is one tournament/… action through ksmSetDraw(), with maps the caller computed
 // from the current ones (ksmDrawWith(), ksmEditedPools(), ksmNodesWithWinners()), like the division and people edits. The
 // draw is store data (frozen in the tests): a pool, a player row, an entrant, a node or a template is never edited in
 // place; an edit builds the new rows. A division drawn starts its queue position (`currentByDivision`, the court pointers'

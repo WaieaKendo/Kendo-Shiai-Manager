@@ -1,6 +1,6 @@
 // What this device shows and its score pad: the court it runs, the court Live Scores / the TV follows, the division and
 // bout its court screen shows, the Pools tab's division, and the pad's score. Written only through device/… actions
-// (docs/STORE.md section 2 point 1, #15 PRs 5-7); read through the store's selectors. Moved out of app-state.js in item
+// (docs/STORE.md section 2 point 1, #15 PRs 5-7); read through the store's selectors. Moved out of app-state.ts in item
 // 14c-6, so that file no longer holds anything an app module reads `state` for.
 import {deviceSlice,dispatch,getState,tournamentLoaded} from '../store/index.ts';
 import {selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectPoolViewDivision,selectPublicCourt,selectScore} from './selectors.ts';

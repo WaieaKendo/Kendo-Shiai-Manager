@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { createKsmStore, dispatch, getState, setStoreStrict, tournamentSlice } from '../../app/store/index.ts';
-import { ksmLoadTournamentState, state, storeFieldPath } from '../../app/modules/app-state.js';
+import { ksmLoadTournamentState, state, storeFieldPath } from '../../app/modules/app-state.ts';
 import { assignStoreKeys } from '../lib/store-keys.mjs';
 import { drawHelpers } from '../lib/draw-helpers.mjs';
 import { vmStore } from '../lib/vm-store.mjs';
@@ -155,7 +155,7 @@ test('source: every write to the draw is an action (no assignment, delete, list 
   const F = '(pools|teamPools|brackets|singleElimComps|byeWinners|generated|managementRevision)';
   const write = new RegExp(`(?<![\\w.])state\\.${F}\\b(\\??\\.?\\[[^\\]]*\\](\\.\\w+|\\[[^\\]]*\\])?)?\\s*(=(?!=)|\\+\\+|\\+=)|delete\\s+state\\.${F}\\b|(?<![\\w.])state\\.${F}(\\?\\.)?(\\[[^\\]]*\\])?\\.(push|splice|sort|reverse|unshift|pop|shift|fill|copyWithin)\\(`);
   const bad = [];
-  for (const file of files.filter(f => f !== 'app/modules/app-state.js')) {
+  for (const file of files.filter(f => f !== 'app/modules/app-state.ts')) {
     read(file).split('\n').forEach((line, i) => { if (write.test(line)) bad.push(`${file}:${i + 1}: ${line.trim().slice(0, 120)}`); });
   }
   assert.deepEqual(bad, []);

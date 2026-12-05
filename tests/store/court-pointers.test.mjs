@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { courtActions, createKsmStore, getState, setStoreStrict, tournamentSlice } from '../../app/store/index.ts';
-import { ksmLoadTournamentState, state, storeFieldPath } from '../../app/modules/app-state.js';
+import { ksmLoadTournamentState, state, storeFieldPath } from '../../app/modules/app-state.ts';
 import { extractFunction, html } from '../lib/ksm-source.mjs';
 import { plainSelectors } from '../lib/plain-selectors.mjs';
 
@@ -29,7 +29,7 @@ test('the three fields are enumerable store getters at the literal\'s places, wi
   }
   const snap = json(state);
   assert.deepEqual(KEYS.map(k => snap[k]), [{}, { A: { division: null, index: 0 }, B: { division: null, index: 0 } }, { A: null, B: null }]);
-  // The literal's order (app-state.js): …, allMatches, currentByDivision, courtState, matches, …, publicCourt, courtActiveDivision, regMode, …
+  // The literal's order (app-state.ts): …, allMatches, currentByDivision, courtState, matches, …, publicCourt, courtActiveDivision, regMode, …
   const keys = Object.keys(state);
   assert.deepEqual(keys.slice(keys.indexOf('allMatches'), keys.indexOf('allMatches') + 4), ['allMatches', 'currentByDivision', 'courtState', 'matches']);
   assert.deepEqual(keys.slice(keys.indexOf('publicCourt'), keys.indexOf('publicCourt') + 3), ['publicCourt', 'courtActiveDivision', 'regMode']);
@@ -168,7 +168,7 @@ test('source: every write to the pointers is an action (no assignment, delete or
   const F = '(courtState|courtActiveDivision|currentByDivision)';
   const write = new RegExp(`(?<![\\w.])state\\.${F}\\b(\\??\\.?\\[[^\\]]*\\](\\.\\w+|\\[[^\\]]*\\])?)?\\s*(=(?!=)|\\+\\+|\\+=)|delete\\s+state\\.${F}\\b|Object\\.assign\\(state\\.${F}`);
   const bad = [];
-  for (const file of files.filter(f => f !== 'app/modules/app-state.js')) {
+  for (const file of files.filter(f => f !== 'app/modules/app-state.ts')) {
     read(file).split('\n').forEach((line, i) => { if (write.test(line)) bad.push(`${file}:${i + 1}: ${line.trim().slice(0, 120)}`); });
   }
   assert.deepEqual(bad, []);

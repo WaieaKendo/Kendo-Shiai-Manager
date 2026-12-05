@@ -1,5 +1,5 @@
 import {selectCurrentCourt,selectTeamDivisions} from '../selectors.ts';
-import {ksmSnapshot} from '../app-state.js';
+import {ksmSnapshot} from '../app-state.ts';
 import {toggleStaffSession} from '../auth/auth0-access.ts';
 import {ksmNormalizeTimerSettings} from '../court/match-timer.ts';
 import {ksmPersistentSaveStatusText,ksmRenderConnectionStatus,ksmRenderSaveStatus} from '../react-bridges/shell.ts';

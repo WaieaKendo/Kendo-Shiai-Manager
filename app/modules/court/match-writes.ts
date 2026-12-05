@@ -21,7 +21,7 @@
 // dispatches nothing, so the read paths that sort or dedupe a division's list on every render (the court queue, Live
 // Scores, the TV, findNextForCourt()) never dispatch when the list is already as they want it (a subscriber that renders
 // would loop).
-import {state} from '../app-state.js';
+import {state} from '../app-state.ts';
 import {dispatch,getState,matchActions} from '../../store/index.ts';
 import {selectAllMatches,selectCurrentCourt} from '../selectors.ts';
 import {settingsMeta} from '../sync/cloud-session-and-autosave.ts';

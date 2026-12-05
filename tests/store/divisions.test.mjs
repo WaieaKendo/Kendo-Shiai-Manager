@@ -8,7 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createKsmStore, dispatch, getState, setStoreStrict, tournamentLoaded, tournamentSlice, withTeamCourt } from '../../app/store/index.ts';
-import { ksmLoadTournamentState, state, storeFieldPath } from '../../app/modules/app-state.js';
+import { ksmLoadTournamentState, state, storeFieldPath } from '../../app/modules/app-state.ts';
 import { assignStoreKeys } from '../lib/store-keys.mjs';
 import * as KSMEngine from '../../app/engine/index.ts';
 

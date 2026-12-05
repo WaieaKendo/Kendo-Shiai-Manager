@@ -1,5 +1,5 @@
 // The people in the store (#15 PR 10, docs/STORE.md section 3 item 10): `competitors`, `teams`, `exhibitions` and
-// `teamDivisions` are the `tournament` slice's; `state` reads them through getters (app/modules/app-state.js). Every
+// `teamDivisions` are the `tournament` slice's; `state` reads them through getters (app/modules/app-state.ts). Every
 // write is one of these helpers, one tournament/… action each. Rows are store data (frozen in the tests): a row is never
 // edited in place; its fields change through …Updated.
 // How a row is named: by its index in its list, resolved by the caller right before the dispatch from the row the screen

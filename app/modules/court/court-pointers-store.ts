@@ -1,6 +1,6 @@
 // The court pointers in the store (#15 PR 13a, docs/STORE.md section 3 item 13): `courtState` (what each court runs:
 // {division, index}), `courtActiveDivision` (each court's division, kept twice for 4.0) and `currentByDivision` (each
-// division's queue position) are the `tournament` slice's; `state` reads them through getters (app/modules/app-state.js).
+// division's queue position) are the `tournament` slice's; `state` reads them through getters (app/modules/app-state.ts).
 // Every write is one court/… action through ksmMoveCourtPointers() (`meta.court`: the court whose pointer moves), a
 // division's draw (its queue position rides in the draw action, structure-store.js) or the rename
 // (tournament/divisionRenamed). A pointer is store data (frozen in the tests): never `cs.index++`, build a new one.

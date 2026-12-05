@@ -1,5 +1,5 @@
 // Selectors over the store's state (#15 item 14c, docs/STORE.md section 3): what a module's `state.x` read turns into,
-// `selectX(getState())`. Each returns what the `state` getter of that key returns (state.matches is derived as in app-state.js),
+// `selectX(getState())`. Each returns what the `state` getter of that key returns (state.matches is derived as in app-state.ts),
 // typed as `state` was (TournamentState, app/types/tournament.d.ts), so a read after a write is the new value. They are
 // functions of the two slices (selectDevice, selectTournament: the only selectors in the store bundle, whose exports keep their
 // names and are at the size budget, section 5), so these cost the store bundle nothing and the bundler mangles their names.

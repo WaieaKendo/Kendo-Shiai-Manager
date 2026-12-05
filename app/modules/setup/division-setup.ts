@@ -1,7 +1,7 @@
 import {getState} from '../../store/index.ts';
 import type {MatchUpdate} from '../court/match-writes.ts';
 import {selectAllMatches,selectCourtState,selectCurrentCourt,selectDivisionCourts,selectDivisionTypes,selectDivisions,selectSingleElimNodes} from '../selectors.ts';
-import {DIVISION_PRESETS} from '../app-state.js';
+import {DIVISION_PRESETS} from '../app-state.ts';
 import {ksmShowDivision,ksmShowMatch} from '../device-actions.ts';
 import {findNextForCourt,individualMatchReady,isTeamMatch,renderDivisions} from '../court/court-match-order.ts';
 import {ksmDivisionReadyOnCourt} from '../react-bridges/court.ts';

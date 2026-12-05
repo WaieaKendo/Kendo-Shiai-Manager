@@ -2,9 +2,9 @@
 
 Status (2026-11-17): **prep done (PR 2), Undo/Redo without device keys (PR 3), loads keep the device view (PR 4), device fields moved: `regMode`, `poolViewDivision` (PR 5), the court view (PR 6), `matches` derived and `current` / `score` moved (PR 7), the Setup form in `tournament.settings` (PR 8), `teamAwardMode` and the team court read it (PR 8b), the divisions (PR 9), the people (PR 10), the awards and grand champions (PR 11), the draw structure (PR 12a), the bracket nodes (PR 12b), the court pointers (PR 13a), the court history and Undo/Redo (PR 13b), the bouts (PR 13c-1, 13c-2), the writes and notifications of `state` retired (item 14a)**. `app/store/` holds a Redux Toolkit store (slices
 `tournament` and `device`). app.js imports it as a separate tree-shaken, minified
-bundle (+9.2 kB gzip since PR 10, section 5) and sets `window.KSMStore`; `app/modules/app-state.js` has the helpers the field
+bundle (+9.2 kB gzip since PR 10, section 5) and sets `window.KSMStore`; `app/modules/app-state.ts` has the helpers the field
 moves used (`moveToStore()`, `ksmLoadTournamentState()`, section 2). Every tournament and device field is in the store;
-`state` (`app/modules/app-state.js`) is its getters, the derived `matches` and three dead plain keys, and is still how
+`state` (`app/modules/app-state.ts`) is its getters, the derived `matches` and three dead plain keys, and is still how
 most code reads (section 3 item 14). This document is the inventory of that object and the order in which
 its fields move into the store. Decision: Redux Toolkit (issue #15, 2026-10-18); see ROADMAP.md "After the React
 screens: the remaining architecture".
@@ -158,7 +158,7 @@ Redux Toolkit uses Immer, and Immer **freezes** what it produces, deeply, in the
 Today ~50 files write `state.x` in place. The cutover:
 
 1. **A field group moves all at once.** In one PR, the group's data moves into its slice, and `state` keeps the
-   property as an **enumerable, non-configurable getter** over `getState()` (one helper in `app-state.js`:
+   property as an **enumerable, non-configurable getter** over `getState()` (one helper in `app-state.ts`:
    `moveToStore('regMode', ['device', 'regMode'])`; a store path, not a selector, so the stray-write fallback of
    point 8 knows where to put a value). Enumerable, so `JSON.stringify(state)` (the snapshot) and
    `Object.keys(state)` (`historyComparableState`) still see it and the saved formats do not change. A missed
@@ -322,7 +322,7 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
 5. **Device, first fields** (**done**): `regMode`, `poolViewDivision` → `device/registrationTabChanged`,
    `device/poolViewDivisionChanged`. Risk: low (few writers, ignored by the rebase). Tests: getter throws on write
    (tests) and dispatches (production path); snapshot JSON byte-identical; Registration tab / Pools goldens.
-   Done: the `device` slice holds both (defaults as in `app-state.js`); `moveToStore()` runs once in `app-state.js`
+   Done: the `device` slice holds both (defaults as in `app-state.ts`); `moveToStore()` runs once in `app-state.ts`
    right after `state` is built. Writers: `regTab()` (`navigation.js`) dispatches `registrationTabChanged`; the Pools
    division select, `renderDivisions()` (`court-match-order.js`), `renderPools()` / generation (`engine-generation.js`)
    call `ksmSetPoolViewDivision()` (one helper, also on `window` for the inline `onchange`); a division rename
@@ -345,7 +345,7 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
    (pinned court, TV follow, the rebase fallback reads the payload copy). Tests: v31711 pinned court, v31719 TV
    follow, court and TV goldens.
    Done (**PR 6**): `currentCourt`, `publicCourt`, `currentDivision` are store getters (`moveToStore()` in
-   `app-state.js`), written only through `ksmSetCurrentCourt()` / `ksmSetPublicCourt()` / `ksmShowDivision()` (one
+   `app-state.ts`), written only through `ksmSetCurrentCourt()` / `ksmSetPublicCourt()` / `ksmShowDivision()` (one
    action each; an unchanged value dispatches nothing). `ksmLocalCourtDivision` is a read-only view of
    `device.localCourtDivision`, written by `rememberLocalCourtDivision()` / `setLocalCourtDivision()` /
    `clearLocalCourtDivisions()`. A load keeps all four (`replaceState()` skips device paths); the tournament reset
@@ -368,7 +368,7 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
    the court's shared pointer, because since PR 6 the two differ on every device that is not the court's scorekeeper
    (a spectator, a TV, a director drawing another court) and, for one render, on the scorekeeper itself (a render's
    self-heal moves the pointer past a bout finished elsewhere before the screen moves).
-   - `state.matches` is a read-only getter (`deriveInState()` in `app-state.js`): `allMatches[currentDivision]`, the
+   - `state.matches` is a read-only getter (`deriveInState()` in `app-state.ts`): `allMatches[currentDivision]`, the
      same array object (so `state.matches[i].x = …` and a push land in `allMatches`, as with the alias), `[]` when that
      division has no list. A replaced list (`sortIndividualDivisionMatches()`, the tiebreak order repair,
      `enforceUniqueIndividualMatches()`) is followed at once, where the alias went stale until the next
@@ -452,7 +452,7 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
      `legacyInput()` are gone. The print renderer still reads the snapshot it is given. A source check
      (`tests/store/settings.test.mjs`) fails on any read of a Setup input's value in `app/`.
    - **PR 8b** (done): one value each.
-     - `state.teamAwardMode` is a store getter over `settings.teamAwardMode` (`moveToStore()`, `app-state.js`), so the
+     - `state.teamAwardMode` is a store getter over `settings.teamAwardMode` (`moveToStore()`, `app-state.ts`), so the
        snapshot still carries the top-level copy 4.0 devices read, with the same value. Writers dispatch
        `tournament/settingChanged`: the Setup select (the capture listener; its inline `onchange` no longer assigns
        `state`), `ksmSyncLegacyTeamDivision()` (the 'Team Tournament' team division's value), `saveSetup()` ('top2' for an
@@ -483,7 +483,7 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
    rebase still merges `setup.teamCourt` and the `divisionCourts` entry separately (both copies agree on each device's
    save, so the merge picks the same winner for both; `tests/team-settings-store-test.py`).
    Done (**PR 9**):
-   - The five fields are `tournament` slice fields and `state` getters (`moveToStore()`, `app-state.js`); the slice's
+   - The five fields are `tournament` slice fields and `state` getters (`moveToStore()`, `app-state.ts`); the slice's
      initial lists are the standard divisions (`DIVISION_PRESETS`, now `app/engine/division-lists.ts`). `hiddenPresets`
      and `divisionRenames` stay undefined (not in the snapshot) until set, as before. The snapshot keeps every key, value
      and type (`tests/divisions-store-test.py` compares every key of the saved `state` with the PR 8b code's, value for
@@ -522,7 +522,7 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
    `…Removed`, `…StatusCycled`, team and exhibition equivalents, `teamDivision…`. Risk: medium (rows edited in
    place by the Registration bridge). Tests: registration goldens, the #95 merge tests.
    Done (**PR 10**), no behaviour change (no golden changed):
-   - The four fields are `tournament` slice fields and `state` getters (`moveToStore()`, `app-state.js`): `competitors`,
+   - The four fields are `tournament` slice fields and `state` getters (`moveToStore()`, `app-state.ts`): `competitors`,
      `teams`, `exhibitions` start as `[]`; `teamDivisions` stays undefined (not in the snapshot) until the load-time
      migration builds it, as before. The snapshot keeps every key, value, type and row order
      (`tests/people-store-test.py` compares every key of the saved `state` with the PR 9 code's after 47 steps:
@@ -601,7 +601,7 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
     draw (done, below), **12b** the bracket nodes.
     Done (**PR 12a**), no behaviour change (no golden changed):
     - `pools`, `teamPools`, `brackets`, `singleElimComps`, `byeWinners`, `generated`, `managementRevision` are `tournament`
-      slice fields and `state` getters (`moveToStore()`, `app-state.js`), at the literal's places; `singleElimComps` and
+      slice fields and `state` getters (`moveToStore()`, `app-state.ts`), at the literal's places; `singleElimComps` and
       `byeWinners` stay undefined (not in the snapshot) until Generate Tournament, as before. The snapshot keeps every key,
       value, type and order inside each value (`tests/structure-store-test.py` compares every key of the saved `state` with
       the PR 11 code's after 32 steps: every format drawn, Edit Pool, single-division regenerates, No Shows in a pool, a
@@ -643,7 +643,7 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
     - The store bundle 9,262 → 9,346 bytes gzip (seven action names), over the 9,300 budget: raised to 9,400 (section 5).
     Done (**PR 12b**), no behaviour change (no golden changed):
     - `championshipNodes`, `singleElimNodes`, `teamBracketNodes`, `teamElimTeams` are `tournament` slice fields and `state`
-      getters (`moveToStore()`, `app-state.js`) at the literal's places, `{}` until drawn. The snapshot keeps every key, value,
+      getters (`moveToStore()`, `app-state.ts`) at the literal's places, `{}` until drawn. The snapshot keeps every key, value,
       type and order inside each value (`tests/bracket-nodes-store-test.py` compares every key of the saved `state` with the
       PR 12a code's after 40 steps: every bracket drawn and played through on both courts, Undo/Redo of advancing bouts,
       regenerates, a team's and a player's No Show in a bracket, the grand champion drawn, a runner-up standing in and the
@@ -689,7 +689,7 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
     below), **13b** the court history and undo, **13c** `allMatches` and the court actions.
     Done (**PR 13a**), no behaviour change (no golden changed):
     - `currentByDivision`, `courtState`, `courtActiveDivision` are `tournament` slice fields and `state` getters
-      (`moveToStore()`, `app-state.js`) at the literal's places, with the literal's initial values. The snapshot keeps every
+      (`moveToStore()`, `app-state.ts`) at the literal's places, with the literal's initial values. The snapshot keeps every
       key, value, type and order (`tests/court-pointers-store-test.py` compares every key of the saved `state` with the
       PR 12b code's after 36 steps: a court's division picked and renamed before the draw; pools, a single elimination, two
       round robins and a team bracket drawn on two courts; a regenerate; Edit Pool; Kids' bouts drawn into a tiebreak; Next
@@ -741,7 +741,7 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
       dispatches nothing). The owner times a point on the oldest TV/tablet before 13c.
     Done (**PR 13b**), no behaviour change (no golden changed):
     - `courtActionHistory`, `courtRedoHistory`, `courtUndoLog` are `tournament` slice fields and `state` getters
-      (`moveToStore()`, `app-state.js`): the first two at the literal's places with `{A: [], B: []}`; the Undo log's getter
+      (`moveToStore()`, `app-state.ts`): the first two at the literal's places with `{A: [], B: []}`; the Undo log's getter
       comes last (it was never in the literal) and is undefined until the first Undo/Redo, so the snapshot leaves it out
       as before. The snapshot keeps every key, value, type and order, the entries' patch order included
       (`tests/court-history-store-test.py` compares every key of the saved `state` with the PR 13a code's after 60 steps,
@@ -1071,7 +1071,7 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
       notifications: a point 2 → 1, an Undo 5 → 1, Next Match 5-6 → 1, an apply 5 → 5; dispatches: a point 2 → 3, an
       Undo 5 → 5, Next Match in pools 5 → 6.
 14. **`state` retired**: drop the dead fields (`history`, `contextMode`, `teamBracketState`; with a load-time drop,
-    owner OK on the format), `app-state.js` keeps only the getters until the reads are converted, then goes;
+    owner OK on the format), `app-state.ts` keeps only the getters until the reads are converted, then goes;
     `ksm:state-changed` → `store.subscribe`.
     After 13c-2 every tournament field is in the store; what is left in `state`: the three dead plain keys above, the
     derived `matches` and the device getters. What 14 needs: (1) the plain keys dropped with a load-time drop, and then
@@ -1093,7 +1093,7 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
       `useLegacyState()` had no user); plain writes to `state`: `state.history=[]` (3: a court switch, a division's
       draw, a grand champion's clear) and the Undo/Redo's `writeHistoryValue()` on a plain key, all on the dead fields.
     - **The load is `tournament/loaded`** (`tournamentLoaded`, `app/store/slices/tournament.ts`): `ksmLoadTournamentState()`
-      (`app-state.js`, was `replaceState()`) sends the payload's store-owned keys as `writes` at their paths (a key it lacks
+      (`app-state.ts`, was `replaceState()`) sends the payload's store-owned keys as `writes` at their paths (a key it lacks
       as undefined), applied by the root reducer's path copy (no Immer walk over a loaded tournament); device and Setup
       keys skipped as before; a write whose value is already the store's is left out and nothing is dispatched when none
       is left. The plain keys (the dead three, and any other key a payload carries) are deleted and assigned in the
@@ -1123,7 +1123,7 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
       per action: a point 1 → 1, point + Undo + Redo 3 → 3, Next Match 1 → 1, an apply 5 → 1, Generate 24-29 → 24-29;
       `MatchTimer` renders per action 1-2 → 1-2 (the 250 ms backstop adds one now and then).
     - **Done in item 14b**: the vm tests run on a real store. `moveToStore()` / `deriveInState()` take the store their getters
-      read (the app's, by default), `app-state.js` lists its getters once (`wire()`, replayed over a test's own `state` by
+      read (the app's, by default), `app-state.ts` lists its getters once (`wire()`, replayed over a test's own `state` by
       `wireState()`; `freshState()` is the literal), and `tests/lib/vm-store.mjs` (`vmStore(context, tournament)`) gives a vm
       context a store, a `state` with the app's getters, `dispatch` / `getState` / `holdNotifications`, the action creators,
       `load()` (a real load) and `edit()` (a test's setup change: a copy of the snapshot, edited and loaded). The match writes,
@@ -1137,7 +1137,7 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
       `state` getters over a store; a module whose reads become selectors keeps its vm test working until `state` goes in step 6).
 
     **Done in item 14c-1**: court/'s `state.x` reads are `selectX(getState())` (`app/modules/selectors.ts`: the current court,
-    division and index, the pool view, `regMode`, the score pad, `allMatches`, `matches` (derived as in app-state.js), the
+    division and index, the pool view, `regMode`, the score pad, `allMatches`, `matches` (derived as in app-state.ts), the
     court pointers, the history lists, the brackets and bracket nodes, `divisionCourts`, `divisions`, the people, and
     `selectTournamentField(s, key)` for a key a module holds in a variable; each returns what the `state` getter returns, so a
     read after a write is the new value; `tests/store/selectors.test.mjs`). The selectors are functions of the two slices
@@ -1145,7 +1145,7 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
     bundle keeps its name, ~14 bytes gzip each, and 21 of them were 10,255 against the 9,975 budget; the two are 9,961). No
     `state` import is left in court-queue-and-views, scorekeeper-screen, match-timer, split-court-templates,
     court-queue-and-context, court-context-and-pool-editing, court-match-order (its dead `history` reset is
-    `ksmClearHistory()` in app-state.js), court-pointers-store and court-history-store (`storeWrites(values)` takes the app's
+    `ksmClearHistory()` in app-state.ts), court-pointers-store and court-history-store (`storeWrites(values)` takes the app's
     `state` by default). **Left in court/** because they use `state` as an object, not for a read: match-writes.js (`root===state`
     tells the live state from a payload copy; `root=state` defaults), and in court-scoring-and-history.js
     `historyComparableState()` / `historyKeyOrder(Object.keys(state))` (the snapshot's keys), `historyPathParent()` /
@@ -1201,7 +1201,7 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
 
     **Done in item 14c-6 (first part: one snapshot function)**: every place that read `state` as a whole object (the save
     payload, the empty-state record, the team-division migration and draw check, the division rename check) calls
-    `ksmSnapshot()` (app-state.js): a plain object with `state`'s keys in its order and the store's own values. 
+    `ksmSnapshot()` (app-state.ts): a plain object with `state`'s keys in its order and the store's own values. 
 
     **Done in item 14c-6 (second part: the dead keys)**: `history`, `contextMode` and `teamBracketState` are store getters
     (`tournament.legacyKeys`, opaque values, set to their starting values once by `seedLegacyKeys()` since the slice's
@@ -1220,11 +1220,17 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
     No code assigned into `state` any more (grep). The vm tests that run the 4.0 code (strict off) get a `state` whose
     assignments become the write they stand for (tests/lib/vm-store.mjs). Decision of 2026-12-03 (option A): `state`
     stays as the read-only view the live-write helpers take as their root; the file is not deleted.
+    **Decision of 2026-12-05 (owner)**: the file stays, now `app-state.ts` (the last `.js` module is gone). Slices 1-3 moved
+    what could move without rewriting engine code: the device helpers to `device-actions.ts` (#250), `match-writes.ts` takes a
+    `LIVE` root (#251), Undo/Redo plans against `LIVE` (#252). What still takes `state` as an object (the pointer repair and
+    pool tiebreak ordering in `engine-standings-and-tiebreaks.ts`, the saved key order and unknown-key write in the court
+    history, `repairCompletedMatchResults`, the React publishers' `ksmLegacyState()`) stays until one of those is rewritten
+    to take values for another reason.
 
     **The reads (item 14c), module by module.** `state.x` reads in `app/modules` and `app/main.ts` (next/4.1, counted
     as `state.` / `state?.` / `state[` followed by a name; lines that have one in brackets): court 190 (135 lines),
     engine 156 (117), registration 111 (86), react-bridges 82 (75), results 74 (52), setup 54 (44), sync 48 (43),
-    app-state.js 29 (26), main.js 4, session 4, links 3, navigation 1: 756 reads on ~590 lines; plus the islands'
+    app-state.ts 29 (26), main.js 4, session 4, links 3, navigation 1: 756 reads on ~590 lines; plus the islands'
     publishers (`app/react/features/*/publish.ts`, 7 files, ~100 reads of `legacy('ksmLegacyState')()`). Each PR turns
     a module's reads into selectors over `getState()` (`app/store/selectors.ts`: `selectDivisionMatches(div)`,
     `selectCourtPointer(c)`, `selectCourtView()`, … each with a test) and leaves no `state` import in that module:
@@ -1242,7 +1248,7 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
     5. **react-bridges/ + the publishers** (~175 lines): the islands' inputs become selectors and `useStoreSelector()`,
        and each screen's `ksm:*` event, publisher and `ksmXRequested` flag go (section 4), one screen per PR if large.
        **Bridges' reads done in item 14c-5** (above); the publishers and the `ksm:*` events remain.
-    6. **`app-state.js` goes**: the snapshot is built from the store in `state`'s key order (one list of the keys, the
+    6. **`app-state.ts` goes**: the snapshot is built from the store in `state`'s key order (one list of the keys, the
        getters' order, then the plain keys in their load order: the dead three move into the store as opaque values,
        `tournament.legacyKeys`, a map whose key order is kept, so the snapshot stays byte-identical); `historyKeyOrder()`
        and `historyComparableState()` read that list; `moveToStore()`, `deriveInState()` and the stray-write setter go
@@ -1288,7 +1294,7 @@ call commands instead of window functions.
   is, and app code importing only `app/store/index.ts`.
 - Size of app.js (default gzip level): before PR 2 620,674 bytes, gzip 157,824. After: **646,229 bytes (+25.6 kB),
   gzip 167,107 (+9.3 kB)**: the store bundle is 21,095 bytes, gzip 7,939; the rest is the helpers in
-  `app-state.js` and their JSDoc (app.js keeps JSDoc comments).
+  `app-state.ts` and their JSDoc (app.js keeps JSDoc comments).
 - Nothing in the React bundle changes (it imports no store code yet; `react.ts` adds only React, which it already
   has).
 - PR 8 (the Setup form): the store bundle 8,270 → 8,611 bytes gzip (the slice's defaults and two reducers; the

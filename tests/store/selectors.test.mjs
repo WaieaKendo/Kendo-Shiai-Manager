@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as sel from '../../app/modules/selectors.ts';
 import { getState, selectDevice, selectTournament } from '../../app/store/index.ts';
-import {state} from '../../app/modules/app-state.js';
+import {state} from '../../app/modules/app-state.ts';
 import {ksmSetCurrentCourt, ksmSetScore, ksmShowDivision, ksmShowMatch, ksmSetPoolViewDivision} from '../../app/modules/device-actions.ts';
 import { assignStoreKeys } from '../lib/store-keys.mjs';
 

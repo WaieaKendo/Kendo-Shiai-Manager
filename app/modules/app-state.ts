@@ -1,53 +1,44 @@
-// @ts-check
 // The tournament state object (never reassigned) and the division presets its initial value is built from.
 // Moved out of the classic script in step 3d of #136; app/main.ts and app/modules import both from here.
 // #15 step 2.8 moves its fields into the Redux Toolkit store (app/store) one group at a time: see docs/STORE.md.
 // Each key of `state` is a store getter (moveToStore(), deriveInState()) or one of the plain keys a load assigns
 // (ksmLoadTournamentState(): the dead `history`, `contextMode`, `teamBracketState`; STORE.md section 3 item 14). Reads
 // still go through `state` until item 14's per-module read PRs; then this file goes.
-import {deviceSlice,dispatch,store,tournamentLoaded} from '../store/index.ts';
+import {store,tournamentLoaded} from '../store/index.ts';
+import type {KsmStore,StoreWrite} from '../store/index.ts';
 import * as KSMEngine from '../engine/index.ts';
-/** @typedef {string[]|(()=>string[])} StorePath a store path, or (for state.score) one that depends on this device's court */
+/** a store path, or (for state.score) one that depends on this device's court */
+type StorePath=string[]|(()=>string[]);
 /** The standard divisions (name, format, court): app/engine/division-lists.ts, which the store's initial lists use too. */
-export const DIVISION_PRESETS=/** @type {[string, string, CourtMode][]} */ (/** @type {unknown} */ (KSMEngine.DIVISION_PRESETS));
-/** The literal `state` starts as (its key order is the snapshot's); a test's own `state` starts from it too (tests/lib/vm-store.mjs). @returns {TournamentState} */
-export const freshState=()=>/** @type {TournamentState} */ ({brackets:{},championshipNodes:{},teamBracketState:{},teamBracketNodes:{},singleElimNodes:{},divisions:DIVISION_PRESETS.map(x=>x[0]),divisionTypes:{},divisionCourts:{},competitors:[],teams:[],exhibitions:[],awards:[],pools:{},teamPools:{},allMatches:{},currentByDivision:{},courtState:{A:{division:null,index:0},B:{division:null,index:0}},matches:[],current:0,score:{W:[],R:[],WT:0,RT:0},history:[],currentDivision:'Women’s Open',poolViewDivision:'Women’s Open',currentCourt:'A',publicCourt:'A',courtActiveDivision:{A:null,B:null},regMode:'individual',contextMode:'pool',teamAwardMode:'top2',generated:false,teamElimTeams:{},managementRevision:0,courtActionHistory:{A:[],B:[]},courtRedoHistory:{A:[],B:[]}});
-/** @type {TournamentState} */
-export const state=freshState();
+export const DIVISION_PRESETS=KSMEngine.DIVISION_PRESETS as unknown as [string, string, CourtMode][];
+/** The literal `state` starts as (its key order is the snapshot's); a test's own `state` starts from it too (tests/lib/vm-store.mjs). */
+export const freshState=():TournamentState=>({brackets:{},championshipNodes:{},teamBracketState:{},teamBracketNodes:{},singleElimNodes:{},divisions:DIVISION_PRESETS.map(x=>x[0]),divisionTypes:{},divisionCourts:{},competitors:[],teams:[],exhibitions:[],awards:[],pools:{},teamPools:{},allMatches:{},currentByDivision:{},courtState:{A:{division:null,index:0},B:{division:null,index:0}},matches:[],current:0,score:{W:[],R:[],WT:0,RT:0},history:[],currentDivision:'Women’s Open',poolViewDivision:'Women’s Open',currentCourt:'A',publicCourt:'A',courtActiveDivision:{A:null,B:null},regMode:'individual',contextMode:'pool',teamAwardMode:'top2',generated:false,teamElimTeams:{},managementRevision:0,courtActionHistory:{A:[],B:[]},courtRedoHistory:{A:[],B:[]}} as unknown as TournamentState);
+export const state:TournamentState=freshState();
 
 // For each object (the app's `state`, or a test's own), the keys moveToStore() made store getters -> their store path.
-/** @type {WeakMap<object,Map<string,StorePath>>} */
-const storeFieldsByTarget=new WeakMap();
+const storeFieldsByTarget=new WeakMap<object,Map<string,StorePath>>();
 // The store each object's getters read and write: the app's one `store`, or the one a test gave its own `state` (tests/lib/vm-store.mjs).
-/** @type {WeakMap<object,import('../store/index.ts').KsmStore>} */
-const storesByTarget=new WeakMap();
-/** @param {object} target */
-const storeOf=target=>storesByTarget.get(target)||store;
-/** @param {object} target */
-function storeFieldsOf(target){let fields=storeFieldsByTarget.get(target);if(!fields){fields=new Map();storeFieldsByTarget.set(target,fields)}return fields}
+const storesByTarget=new WeakMap<object,KsmStore>();
+const storeOf=(target:object)=>storesByTarget.get(target)||store;
+function storeFieldsOf(target:object){let fields=storeFieldsByTarget.get(target);if(!fields){fields=new Map();storeFieldsByTarget.set(target,fields)}return fields}
 // For each object, the keys deriveInState() made read-only getters computed from other fields (state.matches).
-/** @type {WeakMap<object,Set<string>>} */
-const derivedFieldsByTarget=new WeakMap();
-/** @param {object} target */
-function derivedFieldsOf(target){let keys=derivedFieldsByTarget.get(target);if(!keys){keys=new Set();derivedFieldsByTarget.set(target,keys)}return keys}
-/** @param {StorePath} path @returns {string[]} the path as it is now (a court-dependent path is resolved) */
-function resolvePath(path){return typeof path==='function'?[...path()]:[...path]}
+const derivedFieldsByTarget=new WeakMap<object,Set<string>>();
+function derivedFieldsOf(target:object){let keys=derivedFieldsByTarget.get(target);if(!keys){keys=new Set();derivedFieldsByTarget.set(target,keys)}return keys}
+/** the path as it is now (a court-dependent path is resolved) */
+function resolvePath(path:StorePath):string[]{return typeof path==='function'?[...path()]:[...path]}
 /** The store path of a key moveToStore() moved (e.g. ['device','regMode']), or null for a plain property or a derived one. */
-export function storeFieldPath(key,target=state){const path=storeFieldsOf(target).get(key);return path?resolvePath(path):null}
+export function storeFieldPath(key:string,target:object=state){const path=storeFieldsOf(target).get(key);return path?resolvePath(path):null}
 /** Whether `state[key]` is a read-only getter derived from other fields (deriveInState(): state.matches). */
-export function stateFieldIsDerived(key,target=state){return derivedFieldsOf(target).has(key)}
+export function stateFieldIsDerived(key:string,target:object=state){return derivedFieldsOf(target).has(key)}
 /**
  * Makes `state[key]` an enumerable, non-configurable, read-only getter over the store at `path` (docs/STORE.md section 2,
  * point 1), so Object.keys(state) and a spread still see it. The slice's initial state holds the value from then on. There
  * is no setter: an assignment throws in module code (strict), and every write is an action. `path` may be a function
  * (state.score: the pad of this device's court), resolved on every read.
- * @param {string} key
- * @param {StorePath} path
- * @param {object} [target] the app's `state`; tests pass their own object
- * @param {import('../store/index.ts').KsmStore} [st] the store `target` reads (the app's, unless a test gives its own)
+ * `target`: the app's `state`; tests pass their own object. `st`: the store `target` reads (the app's, unless a test gives its own).
  */
-export function moveToStore(key,path,target=state,st=store){
-  const valid=/** @param {unknown} p */ p=>Array.isArray(p)&&p.length>0&&p.every(k=>typeof k==='string'&&k);
+export function moveToStore(key:string,path:StorePath,target:object=state,st:KsmStore=store){
+  const valid=(p:unknown)=>Array.isArray(p)&&p.length>0&&p.every(k=>typeof k==='string'&&k);
   if(typeof path!=='function'&&!valid(path))throw new Error(`state.${key}: the store path must be a list of keys`);
   if(storeFieldsOf(target).has(key)||derivedFieldsOf(target).has(key))throw new Error(`state.${key} is already in the store`);
   const at=typeof path==='function'?path:[...path];
@@ -60,12 +51,8 @@ export function moveToStore(key,path,target=state,st=store){
  * Makes `state[key]` an enumerable, non-configurable, read-only getter computed by `derive` (docs/STORE.md section 3,
  * PR 7: state.matches). Enumerable, so the snapshot still carries its value. It has no store path of its own: a load, a
  * remote apply and an Undo/Redo ignore a value for it.
- * @param {string} key
- * @param {()=>unknown} derive
- * @param {object} [target]
- * @param {import('../store/index.ts').KsmStore} [st]
  */
-export function deriveInState(key,derive,target=state,st=store){
+export function deriveInState(key:string,derive:()=>unknown,target:object=state,st:KsmStore=store){
   if(storeFieldsOf(target).has(key)||derivedFieldsOf(target).has(key))throw new Error(`state.${key} is already in the store`);
   storesByTarget.set(target,st);
   Object.defineProperty(target,key,{enumerable:true,configurable:false,get:derive});
@@ -74,17 +61,15 @@ export function deriveInState(key,derive,target=state,st=store){
 // Every store getter of `state`, in the literal's order (wire() below, called at each key's place in this file): the same list
 // wires a test's own `state` over its own store (wireState(), tests/lib/vm-store.mjs). A derived key's `at` is its getter's
 // factory, a store key's `at` a path or a factory of the court-dependent path; each takes the object it is wired on.
-/** @type {[string,StorePath|((t:any)=>any),boolean|undefined][]} */
-const WIRING=[];
-/** Wires `key` on the app's `state` and remembers it for wireState(). @param {string} key @param {StorePath|((t:any)=>any)} at @param {boolean} [derived] */
-function wire(key,at,derived){WIRING.push([key,at,derived]);wireOn(state,store,key,at,derived)}
-/** @param {object} target @param {import('../store/index.ts').KsmStore} st @param {string} key @param {StorePath|((t:any)=>any)} at @param {boolean} [derived] */
-function wireOn(target,st,key,at,derived){
-  if(derived)deriveInState(key,/** @type {any} */ (at)(target),target,st);
-  else moveToStore(key,typeof at==='function'?at(target):at,target,st);
+const WIRING:[string,StorePath|((t:any)=>any),boolean|undefined][]=[];
+/** Wires `key` on the app's `state` and remembers it for wireState(). */
+function wire(key:string,at:StorePath|((t:any)=>any),derived?:boolean){WIRING.push([key,at,derived]);wireOn(state,store,key,at,derived)}
+function wireOn(target:object,st:KsmStore,key:string,at:StorePath|((t:any)=>any),derived?:boolean){
+  if(derived)deriveInState(key,(at as any)(target),target,st);
+  else moveToStore(key,(typeof at==='function'?at(target):at) as StorePath,target,st);
 }
-/** Makes `target` (a plain object with `state`'s keys in `state`'s order) read and write `st` as `state` does (tests/lib/vm-store.mjs). @param {object} target @param {import('../store/index.ts').KsmStore} st */
-export function wireState(target,st){for(const [key,at,derived] of WIRING)wireOn(target,st,key,at,derived)}
+/** Makes `target` (a plain object with `state`'s keys in `state`'s order) read and write `st` as `state` does (tests/lib/vm-store.mjs). */
+export function wireState(target:object,st:KsmStore){for(const [key,at,derived] of WIRING)wireOn(target,st,key,at,derived)}
 // Device fields (PR 5 of docs/STORE.md section 3): the store holds them from here on, `state` reads them through getters,
 // and they are written only through device/registrationTabChanged and device/poolViewDivisionChanged. Done once here,
 // before any code reads them; the literal above only fixes their place in Object.keys(state).
@@ -173,17 +158,16 @@ wire('allMatches',['tournament','allMatches']);
  * The tournament as the snapshot saves it: a plain object with `state`'s keys in `state`'s order (the store's getters'
  * values, then the plain keys), the values the store's own frozen data. The one way a caller reads the whole tournament
  * (saving, comparing, handing it to an engine function that takes a state), so the day `state` goes only this changes.
- * @param {object} [target] the app's `state`; tests pass their own object
- * @returns {TournamentState}
+ * `target`: the app's `state`; tests pass their own object.
  */
-export function ksmSnapshot(target=state){
+export function ksmSnapshot(target:object=state):TournamentState{
   const order=loadedKeyOrders.get(target);
-  if(!order)return /** @type {TournamentState} */ ({...target});
+  if(!order)return {...target} as TournamentState;
   // Once a tournament was loaded the dead keys come last, in the payload's order, as the plain keys a load assigned did.
-  const t=/** @type {Record<string,unknown>} */ (target),out=/** @type {Record<string,unknown>} */ ({});
+  const t=target as Record<string,unknown>,out:Record<string,unknown>={};
   for(const k of Object.keys(t))if(!order.includes(k))out[k]=t[k];
   for(const k of order)out[k]=t[k];
-  return /** @type {TournamentState} */ (/** @type {unknown} */ (out));
+  return out as unknown as TournamentState;
 }
 // The dead saved keys (#15 item 14c-6): opaque values in `tournament.legacyKeys`, getters at their places in the literal, so
 // the snapshot keeps carrying them. Nothing reads them; a Next Match resets `history` (ksmClearHistory()).
@@ -193,15 +177,14 @@ wire('contextMode',['tournament','legacyKeys','contextMode']);
 const DEAD_KEYS=['teamBracketState','history','contextMode'];
 // For each object, the keys its last load carried that are not store-owned (the dead ones and any unknown one), in the payload's order (none: nothing was loaded into it yet). A court
 // action's patches list keys in the order the plain keys had (historyKeyOrder(), court-scoring-and-history.js).
-/** @type {WeakMap<object,string[]>} */
-const loadedKeyOrders=new WeakMap();
+const loadedKeyOrders=new WeakMap<object,string[]>();
 /** The non-store keys the last load into `target` carried (the dead ones and unknown ones), in the payload's order; null before the first load. */
-export function ksmLoadedKeyOrder(target=state){return loadedKeyOrders.get(target)||null}
+export function ksmLoadedKeyOrder(target:object=state){return loadedKeyOrders.get(target)||null}
 /** Their starting values (the literal's), written to `st` once at start: not in the slice's initial state, which is at its size budget. */
-export function seedLegacyKeys(/** @type {import('../store/index.ts').KsmStore} */ st=store){st.dispatch(tournamentLoaded({writes:[{path:['tournament','legacyKeys'],value:{history:[],contextMode:'pool',teamBracketState:{}}}]}))}
+export function seedLegacyKeys(st:KsmStore=store){st.dispatch(tournamentLoaded({writes:[{path:['tournament','legacyKeys'],value:{history:[],contextMode:'pool',teamBracketState:{}}}]}))}
 seedLegacyKeys();
 /** Whether a store path is a Setup field: a load applies those through applySetupSnapshot(), with the Setup's precedence. */
-const isSettingsPath=(/** @type {string[]} */ p)=>p[0]==='tournament'&&p[1]==='settings';
+const isSettingsPath=(p:string[])=>p[0]==='tournament'&&p[1]==='settings';
 /**
  * A tournament loaded into `state` (a load, a remote apply, a rebase's result, the tournament switch; #15 item 14a, was
  * the whole-object replace helper): its store-owned keys (absent ones as undefined) go to the store in one tournament/loaded, except the
@@ -212,14 +195,13 @@ const isSettingsPath=(/** @type {string[]} */ p)=>p[0]==='tournament'&&p[1]==='s
  * decision of 2026-11-19) and any other key a payload carries. They are deleted and assigned in `loaded`'s order, as
  * `Object.keys(state).forEach(k=>delete state[k]);Object.assign(state,loaded)` did, so the snapshot keeps its key order
  * (historyKeyOrder() in court-scoring-and-history.js depends on it).
- * @param {object} loaded
- * @param {object} [target] the app's `state`; tests pass their own object
+ * `target`: the app's `state`; tests pass their own object.
  */
-export function ksmLoadTournamentState(loaded,target=state){
-  const fields=storeFieldsOf(target),derived=derivedFieldsOf(target),writes=[],st=storeOf(target);
-  const t=/** @type {Record<string,unknown>} */ (target);
+export function ksmLoadTournamentState(loaded:object,target:object=state){
+  const fields=storeFieldsOf(target),derived=derivedFieldsOf(target),writes:StoreWrite[]=[],st=storeOf(target);
+  const t=target as Record<string,unknown>;
   for(const key of Object.keys(t))if(!fields.has(key)&&!derived.has(key))delete t[key];
-  const add=(/** @type {string[]} */ p,/** @type {unknown} */ value)=>{if(p[0]!=='device'&&!isSettingsPath(p)&&storeValueAt(p,st)!==value)writes.push({path:p,value})};
+  const add=(p:string[],value:unknown)=>{if(p[0]!=='device'&&!isSettingsPath(p)&&storeValueAt(p,st)!==value)writes.push({path:p,value})};
   for(const [key,value] of Object.entries(loaded)){
     if(derived.has(key))continue;
     const path=fields.get(key);
@@ -230,16 +212,13 @@ export function ksmLoadTournamentState(loaded,target=state){
   loadedKeyOrders.set(target,Object.keys(loaded).filter(k=>DEAD_KEYS.includes(k)||(!fields.has(k)&&!derived.has(k))));
 }
 /** The store's value at `path` (undefined where the path does not lead anywhere). */
-function storeValueAt(/** @type {string[]} */ path,/** @type {import('../store/index.ts').KsmStore} */ st=store){/** @type {any} */ let value=st.getState();for(const p of path)value=value==null?undefined:value[p];return value}
+function storeValueAt(path:string[],st:KsmStore=store){let value:any=st.getState();for(const p of path)value=value==null?undefined:value[p];return value}
 /**
  * The store writes for `partial`'s store-owned keys: an Undo/Redo's keys go in its own court/undo or court/redo (#15 PR
  * 13b, court-history-store.js): each key's value at its store path; a derived key (state.matches) and a plain key give
  * none.
- * @param {object} partial
- * @param {object} [target]
- * @returns {import('../store/index.ts').StoreWrite[]}
  */
-export function storeWrites(partial,target=state){
+export function storeWrites(partial:object,target:object=state):StoreWrite[]{
   const fields=storeFieldsOf(target),derived=derivedFieldsOf(target),writes=[];
   for(const [key,value] of Object.entries(partial)){
     if(derived.has(key))continue;const path=fields.get(key);
