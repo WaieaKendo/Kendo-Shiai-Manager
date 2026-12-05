@@ -1,5 +1,6 @@
 import {holdNotifications} from '../../store/index.ts';
-import {ksmResetCourtPads,ksmSetCurrentCourt,ksmSetPublicCourt,ksmLoadTournamentState,ksmShowDivision,ksmSnapshot} from '../app-state.js';
+import {ksmLoadTournamentState,ksmSnapshot} from '../app-state.js';
+import {ksmResetCourtPads,ksmSetCurrentCourt,ksmSetPublicCourt,ksmShowDivision} from '../device-actions.ts';
 import {ksmKeepFailedStartup,ksmUsesAccountAuth,renderHomeTournamentLibrary,setSessionRole} from '../auth/auth0-access.ts';
 import {ksmPendingSlug,setKsmPendingSlug} from '../links/friendly-links.ts';
 import {ksmIsExplicitSpectatorUrl,ksmLinkParams,ksmLinkUrl,ksmRecordScreenPath,ksmShowRequestedScreen} from '../links/path-urls.ts';

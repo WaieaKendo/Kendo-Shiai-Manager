@@ -6,9 +6,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createKsmStore, deviceSlice, dispatch, getState, setStoreStrict } from '../../app/store/index.ts';
-import {
-  ksmSetCurrentCourt, ksmSetPublicCourt, ksmShowDivision, ksmLoadTournamentState, state, storeFieldPath,
-} from '../../app/modules/app-state.js';
+import {ksmLoadTournamentState, state, storeFieldPath} from '../../app/modules/app-state.js';
+import {ksmSetCurrentCourt, ksmSetPublicCourt, ksmShowDivision} from '../../app/modules/device-actions.ts';
 
 const actions = deviceSlice.actions;
 const KEYS = ['currentCourt', 'publicCourt', 'currentDivision'];

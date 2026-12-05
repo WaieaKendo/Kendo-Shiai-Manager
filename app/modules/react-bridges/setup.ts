@@ -1,5 +1,6 @@
 import {selectAllMatches,selectCompetitors,selectDivisionRenames,selectDivisions} from '../selectors.ts';
-import {DIVISION_PRESETS,ksmShowDivision,ksmSnapshot} from '../app-state.js';
+import {DIVISION_PRESETS,ksmSnapshot} from '../app-state.js';
+import {ksmShowDivision} from '../device-actions.ts';
 import {deviceSlice,dispatch,getState} from '../../store/index.ts';
 import {renderDivisions} from '../court/court-match-order.ts';
 import {ksmSetAllMatches} from '../court/match-writes.ts';
