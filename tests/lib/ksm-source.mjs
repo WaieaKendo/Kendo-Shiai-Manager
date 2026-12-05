@@ -210,4 +210,4 @@ export const MATCH_WRITE_FUNCTIONS = ['ksmInStore', 'ksmMatchWrite', 'ksmOwnMap'
   'ksmUpdateMatches', 'ksmWriteUpdates', 'ksmUpdateChanges', 'ksmUpdateMatch', 'ksmInsertMatches', 'ksmAppendMatches', 'ksmRemoveMatches', 'ksmSortDivisionMatches', 'ksmWriteMatchPath',
   'ksmWalkMatchPath', 'ksmIndexByIdentity', 'ksmWriteMatchPaths', 'ksmApplyMatchPaths', 'ksmPlanMatchPaths', 'ksmCopyOnWrite'];
 export const matchWritesSource = [...MATCH_WRITE_FUNCTIONS.map(name => extractFunction(html, name)),
-  ...['ksmInPlace', 'ksmChanged'].map(name => html.match(new RegExp(`^const ${name}=[^\n]*`, 'm'))[0])].join('\n');
+  ...['ksmInPlace', 'ksmChanged', 'LIVE'].map(name => html.match(new RegExp(`^(?:export )?const ${name}\\s*=[^\n]*`, 'm'))[0].replace(/^export /, ''))].join('\n');
