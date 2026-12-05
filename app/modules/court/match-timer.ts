@@ -1,13 +1,13 @@
 import {getState} from '../../store/index.ts';
 import {selectCurrentCourt,selectCurrentIndex,selectMatches,selectScore,selectTeamBracketNodes} from '../selectors.ts';
-import {renderAll} from './court-context-and-pool-editing.js';
-import {matchRequiresWinner} from './court-scoring-and-history.js';
-import {matchBelongsToCourt} from '../engine/engine-generation.js';
-import {isReadOnlySession} from '../session/staff-session-and-library.js';
+import {renderAll} from './court-context-and-pool-editing.ts';
+import {matchRequiresWinner} from './court-scoring-and-history.ts';
+import {matchBelongsToCourt} from '../engine/engine-generation.ts';
+import {isReadOnlySession} from '../session/staff-session-and-library.ts';
 import {saveSetup} from '../setup/division-setup.ts';
-import {isTvSession} from '../sync/cloud-realtime-save-and-load.js';
-import {cloudSession,getSetupSnapshot,ksmSetSetting} from '../sync/cloud-session-and-autosave.js';
-import {matchSyncIdentity} from '../sync/sync-state-and-rebase.js';
+import {isTvSession} from '../sync/cloud-realtime-save-and-load.ts';
+import {cloudSession,getSetupSnapshot,ksmSetSetting} from '../sync/cloud-session-and-autosave.ts';
+import {matchSyncIdentity} from '../sync/sync-state-and-rebase.ts';
 // Only configuration enters SetupSnapshot. Running timers live in the React court island.
 export function ksmNormalizeTimerSettings(data){
   const out:Record<string,string>={};

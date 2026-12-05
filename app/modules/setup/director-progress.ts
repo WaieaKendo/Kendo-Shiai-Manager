@@ -2,7 +2,7 @@ import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectCourtActiveDivision,selectCourtState,selectDivisionCourts,selectPools,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes,selectTeams} from '../selectors.ts';
 import {isTeamMatch,sortTeamMatches} from '../court/court-match-order.ts';
 import {championshipLabels,firstRoundName,nextRoundFromName} from '../engine/engine-championship.ts';
-import {matchBelongsToCourt} from '../engine/engine-generation.js';
+import {matchBelongsToCourt} from '../engine/engine-generation.ts';
 import {championshipCourtFor,isTeamDivision} from '../engine/engine-pools.ts';
 import {ksmRenderOverview} from '../react-bridges/overview.ts';
 import {ksmTeamSettings} from '../registration/team-divisions.ts';

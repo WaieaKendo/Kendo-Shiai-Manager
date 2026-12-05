@@ -16,7 +16,7 @@ const ROOT = path.resolve(import.meta.dirname, '../..');
 const SOURCE = 'live sync';
 
 // The two functions as they are in the app (the call site passes options.source||'tournament load').
-const loadSource = fs.readFileSync(path.join(ROOT, 'app/modules/sync/cloud-realtime-save-and-load.js'), 'utf8');
+const loadSource = fs.readFileSync(path.join(ROOT, 'app/modules/sync/cloud-realtime-save-and-load.ts'), 'utf8');
 const applyFn = extractFunction(loadSource, 'applyTournamentPayload');
 test('applyTournamentPayload repairs the loaded copy, then replaces state', () => {
   const at = s => { const i = applyFn.indexOf(s); assert.ok(i >= 0, `applyTournamentPayload calls ${s}`); return i; };

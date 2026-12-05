@@ -9,7 +9,7 @@
 // the caller does what it did before.
 import {selectAwards} from '../selectors.ts';
 import {dispatch,getState,tournamentSlice} from '../../store/index.ts';
-import {settingsMeta} from '../sync/cloud-session-and-autosave.js';
+import {settingsMeta} from '../sync/cloud-session-and-autosave.ts';
 type AwardRow=Award;
 type AwardChanges=Partial<Award>&Record<string,unknown>;
 type GrandChampionRow=import('../../engine/grand-champion.ts').GrandChampion;

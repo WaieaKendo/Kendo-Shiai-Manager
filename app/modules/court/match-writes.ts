@@ -23,7 +23,7 @@
 // would loop).
 import {state} from '../app-state.js';
 import {dispatch,matchActions} from '../../store/index.ts';
-import {settingsMeta} from '../sync/cloud-session-and-autosave.js';
+import {settingsMeta} from '../sync/cloud-session-and-autosave.ts';
 import * as KSMEngine from '../../engine/index.ts';
 /** the fields a write sets on a match */
 export type MatchSet=Record<string,any>;

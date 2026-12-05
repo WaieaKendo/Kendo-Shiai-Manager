@@ -1,7 +1,7 @@
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectPools} from '../selectors.ts';
-import {renderPools} from '../engine/engine-generation.js';
-import {cloneJson} from '../sync/sync-state-and-rebase.js';
+import {renderPools} from '../engine/engine-generation.ts';
+import {cloneJson} from '../sync/sync-state-and-rebase.ts';
 // ==========================================================
 // React Pools view (app/react/features/pools/, roadmap M.13, #136 step 2)
 // The Pools view (Registration -> Pools, #poolsReg) draws #poolOutput with one React island,

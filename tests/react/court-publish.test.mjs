@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { moduleSource } from '../../scripts/app-sources.mjs';
 import vm from 'node:vm';
 import {
   ksmCompleteInput, ksmContextPanelInput, ksmCourtHeaderInput, ksmOwnQueuePanelInput, ksmQueuePanelInput, ksmScoreboardInput,
@@ -8,8 +8,8 @@ import {
 } from '../../app/react/features/court/publish.ts';
 import { fakeSettingsStore } from './settings-store-fake.mjs';
 
-// The classic signal stubs (app/modules/react-bridges/court.js), run as they are against the fake window.
-const classic = readFileSync(new URL('../../app/modules/react-bridges/court.js', import.meta.url), 'utf8');
+// The classic signal stubs (app/modules/react-bridges/court.ts), run as they are against the fake window.
+const classic = moduleSource(new URL('../../app/modules/react-bridges/court.ts', import.meta.url).pathname);
 const stubSource = ['ksmSignalCourtScoreboard', 'ksmSignalCourtHeader', 'ksmSignalCourtActions'].map(name => {
   const start = classic.indexOf(`function ${name}(`);
   assert.ok(start >= 0, `${name} is missing from react-bridges/court.js`);
@@ -85,7 +85,7 @@ function fake({ state = {}, legacy = {}, elements = {}, names = {} } = {}) {
   };
   win.upNext = undefined;
   globalThis.window = win;
-  // The classic stubs, as written in app/modules/react-bridges/court.js.
+  // The classic stubs, as written in app/modules/react-bridges/court.ts.
   const context = vm.createContext({ window: win, CustomEvent: class { constructor(type) { this.type = type; } } });
   vm.runInContext(stubSource, context);
   for (const name of ['ksmSignalCourtScoreboard', 'ksmSignalCourtHeader', 'ksmSignalCourtActions']) win[name] = context[name];
@@ -141,7 +141,7 @@ test('scoreboard: D1 labels a team round robin daihyosen bout', () => {
 
 // --------------------------------------------------------------------------------- header
 
-// The old ksmPublishCourtHeader() (app/modules/react-bridges/court.js before #136 step 2), as the reference.
+// The old ksmPublishCourtHeader() (app/modules/react-bridges/court.ts before #136 step 2), as the reference.
 function oldPublish(win, previous, fields) {
   const legacy = name => win[name];
   if (fields.divisionTitle) fields.divisionTitle = legacy('ksmDivisionName')(fields.divisionTitle);

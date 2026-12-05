@@ -5,12 +5,12 @@ import {ksmLoadPeople,ksmSetPeople,ksmUpdatePerson} from './people-store.ts';
 import {ksmSetDivisionCourt} from '../setup/divisions-store.ts';
 import {renderDivisions} from '../court/court-match-order.ts';
 import {ksmAddDaihyosenForTeamAwards} from '../engine/engine-standings-and-tiebreaks.ts';
-import {scheduleAutoSave} from '../sync/cloud-session-and-autosave.js';
+import {scheduleAutoSave} from '../sync/cloud-session-and-autosave.ts';
 import {divisionHasCompletedMatches,renderTeams} from './registration.ts';
 import {renderTournamentStatus} from './validation.ts';
-import {isReadOnlySession} from '../session/staff-session-and-library.js';
+import {isReadOnlySession} from '../session/staff-session-and-library.ts';
 import {writeCloudDiagnosticsState} from '../sync/cloud-diagnostics.ts';
-import {getSetupSnapshot,ksmSetSetting,tournamentSettings} from '../sync/cloud-session-and-autosave.js';
+import {getSetupSnapshot,ksmSetSetting,tournamentSettings} from '../sync/cloud-session-and-autosave.ts';
 import * as KSMEngine from '../../engine/index.ts';
 export function ksmNewTeamRows(rows?){const division=ksmDefaultTeamDivisionId();return rows.map(t=>({...t,id:ksmNewTeamIdentity(),teamDivisionId:division}))}
 // The saved format this app understands (team divisions = 2, grand champion #86 = 3), sent with every

@@ -9,8 +9,8 @@ import {eligibleTeams,isTeamDivision,poolCourtFor} from './engine-pools.ts';
 import {replaceable} from '../replaceable.ts';
 import {ksmTeamSettings} from '../registration/team-divisions.ts';
 import {divisionComplete} from '../results/results-and-awards.ts';
-import {isReadOnlySession} from '../session/staff-session-and-library.js';
-import {matchBelongsToCourtInState,matchHasSyncIdentity,matchSyncIdentity,nextReadyIndexInState} from '../sync/sync-state-and-rebase.js';
+import {isReadOnlySession} from '../session/staff-session-and-library.ts';
+import {matchBelongsToCourtInState,matchHasSyncIdentity,matchSyncIdentity,nextReadyIndexInState} from '../sync/sync-state-and-rebase.ts';
 import * as KSMEngine from '../../engine/index.ts';
 // Replaceable by tests (KSMTest.app.NAME = ...): see app/modules/replaceable.js. Callers use the exported const.
 /**

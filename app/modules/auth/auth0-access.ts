@@ -1,9 +1,9 @@
 import {ksmAccountCacheTournament,ksmAccountFetchTournament} from '../links/friendly-links.ts';
 import {ksmIsExplicitSpectatorUrl,ksmLinkParams} from '../links/path-urls.ts';
-import {KSM_STAFF_TOURNAMENT,KSM_V316_STAFF_SESSION,initializeCloudRoleFromUrl,installRoleBanner,isReadOnlySession,ksmAccountExpire,ksmAccountHeaders,ksmAccountLoad,ksmAccountReadLibrary,ksmAccountRenderLibrary,ksmAccountSetRole,ksmAccountSocketUrl,ksmAccountToggleStaff,ksmAccountWriteLibrary,paintHomeTournamentLibrary,v316StaffPassword} from '../session/staff-session-and-library.js';
+import {KSM_STAFF_TOURNAMENT,KSM_V316_STAFF_SESSION,initializeCloudRoleFromUrl,installRoleBanner,isReadOnlySession,ksmAccountExpire,ksmAccountHeaders,ksmAccountLoad,ksmAccountReadLibrary,ksmAccountRenderLibrary,ksmAccountSetRole,ksmAccountSocketUrl,ksmAccountToggleStaff,ksmAccountWriteLibrary,paintHomeTournamentLibrary,v316StaffPassword} from '../session/staff-session-and-library.ts';
 import {ksmAccountCreate,ksmAccountFailedStartup,ksmShowLibrary,setKsmStartupHasCache,setKsmStartupLoadFailed} from '../session/tournament-switcher.ts';
-import {disconnectCloudSocket,ksmAccountConnect,ksmAccountFileAsNew,ksmCloudSocket,mergeQueuedStaffWork,showKsmToast} from '../sync/cloud-realtime-save-and-load.js';
-import {cloudSession,ksmSessionRole,ksmSetting,writeOutbox} from '../sync/cloud-session-and-autosave.js';
+import {disconnectCloudSocket,ksmAccountConnect,ksmAccountFileAsNew,ksmCloudSocket,mergeQueuedStaffWork,showKsmToast} from '../sync/cloud-realtime-save-and-load.ts';
+import {cloudSession,ksmSessionRole,ksmSetting,writeOutbox} from '../sync/cloud-session-and-autosave.ts';
 // Auth0 accounts in the legacy app (step 3d of #136, from app/js/54-auth0-access.js). Its load-time side effects
 // (the auth-ready promise, window.ksmAuthBridge) are initAuth0Access(), which app/js/54-auth0-access.js runs where
 // this file used to load; that file also keeps the account rules of the app/js functions that have not moved
@@ -41,7 +41,7 @@ export function toggleStaffSession(){
   if(ksmAccount.enabled&&!ksmAccount.passwordFallback){((document.querySelector('[data-testid=auth0-sign-in]')) as HTMLElement|null)?.click();return}
   return ksmAccountToggleStaff();
 }
-export function cloudHeaders(){const headers=ksmAccountHeaders();if(ksmAccount.enabled&&ksmAccount.token)headers.authorization=`Bearer ${ksmAccount.token}`;return headers}
+export function cloudHeaders(){const headers:any=ksmAccountHeaders();if(ksmAccount.enabled&&ksmAccount.token)headers.authorization=`Bearer ${ksmAccount.token}`;return headers}
 export function cloudSocketUrl(id){const url=new URL(ksmAccountSocketUrl(id));if(ksmAccount.enabled&&ksmAccount.token){url.searchParams.delete('key');url.searchParams.set('access_token',ksmAccount.token)}return url.toString()}
 export async function loadTournamentFromCloud(id,options={}){
   await ksmAuthReady;

@@ -1,9 +1,9 @@
 import {cloudHeaders} from '../auth/auth0-access.ts';
 import {ksmReplaceUrl,ksmResolvedUrl} from './path-urls.ts';
-import {isReadOnlySession,openTournamentAccess,rememberTournament} from '../session/staff-session-and-library.js';
+import {isReadOnlySession,openTournamentAccess,rememberTournament} from '../session/staff-session-and-library.ts';
 import {ksmRefreshTournamentChip} from '../session/tournament-switcher.ts';
 import {readCloudDiagnosticsState} from '../sync/cloud-diagnostics.ts';
-import {cloudSession,ksmSetting,persistCloudSession,saveNow,tournamentPayload} from '../sync/cloud-session-and-autosave.js';
+import {cloudSession,ksmSetting,persistCloudSession,saveNow,tournamentPayload} from '../sync/cloud-session-and-autosave.ts';
 import * as KSMEngine from '../../engine/index.ts';
 // Friendly links: the tournament short name (slug) and the cached tournament records (step 3d of #136, from
 // app/js/33-friendly-links.js). ksmPendingSlug is read from sessionStorage by initFriendlyLinks(), which

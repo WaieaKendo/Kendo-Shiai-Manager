@@ -138,7 +138,7 @@ test('source: every write to the two fields is an action (no assignment, list me
   }
   assert.deepEqual(bad, []);
   // The old in-place writes, by name (each became an action): a grand champion's decision, its order and its fields.
-  const gcSrc = read('app/modules/registration/grand-champion.js');
+  const gcSrc = read('app/modules/registration/grand-champion.ts');
   assert.doesNotMatch(gcSrc, /\bgc\.(standIns|keep|rebuild)=(?!=)|\br\.order=(?!=)/);
   // Only awards-store.js dispatches the awards and grand champion actions.
   for (const file of files.filter(f => f !== 'app/modules/results/awards-store.ts')) {

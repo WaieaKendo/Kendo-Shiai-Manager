@@ -3,13 +3,13 @@ import {DIVISION_PRESETS,ksmShowDivision,ksmSnapshot} from '../app-state.js';
 import {deviceSlice,dispatch,getState} from '../../store/index.ts';
 import {renderDivisions} from '../court/court-match-order.ts';
 import {ksmSetAllMatches} from '../court/match-writes.ts';
-import {scheduleAutoSave} from '../sync/cloud-session-and-autosave.js';
+import {scheduleAutoSave} from '../sync/cloud-session-and-autosave.ts';
 import {renderReg} from '../registration/registration.ts';
 import {renderTournamentStatus} from '../registration/validation.ts';
-import {isReadOnlySession} from '../session/staff-session-and-library.js';
+import {isReadOnlySession} from '../session/staff-session-and-library.ts';
 import {removeDivision,renderDivisionSetup} from '../setup/division-setup.ts';
-import {cloudSession} from '../sync/cloud-session-and-autosave.js';
-import {ksmLocalCourtDivision,setLocalCourtDivision} from '../sync/sync-state-and-rebase.js';
+import {cloudSession} from '../sync/cloud-session-and-autosave.ts';
+import {ksmLocalCourtDivision,setLocalCourtDivision} from '../sync/sync-state-and-rebase.ts';
 import {ksmHidePreset,ksmMoveDivision,ksmRemoveDivision,ksmRenameDivisionLists,ksmRestorePresets} from '../setup/divisions-store.ts';
 import * as KSMEngine from '../../engine/index.ts';
 // ==========================================================

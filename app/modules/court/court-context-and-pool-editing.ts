@@ -1,18 +1,17 @@
-// @ts-check
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectBrackets,selectCourtActiveDivision,selectCourtState,selectCurrentDivision,selectRegMode} from '../selectors.ts';
 import {findNextForCourt,renderDivisions} from './court-match-order.ts';
 import {ksmResolveCourts} from './court-pointers-store.ts';
 import {ksmInsertMatches,ksmSetDivisionMatches} from './match-writes.ts';
-import {ensureCourtHistory,updateUndoButton} from './court-scoring-and-history.js';
+import {ensureCourtHistory,updateUndoButton} from './court-scoring-and-history.ts';
 import {renderScore} from './scorekeeper-screen.ts';
 import {renderContext} from './split-court-templates.ts';
 import {buildChampionshipTemplateMatches,championshipTemplateForTotal,syncChampionshipTemplate} from '../engine/engine-championship.ts';
-import {renderPools,setActiveDivision} from '../engine/engine-generation.js';
+import {renderPools,setActiveDivision} from '../engine/engine-generation.ts';
 import {assignPoolPlayerSlots,buildPoolMatches} from '../engine/engine-pools.ts';
 import {ksmDrawWith,ksmNextManagementRevision,ksmSetDraw} from '../engine/structure-store.ts';
 import {appendApprovedDynamicMatches} from '../engine/engine-standings-and-tiebreaks.ts';
-import {scheduleAutoSave} from '../sync/cloud-session-and-autosave.js';
+import {scheduleAutoSave} from '../sync/cloud-session-and-autosave.ts';
 import {renderProgress} from '../navigation.ts';
 import {ksmPoolEditPools,ksmPoolEditToSave,ksmRenderPoolEditor} from '../react-bridges/pools.ts';
 import {ksmPasteNotice,ksmPasteRow} from '../react-bridges/registration.ts';
@@ -26,19 +25,17 @@ import * as KSMEngine from '../../engine/index.ts';
 /**
  * After a kachinuki bout: the next bout (or the playoff) after it. `hint`: where the caller held `m` (a pairing's bouts
  * share one sync identity, so the held index decides when `m` is no longer the list's object: #15, before 13c).
- * @param {any} m
- * @param {number} [hint]
  */
-export function maybeCreateKachinukiNext(m,hint){
+export function maybeCreateKachinukiNext(m:any,hint?:number){
   const plan=KSMEngine.maybeCreateKachinukiNext(m);if(!plan)return;
   let div=m.division,arr=selectAllMatches(getState())[div]||[];
-  if(plan.kind==='playoff')appendApprovedDynamicMatches(div,m,/** @type {Match} */(plan.match),'KACHINUKI_REPRESENTATIVE');
+  if(plan.kind==='playoff')appendApprovedDynamicMatches(div,m,(plan.match as Match),'KACHINUKI_REPRESENTATIVE');
   // After `m` found by sync identity (KSMEngine.matchIndexIn()), not Match Object identity (#15, before 13c).
-  else{let idx=KSMEngine.matchIndexIn(arr,m,hint);ksmInsertMatches(div,idx+1,[/** @type {Match} */(plan.match)]);}
+  else{let idx=KSMEngine.matchIndexIn(arr,m,hint);ksmInsertMatches(div,idx+1,[(plan.match as Match)]);}
 }
 
-export function dragPoolPlayer(ev,poolLabel,idx){ev.dataTransfer.setData('text/plain',JSON.stringify({poolLabel,idx}));}
-export function insertPoolPlayer(ev,toLabel,toIndex){
+export function dragPoolPlayer(ev?,poolLabel?,idx?){ev.dataTransfer.setData('text/plain',JSON.stringify({poolLabel,idx}));}
+export function insertPoolPlayer(ev?,toLabel?,toIndex?){
   ev.preventDefault();ev.stopPropagation();let div=poolDiv?.value||selectCurrentDivision(getState());let pools=ksmPoolEditPools(div);let data;try{data=JSON.parse(ev.dataTransfer.getData('text/plain'))}catch(e){return}
   let from=pools.find(p=>p.label===data.poolLabel),to=pools.find(p=>p.label===toLabel);if(!from||!to)return;
   let player=from.players.splice(data.idx,1)[0];if(!player)return;
@@ -46,9 +43,9 @@ export function insertPoolPlayer(ev,toLabel,toIndex){
   to.players.splice(Math.max(0,Math.min(toIndex,to.players.length)),0,player);
   toggleEditPools();
 }
-export function dropPoolPlayer(ev,toLabel){ev.preventDefault();let div=poolDiv?.value||selectCurrentDivision(getState());let pools=ksmPoolEditPools(div);let data;try{data=JSON.parse(ev.dataTransfer.getData('text/plain'))}catch(e){return}let from=pools.find(p=>p.label===data.poolLabel),to=pools.find(p=>p.label===toLabel);if(!from||!to)return;let player=from.players.splice(data.idx,1)[0];if(player)to.players.push(player);toggleEditPools();}
+export function dropPoolPlayer(ev?,toLabel?){ev.preventDefault();let div=poolDiv?.value||selectCurrentDivision(getState());let pools=ksmPoolEditPools(div);let data;try{data=JSON.parse(ev.dataTransfer.getData('text/plain'))}catch(e){return}let from=pools.find(p=>p.label===data.poolLabel),to=pools.find(p=>p.label===toLabel);if(!from||!to)return;let player=from.players.splice(data.idx,1)[0];if(player)to.players.push(player);toggleEditPools();}
 export function toggleEditPools(){let div=poolDiv?.value||selectCurrentDivision(getState());let pools=ksmPoolEditPools(div);if(!pools.length)return;poolOutput.className='pools-layout';ksmRenderPoolEditor(div);}
-function movePoolPlayer(fromPool,idx,toPool){let div=poolDiv?.value||selectCurrentDivision(getState());let pools=ksmPoolEditPools(div);toPool=parseInt(toPool,10);if(fromPool===toPool)return;let player=pools[fromPool].players.splice(idx,1)[0];if(player)pools[toPool].players.push(player);toggleEditPools();}
+function movePoolPlayer(fromPool?,idx?,toPool?){let div=poolDiv?.value||selectCurrentDivision(getState());let pools=ksmPoolEditPools(div);toPool=parseInt(toPool,10);if(fromPool===toPool)return;let player=pools[fromPool].players.splice(idx,1)[0];if(player)pools[toPool].players.push(player);toggleEditPools();}
 export function saveEditedPools(){
   let div=poolDiv?.value||selectCurrentDivision(getState());
   const edited=ksmPoolEditToSave(div);if(!edited)return;const pools=assignPoolPlayerSlots(edited);
@@ -65,7 +62,7 @@ export function saveEditedPools(){
   // The pools, the template, its championship nodes (#15 PR 12b: built from the template alone) and the
   // managementRevision bump in one tournament/poolsEdited (#15 PR 12a), before the pool matches are rebuilt (their
   // builder reads the pools from the store); the matches and court pointers follow in the same synchronous step.
-  /** @type {{championshipNodes?:any[]}} */ const draft={};
+  const draft:{championshipNodes?:any[]}={};
   const championshipMatches=buildChampionshipTemplateMatches(div,bracket,draft);
   ksmSetDraw('poolsEdited',{...ksmDrawWith(div,{pools,brackets:bracket,...(draft.championshipNodes?{championshipNodes:draft.championshipNodes}:{})}),managementRevision:ksmNextManagementRevision()});
 
@@ -90,5 +87,5 @@ export function renderAll(){if(typeof ksmRefreshTournamentChip==='function')ksmR
   if(!document.getElementById('director')?.classList.contains('hidden'))renderDirector();}
 // The paste listener (initPasteFromExcel(), run from app/main.js).
 export function initPasteFromExcel(){
-document.addEventListener('paste',e=>{if(!/** @type {any} */(window).registration.classList.contains('hidden')&&selectRegMode(getState())==='individual'){let text=e.clipboardData.getData('text');if(text&&text.includes('\t')){e.preventDefault();text.trim().split(/\r\n|\r|\n/).forEach(line=>{let[name,dojo,division,seed,status]=line.split('\t').map(cell=>cell.trim());if(name)ksmPasteRow(name,dojo,division,seed,status)});ksmPasteNotice();renderDivisions();renderReg();scheduleAutoSave('Paste from Excel')}}});
+document.addEventListener('paste',e=>{if(!(window as any).registration.classList.contains('hidden')&&selectRegMode(getState())==='individual'){let text=e.clipboardData.getData('text');if(text&&text.includes('\t')){e.preventDefault();text.trim().split(/\r\n|\r|\n/).forEach(line=>{let[name,dojo,division,seed,status]=line.split('\t').map(cell=>cell.trim());if(name)ksmPasteRow(name,dojo,division,seed,status)});ksmPasteNotice();renderDivisions();renderReg();scheduleAutoSave('Paste from Excel')}}});
 }

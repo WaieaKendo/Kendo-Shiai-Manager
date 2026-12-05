@@ -1,14 +1,14 @@
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectCompetitors,selectDivisions,selectExhibitions,selectGenerated,selectPools,selectRegMode,selectTeams} from '../selectors.ts';
 import {renderDivisions} from '../court/court-match-order.ts';
-import {ksmSetting,scheduleAutoSave} from '../sync/cloud-session-and-autosave.js';
+import {ksmSetting,scheduleAutoSave} from '../sync/cloud-session-and-autosave.ts';
 import {regTab} from '../navigation.ts';
-import {ksmText} from './court.js';
+import {ksmText} from './court.ts';
 import {renderExhibitions,renderReg,renderTeams,updateComp} from '../registration/registration.ts';
 import {ksmAssignTeamDivision,ksmDivisionName,ksmTeamDivisions} from '../registration/team-divisions.ts';
 import {renderTournamentStatus} from '../registration/validation.ts';
-import {isReadOnlySession} from '../session/staff-session-and-library.js';
-import {showKsmToast} from '../sync/cloud-realtime-save-and-load.js';
+import {isReadOnlySession} from '../session/staff-session-and-library.ts';
+import {showKsmToast} from '../sync/cloud-realtime-save-and-load.ts';
 import {ksmAddPeople,ksmCurrentPerson,ksmCyclePersonStatus,ksmRemovePerson,ksmUpdatePerson} from '../registration/people-store.ts';
 // ==========================================================
 // React Registration, parts 1 and 2 (app/react/features/registration/, roadmap M.13, #136 step 2)

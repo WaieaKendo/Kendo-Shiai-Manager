@@ -2,7 +2,7 @@ import {getState} from '../../store/index.ts';
 import {selectGenerated} from '../selectors.ts';
 import {ksmCanDeleteTournament} from '../react-bridges/shell.ts';
 import {requestTournamentGeneration} from '../registration/validation.ts';
-import {isReadOnlySession} from '../session/staff-session-and-library.js';
+import {isReadOnlySession} from '../session/staff-session-and-library.ts';
 import {ksmRefreshRestorePoint,ksmRenderUndoRegenerate} from '../sync/undo-regenerate.ts';
 // #129: Setup → Advanced → Danger zone holds Regenerate Tournament (the toolbar drops it once the
 // tournament is drawn) and Delete tournament (also in Cloud Diagnostics). Both call the existing flows.

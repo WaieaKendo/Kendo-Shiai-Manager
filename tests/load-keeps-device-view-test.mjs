@@ -1,6 +1,6 @@
 // #15 PR 4 (docs/STORE.md section 2 point 4, section 3 item 4): a load keeps this device's court view.
 //
-// applyTournamentPayload() (app/modules/sync/cloud-realtime-save-and-load.js) puts the whole payload into `state`,
+// applyTournamentPayload() (app/modules/sync/cloud-realtime-save-and-load.ts) puts the whole payload into `state`,
 // so for a moment `state.currentDivision` / `current` / `matches` / `score` / `currentCourt` are the *saving*
 // device's. rehydrateLoadedTournamentState() then rebuilds this device's view. Before this PR, when the court had no
 // shared courtState entry, it took the payload's `currentDivision` / `current` (another device's view), and with
@@ -23,7 +23,7 @@ import { setStoreStrict, storeIsStrict } from '../app/store/index.ts';
 const asLegacy = fn => { const was = storeIsStrict(); setStoreStrict(false); try { return fn(); } finally { setStoreStrict(was); } };
 
 const BASE = '477eca9020beda42e71d90ee7fe8ac5dd29d08d9'; // next/4.1 before this PR (#176 merged)
-const FILE = 'app/modules/sync/cloud-realtime-save-and-load.js';
+const FILE = 'app/modules/sync/cloud-realtime-save-and-load.js'; // as it was at BASE
 const CHANGED = ['applyTournamentPayload', 'rehydrateLoadedTournamentState'];
 let failed = false, count = 0;
 const check = (ok, name) => { count++; if (!ok) { console.log(`FAIL ${name}`); failed = true; } };

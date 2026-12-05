@@ -63,7 +63,7 @@ app/                 Front-end source (built by Vite into dist/, which is not co
                         overlay/ (stream overlay; court-match.ts = the TV's match selection),
                         court/ (the court screen: React islands inside index.html that draw
                         all of it, M.8; publish.ts computes their data when
-                        app/modules/react-bridges/court.js and the court writers signal; the builders
+                        app/modules/react-bridges/court.ts and the court writers signal; the builders
                         other classic code calls (ksmBracket(), ksmTeamResults(), the team
                         sheets, ksmDivisionCompleteInput(), ...), the Red side actions
                         and the module-missing notice stay classic there),

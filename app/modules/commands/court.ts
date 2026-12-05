@@ -3,7 +3,7 @@
 // action wrapper still records the Undo entry) and returns a CommandResult. No new rule is added in this first step:
 // the permission checks stay where they are today. nextMatch(), undo() and redo() must return strictly true when they
 // acted and false when they refused; anything else is read as a refusal.
-import {hansoku,nextMatch,point,redo,undo} from '../court/court-scoring-and-history.js';
+import {hansoku,nextMatch,point,redo,undo} from '../court/court-scoring-and-history.ts';
 import {OK,refuse} from './result.ts';
 import type {CommandResult} from './result.ts';
 

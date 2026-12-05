@@ -19,11 +19,11 @@ import {selectCurrentCourt,selectRegMode} from '../selectors.ts';
 import {readTournamentLibrary} from '../auth/auth0-access.ts';
 import {openCourt} from '../court/court-match-order.ts';
 import {navigateTo,openRegistrationTab} from '../navigation.ts';
-import {isReadOnlySession,isSpectatorSession,ksmRouteLoading,showHomePage} from '../session/staff-session-and-library.js';
+import {isReadOnlySession,isSpectatorSession,ksmRouteLoading,showHomePage} from '../session/staff-session-and-library.ts';
 import {ksmTournamentAddress,ksmTournamentEpoch,setKsmTournamentAddress} from '../session/tournament-switcher.ts';
-import {ksmApplyingRemoteSnapshot} from '../sync/cloud-realtime-save-and-load.js';
-import {cloudSession} from '../sync/cloud-session-and-autosave.js';
-import {normalizeCourt} from '../sync/sync-state-and-rebase.js';
+import {ksmApplyingRemoteSnapshot} from '../sync/cloud-realtime-save-and-load.ts';
+import {cloudSession} from '../sync/cloud-session-and-autosave.ts';
+import {normalizeCourt} from '../sync/sync-state-and-rebase.ts';
 import * as KSMEngine from '../../engine/index.ts';
 let ksmExplicitSpectatorUrl;
 export function ksmIsExplicitSpectatorUrl(){return ksmExplicitSpectatorUrl}

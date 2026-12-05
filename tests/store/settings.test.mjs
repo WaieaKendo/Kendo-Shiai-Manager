@@ -176,7 +176,7 @@ test('no app code reads a Setup value from an input (source check)', () => {
   const print = fs.readFileSync(path.join(ROOT, 'app/modules/results/print.ts'), 'utf8');
   assert.match(print, /const tName=\{value:setup\.tName\},tDate=\{value:setup\.tDate\},tLocation=\{value:setup\.tLocation\}/);
   // The three reads the store owns, in the adapter.
-  const adapter = fs.readFileSync(path.join(ROOT, 'app/modules/sync/cloud-session-and-autosave.js'), 'utf8');
+  const adapter = fs.readFileSync(path.join(ROOT, 'app/modules/sync/cloud-session-and-autosave.ts'), 'utf8');
   const reads = adapter.split('\n').filter(l => /\bel\.value\b/.test(l) && !/^\s*(\/\/|\*)/.test(l)).length;
   assert.equal(reads, 3, 'initSetupSettings(), onSetupInput() and renderSetupInputs() read el.value; nothing else in the adapter');
 });

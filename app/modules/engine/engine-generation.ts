@@ -3,9 +3,9 @@ import {ksmClearHistory,ksmSetPoolViewDivision,ksmShowDivision,ksmShowMatch} fro
 import {ksmSetDivisionCourt} from '../setup/divisions-store.ts';
 import {getState,holdNotifications} from '../../store/index.ts';
 import {selectAllMatches,selectBrackets,selectByeWinners,selectChampionshipNodes,selectCompetitors,selectCourtState,selectCurrentByDivision,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectDivisionCourts,selectDivisionTypes,selectDivisions,selectExhibitions,selectGenerated,selectManagementRevision,selectMatches,selectPoolViewDivision,selectPools,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes,selectTeamElimTeams,selectTeamPools,selectTeams} from '../selectors.ts';
-import {renderAll} from '../court/court-context-and-pool-editing.js';
+import {renderAll} from '../court/court-context-and-pool-editing.ts';
 import {individualMatchReady,initCourtStates,isCourtScorekeeper,isTeamMatch,renderDivisions,sortIndividualDivisionMatches,setCourtPointer,sortTeamMatches} from '../court/court-match-order.ts';
-import {loadScoreFromMatch} from '../court/court-scoring-and-history.js';
+import {loadScoreFromMatch} from '../court/court-scoring-and-history.ts';
 import {ksmDeleteDivisionMatches,ksmSetAllMatches,ksmSetDivisionMatches} from '../court/match-writes.ts';
 import {renderScore} from '../court/scorekeeper-screen.ts';
 import {renderContext,syncIndividualSingleElim} from '../court/split-court-templates.ts';
@@ -14,18 +14,18 @@ import {buildPoolMatches} from './engine-pools.ts';
 import {buildIndividualSingleElimMatches} from './engine-single-elim.ts';
 import {teamBracketNodesForCount} from './engine-team-bracket.ts';
 import {syncTeamBracket} from './engine-team-matches.ts';
-import {criticalAutoSave,scheduleAutoSave} from '../sync/cloud-session-and-autosave.js';
+import {criticalAutoSave,scheduleAutoSave} from '../sync/cloud-session-and-autosave.ts';
 import {regTab,renderProgress,show} from '../navigation.ts';
 import {ksmRenderPools} from '../react-bridges/pools.ts';
 import {ksmRegenerateDone} from '../react-bridges/shell.ts';
-import {ksmGrandChampion,ksmGrandChampionCompetitors} from '../registration/grand-champion.js';
+import {ksmGrandChampion,ksmGrandChampionCompetitors} from '../registration/grand-champion.ts';
 import {closeManagementModal,divisionRegenerationStatus,structuralNoShowAllowed} from '../registration/registration.ts';
 import {ksmTeamDivision,ksmTeamDivisions,ksmTeamSettings} from '../registration/team-divisions.ts';
 import {requestTournamentGeneration,showValidationDialog,validateTournament} from '../registration/validation.ts';
 import {renderResultsDashboard} from '../results/results-screen.ts';
-import {isReadOnlySession} from '../session/staff-session-and-library.js';
-import {tournamentSettings} from '../sync/cloud-session-and-autosave.js';
-import {rememberLocalCourtDivision} from '../sync/sync-state-and-rebase.js';
+import {isReadOnlySession} from '../session/staff-session-and-library.ts';
+import {tournamentSettings} from '../sync/cloud-session-and-autosave.ts';
+import {rememberLocalCourtDivision} from '../sync/sync-state-and-rebase.ts';
 import {ksmMarkRegenerateSave} from '../sync/undo-regenerate.ts';
 import {KSM_DRAW_KEYS,ksmDrawWith,ksmEditedPools,ksmNextManagementRevision,ksmSetDraw} from './structure-store.ts';
 import * as KSMEngine from '../../engine/index.ts';
@@ -37,41 +37,39 @@ import * as KSMEngine from '../../engine/index.ts';
  * default divisionGenerated), so no store notification shows the division half drawn; the steps that read the new draw
  * from the store (the championship template's seeds, the division court) follow. `how.fresh`: the division's old entries are removed in the same action (Regenerate Single
  * Division); `how.lists`: more of the slice set with it when the division was drawn (the regenerate's managementRevision).
- * @param {string} div
- * @param {{type?:import('./structure-store.ts').DrawAction,fresh?:boolean,lists?:import('./structure-store.ts').DrawLists}} [how]
  */
-export function generateDivisionState(div,how={}){return holdNotifications(()=>{
+export function generateDivisionState(div:string,how:{type?:import('./structure-store.ts').DrawAction,fresh?:boolean,lists?:import('../../store/index.ts').DrawLists}={}){return holdNotifications(()=>{
   // One notification for the division's bouts and its draw (#15 PR 13c-2: the bouts are their own dispatches before it).
   const settings=ksmTeamSettings(div);
   const plan=KSMEngine.generateDivision({division:div,teamDivisionId:ksmTeamDivision(div)?.id,competitors:ksmGrandChampion(div)?ksmGrandChampionCompetitors(div):selectCompetitors(getState()),teams:selectTeams(getState()),exhibitions:selectExhibitions(getState()),divisionType:ksmGrandChampion(div)?KSMEngine.grandChampionFormat(ksmGrandChampion(div)):selectDivisionTypes(getState())[div],courtMode:selectDivisionCourts(getState())[div],settings,bracketNodesForCount:teamBracketNodesForCount,keepOrder:!!ksmGrandChampion(div)});
   if(!plan)return false;
   // The division's queue position (currentByDivision, #15 PR 13a) starts at 0 with its draw, in the same action.
-  const draw=(/** @type {Record<string,unknown>} */ entries,drawn=true)=>ksmSetDraw(how.type||'divisionGenerated',{...ksmDrawWith(div,{...entries,currentByDivision:0},how.fresh?[...KSM_DRAW_KEYS,'currentByDivision']:[]),...(drawn?how.lists:{})});
+  const draw=(entries:Record<string,unknown>,drawn=true)=>ksmSetDraw(how.type||'divisionGenerated',{...ksmDrawWith(div,{...entries,currentByDivision:0},how.fresh?[...KSM_DRAW_KEYS,'currentByDivision']:[]),...(drawn?how.lists:{})});
   if(plan.kind==='team'){
-    const m=/** @type {Match[]} */(plan.matches),draft={teamBracketNodes:plan.teamBracketNodes||undefined};
+    const m=(plan.matches as Match[]),draft:any={teamBracketNodes:plan.teamBracketNodes||undefined};
     // A bracket's sync puts the list in place (sorted, with its first bouts); a round robin's list is put as it is.
-    if(plan.teamBracketNodes)syncTeamBracket(div,m,plan.teamElimTeams,draft);else ksmSetDivisionMatches(div,m);
+    if(plan.teamBracketNodes)syncTeamBracket(div,m,plan.teamElimTeams as any,draft);else ksmSetDivisionMatches(div,m);
     // A team round robin's pools are its team pools (one list; KSMEngine.generateDivision()).
     draw({teamElimTeams:plan.teamElimTeams,...(draft.teamBracketNodes?{teamBracketNodes:draft.teamBracketNodes}:{}),pools:plan.pools,teamPools:plan.teamPools});
     // The legacy team division's court is the Setup's team court too (#15 PR 8b).
     ksmSetDivisionCourt(div,plan.divisionCourt);return true;// the legacy team division's is the Setup's team court (ksmSetTeamCourt())
   }
   if(plan.kind==='exhibition'){
-    ksmSetDivisionMatches(div,/** @type {Match[]} */(plan.matches));draw({pools:plan.pools},plan.generated);ksmSetDivisionCourt(div,plan.divisionCourt);return plan.generated;
+    ksmSetDivisionMatches(div,(plan.matches as Match[]));draw({pools:plan.pools},plan.generated);ksmSetDivisionCourt(div,plan.divisionCourt);return plan.generated;
   }
   if(plan.kind==='singleElim'){
-    const arr=/** @type {Match[]} */(plan.matches),draft={singleElimNodes:plan.singleElimNodes};// The sync puts the list in place (a new bracket has nothing to dedupe: the list is `arr` sorted, as the old
+    const arr=(plan.matches as Match[]),draft:any={singleElimNodes:plan.singleElimNodes};// The sync puts the list in place (a new bracket has nothing to dedupe: the list is `arr` sorted, as the old
     // assignment after the sync put it again).
-    syncIndividualSingleElim(div,arr,plan.singleElimComps,draft);
+    syncIndividualSingleElim(div,arr,plan.singleElimComps as any,draft);
     draw({singleElimNodes:draft.singleElimNodes,pools:[],singleElimComps:plan.singleElimComps});
   }else{
-    ksmSetDivisionMatches(div,/** @type {Match[]} */(plan.matches));
+    ksmSetDivisionMatches(div,(plan.matches as Match[]));
     draw({...(plan.championshipNodes?{championshipNodes:plan.championshipNodes}:{}),pools:plan.pools,brackets:plan.brackets});
     syncChampionshipTemplate(div);// reads the pools' seeds and the template from the store
   }
   return true;
 })}
-export function generatePools(options={}){
+export function generatePools(options:any={}){
   if(!options.validated){requestTournamentGeneration();return}
   const regenerating=Boolean(selectGenerated(getState()));
   // Every bout and every draw emptied, one notification (#15 PR 13c-2: the bouts are their own dispatch).
@@ -81,12 +79,12 @@ export function generatePools(options={}){
   if(tournamentSettings().teamEnabled!=='Disabled')ksmTeamDivisions().forEach(d=>{if(generateDivisionState(d.id))generated++});
   if(generateDivisionState('Exhibition Matches'))generated++;
   if(!generated){alert('No registered or checked-in competitors, teams, or exhibitions found. No-show entries are excluded.');return}
-  initCourtStates();let chosen=selectCourtState(getState())[selectCurrentCourt(getState())||'A']?.division||Object.keys(selectAllMatches(getState()))[0];setActiveDivision(chosen,true);ksmSetDraw('tournamentGenerated',{generated:true,managementRevision:ksmNextManagementRevision()});if(window.generateBtn)generateBtn.textContent='Regenerate Tournament';
+  initCourtStates();let chosen=selectCourtState(getState())[selectCurrentCourt(getState())||'A']?.division||Object.keys(selectAllMatches(getState()))[0];setActiveDivision(chosen,true);ksmSetDraw('tournamentGenerated',{generated:true,managementRevision:ksmNextManagementRevision()});if((window as any).generateBtn)(window as any).generateBtn.textContent='Regenerate Tournament';
   // #129 part 3: a full regenerate marks its save, so the server keeps the copy it replaces (Undo regenerate).
   if(regenerating)ksmMarkRegenerateSave();
   renderAll();show('registration');regTab('pools');scheduleAutoSave();
 }
-export function regenerateSingleDivision(div){
+export function regenerateSingleDivision(div?){
   if(!['ready','new'].includes(divisionRegenerationStatus(div))){alert('This division cannot be regenerated after matches have started.');return}
   let validation=validateTournament({division:div});if(!validation.valid){closeManagementModal('regenerateModal');showValidationDialog(validation,()=>{});return}
   let snapshot=JSON.parse(JSON.stringify({pools:selectPools(getState())[div],teamPools:selectTeamPools(getState())[div],allMatches:selectAllMatches(getState())[div],teamBracketNodes:selectTeamBracketNodes(getState())[div],singleElimNodes:selectSingleElimNodes(getState())[div],singleElimComps:selectSingleElimComps(getState())?.[div],teamElimTeams:selectTeamElimTeams(getState())?.[div],brackets:selectBrackets(getState())[div],championshipNodes:selectChampionshipNodes(getState())?.[div],byeWinners:selectByeWinners(getState())?.[div],currentByDivision:selectCurrentByDivision(getState())[div]}));
@@ -95,7 +93,7 @@ export function regenerateSingleDivision(div){
   const revision=selectManagementRevision(getState());let bumped=false;
   // The old bouts' delete, the new draw (or the old one put back) notify once (#15 PR 13c-2); a failure's alert comes after
   // that notification, so the restored draw is announced before the alert waits for the director (#207 review L3).
-  /** @type {any} */ let failed=null;
+  let failed:any=null;
   holdNotifications(()=>{try{
     // The bracket nodes and `teamElimTeams` go with the rest of the draw: removed and drawn again in the one action.
     ksmDeleteDivisionMatches(div);
@@ -109,13 +107,13 @@ export function regenerateSingleDivision(div){
   if(failed)alert('Unable to regenerate '+div+': '+failed.message);
 }
 // A No Show: the division's bouts and its draw notify once (#15 PR 13c-2).
-export function applyIndividualNoShow(div,name){return holdNotifications(()=>{
+export function applyIndividualNoShow(div?,name?){return holdNotifications(()=>{
   if(!structuralNoShowAllowed(div))return false;
   let fmt=selectDivisionTypes(getState())[div]||'Round Robin';
   if(fmt==='Single Elimination'){
     const comps=selectSingleElimComps(getState())?.[div]||[];const idx=comps.findIndex(c=>c&&c.name===name);if(idx<0)return false;
     // The entrant's place is empty (null): a new list, the bracket built again from it.
-    const next=comps.map((c,i)=>i===idx?null:c),draft={};
+    const next=comps.map((c,i)=>i===idx?null:c),draft:any={};
     ksmSetDivisionMatches(div,buildIndividualSingleElimMatches(div,next,draft));
     ksmSetDraw('drawEntriesUpdated',{...ksmDrawWith(div,{singleElimNodes:draft.singleElimNodes,singleElimComps:next}),managementRevision:ksmNextManagementRevision()});
   }else{
@@ -125,13 +123,13 @@ export function applyIndividualNoShow(div,name){return holdNotifications(()=>{
     // players keep their slots; other pools and the championship template are unchanged
     // (KSMEngine.poolNoShowPlan). Refused when a bout of the pool was played.
     const plan=KSMEngine.poolNoShowPlan(div,selectPools(getState())[div]||[],selectAllMatches(getState())[div]||[],name);if(!plan)return false;
-    ksmSetDivisionMatches(div,/** @type {Match[]} */(plan.matches));
+    ksmSetDivisionMatches(div,(plan.matches as Match[]));
     ksmSetDraw('drawEntriesUpdated',{...ksmEditedPools(div,p=>p===pool?{...p,players:plan.players,size:plan.players.length}:p),managementRevision:ksmNextManagementRevision()});
     syncChampionshipTemplate(div);
   }
   initCourtStates();return true;
 })}
-export function applyWholeTeamNoShow(div,teamName){return holdNotifications(()=>{
+export function applyWholeTeamNoShow(div?,teamName?){return holdNotifications(()=>{
   if(!structuralNoShowAllowed(div))return false;
   let nodes=selectTeamBracketNodes(getState())?.[div]||[];
   if(nodes.length){
@@ -149,10 +147,10 @@ export function applyWholeTeamNoShow(div,teamName){return holdNotifications(()=>
   }
   initCourtStates();return true;
 })}
-export function matchBelongsToCourt(m,c){if(!m)return false;if(m.court)return m.court===c;let mode=selectDivisionCourts(getState())[m.division]||'A';return mode==='split'?c==='A':mode===c}
-export function eliminationFinalDone(div){let arr=selectAllMatches(getState())[div]||[];return arr.some(m=>m&&m.singleElim&&m.position==='Final'&&m.done)}
-function nextIndexForCourt(div,c,start=0){let arr=selectAllMatches(getState())[div]||[];if(eliminationFinalDone(div))return arr.length;if(arr.some(isTeamMatch)){arr=sortTeamMatches(div);start=0;}else{arr=sortIndividualDivisionMatches(div,arr);start=0;}let idx=arr.findIndex((m,i)=>i>=start && individualMatchReady(m) && matchBelongsToCourt(m,c));return idx<0?arr.length:idx}
-export function setActiveDivision(div,keepScore=false){
+export function matchBelongsToCourt(m?,c?){if(!m)return false;if(m.court)return m.court===c;let mode=selectDivisionCourts(getState())[m.division]||'A';return mode==='split'?c==='A':mode===c}
+export function eliminationFinalDone(div?){let arr=selectAllMatches(getState())[div]||[];return arr.some(m=>m&&m.singleElim&&m.position==='Final'&&m.done)}
+function nextIndexForCourt(div?,c?,start=0){let arr=selectAllMatches(getState())[div]||[];if(eliminationFinalDone(div))return arr.length;if(arr.some(isTeamMatch)){arr=sortTeamMatches(div);start=0;}else{arr=sortIndividualDivisionMatches(div,arr);start=0;}let idx=arr.findIndex((m,i)=>i>=start && individualMatchReady(m) && matchBelongsToCourt(m,c));return idx<0?arr.length:idx}
+export function setActiveDivision(div?,keepScore=false){
   if(selectCurrentCourt(getState()))rememberLocalCourtDivision(selectCurrentCourt(getState()),div);
   ksmShowDivision(div); // state.matches is now allMatches[div] (derived, #15 PR 7)
   let idx=nextIndexForCourt(div,selectCurrentCourt(getState())||'A',selectCurrentByDivision(getState())[div]||0);
@@ -167,14 +165,14 @@ export function setActiveDivision(div,keepScore=false){
   if(!keepScore)ksmClearHistory();
   renderDivisions();renderScore();renderPools();renderProgress();renderContext();
 }
-export function selectScorekeeperDivision(div){
+export function selectScorekeeperDivision(div?){
   // A court's active division is operational shared state: the local scorekeeper
   // owns the selection, while spectator/TV clients must follow it. Publish the
   // change immediately so a TV window does not wait for the next scored point.
   setActiveDivision(div);
   if(!isReadOnlySession())criticalAutoSave(`Court ${selectCurrentCourt(getState())||'A'} division changed: ${div}`);
 }
-function makeMatches(div){ksmSetDivisionMatches(div,buildPoolMatches(div,selectPools(getState())[div]||[]));setActiveDivision(div)}
+function makeMatches(div?){ksmSetDivisionMatches(div,buildPoolMatches(div,selectPools(getState())[div]||[]));setActiveDivision(div)}
 export function renderPools(){
   // The Pools view is React (app/react/pools/, 41-react-pools.js): #poolOutput's contents are
   // published to it instead of written (M.13).

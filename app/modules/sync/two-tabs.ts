@@ -1,9 +1,9 @@
-import {noteLocalMutation} from './sync-state-and-rebase.js';
-import {isReadOnlySession} from '../session/staff-session-and-library.js';
+import {noteLocalMutation} from './sync-state-and-rebase.ts';
+import {isReadOnlySession} from '../session/staff-session-and-library.ts';
 import {ksmStartupHasCache,ksmStartupLoadFailed} from '../session/tournament-switcher.ts';
-import {ksmCloudSaveInFlight,ksmCloudSavePending,ksmCloudTimer,ksmConfirmedMutationVersion,ksmFileReplace,ksmLocalMutationVersion,ksmSaveTimer,mergeQueuedStaffWork,saveTournamentToCloudWithReason} from './cloud-realtime-save-and-load.js';
-import {cloudSession,ksmSessionRole,readOutbox} from './cloud-session-and-autosave.js';
-import {KSM_CLOUD_OUTBOX_KEY,normalizeCourt,pendingLocalCourtActionsForRebase,pendingLocalUndoLogForRebase} from './sync-state-and-rebase.js';
+import {ksmCloudSaveInFlight,ksmCloudSavePending,ksmCloudTimer,ksmConfirmedMutationVersion,ksmFileReplace,ksmLocalMutationVersion,ksmSaveTimer,mergeQueuedStaffWork,saveTournamentToCloudWithReason} from './cloud-realtime-save-and-load.ts';
+import {cloudSession,ksmSessionRole,readOutbox} from './cloud-session-and-autosave.ts';
+import {KSM_CLOUD_OUTBOX_KEY,normalizeCourt,pendingLocalCourtActionsForRebase,pendingLocalUndoLogForRebase} from './sync-state-and-rebase.ts';
 // Two tabs of one browser (F36, step 3d of #136, from app/js/18-two-tabs.js). Its load-time side effects are
 // initTwoTabs(), which app/js/18-two-tabs.js runs where this file used to load.
 // F36 (#81): every tab of a browser shares localStorage, so the device's clientId, the outbox and

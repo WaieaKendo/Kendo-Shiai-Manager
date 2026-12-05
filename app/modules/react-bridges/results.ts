@@ -1,4 +1,4 @@
-import {saveAuto} from '../sync/cloud-session-and-autosave.js';
+import {saveAuto} from '../sync/cloud-session-and-autosave.ts';
 import {ksmSetAward} from '../results/awards-store.ts';
 // ==========================================================
 // React Results (app/react/features/results/, roadmap M.13, #136 step 2)

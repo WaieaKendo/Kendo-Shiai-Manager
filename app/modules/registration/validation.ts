@@ -1,13 +1,13 @@
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectCompetitors,selectDivisionCourts,selectDivisionTypes,selectDivisions,selectExhibitions,selectGenerated} from '../selectors.ts';
-import {generatePools} from '../engine/engine-generation.js';
+import {generatePools} from '../engine/engine-generation.ts';
 import {eligibleIndividuals,eligibleTeams,isTeamDivision} from '../engine/engine-pools.ts';
 import {ksmRenderTournamentStatus} from '../react-bridges/registration.ts';
 import {ksmShowValidationDialog} from '../react-bridges/shell.ts';
-import {ksmGrandChampionError,ksmGrandChampions} from './grand-champion.js';
+import {ksmGrandChampionError,ksmGrandChampions} from './grand-champion.ts';
 import {ksmDivisionName,ksmTeamDivisions} from './team-divisions.ts';
-import {manualSaveTournament} from '../sync/cloud-realtime-save-and-load.js';
-import {ksmSetting,tournamentSettings} from '../sync/cloud-session-and-autosave.js';
+import {manualSaveTournament} from '../sync/cloud-realtime-save-and-load.ts';
+import {ksmSetting,tournamentSettings} from '../sync/cloud-session-and-autosave.ts';
 import {ksmUndoRegenerateOffered} from '../sync/undo-regenerate.ts';
 import * as KSMEngine from '../../engine/index.ts';
 function validationIssue(severity?,code?,divisionId?,message?,suggestedAction=''){return KSMEngine.validationIssue(severity,code,divisionId,message,suggestedAction);// moved to app/engine/registration.ts
