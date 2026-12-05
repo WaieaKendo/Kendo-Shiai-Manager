@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { ksmLoadTournamentState, state, storeFieldPath } from '../../app/modules/app-state.js';
 import { createKsmStore, dispatch, getState, matchActions, setStoreStrict, store } from '../../app/store/index.ts';
+import { selectAllMatches, selectCurrentCourt } from '../../app/modules/selectors.ts';
 import * as KSMEngine from '../../app/engine/index.ts';
 import { moduleSource } from '../../scripts/app-sources.mjs';
 
@@ -21,9 +22,9 @@ const bout = (id, extra = {}) => ({ id, white: `W${id}`, red: `R${id}`, done: fa
 // settingsMeta()): its imports become these arguments.
 const NAMES = ['ksmSetAllMatches', 'ksmSetDivisionMatches', 'ksmDeleteDivisionMatches', 'ksmUpdateMatches', 'ksmUpdateMatch', 'ksmInsertMatches', 'ksmAppendMatches',
   'ksmRemoveMatches', 'ksmSortDivisionMatches', 'ksmWriteMatchPath', 'ksmWriteMatchPaths', 'ksmPlanMatchPaths'];
-const MW = new Function('state', 'dispatch', 'matchActions', 'settingsMeta', 'KSMEngine',
+const MW = new Function('state', 'dispatch', 'getState', 'selectAllMatches', 'selectCurrentCourt', 'matchActions', 'settingsMeta', 'KSMEngine',
   `${moduleSource(new URL('../../app/modules/court/match-writes.ts', import.meta.url).pathname).replace(/^import .*$/gm, '').replace(/^export /gm, '')}\nreturn {${NAMES.join(',')}};`,
-)(state, a => dispatch(a), matchActions, () => ({ device: 'c-1/t-1' }), KSMEngine);
+)(state, a => dispatch(a), getState, selectAllMatches, selectCurrentCourt, matchActions, () => ({ device: 'c-1/t-1' }), KSMEngine);
 test('each helper writes a plain root in place, as the code it replaced did', () => {
   const root = { allMatches: { D: [bout(1), bout(2), bout(3)] } };
   const list = root.allMatches.D, first = list[0];

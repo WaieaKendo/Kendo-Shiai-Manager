@@ -22,7 +22,8 @@
 // Scores, the TV, findNextForCourt()) never dispatch when the list is already as they want it (a subscriber that renders
 // would loop).
 import {state} from '../app-state.js';
-import {dispatch,matchActions} from '../../store/index.ts';
+import {dispatch,getState,matchActions} from '../../store/index.ts';
+import {selectAllMatches,selectCurrentCourt} from '../selectors.ts';
 import {settingsMeta} from '../sync/cloud-session-and-autosave.ts';
 import * as KSMEngine from '../../engine/index.ts';
 /** the fields a write sets on a match */
@@ -34,9 +35,16 @@ export type MatchActionType=keyof typeof matchActions;
 export type Own=((parent:any,key:string|number)=>any)&{changed?:boolean};
 
 /**
- * Whether `root` is the live `state`, whose `allMatches` is the store's (a vm test's own `state` is plain: tests/lib/ksm-source.mjs).
+ * The live tournament, as a write's `root`: its `allMatches` is the store's, and a write to it is dispatched. Every helper
+ * defaults to it; a payload copy (a rebase's result, a test's plain object) is passed as `root` instead and written in place.
+ * (Item 14c-6: this replaces the live `state` as the root; the callers that still pass `state` explicitly are accepted
+ * until they pass LIVE.)
  */
-function ksmInStore(root:unknown){return root===state}
+export const LIVE:MatchRoot={get allMatches(){return selectAllMatches(getState())}};
+/**
+ * Whether `root` is the live tournament, whose `allMatches` is the store's.
+ */
+function ksmInStore(root:unknown){return root===LIVE||root===state}
 /**
  * On a payload copy every object is written in place (a new function per write, for its `changed` mark).
  */
@@ -65,7 +73,7 @@ function ksmCopyOnWrite():Own{
  */
 function ksmMatchWrite<T>(root:MatchRoot,type:MatchActionType,write:(r:any,own:Own)=>T,court:string|null=null,exact:boolean=false):T{
   if(!ksmInStore(root))return write(root,ksmInPlace());
-  const was=state.allMatches,r={allMatches:was},own=ksmCopyOnWrite();
+  const was=selectAllMatches(getState()),r={allMatches:was},own=ksmCopyOnWrite();
   const result=write(r,own);
   // An exact write (`exact`: a path write, a removal) copies the objects on its way before it knows whether it writes:
   // it dispatches only when it marked a change (ksmChanged()), so a refused or empty one sends nothing (#207 review L1).
@@ -91,7 +99,7 @@ function ksmMatchList(r:any,div:string,own:Own):Match[]{
  * The whole map (Generate Tournament's reset, the rename's renamed map), assigned as given (`undefined` too, as the old
  * assignment and the whole-object assign helper did).
  */
-export function ksmSetAllMatches(map:Record<string,Match[]>|undefined,root:MatchRoot=state){
+export function ksmSetAllMatches(map:Record<string,Match[]>|undefined,root:MatchRoot=LIVE){
   ksmMatchWrite(root,'allMatchesSet',r=>{r.allMatches=map});
 }
 /**
@@ -106,7 +114,7 @@ function ksmSameEntries(now:unknown,list:readonly unknown[]){
  * the division already holds the same entries in the same order (#206 review M1). The list's own objects are stored as
  * they are: they become store data (frozen in the tests), so the caller never writes them later.
  */
-export function ksmSetDivisionMatches(div:string,list:Match[]|undefined,root:MatchRoot=state){
+export function ksmSetDivisionMatches(div:string,list:Match[]|undefined,root:MatchRoot=LIVE){
   const map=root.allMatches;
   if(map&&typeof map==='object'&&Object.hasOwn(map,div)&&(list===undefined?map[div]===undefined:ksmSameEntries(map[div],list)))return;
   ksmMatchWrite(root,'divisionMatchesSet',(r,own)=>{ksmOwnMap(r,own)[div]=(list as Match[])});
@@ -114,7 +122,7 @@ export function ksmSetDivisionMatches(div:string,list:Match[]|undefined,root:Mat
 /**
  * A division taken out of the map (`delete`: a regenerate before its new draw, a grand champion's draw cleared).
  */
-export function ksmDeleteDivisionMatches(div:string,root:MatchRoot=state){
+export function ksmDeleteDivisionMatches(div:string,root:MatchRoot=LIVE){
   if(!root.allMatches||typeof root.allMatches!=='object'||!Object.hasOwn(root.allMatches,div))return;
   ksmMatchWrite(root,'divisionMatchesSet',(r,own)=>{delete own(r,'allMatches')[div]});
 }
@@ -123,7 +131,7 @@ export function ksmDeleteDivisionMatches(div:string,root:MatchRoot=state){
  * substitution, the result repairs): for each update, `set`'s keys in their order (Object.assign), then `remove`'s
  * keys deleted. An index without a bout throws, as Object.assign on it did (#206 review L4).
  */
-export function ksmUpdateMatches(div:string,updates:readonly MatchUpdate[],root:MatchRoot=state){
+export function ksmUpdateMatches(div:string,updates:readonly MatchUpdate[],root:MatchRoot=LIVE){
   ksmWriteUpdates(div,updates,root,'matchesUpdated',null);
 }
 /**
@@ -159,29 +167,29 @@ function ksmUpdateChanges(m:any,u:MatchUpdate){
  * Writes fields of one bout (a point, a result, a representative): `set`'s keys in their order, then `remove`'s
  * deleted. Returns the bout as it is after the write, read again from `root`. An index without a bout throws.
  */
-export function ksmUpdateMatch(div:string,index:number,set:MatchSet,remove:readonly string[]=[],root:MatchRoot=state):Match{
-  ksmWriteUpdates(div,[{index,set,remove}],root,'matchUpdated',ksmInStore(root)?state.currentCourt||null:null);
+export function ksmUpdateMatch(div:string,index:number,set:MatchSet,remove:readonly string[]=[],root:MatchRoot=LIVE):Match{
+  ksmWriteUpdates(div,[{index,set,remove}],root,'matchUpdated',ksmInStore(root)?selectCurrentCourt(getState())||null:null);
   return (root.allMatches as any)[div][index];
 }
 /**
  * New bouts put into a division's list at `at` (a tiebreak, a playoff, kachinuki's next bout, a missing template bout;
  * `at` past the end appends), in their order. The list is created when the division has none.
  */
-export function ksmInsertMatches(div:string,at:number,matches:readonly Match[],root:MatchRoot=state){
+export function ksmInsertMatches(div:string,at:number,matches:readonly Match[],root:MatchRoot=LIVE){
   if(!matches.length)return;
   ksmMatchWrite(root,'matchesAdded',(r,own)=>{ksmMatchList(r,div,own).splice(at,0,...matches)});
 }
 /**
  * New bouts added at the end of a division's list (`arr.push(...)`), the list created when the division has none.
  */
-export function ksmAppendMatches(div:string,matches:readonly Match[],root:MatchRoot=state){
+export function ksmAppendMatches(div:string,matches:readonly Match[],root:MatchRoot=LIVE){
   if(!matches.length)return;
   ksmMatchWrite(root,'matchesAdded',(r,own)=>{ksmMatchList(r,div,own).push(...matches)});
 }
 /**
  * `count` bouts taken out of a division's list at `at`.
  */
-export function ksmRemoveMatches(div:string,at:number,count:number=1,root:MatchRoot=state){
+export function ksmRemoveMatches(div:string,at:number,count:number=1,root:MatchRoot=LIVE){
   ksmMatchWrite(root,'matchesRemoved',(r,own)=>{if(Array.isArray(r.allMatches?.[div])&&own(own(r,'allMatches'),div).splice(at,count).length)ksmChanged(own)},null,true);
 }
 /**
@@ -189,7 +197,7 @@ export function ksmRemoveMatches(div:string,at:number,count:number=1,root:MatchR
  * list did; returns the list as it is after, read again. Nothing is written when the order would not change (#206 review
  * M1). A division without a list is left as it is ([] returned).
  */
-export function ksmSortDivisionMatches(div:string,compare:(a:Match,b:Match)=>number,root:MatchRoot=state):Match[]{
+export function ksmSortDivisionMatches(div:string,compare:(a:Match,b:Match)=>number,root:MatchRoot=LIVE):Match[]{
   const list=root.allMatches?.[div];
   if(!Array.isArray(list))return [];
   const sorted=[...list].sort(compare);
@@ -207,7 +215,7 @@ export function ksmSortDivisionMatches(div:string,compare:(a:Match,b:Match)=>num
  * list); a missing object parent is created; an array index past the end is refused, at the end appends. Returns
  * whether it wrote.
  */
-export function ksmWriteMatchPath(path:readonly (string|number)[],value:unknown,missing:boolean,how:'history'|'replay',root:MatchRoot=state):boolean{
+export function ksmWriteMatchPath(path:readonly (string|number)[],value:unknown,missing:boolean,how:'history'|'replay',root:MatchRoot=LIVE):boolean{
   if(path[0]!=='allMatches')throw new Error('ksmWriteMatchPath: not an allMatches path: '+JSON.stringify(path));
   return ksmMatchWrite(root,'matchesPatched',(r,own)=>ksmWalkMatchPath(r,path,()=>value,missing,how,own),null,true);
 }
@@ -265,7 +273,7 @@ function ksmIndexByIdentity(list:readonly unknown[],ids:readonly (string|null|un
  * `after` is null), unless a bout with its identity is already there; nothing when the division has no list.
  * Returns, per write, {applied, path} (`path`: where a path write went; `applied`: whether it wrote).
  */
-export function ksmWriteMatchPaths(writes:readonly any[],root:MatchRoot=state):{applied:boolean,path?:(string|number)[]}[]{
+export function ksmWriteMatchPaths(writes:readonly any[],root:MatchRoot=LIVE):{applied:boolean,path?:(string|number)[]}[]{
   if(!writes.length)return [];
   return ksmMatchWrite(root,'matchesPatched',(r,own)=>ksmApplyMatchPaths(r,own,writes),null,true);
 }
@@ -276,11 +284,10 @@ export function ksmWriteMatchPaths(writes:readonly any[],root:MatchRoot=state):{
  * entry and puts in the entry's one court/undo or court/redo.
  */
 export function ksmPlanMatchPaths(writes:readonly any[]):{results:{applied:boolean,path?:(string|number)[]}[],allMatches:Record<string,Match[]>|undefined}{
-  // (A vm test's plain `state` is written in place, as before.)
-  const inStore=ksmInStore(state),r=inStore?{allMatches:state.allMatches}:state,own=inStore?ksmCopyOnWrite():ksmInPlace();
+  const inStore=true,r={allMatches:selectAllMatches(getState())},own=ksmCopyOnWrite();
   const results=writes.length?ksmApplyMatchPaths(r,own,writes):[];
   // (Objects copied on the way to a write that was refused change nothing: then the store's own map, #207 review L1.)
-  return {results,allMatches:own.changed?r.allMatches:state.allMatches};
+  return {results,allMatches:own.changed?r.allMatches:selectAllMatches(getState())};
 }
 /**
  * ksmWriteMatchPaths()'s writes on `r`, in order.
