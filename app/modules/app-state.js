@@ -90,22 +90,12 @@ export function wireState(target,st){for(const [key,at,derived] of WIRING)wireOn
 // before any code reads them; the literal above only fixes their place in Object.keys(state).
 wire('regMode',['device','regMode']);
 wire('poolViewDivision',['device','poolViewDivision']);
-/** The Pools tab's division, as this device shows it (a device field: device/poolViewDivisionChanged). */
-export function ksmSetPoolViewDivision(/** @type {string} */ division){dispatch(deviceSlice.actions.poolViewDivisionChanged(division))}
 // The court view (PR 6): the court this device shows, the court Live Scores / the TV follows, and the division its court
-// screen shows. Written only through these three helpers (device/courtChosen, device/publicCourtChanged,
-// device/divisionShown); the court's shared pointer (courtState[c], courtActiveDivision[c]) is tournament data (in the
-// store since PR 13a, below), written only by that court's own actions (isCourtScorekeeper() in court-match-order.js,
-// docs/STORE.md section 1.2).
+// screen shows. Written only through device-actions.ts (device/courtChosen, device/publicCourtChanged, device/divisionShown);
+// the court's shared pointer (courtState[c], courtActiveDivision[c]) is tournament data, written only by that court's own actions.
 wire('currentCourt',['device','currentCourt']);
 wire('publicCourt',['device','publicCourt']);
 wire('currentDivision',['device','currentDivision']);
-/** The court this device shows (state.currentCourt). */
-export function ksmSetCurrentCourt(/** @type {string} */ court){if(state.currentCourt!==court)dispatch(deviceSlice.actions.courtChosen(court))}
-/** The court Live Scores / the TV follows (state.publicCourt). */
-export function ksmSetPublicCourt(/** @type {string} */ court){if(state.publicCourt!==court)dispatch(deviceSlice.actions.publicCourtChanged(court))}
-/** The division this device's court screen shows (state.currentDivision). */
-export function ksmShowDivision(/** @type {string|null} */ division){if(state.currentDivision!==division)dispatch(deviceSlice.actions.divisionShown(division))}
 // The match the court screen shows and its score pad (PR 7, docs/STORE.md section 3 item 7). `matches` is derived: the
 // live match list of the division this device shows (the same array object as allMatches[currentDivision], never a
 // copy, so a write through state.matches[i] lands in allMatches; [] while that division has none). `current` is this
@@ -212,25 +202,6 @@ export function seedLegacyKeys(/** @type {import('../store/index.ts').KsmStore} 
 seedLegacyKeys();
 /** Whether a store path is a Setup field: a load applies those through applySetupSnapshot(), with the Setup's precedence. */
 const isSettingsPath=(/** @type {string[]} */ p)=>p[0]==='tournament'&&p[1]==='settings';
-/** A tournament closed (ksmResetTournament()): the shown match is the first and every court's pad is empty. */
-export function ksmResetCourtPads(){ksmShowMatch(0);dispatch(deviceSlice.actions.scoresCleared())}
-/** The match this device's court screen shows: its index in state.matches (state.current). */
-export function ksmShowMatch(/** @type {number} */ index){if(state.current!==index)dispatch(deviceSlice.actions.matchShown(index))}
-/** @typedef {{W:string[],R:string[],WT:number,RT:number}} ScorePad */
-/** The dead `history` key (saved, never read): a Next Match resets it, as before (docs/STORE.md section 3 item 14). */
-export function ksmClearHistory(){if(!Array.isArray(state.history)||state.history.length)dispatch(tournamentLoaded({writes:[{path:['tournament','legacyKeys','history'],value:[]}]}))}
-/** An empty score pad. */
-export const ksmEmptyScore=()=>/** @type {ScorePad} */ ({W:[],R:[],WT:0,RT:0});
-/**
- * The score pad of this device's court (state.score): one device/scoreChanged, none when `score` equals the pad. The
- * pad is frozen store data: build a new value (`{...state.score, W:[...state.score.W, 'M']}`), never write into it.
- */
-export function ksmSetScore(/** @type {ScorePad} */ score){
-  const next={W:[...(score?.W||[])],R:[...(score?.R||[])],WT:score?.WT||0,RT:score?.RT||0},now=state.score;
-  const same=(/** @type {string[]} */ a,/** @type {string[]} */ b)=>Array.isArray(a)&&a.length===b.length&&a.every((x,i)=>x===b[i]);
-  if(now&&same(now.W,next.W)&&same(now.R,next.R)&&now.WT===next.WT&&now.RT===next.RT)return;
-  dispatch(deviceSlice.actions.scoreChanged({court:state.currentCourt||'A',score:next}));
-}
 /**
  * A tournament loaded into `state` (a load, a remote apply, a rebase's result, the tournament switch; #15 item 14a, was
  * the whole-object replace helper): its store-owned keys (absent ones as undefined) go to the store in one tournament/loaded, except the

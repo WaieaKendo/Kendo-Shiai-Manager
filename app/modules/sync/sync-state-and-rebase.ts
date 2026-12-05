@@ -1,5 +1,6 @@
 import {selectCurrentCourt} from '../selectors.ts';
-import {DIVISION_PRESETS,ksmSetCurrentCourt,ksmSetPublicCourt} from '../app-state.js';
+import {DIVISION_PRESETS} from '../app-state.js';
+import {ksmSetCurrentCourt,ksmSetPublicCourt} from '../device-actions.ts';
 import {deviceSlice,dispatch,getState} from '../../store/index.ts';
 import {KSM_UNDO_LOG_LIMIT} from '../court/court-scoring-and-history.ts';
 import {ksmAppendMatches,ksmDeleteDivisionMatches,ksmSetDivisionMatches,ksmWriteMatchPaths} from '../court/match-writes.ts';

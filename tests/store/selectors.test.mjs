@@ -4,7 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as sel from '../../app/modules/selectors.ts';
 import { getState, selectDevice, selectTournament } from '../../app/store/index.ts';
-import { ksmSetCurrentCourt, ksmSetScore, ksmShowDivision, ksmShowMatch, ksmSetPoolViewDivision, state } from '../../app/modules/app-state.js';
+import {state} from '../../app/modules/app-state.js';
+import {ksmSetCurrentCourt, ksmSetScore, ksmShowDivision, ksmShowMatch, ksmSetPoolViewDivision} from '../../app/modules/device-actions.ts';
 import { assignStoreKeys } from '../lib/store-keys.mjs';
 
 const bout = n => ({ division: 'Open', white: `W${n}`, red: `R${n}`, wp: [], rp: [], done: false });

@@ -10,7 +10,8 @@
 
 import * as KSMEngine from './engine/index.ts';
 import {setStoreStrict,store as KSMStore} from './store/index.ts';
-import {ksmSetCurrentCourt,ksmSetPoolViewDivision,ksmSetPublicCourt,ksmSetScore,ksmShowDivision,ksmShowMatch,state} from './modules/app-state.js';
+import {state} from './modules/app-state.js';
+import {ksmSetCurrentCourt,ksmSetPoolViewDivision,ksmSetPublicCourt,ksmSetScore,ksmShowDivision,ksmShowMatch} from './modules/device-actions.ts';
 import {cloudHeaders,connectCloudSocket,initAuth0Access,ksmAuthReady,ksmCacheTournament,ksmFetchTournament,ksmReadHeaders,ksmRevealReadyUi,ksmUsesAccountAuth,loadTournamentFileAsNew,loadTournamentFromCloud,renderHomeTournamentLibrary,setSessionRole,toggleStaffSession} from './modules/auth/auth0-access.ts';
 import {initBootstrap,initFirstRender,ksmBootstrapInitialization} from './modules/boot.ts';
 import {dragPoolPlayer,dropPoolPlayer,initPasteFromExcel,insertPoolPlayer,renderAll,saveEditedPools,toggleEditPools} from './modules/court/court-context-and-pool-editing.ts';

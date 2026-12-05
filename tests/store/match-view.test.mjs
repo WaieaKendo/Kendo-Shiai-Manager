@@ -5,10 +5,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createKsmStore, deviceSlice, dispatch, getState, setStoreStrict } from '../../app/store/index.ts';
-import {
-  ksmEmptyScore, ksmResetCourtPads, ksmSetCurrentCourt, ksmSetScore, ksmShowDivision, ksmShowMatch, ksmLoadTournamentState,
-  state, stateFieldIsDerived, storeFieldPath,
-} from '../../app/modules/app-state.js';
+import {ksmLoadTournamentState, state, stateFieldIsDerived, storeFieldPath} from '../../app/modules/app-state.js';
+import {ksmEmptyScore, ksmResetCourtPads, ksmSetCurrentCourt, ksmSetScore, ksmShowDivision, ksmShowMatch} from '../../app/modules/device-actions.ts';
 import { assignStoreKeys } from '../lib/store-keys.mjs';
 
 const actions = deviceSlice.actions;

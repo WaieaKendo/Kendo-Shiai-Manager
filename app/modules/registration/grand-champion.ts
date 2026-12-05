@@ -1,6 +1,6 @@
 import {selectAllMatches,selectCompetitors,selectCourtActiveDivision,selectCourtState,selectCurrentDivision,selectDivisions,selectGenerated,selectGrandChampions,selectPools,selectScore,selectSingleElimComps,selectSingleElimNodes,selectTeamDivisions,selectTournamentField} from '../selectors.ts';
 import {getState,holdNotifications} from '../../store/index.ts';
-import {ksmEmptyScore,ksmSetScore,ksmShowMatch,ksmClearHistory} from '../app-state.js';
+import {ksmEmptyScore,ksmSetScore,ksmShowMatch,ksmClearHistory} from '../device-actions.ts';
 import {ksmSetDivisionCourt} from '../setup/divisions-store.ts';
 import {renderAll} from '../court/court-context-and-pool-editing.ts';
 import {findNextForCourt,renderDivisions} from '../court/court-match-order.ts';
