@@ -18,7 +18,7 @@ let strict = !PRODUCTION_BUILD;
  * write is applied instead, never a crash during a tournament (docs/STORE.md point 8); a state getter has no setter.
  */
 export function storeIsStrict(): boolean { return strict; }
-/** Switches strict mode and Immer's auto-freeze together (once at load: app/main.js; and in the tests). */
+/** Switches strict mode and Immer's auto-freeze together (once at load: app/main.ts; and in the tests). */
 export function setStoreStrict(on: boolean): void {
   strict = on;
   setAutoFreeze(on);

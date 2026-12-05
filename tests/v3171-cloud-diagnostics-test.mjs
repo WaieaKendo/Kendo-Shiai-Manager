@@ -1,7 +1,7 @@
 import { html as appSource } from './lib/ksm-source.mjs';
 import fs from 'node:fs';
 const html=appSource;
-// Declared (function/const/let/var NAME), not just mentioned: an import line of app/main.js names it too.
+// Declared (function/const/let/var NAME), not just mentioned: an import line of app/main.ts names it too.
 const declared=n=>new RegExp(`(?:function\\s+|(?:const|let|var)\\s+)${n}\\b`).test(html);
 const checks=[
  ['diagnostic persistence key',html.includes("KSM_CLOUD_DIAGNOSTICS_KEY='ksm.cloud.diagnostics.v3_17_1'")],

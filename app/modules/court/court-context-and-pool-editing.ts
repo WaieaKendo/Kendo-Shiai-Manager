@@ -85,7 +85,7 @@ export function saveEditedPools(){
 // renderAll() is initFirstRender(), app/modules/boot.js), and nothing that runs before it calls renderAll().
 export function renderAll(){if(typeof ksmRefreshTournamentChip==='function')ksmRefreshTournamentChip();ksmSyncDangerZone();ensureCourtHistory();renderDivisions();renderReg();renderTeams();renderExhibitions();renderPools();renderScore();renderProgress();renderContext();saveSetup();renderTournamentStatus();updateUndoButton();
   if(!document.getElementById('director')?.classList.contains('hidden'))renderDirector();}
-// The paste listener (initPasteFromExcel(), run from app/main.js).
+// The paste listener (initPasteFromExcel(), run from app/main.ts).
 export function initPasteFromExcel(){
 document.addEventListener('paste',e=>{if(!(window as any).registration.classList.contains('hidden')&&selectRegMode(getState())==='individual'){let text=e.clipboardData.getData('text');if(text&&text.includes('\t')){e.preventDefault();text.trim().split(/\r\n|\r|\n/).forEach(line=>{let[name,dojo,division,seed,status]=line.split('\t').map(cell=>cell.trim());if(name)ksmPasteRow(name,dojo,division,seed,status)});ksmPasteNotice();renderDivisions();renderReg();scheduleAutoSave('Paste from Excel')}}});
 }

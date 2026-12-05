@@ -175,7 +175,7 @@ export function ksmDownloadDeleteBackup(){
   manualSaveTournament();
 }
 
-// Load-time side effect (initReactBridges() in ./index.js runs it from app/main.js, in the order the files used to load).
+// Load-time side effect (initReactBridges() in ./index.js runs it from app/main.ts, in the order the files used to load).
 export function initLibraryBridge(){
   document.addEventListener('DOMContentLoaded',ksmShowLibraryModuleMissing);
 }

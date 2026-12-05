@@ -87,7 +87,7 @@ function onSetupInput(event?){
   if(value!==ksmSetting(el.id))dispatch(tournamentSlice.actions.settingChanged({key:el.id,value},settingsMeta()));
 }
 /**
- * Load time (app/main.js, before any other input/change listener): the store takes the Setup the page opened with,
+ * Load time (app/main.ts, before any other input/change listener): the store takes the Setup the page opened with,
  * the one read of the inputs (their defaults, or what the browser restored into them on a reload, as the first
  * getSetupSnapshot() read them before PR 8); then every edit of a Setup input dispatches tournament/settingChanged,
  * in the capture phase, so the field's own handler (saveSetup(), ksmSaveTimerSettings()) already reads the new value.
@@ -184,7 +184,7 @@ if(localStorage.getItem(KSM_SAVE_KEY)&&localStorage.getItem(KSM_AUTOSAVE_CLOUD_I
 }
 // Remote snapshots never echo into cloud: if(!ksmApplyingRemoteSnapshot)scheduleCloudSave()
 /**
- * The document input/change listeners in app/main.js register this original (scheduleAutoSaveOriginal, an Event as
+ * The document input/change listeners in app/main.ts register this original (scheduleAutoSaveOriginal, an Event as
  * `reason`), as they held the function itself before step 4d: a test's replacement of window.scheduleAutoSave never saw them (the goldens'
  * saves lists are approved that way), only calls made through the exported scheduleAutoSave.
  * a string, or the Event of a listener

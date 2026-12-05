@@ -1,16 +1,16 @@
-// Guard for the window exports at the end of app/main.js (issue #136, steps 3c and 4d).
+// Guard for the window exports at the end of app/main.ts (issue #136, steps 3c and 4d).
 //
-// /app.js is ONE ES module, so a top-level name of app/main.js is no longer on `window`. Whatever is
+// /app.js is ONE ES module, so a top-level name of app/main.ts is no longer on `window`. Whatever is
 // reached from OUTSIDE the module must be exported there, or it is silently `undefined`:
 //   - inline on*="..." handlers in app/index.html and in HTML strings built by app/modules and app/react
-//   - window.NAME in app/main.js and app/modules
+//   - window.NAME in app/main.ts and app/modules
 //   - what app/react reads off `window`: LegacyGlobals and the other *Window interfaces, `w.NAME`,
 //     and the names passed as strings ('chooseCourt', legacy('ksmText'), ...)
 //   - every name tests/lib/ksm-test-api.js (KSMTest) uses
 // A name that is assigned after its declaration (a `let`/`var`, or a function wrapped later), or that
 // a test or React writes through `window.NAME =` / a setter, must be exported as a live accessor
 // (Object.defineProperties), or window.NAME would keep the first value.
-// Every exported name must be an import or top-level declaration of app/main.js. Functions that tests replace
+// Every exported name must be an import or top-level declaration of app/main.ts. Functions that tests replace
 // (replaceable(), app/modules/replaceable.ts) define their own live accessor on window: each must be a module
 // `export const NAME = replaceable('NAME', ...)`, and everything a test replaces or wraps must be one of those or
 // exported live. Fails with the names missing/wrong.
@@ -20,18 +20,18 @@ import { parseAst } from 'rolldown/parseAst';
 import { ROOT, ENTRY_FILE, appScript, indexHtml, moduleSource } from '../scripts/app-sources.mjs';
 
 const rel = f => path.relative(ROOT, f);
-const read = f => f.startsWith('app/modules/') ? moduleSource(path.join(ROOT, f)) : fs.readFileSync(path.join(ROOT, f), 'utf8'); // a .ts module: its types blanked
+const read = f => f.startsWith('app/modules/') || f === 'app/main.ts' ? moduleSource(path.join(ROOT, f)) : fs.readFileSync(path.join(ROOT, f), 'utf8'); // a .ts module: its types blanked
 const walkFiles = (d, exts) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap(e =>
   e.isDirectory() ? walkFiles(path.join(d, e.name), exts) : exts.some(x => e.name.endsWith(x)) ? [path.join(d, e.name)] : []);
-const ENTRY = path.relative(ROOT, ENTRY_FILE); // app/main.js: its last section is the export list
+const ENTRY = path.relative(ROOT, ENTRY_FILE); // app/main.ts: its last section is the export list
 const EXPORTS_FILE = ENTRY;
 const problems = [];
 
-// --- app/main.js as a module: strict-mode syntax errors (what `node --check` finds in a .mjs) ---
+// --- app/main.ts as a module: strict-mode syntax errors (what `node --check` finds in a .mjs) ---
 try { parseAst(appScript(), { sourceType: 'module', lang: 'js' }); }
 catch (e) { problems.push(`app.js does not parse as an ES module: ${e.message}`); }
 
-// --- top-level declarations of app/main.js (name -> kind) ---
+// --- top-level declarations of app/main.ts (name -> kind) ---
 const patternNames = (p, out = []) => {
   if (!p) return out;
   if (p.type === 'Identifier') out.push(p.name);
@@ -43,7 +43,7 @@ const patternNames = (p, out = []) => {
 };
 const topLevel = new Map();
 for (const file of [ENTRY_FILE]) {
-  for (const s of parseAst(fs.readFileSync(file, 'utf8'), { lang: 'js' }).body) {
+  for (const s of parseAst(moduleSource(file), { lang: 'js' }).body) {
     if (s.type === 'FunctionDeclaration' || s.type === 'ClassDeclaration') topLevel.set(s.id.name, s.type === 'FunctionDeclaration' ? 'function' : 'class');
     else if (s.type === 'VariableDeclaration') s.declarations.forEach(d => patternNames(d.id).forEach(n => topLevel.set(n, s.kind)));
     else if (s.type === 'ImportDeclaration') s.specifiers.forEach(sp => topLevel.set(sp.local.name, 'import'));
@@ -72,7 +72,7 @@ else {
 }
 const exported = new Set([...plain, ...live]);
 for (const n of plain) if (live.has(n)) problems.push(`${n} is exported twice (Object.assign and defineProperties)`);
-for (const n of exported) if (!topLevel.has(n)) problems.push(`${EXPORTS_FILE} exports ${n}, which is not a top-level declaration or import in app/main.js`);
+for (const n of exported) if (!topLevel.has(n)) problems.push(`${EXPORTS_FILE} exports ${n}, which is not a top-level declaration or import in app/main.ts`);
 
 // --- replaceable(): `export const NAME = replaceable('NAME', ...)` in a module (app/modules/replaceable.ts) ---
 // It defines window.NAME itself (a live accessor), so it is exported without being listed above.
@@ -119,7 +119,7 @@ for (const f of [...[ENTRY], ...walkFiles('app/modules', ['.js', '.ts']), ...rea
   if (f.startsWith('app/react')) for (const s of strings) if (s.length > 1 && topLevel.has(s)) needed(s, `named in app/react, ${path.basename(f)}`);
 }
 
-// window.NAME in app/main.js and app/modules
+// window.NAME in app/main.ts and app/modules
 for (const f of [...[ENTRY], ...walkFiles('app/modules', ['.js', '.ts'])])
   for (const m of read(f).matchAll(/\b(?:window|globalThis)\.([A-Za-z_$][\w$]*)/g)) needed(m[1], `window.${m[1]} in ${path.basename(f)}`);
 
@@ -172,8 +172,8 @@ const mustBeLive = (name, why) => { if (topLevel.has(name) && !replaceableNames.
     if (n.type === 'AssignmentExpression') {
       const targets = [];
       const collect = p => { if (!p) return; if (p.type === 'Identifier') targets.push(p.name); else if (p.type === 'ObjectPattern') p.properties.forEach(q => collect(q.type === 'RestElement' ? q.argument : q.value)); else if (p.type === 'ArrayPattern') p.elements.forEach(collect); else if (p.type === 'AssignmentPattern') collect(p.left); else if (p.type === 'RestElement') collect(p.argument); };
-      collect(n.left); targets.forEach(t => mustBeLive(t, 'assigned in app/main.js'));
-    } else if (n.type === 'UpdateExpression' && n.argument.type === 'Identifier') mustBeLive(n.argument.name, 'assigned in app/main.js');
+      collect(n.left); targets.forEach(t => mustBeLive(t, 'assigned in app/main.ts'));
+    } else if (n.type === 'UpdateExpression' && n.argument.type === 'Identifier') mustBeLive(n.argument.name, 'assigned in app/main.ts');
     for (const k in n) if (k !== 'type') walk(n[k]);
   };
   walk(parseAst(read(ENTRY), { lang: 'js' }).body.filter(st => !(st.type === 'ExpressionStatement' && st.expression.type === 'CallExpression' && st.expression.callee.object?.name === 'Object')));

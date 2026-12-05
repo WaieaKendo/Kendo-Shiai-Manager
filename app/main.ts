@@ -83,7 +83,7 @@ initPathUrls();
 // The store (app/store, #15; docs/STORE.md section 2, point 8). app.js is the production build: a write the
 // conversion missed is applied and an assignment logged to the cloud diagnostics, never thrown. The browser tests
 // (window.KSM_STRICT_STORE, tests/lib/ksm-test-api.js) run strict, as the Node tests do, so such a write fails there.
-if(window.KSM_STRICT_STORE===true)setStoreStrict(true);
+if((window as any).KSM_STRICT_STORE===true)setStoreStrict(true);
 
 // The Setup form (tournament.settings, #15 PR 8): the store takes the values the inputs opened with, and the edit
 // listener goes first among the document's listeners, so the autosave's listener and each field's own handler read the
@@ -125,10 +125,10 @@ initCloudSession();
 // goes through the replaceable one, as it did.
 initCloudRealtime();
 window.addEventListener('beforeunload', queueUnsyncedStaffWorkBeforeUnload);
-window.addEventListener('beforeunload', autoSaveTournament);
+window.addEventListener('beforeunload', autoSaveTournament as any);
 document.addEventListener('input', scheduleAutoSaveOriginal, true);
 document.addEventListener('change', scheduleAutoSaveOriginal, true);
-document.addEventListener('click', function(e){ if(e.target.closest('button,.status,.search-item,.tab,.seg,.x')&&!e.target.closest('[data-testid="nav-toggle"],.mobile-nav-close')&&!ksmPoolEditorClick(e.target)&&!e.target.closest('.tie-flash-action')&&!e.target.closest('.match-timer')) scheduleAutoSave(e); }, true);
+document.addEventListener('click', function(e:any){ if(e.target.closest('button,.status,.search-item,.tab,.seg,.x')&&!e.target.closest('[data-testid="nav-toggle"],.mobile-nav-close')&&!ksmPoolEditorClick(e.target)&&!e.target.closest('.tie-flash-action')&&!e.target.closest('.match-timer')) scheduleAutoSave(e); }, true);
 setInterval(()=>autoSaveTournament('10-minute safety autosave'),600000);
 setInterval(renderPersistentSaveStatus,60000);
 
@@ -369,7 +369,7 @@ Object.assign(window, {
 // a timer, a flag) or written from outside (a test spy, React's stale flags). `window.NAME` reads and writes the
 // module's binding, as it did when app.js was a classic script.
 {
-  const live = (get, set) => ({ get, set, enumerable: true, configurable: true });
+  const live = (get, set?) => ({ get, set, enumerable: true, configurable: true });
   Object.defineProperties(window, {
     // app/modules/setup/division-setup.js: a test replaces the window name an inline handler calls
     setDivisionCourt: live(() => setDivisionCourt, v => { setSetDivisionCourt(v); }),

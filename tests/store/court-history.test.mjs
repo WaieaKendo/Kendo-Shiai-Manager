@@ -182,7 +182,7 @@ test('ksmLoadTournamentState() puts the history in the store as the payload has 
 });
 
 test('source: every write to the history is an action (no assignment, delete, list method or in-place edit of the live state in app code)', () => {
-  const files = ['app/main.js', ...fs.readdirSync(new URL('../../app/modules', import.meta.url), { recursive: true })
+  const files = ['app/main.ts', ...fs.readdirSync(new URL('../../app/modules', import.meta.url), { recursive: true })
     .filter(f => f.endsWith('.js')).map(f => `app/modules/${f}`)];
   const F = '(courtActionHistory|courtRedoHistory|courtUndoLog)';
   const write = new RegExp(`(?<![\\w.])state(\\[key\\]|\\.${F})(\\??\\.?\\[[^\\]]*\\])*\\s*(=(?!=)|\\.(push|pop|shift|unshift|splice|sort|reverse)\\()|delete\\s+state\\.${F}|Object\\.assign\\(state\\.${F}`);

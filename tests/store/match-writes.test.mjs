@@ -267,7 +267,7 @@ test('source check: the write forms it finds (the review\'s probes)', () => {
 test('source: no app code outside match-writes.js assigns, deletes or mutates allMatches, a division\'s list or a bout', () => {
   const list = dir => fs.readdirSync(new URL(`../../${dir}`, import.meta.url), { recursive: true })
     .filter(f => /\.(js|ts|tsx)$/.test(f)).map(f => `${dir}/${f}`);
-  const files = ['app/main.js', ...list('app/modules'), ...list('app/react'), ...list('app/engine')];
+  const files = ['app/main.ts', ...list('app/modules'), ...list('app/react'), ...list('app/engine')];
   const own = 'app/modules/court/match-writes.ts';
   // Plan objects in the engine (pure: the app writes them through the helpers), allowed by their exact line.
   const allowed = {

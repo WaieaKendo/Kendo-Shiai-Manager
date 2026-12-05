@@ -29,7 +29,7 @@ view from `courtState[court]`; until PR 4 it fell back to the payload's `current
 was empty, so another device's view fields reached this device on a load. Since PR 4 they never do (section 2,
 point 4).
 
-Counts are over `app/main.js` and `app/modules` (`git grep -P '\bstate\.FIELD\b'`): **refs** = all occurrences,
+Counts are over `app/main.ts` and `app/modules` (`git grep -P '\bstate\.FIELD\b'`): **refs** = all occurrences,
 **writes** = assignments (`state.f… =`, `++`, `+=`) plus mutating calls (`push`, `splice`, `sort`, …) on that path,
 **files** = files that mention it. Not counted: writes through an alias (`const m=state.allMatches[d]; m.done=true`,
 about 30 more match-field writes in 5 files), and the whole-object writes listed under 1.3. In all, 52 files and
@@ -230,11 +230,11 @@ Today ~50 files write `state.x` in place. The cutover:
      `process.env.NODE_ENV` is not `"production"` there (RTK's immutability check also reports a nested write at
      the next dispatch); the Python browser tests load the production app.js, so `launch_chromium()` (`tests/ksm_browser.py`, the only place they
      start Chromium; `tests/store-bundle-test.mjs` checks) sets `window.KSM_STRICT_STORE = true` on every context and page
-     before the app runs (as `tests/lib/ksm-test-api.js` also does), and `app/main.js` calls `setStoreStrict(true)`. So every
+     before the app runs (as `tests/lib/ksm-test-api.js` also does), and `app/main.ts` calls `setStoreStrict(true)`. So every
      test, Node or browser, finds such a write.
    - **Production: app.js for users.** No crash during a tournament, and the write is not lost:
      - an assignment to a moved field (`state.regMode = x`): the setter logs it to the cloud diagnostics
-       (`writeCloudDiagnosticsState({storeStrayWrite: {field, path, stack, at}})`, wired in `app/main.js`) and
+       (`writeCloudDiagnosticsState({storeStrayWrite: {field, path, stack, at}})`, wired in `app/main.ts`) and
        dispatches `legacy/fieldAssigned {key, path, value}`, whose reducer puts the value at the field's path, so
        subscribers are notified. Only `moveToStore()`'s setter dispatches it (`tests/store/legacy.test.mjs` checks
        the sources): a fallback, never a way to write.
@@ -426,7 +426,7 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
    - `tournament/settingsLoaded` (one action, the whole object): `applySetupSnapshot()` (a load, remote apply, rebase
      result, file, tournament switch, reset). As the inputs did, a field the object names is set and one it does not
      name keeps its value (a tournament switch first applies the empty Setup, so a missing field is the page's default
-     there, as before). The page opening is one too (`initSetupSettings()`, `app/main.js`): the store takes what the
+     there, as before). The page opening is one too (`initSetupSettings()`, `app/main.ts`): the store takes what the
      inputs opened with, which is the one read of the inputs' values left besides the edit listener and the render.
    - `tournament/settingChanged {key, value}`: an edit of a Setup input (a document `input` / `change` listener in the
      capture phase, registered before every other listener, so the autosave's listener and the field's inline
@@ -797,7 +797,7 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
       production build, before and after interleaved): a point + Undo + Redo 43-45 ms both; Next Match 22-23 ms both; a
       remote snapshot apply 21-23 ms before, 18-21 ms after. The strict test build pays for freezing (a load 23-27 → 30 ms).
     **13c** (last): `allMatches` and the court actions (`court/pointScored`, `court/hansoku`, `court/nextMatch`, tiebreak /
-    playoff creation, `patch-v1` from Immer patches). Design note from 13a's survey (app/modules, app/main.js, app/engine):
+    playoff creation, `patch-v1` from Immer patches). Design note from 13a's survey (app/modules, app/main.ts, app/engine):
     - Identity uses of a Match Object: `arr.indexOf(m)` in `activeScoreArrays()` (court-queue-and-views), the court island's
       model (react-bridges/court, twice), Live Scores (`all.indexOf(current)`), the playoff insertion
       (`arr.indexOf(m)` then `splice`, court-context-and-pool-editing); `state.matches===state.allMatches[div]` in
@@ -1221,7 +1221,7 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
     assignments become the write they stand for (tests/lib/vm-store.mjs). Decision of 2026-12-03 (option A): `state`
     stays as the read-only view the live-write helpers take as their root; the file is not deleted.
 
-    **The reads (item 14c), module by module.** `state.x` reads in `app/modules` and `app/main.js` (next/4.1, counted
+    **The reads (item 14c), module by module.** `state.x` reads in `app/modules` and `app/main.ts` (next/4.1, counted
     as `state.` / `state?.` / `state[` followed by a name; lines that have one in brackets): court 190 (135 lines),
     engine 156 (117), registration 111 (86), react-bridges 82 (75), results 74 (52), setup 54 (44), sync 48 (43),
     app-state.js 29 (26), main.js 4, session 4, links 3, navigation 1: 756 reads on ~590 lines; plus the islands'
@@ -1258,7 +1258,7 @@ call commands instead of window functions.
   (`app/store/react.ts`): `useSyncExternalStore` over `store.subscribe`, with the selector's result cached per state
   object and compared with `Object.is` (or a given equality), so a dispatch that does not change the selection does
   not re-render.
-- The store instance is `window.KSMStore`, set by `app/main.js` (since PR 2) (the islands are a separate Vite
+- The store instance is `window.KSMStore`, set by `app/main.ts` (since PR 2) (the islands are a separate Vite
   bundle, so this is the only way to share one instance). `app/store/react.ts` imports only React and types.
 - Selectors are module-level functions; derived lists use `createSelector` (Reselect, already in RTK) keyed per
   division / court, so a point on Court A does not rebuild Court B's bracket.

@@ -91,7 +91,7 @@ export function show(id?){
   if(id==='results')renderResultsDashboard();
 }
 
-// Load-time listeners (initNavigation(), run from app/main.js).
+// Load-time listeners (initNavigation(), run from app/main.ts).
 export function initNavigation(){
 document.addEventListener('click',function(event){
   if(!(event.target as Element).closest('.nav-menu'))closeNavMenus();

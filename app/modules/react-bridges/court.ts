@@ -357,7 +357,7 @@ function ksmShowCourtModuleMissing(){
   shell.before(notice);
 }
 
-// Load-time side effects (initReactBridges() in ./index.js runs them from app/main.js, in the order the files used to load).
+// Load-time side effects (initReactBridges() in ./index.js runs them from app/main.ts, in the order the files used to load).
 export function initCourtBridge(){
   document.addEventListener('DOMContentLoaded',ksmShowCourtModuleMissing);
 }

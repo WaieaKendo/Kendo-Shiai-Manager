@@ -1,4 +1,4 @@
-// The store's public API for app code (app/main.js, app/modules). Never re-export react.ts here: app.js does not
+// The store's public API for app code (app/main.ts, app/modules). Never re-export react.ts here: app.js does not
 // bundle React, and the islands import react.ts directly.
 export { createKsmStore, dispatch, getState, holdNotifications, rootReducer, store, subscribe } from './store.ts';
 export type { AppDispatch, KsmStore, KsmStoreOptions, RootState } from './store.ts';
