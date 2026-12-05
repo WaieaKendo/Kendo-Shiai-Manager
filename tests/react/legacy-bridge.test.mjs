@@ -22,7 +22,7 @@ test('the bridge hands out the legacy state and the cloud session', () => {
 });
 
 test('no ksm:state-changed event: the islands subscribe to the store', () => {
-  const files = ['app/main.js', 'app/modules', 'app/react'].flatMap(p => {
+  const files = ['app/main.ts', 'app/modules', 'app/react'].flatMap(p => {
     const full = path.join(ROOT, p);
     return fs.statSync(full).isDirectory()
       ? fs.readdirSync(full, { recursive: true }).filter(f => /\.(js|ts|tsx)$/.test(f)).map(f => path.join(p, f))

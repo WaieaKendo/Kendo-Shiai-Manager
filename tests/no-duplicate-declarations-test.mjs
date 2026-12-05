@@ -1,4 +1,4 @@
-// The entry (app/main.js) and the modules it imports (app/modules) are bundled into one ES module, which refuses to
+// The entry (app/main.ts) and the modules it imports (app/modules) are bundled into one ES module, which refuses to
 // load when a name is declared twice. This test keeps it so: it fails, naming the files, if any top-level function is
 // declared twice, if two modules declare the same name, or if a name a module declares is also declared in the entry.
 import fs from 'node:fs';
@@ -10,7 +10,7 @@ import { ENTRY_FILE, moduleFiles, moduleSource, ROOT } from '../scripts/app-sour
 // Every top-level function declaration, as { name, file }, found in the concatenation (the same
 // text the build ships) and mapped back to its file by offset.
 function topLevelFunctions(files) {
-  const parts = files.map(f => ({ file: f, text: fs.readFileSync(f, 'utf8') }));
+  const parts = files.map(f => ({ file: f, text: moduleSource(f) }));
   // import lines are blanked (same length, so offsets still map to files): a script cannot contain them
   const source = parts.map(p => p.text.replace(/^import \{[^}]*\} from '[^']+';?/gm, m => ' '.repeat(m.length))).join('');
   const program = parseAst(source, { lang: 'js', sourceType: 'script' });
@@ -42,7 +42,7 @@ const declared = topLevelFunctions([ENTRY_FILE]);
 const dups = duplicates(declared);
 for (const [name, files] of dups) console.log(`FAIL ${name}() is declared ${files.length} times: ${files.join(', ')}`);
 if (dups.length) { console.log('An ES module refuses duplicates. Delete the dead copy.'); process.exit(1); }
-console.log(`PASS no top-level function in app/main.js is declared twice (${declared.length} functions)`);
+console.log(`PASS no top-level function in app/main.ts is declared twice (${declared.length} functions)`);
 
 // --- modules (app/modules): every top-level declaration, against the entry's and against each other ---
 const patternNames = (p, out = []) => {
@@ -62,18 +62,18 @@ const declarations = s => {
 };
 const entryNames = new Map(), moduleNames = [];
 for (const f of [ENTRY_FILE]) {
-  const body = parseAst(fs.readFileSync(f, 'utf8').replace(/^import \{[^}]*\} from '[^']+';?/gm, m => ' '.repeat(m.length)), { lang: 'js' }).body;
+  const body = parseAst(moduleSource(f).replace(/^import \{[^}]*\} from '[^']+';?/gm, m => ' '.repeat(m.length)), { lang: 'js' }).body;
   body.flatMap(declarations).forEach(n => entryNames.set(n, path.basename(f)));
 }
 const bad = [];
 const importedNames = new Set();
-for (const f of [ENTRY_FILE]) for (const s of parseAst(fs.readFileSync(f, 'utf8'), { lang: 'js' }).body)
-  if (s.type === 'ImportDeclaration') s.specifiers.forEach(sp => { if (sp.type === 'ImportNamespaceSpecifier' && sp.local.name === 'KSMEngine') return; importedNames.add(sp.local.name); if (entryNames.has(sp.local.name)) bad.push(`${sp.local.name} is imported and also declared in app/main.js`); });
+for (const f of [ENTRY_FILE]) for (const s of parseAst(moduleSource(f), { lang: 'js' }).body)
+  if (s.type === 'ImportDeclaration') s.specifiers.forEach(sp => { if (sp.type === 'ImportNamespaceSpecifier' && sp.local.name === 'KSMEngine') return; importedNames.add(sp.local.name); if (entryNames.has(sp.local.name)) bad.push(`${sp.local.name} is imported and also declared in app/main.ts`); });
 for (const f of moduleFiles()) {
   for (const s of parseAst(moduleSource(f), { lang: 'js' }).body) for (const n of declarations(s)) moduleNames.push({ name: n, file: path.relative(ROOT, f) });
 }
 for (const [name, files] of duplicates(moduleNames)) bad.push(`${name} is declared in ${files.length} modules: ${files.join(', ')}`);
-for (const { name, file } of moduleNames) if (entryNames.has(name)) bad.push(`${name} is declared in ${file} and in app/main.js`);
+for (const { name, file } of moduleNames) if (entryNames.has(name)) bad.push(`${name} is declared in ${file} and in app/main.ts`);
 for (const b of bad) console.log(`FAIL ${b}`);
 if (bad.length) process.exit(1);
-console.log(`PASS no name is declared in both app/main.js and a module, or in two modules (${moduleNames.length} module declarations, ${importedNames.size} imported names)`);
+console.log(`PASS no name is declared in both app/main.ts and a module, or in two modules (${moduleNames.length} module declarations, ${importedNames.size} imported names)`);

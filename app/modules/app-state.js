@@ -1,6 +1,6 @@
 // @ts-check
 // The tournament state object (never reassigned) and the division presets its initial value is built from.
-// Moved out of the classic script in step 3d of #136; app/main.js and app/modules import both from here.
+// Moved out of the classic script in step 3d of #136; app/main.ts and app/modules import both from here.
 // #15 step 2.8 moves its fields into the Redux Toolkit store (app/store) one group at a time: see docs/STORE.md.
 // Each key of `state` is a store getter (moveToStore(), deriveInState()) or one of the plain keys a load assigns
 // (ksmLoadTournamentState(): the dead `history`, `contextMode`, `teamBracketState`; STORE.md section 3 item 14). Reads

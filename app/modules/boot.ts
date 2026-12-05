@@ -1,4 +1,4 @@
-// Boot (step 3d of #136). Its load-time work is initBootstrap(), which app/main.js runs after the other modules'
+// Boot (step 3d of #136). Its load-time work is initBootstrap(), which app/main.ts runs after the other modules'
 // load-time code and before the React bridges' (initReactBridges()) and the Auth0 module's (initAuth0Access(),
 // app/modules/auth/auth0-access.js). Order inside it is unchanged: the cloud-role start-up and its catch,
 // ksmBootstrapReady, syncSetupHeader(), the file: notice, the service worker registration.
@@ -10,7 +10,7 @@ import {syncSetupHeader} from './setup/division-setup.ts';
 import {restoreAutoSaveIfWanted} from './sync/cloud-realtime-save-and-load.ts';
 import {cloudSession,setConnectionStatus} from './sync/cloud-session-and-autosave.ts';
 
-// The start-up promise: app/main.js waits for it (with ksmAuthReady) before revealing the UI (set by initBootstrap()).
+// The start-up promise: app/main.ts waits for it (with ksmAuthReady) before revealing the UI (set by initBootstrap()).
 export let ksmBootstrapInitialization:Promise<any>;
 
 export function initBootstrap(){

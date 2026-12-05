@@ -1,6 +1,6 @@
 // How the React islands read the store (#15 step 2.8): useSyncExternalStore + a selector, no Provider. Each island is
 // its own root, and the islands are a separate bundle from app.js, so they must use app.js's one store instance:
-// window.KSMStore (set by app/main.js). Importing store.ts here would create a second, empty store.
+// window.KSMStore (set by app/main.ts). Importing store.ts here would create a second, empty store.
 // This file imports only React and types, never the store itself.
 import { useMemo, useSyncExternalStore } from 'react';
 import type { RootState } from './store.ts';
@@ -11,7 +11,7 @@ export interface StoreLike<S> {
   subscribe(listener: () => void): () => void;
 }
 
-/** The app's store, as app/main.js puts it on window; undefined on pages without app.js (the overlay). */
+/** The app's store, as app/main.ts puts it on window; undefined on pages without app.js (the overlay). */
 export function windowStore(): StoreLike<RootState> | undefined {
   return (globalThis as { KSMStore?: StoreLike<RootState> }).KSMStore;
 }

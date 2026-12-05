@@ -1,5 +1,5 @@
 // The command registry: everything the inline handlers and the React islands (a separate bundle that cannot import
-// app/modules) may call, registered on window.KSMCommands by app/main.js.
+// app/modules) may call, registered on window.KSMCommands by app/main.ts.
 import {chooseScoringCourt,followLiveCourt} from './court-view.ts';
 import {finishMatch,giveHansoku,redoAction,scorePoint,undoAction} from './court.ts';
 

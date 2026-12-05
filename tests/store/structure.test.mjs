@@ -150,7 +150,7 @@ test('ksmLoadTournamentState() / assignStoreKeys() put the draw in the store; a 
 });
 
 test('source: every write to the draw is an action (no assignment, delete, list method or known in-place edit in app code)', () => {
-  const files = ['app/main.js', ...fs.readdirSync(new URL('../../app/modules', import.meta.url), { recursive: true })
+  const files = ['app/main.ts', ...fs.readdirSync(new URL('../../app/modules', import.meta.url), { recursive: true })
     .filter(f => f.endsWith('.js')).map(f => `app/modules/${f}`)];
   const F = '(pools|teamPools|brackets|singleElimComps|byeWinners|generated|managementRevision)';
   const write = new RegExp(`(?<![\\w.])state\\.${F}\\b(\\??\\.?\\[[^\\]]*\\](\\.\\w+|\\[[^\\]]*\\])?)?\\s*(=(?!=)|\\+\\+|\\+=)|delete\\s+state\\.${F}\\b|(?<![\\w.])state\\.${F}(\\?\\.)?(\\[[^\\]]*\\])?\\.(push|splice|sort|reverse|unshift|pop|shift|fill|copyWithin)\\(`);

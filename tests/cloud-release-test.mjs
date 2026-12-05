@@ -1,6 +1,6 @@
 import { html as appSource } from './lib/ksm-source.mjs';
 import fs from 'node:fs';const worker=fs.readFileSync('src-worker.js','utf8'),html=appSource;
-// Declared (function/const/let/var NAME), not just mentioned: an import line of app/main.js names it too.
+// Declared (function/const/let/var NAME), not just mentioned: an import line of app/main.ts names it too.
 const declared=n=>new RegExp(`(?:function\\s+|(?:const|let|var)\\s+)${n}\\b`).test(html);
 
 const checks=[['Presence broadcasts',worker.includes('broadcastPresence')&&worker.includes("type: 'presence'")],['Staff/spectator roles only',worker.includes("new Set(['spectator', 'staff'])")],['Staff password verified by hash',worker.includes('staffPasswordHash')&&worker.includes("url.pathname === '/auth'")],['Admin deletion',worker.includes("request.method === 'DELETE'")&&worker.includes('deleteAll()')],['Offline outbox',declared('KSM_CLOUD_OUTBOX_KEY')&&declared('flushCloudOutbox')],['Conflict recovery download',declared('KSM_CLOUD_RECOVERY_KEY')&&declared('downloadCloudRecovery')],['Online/offline listeners',html.includes("window.addEventListener('online'")&&html.includes("window.addEventListener('offline'")],['Diagnostics available',html.includes('cloudDiagnostics()')],['Device identity',declared('ensureClientIdentity')&&html.includes('x-ksm-client-id')]];

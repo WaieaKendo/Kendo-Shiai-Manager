@@ -351,7 +351,7 @@ function ksmShowRegistrationTeamsModuleMissing(){
   });
 }
 
-// Load-time side effects (initReactBridges() in ./index.js runs them from app/main.js, in the order the files used to load). The three `var`s with a
+// Load-time side effects (initReactBridges() in ./index.js runs them from app/main.ts, in the order the files used to load). The three `var`s with a
 // value are set here, where the file used to set them.
 export function initRegistrationBridge(){
   ksmRegistrationRowCompetitors=null;ksmRegistrationRowsStale=false;

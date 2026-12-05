@@ -30,7 +30,7 @@ app/                 Front-end source (built by Vite into dist/, which is not co
                         sync/*.js: the sync state and the 409 rebase, two tabs, cloud diagnostics,
                         the cloud session and autosave, live sync / saves / tournament files, Undo
                         regenerate (their `let`s are assigned elsewhere only through setNAME(value);
-                        their load-time side effects are init*() calls in app/main.js where the files
+                        their load-time side effects are init*() calls in app/main.ts where the files
                         loaded);
                         session/*.js: staff sessions, the role and the Tournament Library, switching
                         tournaments; links/*.js: the tournament short name and cached records, the
@@ -159,6 +159,6 @@ Git history and `CHANGELOG.md` provide the permanent release record. A downloada
 The engine moved out of the app's code one function group at a time (roadmap 2.0–2.7) into
 `app/engine/*.ts`: pure strict-TypeScript ES modules. Since step 4b of #136 `app/modules` import
 `app/engine/index.ts` (`import * as KSMEngine from '.../engine/index.ts'`) and `appBundle()` bundles it
-into `app.js`; there is no separate engine script. `app/main.js` still puts the
+into `app.js`; there is no separate engine script. `app/main.ts` still puts the
 namespace on `window.KSMEngine` for anything outside the bundle. React code imports `../engine/<module>.ts`
 directly. The step-by-step recipe is in docs/TESTING.md, "Moving a function into app/engine".

@@ -163,7 +163,7 @@ test('ksmLoadTournamentState() puts the pointers in the store in the payload\'s 
 });
 
 test('source: every write to the pointers is an action (no assignment, delete or in-place edit of the live state in app code)', () => {
-  const files = ['app/main.js', ...fs.readdirSync(new URL('../../app/modules', import.meta.url), { recursive: true })
+  const files = ['app/main.ts', ...fs.readdirSync(new URL('../../app/modules', import.meta.url), { recursive: true })
     .filter(f => f.endsWith('.js')).map(f => `app/modules/${f}`)];
   const F = '(courtState|courtActiveDivision|currentByDivision)';
   const write = new RegExp(`(?<![\\w.])state\\.${F}\\b(\\??\\.?\\[[^\\]]*\\](\\.\\w+|\\[[^\\]]*\\])?)?\\s*(=(?!=)|\\+\\+|\\+=)|delete\\s+state\\.${F}\\b|Object\\.assign\\(state\\.${F}`);

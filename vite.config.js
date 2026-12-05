@@ -15,7 +15,7 @@ const DEV_SERVICE_WORKER = `self.addEventListener('install', () => self.skipWait
 self.addEventListener('activate', event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k)))).then(() => self.clients.claim())));
 `;
 
-// The app is one script (the entry app/main.js, plus the app/modules it imports, loaded
+// The app is one script (the entry app/main.ts, plus the app/modules it imports, loaded
 // as an ES module; steps 3c and 3d of #136) plus one stylesheet (see scripts/app-sources.mjs). This plugin
 // serves them in dev and emits them as hashed files in the build; Vite handles index.html and copies
 // app/public/. app.js is bundled by rolldown (appBundle(): ONE ESM file, no code splitting, no minify,

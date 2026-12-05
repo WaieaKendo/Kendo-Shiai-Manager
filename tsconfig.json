@@ -1,5 +1,5 @@
 {
-  // Type checking only (Vite builds the app): the entry app/main.js and the ES modules in app/modules.
+  // Type checking only (Vite builds the app): the entry app/main.ts and the ES modules in app/modules.
   // checkJs is off: a file opts in with `// @ts-check` once it has type annotations.
   "compilerOptions": {
     "target": "es2022",
@@ -14,5 +14,5 @@
     "skipLibCheck": true,
     "types": []
   },
-  "include": ["app/main.js", "app/modules/**/*.js", "app/modules/**/*.ts", "app/types/*.d.ts"]
+  "include": ["app/main.ts", "app/modules/**/*.js", "app/modules/**/*.ts", "app/types/*.d.ts"]
 }

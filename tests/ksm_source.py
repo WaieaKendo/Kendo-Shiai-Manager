@@ -3,7 +3,7 @@
 The app is written in app/ and built by Vite into dist/ (see scripts/app-sources.mjs):
 
     app_source()  the source as ONE plain text, for checks that read the code: app/index.html,
-                  app/styles/*.css, app/modules/**/*.js (sorted by path) and app/main.js, each file
+                  app/styles/*.css, app/modules/**/*.js (sorted by path) and app/main.ts, each file
                   as it is on disk, nothing transformed. Same as tests/lib/ksm-source.mjs `html`.
     app_html()    the built dist/index.html, for load_app(page, html).
     court_react_source() the React court screen (app/react/features/court/*.ts, *.tsx) as one text, for
@@ -34,7 +34,7 @@ def app_source():
     # A .ts module is read with its types blanked, as scripts/app-sources.mjs moduleSource() does.
     files = sorted([*(APP / 'modules').rglob('*.js'), *(APP / 'modules').rglob('*.ts')], key=lambda f: f.relative_to(APP / 'modules').as_posix())
     modules = ''.join(_module_source(f) for f in files)
-    return '\n'.join([(APP / 'index.html').read_text(encoding='utf-8'), _read_all('styles', '.css'), modules, (APP / 'main.js').read_text(encoding='utf-8')])
+    return '\n'.join([(APP / 'index.html').read_text(encoding='utf-8'), _read_all('styles', '.css'), modules, _module_source(APP / 'main.ts')])
 
 
 def court_react_source():

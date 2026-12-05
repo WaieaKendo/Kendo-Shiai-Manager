@@ -1,7 +1,7 @@
 import { html as appSource, readRepoFile } from './lib/ksm-source.mjs';
 import fs from 'node:fs';
 const html=appSource;
-// Declared (function/const/let/var NAME), not just mentioned: an import line of app/main.js names it too.
+// Declared (function/const/let/var NAME), not just mentioned: an import line of app/main.ts names it too.
 const declared=n=>new RegExp(`(?:function\\s+|(?:const|let|var)\\s+)${n}\\b`).test(html);
 // M.13: the shell (navigation, header, dialogs) is React: app/react/features/shell/ draws it, app/js/44-react-shell.js
 // publishes what the legacy code decided (tests/golden/shell pins the result).

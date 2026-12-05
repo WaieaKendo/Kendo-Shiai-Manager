@@ -2,7 +2,7 @@
 //
 // app/index.html        markup; references /app.css and /app.js
 // app/styles/NN-*.css   concatenated in file-name order into /app.css
-// app/main.js           the ENTRY of /app.js, ONE ES module (<script type="module">; steps 3c and 4d of #136): the
+// app/main.ts           the ENTRY of /app.js, ONE ES module (<script type="module">; steps 3c and 4d of #136): the
 //                       `import` lines (one single-line `import {a,b} from '...';` per module), the load-time
 //                       calls (the path-URL rewrite first, the init...() calls in their old order, the autosave
 //                       listeners) and, last, the window exports. Its top-level names are module scoped, so
@@ -24,7 +24,7 @@
 // app/react/            React/TSX code, ES modules; never part of app.js
 // app/engine/           pure strict-TS engine modules (no DOM, no globals). app/modules import them
 //                       (`import * as KSMEngine from '.../engine/index.ts'`), so appBundle() bundles the engine into
-//                       app.js (step 4b of #136) and app/main.js sets window.KSMEngine from the import
+//                       app.js (step 4b of #136) and app/main.ts sets window.KSMEngine from the import
 //                       for anything outside the bundle; app/react imports the modules. Node tests import
 //                       the .ts files directly.
 // app/service-worker.js service worker (the build rewrites /app.css and /app.js to the
@@ -59,7 +59,7 @@ export const withVersion = text => text.replaceAll(VERSION_PLACEHOLDER, appVersi
 
 const ordered = (dir, ext) => fs.readdirSync(dir).filter(f => f.endsWith(ext)).sort().map(f => path.join(dir, f));
 export const styleFiles = () => ordered(path.join(APP_DIR, 'styles'), '.css');
-export const ENTRY_FILE = path.join(APP_DIR, 'main.js');
+export const ENTRY_FILE = path.join(APP_DIR, 'main.ts');
 export const MODULES_DIR = path.join(APP_DIR, 'modules');
 /** Every app/modules/**\/*.js and *.ts file, sorted by path (the JS to TS migration converts them one by one). */
 export const moduleFiles = () => fs.readdirSync(MODULES_DIR, { recursive: true }).filter(f => f.endsWith('.js') || f.endsWith('.ts')).sort().map(f => path.join(MODULES_DIR, f));
@@ -78,8 +78,8 @@ const concat = files => files.map(moduleSource).join('');
 export const extraPages = () => fs.readdirSync(APP_DIR).filter(f => f.endsWith('.html') && f !== 'index.html').sort().concat(Object.values(printDocuments));
 
 export const appStyles = () => concat(styleFiles());
-/** The entry of app.js: app/main.js, as it is on disk. */
-export const appScript = () => fs.readFileSync(ENTRY_FILE, 'utf8');
+/** The entry of app.js: app/main.ts, as it is on disk. */
+export const appScript = () => moduleSource(ENTRY_FILE);
 
 export const STORE_DIR = path.join(APP_DIR, 'store');
 /** The store's entry: the only file of app/store that app code imports (tests/store-bundle-test.mjs checks). */
@@ -124,7 +124,7 @@ function inlineStoreImports(code, storeCode) {
 }
 
 /**
- * /app.js: the entry (app/main.js) and the modules it imports, bundled by rolldown into ONE ES module
+ * /app.js: the entry (app/main.ts) and the modules it imports, bundled by rolldown into ONE ES module
  * file: no code splitting, no minify, no tree-shaking (the entry's top-level code is reached through
  * `window`, by inline handlers). rolldown keeps JSDoc and legal comments only; plain // and /* comments
  * are dropped from the output (the sources keep them). Returns the code (version placeholders intact).
@@ -160,7 +160,7 @@ export const serviceWorker = () => fs.readFileSync(path.join(APP_DIR, 'service-w
 
 /**
  * The app's source as ONE plain text, for tests that read the code (grep-style checks, extractFunction):
- * app/index.html, app/styles/*.css, app/modules/**\/*.js and *.ts (sorted by path) and app/main.js, each file as it is
+ * app/index.html, app/styles/*.css, app/modules/**\/*.js and *.ts (sorted by path) and app/main.ts, each file as it is
  * on disk (a .ts file with its types blanked, moduleSource()), nothing else transformed (no inlining of imports, `export` kept). Names are unique across the files
  * (tests/no-duplicate-declarations-test.mjs), so a function is found once.
  */

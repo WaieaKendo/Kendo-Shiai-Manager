@@ -135,7 +135,7 @@ test('ksmLoadTournamentState() puts the nodes in the store; a 4.0 save without t
 });
 
 test('source: every write to the nodes is an action (no assignment, delete, list method or known in-place edit in app code)', () => {
-  const files = ['app/main.js', ...fs.readdirSync(new URL('../../app/modules', import.meta.url), { recursive: true })
+  const files = ['app/main.ts', ...fs.readdirSync(new URL('../../app/modules', import.meta.url), { recursive: true })
     .filter(f => f.endsWith('.js')).map(f => `app/modules/${f}`)];
   const F = '(championshipNodes|singleElimNodes|teamBracketNodes|teamElimTeams)';
   const write = new RegExp(`(?<![\\w.])state\\.${F}\\b(\\??\\.?\\[[^\\]]*\\](\\.\\w+|\\[[^\\]]*\\])?)?\\s*(=(?!=)|\\+\\+|\\+=)|delete\\s+state\\.${F}\\b|(?<![\\w.])state\\.${F}(\\?\\.)?(\\[[^\\]]*\\])?\\.(push|splice|sort|reverse|unshift|pop|shift|fill|copyWithin)\\(`);

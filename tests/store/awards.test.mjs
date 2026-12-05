@@ -129,7 +129,7 @@ test('ksmLoadTournamentState() / assignStoreKeys() put the two fields in the sto
 });
 
 test('source: every write to the two fields is an action (no assignment, list method or row edit in app code)', () => {
-  const files = ['app/main.js', ...fs.readdirSync(new URL('../../app/modules', import.meta.url), { recursive: true })
+  const files = ['app/main.ts', ...fs.readdirSync(new URL('../../app/modules', import.meta.url), { recursive: true })
     .filter(f => f.endsWith('.js')).map(f => `app/modules/${f}`)];
   const bad = [];
   const write = /state\.(awards|grandChampions)\b(\[[^\]]*\](\.\w+|\[[^\]]*\])?)?\s*(=(?!=)|\+\+|\+=)|state\.(awards|grandChampions)\.(push|splice|sort|reverse|unshift|pop|shift|fill|copyWithin)\(|Object\.assign\((gc|a|g|row),/;

@@ -161,7 +161,7 @@ test('no app code reads a Setup value from an input (source check)', () => {
       else if (/\.(js|mjs|ts|tsx)$/.test(e.name) && !/\.d\.ts$/.test(e.name)) files.push(p);
     }
   };
-  walk('app/modules'); walk('app/react'); walk('app/engine'); files.push('app/main.js');
+  walk('app/modules'); walk('app/react'); walk('app/engine'); files.push('app/main.ts');
   // The print renderer reads a saved snapshot, never the page: its tName / tDate / tLocation are {value} objects made
   // from payload.setup (checked below).
   files.splice(files.indexOf(path.join('app/modules/results/print.ts')), 1);

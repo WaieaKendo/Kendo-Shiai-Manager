@@ -1,6 +1,6 @@
 // Globals the type-checked app files use that no app file declares.
 //
-// The app is ES modules (app/main.js, app/modules/**). Only elements the app reaches through their id (the browser's named
+// The app is ES modules (app/main.ts, app/modules/**). Only elements the app reaches through their id (the browser's named
 // element globals, e.g. `teamFormat.value`) need declaring here.
 
 /** Setup → team event format select. */

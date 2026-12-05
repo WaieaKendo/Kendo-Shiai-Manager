@@ -1,5 +1,5 @@
 // `npm run typecheck` (tsc --noEmit, both projects) must pass, so type errors fail `npm test`.
-// The entry app/main.js and app/modules: a .js file is checked only if it starts with `// @ts-check`; every .ts file is checked (tsconfig.json:
+// The entry app/main.ts and app/modules: a .js file is checked only if it starts with `// @ts-check`; every .ts file is checked (tsconfig.json:
 // checkJs off). app/react: strict TypeScript, all files (app/react/tsconfig.json).
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';

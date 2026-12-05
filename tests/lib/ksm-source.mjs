@@ -1,7 +1,7 @@
 // Shared helpers for tests that inspect or execute pieces of the app's source.
 //
 // `html` is the app's source as ONE plain text (appSourceText() in scripts/app-sources.mjs): app/index.html,
-// app/styles/*.css, app/modules/**/*.js and app/main.js exactly as they are on disk, no transform. The
+// app/styles/*.css, app/modules/**/*.js and app/main.ts exactly as they are on disk, no transform. The
 // name is historic (it was index.html with everything inlined). Grep-style checks read it directly;
 // extractFunction cuts one function declaration out of it (names are unique, see
 // tests/no-duplicate-declarations-test.mjs) and withDependencies adds what that code calls, for tests
