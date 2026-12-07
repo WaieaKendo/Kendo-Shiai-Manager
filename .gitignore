@@ -39,3 +39,6 @@ testlab-reports/
 
 # Tournament backups (npm run backup)
 backups/
+
+# Claude Code local files (prompts, settings, worktrees)
+.claude/
