@@ -1,0 +1,2316 @@
+{
+ "format": "ksm-replay-fixture/1",
+ "name": "synthetic-two-courts",
+ "anonymized": true,
+ "payload": {
+  "schemaVersion": "1.1",
+  "engineVersion": "3.12.9",
+  "templateVersion": "2026.1",
+  "savedAt": "2026-12-07T23:23:49.433Z",
+  "setup": {
+   "tName": "Replay fixture",
+   "tHost": "",
+   "tDate": "",
+   "tLocation": "",
+   "tCourts": "2",
+   "teamEnabled": "Enabled",
+   "teamFormat": "3-Person Team",
+   "teamTournamentFormat": "Single Elimination",
+   "teamCourt": "Both",
+   "teamAwardMode": "top2",
+   "exhibitionEnabled": "Disabled",
+   "court1Refs": "",
+   "court2Refs": "",
+   "court1RedSide": "right",
+   "court2RedSide": "right",
+   "timeRegular": "3:00",
+   "timeQuarterfinal": "",
+   "timeSemifinal": "",
+   "timeFinal": "",
+   "timeEncho": "3:00",
+   "court1TimerSound": "whistle01",
+   "court2TimerSound": "whistle02",
+   "court1TimerEnabled": "On",
+   "court2TimerEnabled": "On",
+   "court1TvRedSide": "right",
+   "court2TvRedSide": "right"
+  },
+  "state": {
+   "brackets": {
+    "Mens Individual": [
+     [
+      "A1",
+      "B2"
+     ],
+     [
+      "B1",
+      "A2"
+     ]
+    ]
+   },
+   "championshipNodes": {
+    "Mens Individual": [
+     {
+      "id": "C-Semifinal-0",
+      "round": "Semifinal",
+      "slot": 0,
+      "left": {
+       "seed": "A1"
+      },
+      "right": {
+       "seed": "B2"
+      },
+      "court": "A"
+     },
+     {
+      "id": "C-Semifinal-1",
+      "round": "Semifinal",
+      "slot": 1,
+      "left": {
+       "seed": "B1"
+      },
+      "right": {
+       "seed": "A2"
+      },
+      "court": "A"
+     },
+     {
+      "id": "C-Final-0",
+      "round": "Final",
+      "slot": 0,
+      "left": {
+       "ref": "C-Semifinal-0"
+      },
+      "right": {
+       "ref": "C-Semifinal-1"
+      },
+      "court": "A"
+     }
+    ]
+   },
+   "teamBracketNodes": {
+    "Team Tournament": [
+     {
+      "id": "SF1",
+      "round": "Semifinal",
+      "court": "A",
+      "left": {
+       "team": 1
+      },
+      "right": {
+       "team": 2
+      },
+      "slot": 0,
+      "winner": null
+     },
+     {
+      "id": "SF2",
+      "round": "Semifinal",
+      "court": "B",
+      "left": {
+       "team": 3
+      },
+      "right": {
+       "team": 4
+      },
+      "slot": 1,
+      "winner": null
+     },
+     {
+      "id": "F",
+      "round": "Final",
+      "court": "A",
+      "left": {
+       "ref": "SF1"
+      },
+      "right": {
+       "ref": "SF2"
+      },
+      "slot": 0,
+      "winner": null
+     }
+    ]
+   },
+   "singleElimNodes": {
+    "Womens Individual": [
+     {
+      "id": "QF1",
+      "round": "Quarterfinal",
+      "court": "A",
+      "left": {
+       "team": 1
+      },
+      "right": {
+       "team": 2
+      },
+      "slot": 0,
+      "winner": null
+     },
+     {
+      "id": "QF2",
+      "round": "Quarterfinal",
+      "court": "A",
+      "left": {
+       "team": 3
+      },
+      "right": {
+       "team": 4
+      },
+      "slot": 1,
+      "winner": null
+     },
+     {
+      "id": "QF3",
+      "round": "Quarterfinal",
+      "court": "B",
+      "left": {
+       "team": 5
+      },
+      "right": {
+       "team": 6
+      },
+      "slot": 2,
+      "winner": null
+     },
+     {
+      "id": "SF1",
+      "round": "Semifinal",
+      "court": "A",
+      "left": {
+       "ref": "QF1"
+      },
+      "right": {
+       "ref": "QF2"
+      },
+      "slot": 0,
+      "winner": null
+     },
+     {
+      "id": "SF2",
+      "round": "Semifinal",
+      "court": "B",
+      "left": {
+       "ref": "QF3"
+      },
+      "right": null,
+      "slot": 1,
+      "winner": null
+     },
+     {
+      "id": "F",
+      "round": "Final",
+      "court": "A",
+      "left": {
+       "ref": "SF1"
+      },
+      "right": {
+       "ref": "SF2"
+      },
+      "slot": 0,
+      "winner": null
+     }
+    ]
+   },
+   "divisions": [
+    "Mens Individual",
+    "Womens Individual"
+   ],
+   "divisionTypes": {
+    "Yonenbu (11 years and under)": "Round Robin",
+    "Shonenbu (12–14 years old)": "Round Robin",
+    "Seinenbu (15+ years without dan)": "Round Robin",
+    "Women’s Open": "Round Robin",
+    "Yudansha 1–3 Dan": "Round Robin",
+    "Yudansha 4 Dan+": "Round Robin",
+    "Masters Open (50+ years old)": "Round Robin",
+    "Mens Individual": "Round Robin",
+    "Womens Individual": "Single Elimination"
+   },
+   "divisionCourts": {
+    "Yonenbu (11 years and under)": "A",
+    "Shonenbu (12–14 years old)": "A",
+    "Seinenbu (15+ years without dan)": "A",
+    "Women’s Open": "B",
+    "Yudansha 1–3 Dan": "A",
+    "Yudansha 4 Dan+": "B",
+    "Masters Open (50+ years old)": "B",
+    "Team Tournament": "Both",
+    "Mens Individual": "A",
+    "Womens Individual": "B"
+   },
+   "competitors": [
+    {
+     "name": "Player 01",
+     "dojo": "Dojo 01",
+     "division": "Mens Individual",
+     "seed": "",
+     "status": "Checked"
+    },
+    {
+     "name": "Player 02",
+     "dojo": "Dojo 02",
+     "division": "Mens Individual",
+     "seed": "",
+     "status": "Checked"
+    },
+    {
+     "name": "Player 03",
+     "dojo": "Dojo 03",
+     "division": "Mens Individual",
+     "seed": "",
+     "status": "Checked"
+    },
+    {
+     "name": "Player 04",
+     "dojo": "Dojo 01",
+     "division": "Mens Individual",
+     "seed": "",
+     "status": "Checked"
+    },
+    {
+     "name": "Player 05",
+     "dojo": "Dojo 02",
+     "division": "Mens Individual",
+     "seed": "",
+     "status": "Checked"
+    },
+    {
+     "name": "Player 06",
+     "dojo": "Dojo 03",
+     "division": "Mens Individual",
+     "seed": "",
+     "status": "Checked"
+    },
+    {
+     "name": "Player 07",
+     "dojo": "Dojo 01",
+     "division": "Mens Individual",
+     "seed": "",
+     "status": "NoShow"
+    },
+    {
+     "name": "Player 08",
+     "dojo": "Dojo 02",
+     "division": "Mens Individual",
+     "seed": "",
+     "status": "Checked"
+    },
+    {
+     "name": "Player 10",
+     "dojo": "Dojo 03",
+     "division": "Womens Individual",
+     "seed": "",
+     "status": "Checked"
+    },
+    {
+     "name": "Player 11",
+     "dojo": "Dojo 04",
+     "division": "Womens Individual",
+     "seed": "",
+     "status": "Checked"
+    },
+    {
+     "name": "Player 15",
+     "dojo": "Dojo 05",
+     "division": "Womens Individual",
+     "seed": "",
+     "status": "Checked"
+    },
+    {
+     "name": "Player 16",
+     "dojo": "Dojo 03",
+     "division": "Womens Individual",
+     "seed": "",
+     "status": "Checked"
+    },
+    {
+     "name": "Player 18",
+     "dojo": "Dojo 04",
+     "division": "Womens Individual",
+     "seed": "",
+     "status": "Checked"
+    },
+    {
+     "name": "Player 20",
+     "dojo": "Dojo 05",
+     "division": "Womens Individual",
+     "seed": "",
+     "status": "Checked"
+    }
+   ],
+   "teams": [
+    {
+     "team": "Team 01",
+     "division": "Team Tournament",
+     "id": "team:b210da1aae37f5869575daae57339861",
+     "teamDivisionId": "Team Tournament",
+     "type": "3-Person Team",
+     "senpo": "Player 09",
+     "jiho": "",
+     "chuken": "Player 26",
+     "fukusho": "",
+     "taisho": "Player 17",
+     "status": "Checked"
+    },
+    {
+     "team": "Team 02",
+     "division": "Team Tournament",
+     "id": "team:08adf2ebca77c32e2557053a1ddb2471",
+     "teamDivisionId": "Team Tournament",
+     "type": "3-Person Team",
+     "senpo": "Player 13",
+     "jiho": "",
+     "chuken": "Player 14",
+     "fukusho": "",
+     "taisho": "Player 12",
+     "status": "Checked"
+    },
+    {
+     "team": "Team 03",
+     "division": "Team Tournament",
+     "id": "team:f5ea58e2d76b5c289c2ed15d8fd04570",
+     "teamDivisionId": "Team Tournament",
+     "type": "3-Person Team",
+     "senpo": "Player 19",
+     "jiho": "",
+     "chuken": "Player 21",
+     "fukusho": "",
+     "taisho": "Player 22",
+     "status": "Checked"
+    },
+    {
+     "team": "Team 04",
+     "division": "Team Tournament",
+     "id": "team:e9087ac3815398af3995b465fc7ece3e",
+     "teamDivisionId": "Team Tournament",
+     "type": "3-Person Team",
+     "senpo": "Player 23",
+     "jiho": "",
+     "chuken": "Player 24",
+     "fukusho": "",
+     "taisho": "Player 25",
+     "status": "Checked"
+    }
+   ],
+   "exhibitions": [],
+   "awards": [],
+   "pools": {
+    "Mens Individual": [
+     {
+      "label": "A",
+      "size": 4,
+      "players": [
+       {
+        "name": "Player 02",
+        "dojo": "Dojo 02",
+        "division": "Mens Individual",
+        "seed": "",
+        "status": "Checked",
+        "poolSlot": "A",
+        "poolSlotIndex": 0
+       },
+       {
+        "name": "Player 08",
+        "dojo": "Dojo 02",
+        "division": "Mens Individual",
+        "seed": "",
+        "status": "Checked",
+        "poolSlot": "B",
+        "poolSlotIndex": 1
+       },
+       {
+        "name": "Player 04",
+        "dojo": "Dojo 01",
+        "division": "Mens Individual",
+        "seed": "",
+        "status": "Checked",
+        "poolSlot": "C",
+        "poolSlotIndex": 2
+       },
+       {
+        "name": "Player 06",
+        "dojo": "Dojo 03",
+        "division": "Mens Individual",
+        "seed": "",
+        "status": "Checked",
+        "poolSlot": "D",
+        "poolSlotIndex": 3
+       }
+      ]
+     },
+     {
+      "label": "B",
+      "size": 3,
+      "players": [
+       {
+        "name": "Player 05",
+        "dojo": "Dojo 02",
+        "division": "Mens Individual",
+        "seed": "",
+        "status": "Checked",
+        "poolSlot": "A",
+        "poolSlotIndex": 0
+       },
+       {
+        "name": "Player 01",
+        "dojo": "Dojo 01",
+        "division": "Mens Individual",
+        "seed": "",
+        "status": "Checked",
+        "poolSlot": "B",
+        "poolSlotIndex": 1
+       },
+       {
+        "name": "Player 03",
+        "dojo": "Dojo 03",
+        "division": "Mens Individual",
+        "seed": "",
+        "status": "Checked",
+        "poolSlot": "C",
+        "poolSlotIndex": 2
+       }
+      ]
+     }
+    ],
+    "Womens Individual": [],
+    "Team Tournament": []
+   },
+   "teamPools": {
+    "Team Tournament": []
+   },
+   "allMatches": {
+    "Mens Individual": [
+     {
+      "division": "Mens Individual",
+      "pool": "A",
+      "white": "Player 02",
+      "red": "Player 08",
+      "wdojo": "Dojo 02",
+      "rdojo": "Dojo 02",
+      "whitePoolSlot": "A",
+      "redPoolSlot": "B",
+      "done": false,
+      "wp": [],
+      "rp": [],
+      "type": "individual",
+      "origin": "TEMPLATE",
+      "court": "A",
+      "poolOrder": 0,
+      "poolTemplateOrder": 0
+     },
+     {
+      "division": "Mens Individual",
+      "pool": "A",
+      "white": "Player 04",
+      "red": "Player 06",
+      "wdojo": "Dojo 01",
+      "rdojo": "Dojo 03",
+      "whitePoolSlot": "C",
+      "redPoolSlot": "D",
+      "done": false,
+      "wp": [],
+      "rp": [],
+      "type": "individual",
+      "origin": "TEMPLATE",
+      "court": "A",
+      "poolOrder": 0,
+      "poolTemplateOrder": 1
+     },
+     {
+      "division": "Mens Individual",
+      "pool": "A",
+      "white": "Player 04",
+      "red": "Player 02",
+      "wdojo": "Dojo 01",
+      "rdojo": "Dojo 02",
+      "whitePoolSlot": "C",
+      "redPoolSlot": "A",
+      "done": false,
+      "wp": [],
+      "rp": [],
+      "type": "individual",
+      "origin": "TEMPLATE",
+      "court": "A",
+      "poolOrder": 0,
+      "poolTemplateOrder": 2
+     },
+     {
+      "division": "Mens Individual",
+      "pool": "A",
+      "white": "Player 08",
+      "red": "Player 06",
+      "wdojo": "Dojo 02",
+      "rdojo": "Dojo 03",
+      "whitePoolSlot": "B",
+      "redPoolSlot": "D",
+      "done": false,
+      "wp": [],
+      "rp": [],
+      "type": "individual",
+      "origin": "TEMPLATE",
+      "court": "A",
+      "poolOrder": 0,
+      "poolTemplateOrder": 3
+     },
+     {
+      "division": "Mens Individual",
+      "pool": "A",
+      "white": "Player 08",
+      "red": "Player 04",
+      "wdojo": "Dojo 02",
+      "rdojo": "Dojo 01",
+      "whitePoolSlot": "B",
+      "redPoolSlot": "C",
+      "done": false,
+      "wp": [],
+      "rp": [],
+      "type": "individual",
+      "origin": "TEMPLATE",
+      "court": "A",
+      "poolOrder": 0,
+      "poolTemplateOrder": 4
+     },
+     {
+      "division": "Mens Individual",
+      "pool": "A",
+      "white": "Player 06",
+      "red": "Player 02",
+      "wdojo": "Dojo 03",
+      "rdojo": "Dojo 02",
+      "whitePoolSlot": "D",
+      "redPoolSlot": "A",
+      "done": false,
+      "wp": [],
+      "rp": [],
+      "type": "individual",
+      "origin": "TEMPLATE",
+      "court": "A",
+      "poolOrder": 0,
+      "poolTemplateOrder": 5
+     },
+     {
+      "division": "Mens Individual",
+      "pool": "B",
+      "white": "Player 05",
+      "red": "Player 01",
+      "wdojo": "Dojo 02",
+      "rdojo": "Dojo 01",
+      "whitePoolSlot": "A",
+      "redPoolSlot": "B",
+      "done": false,
+      "wp": [],
+      "rp": [],
+      "type": "individual",
+      "origin": "TEMPLATE",
+      "court": "A",
+      "poolOrder": 1,
+      "poolTemplateOrder": 0
+     },
+     {
+      "division": "Mens Individual",
+      "pool": "B",
+      "white": "Player 03",
+      "red": "Player 01",
+      "wdojo": "Dojo 03",
+      "rdojo": "Dojo 01",
+      "whitePoolSlot": "C",
+      "redPoolSlot": "B",
+      "done": false,
+      "wp": [],
+      "rp": [],
+      "type": "individual",
+      "origin": "TEMPLATE",
+      "court": "A",
+      "poolOrder": 1,
+      "poolTemplateOrder": 1
+     },
+     {
+      "division": "Mens Individual",
+      "pool": "B",
+      "white": "Player 03",
+      "red": "Player 05",
+      "wdojo": "Dojo 03",
+      "rdojo": "Dojo 02",
+      "whitePoolSlot": "C",
+      "redPoolSlot": "A",
+      "done": false,
+      "wp": [],
+      "rp": [],
+      "type": "individual",
+      "origin": "TEMPLATE",
+      "court": "A",
+      "poolOrder": 1,
+      "poolTemplateOrder": 2
+     },
+     {
+      "division": "Mens Individual",
+      "pool": "Championship",
+      "white": "",
+      "red": "",
+      "wdojo": "",
+      "rdojo": "",
+      "position": "Semifinal",
+      "done": false,
+      "wp": [],
+      "rp": [],
+      "type": "individual",
+      "championship": true,
+      "templateNode": true,
+      "origin": "TEMPLATE",
+      "ready": false,
+      "champNodeId": "C-Semifinal-0",
+      "bracketSlot": 0,
+      "court": "A",
+      "seedRed": "A1",
+      "seedWhite": "B2"
+     },
+     {
+      "division": "Mens Individual",
+      "pool": "Championship",
+      "white": "",
+      "red": "",
+      "wdojo": "",
+      "rdojo": "",
+      "position": "Semifinal",
+      "done": false,
+      "wp": [],
+      "rp": [],
+      "type": "individual",
+      "championship": true,
+      "templateNode": true,
+      "origin": "TEMPLATE",
+      "ready": false,
+      "champNodeId": "C-Semifinal-1",
+      "bracketSlot": 1,
+      "court": "A",
+      "seedRed": "B1",
+      "seedWhite": "A2"
+     },
+     {
+      "division": "Mens Individual",
+      "pool": "Championship",
+      "white": "",
+      "red": "",
+      "wdojo": "",
+      "rdojo": "",
+      "position": "Final",
+      "done": false,
+      "wp": [],
+      "rp": [],
+      "type": "individual",
+      "championship": true,
+      "templateNode": true,
+      "origin": "TEMPLATE",
+      "ready": false,
+      "champNodeId": "C-Final-0",
+      "bracketSlot": 0,
+      "court": "A",
+      "seedRed": null,
+      "seedWhite": null
+     }
+    ],
+    "Womens Individual": [
+     {
+      "division": "Womens Individual",
+      "pool": "Championship",
+      "white": "Player 18",
+      "red": "Player 10",
+      "wdojo": "Dojo 04",
+      "rdojo": "Dojo 03",
+      "position": "Quarterfinal",
+      "done": false,
+      "wp": [],
+      "rp": [],
+      "type": "individual",
+      "championship": true,
+      "singleElim": true,
+      "templateNode": true,
+      "origin": "TEMPLATE",
+      "ready": true,
+      "elimNodeId": "QF1",
+      "court": "B",
+      "bracketSlot": 0
+     },
+     {
+      "division": "Womens Individual",
+      "pool": "Championship",
+      "white": "Player 20",
+      "red": "Player 11",
+      "wdojo": "Dojo 05",
+      "rdojo": "Dojo 04",
+      "position": "Quarterfinal",
+      "done": false,
+      "wp": [],
+      "rp": [],
+      "type": "individual",
+      "championship": true,
+      "singleElim": true,
+      "templateNode": true,
+      "origin": "TEMPLATE",
+      "ready": true,
+      "elimNodeId": "QF2",
+      "court": "B",
+      "bracketSlot": 1
+     },
+     {
+      "division": "Womens Individual",
+      "pool": "Championship",
+      "white": "Player 16",
+      "red": "Player 15",
+      "wdojo": "Dojo 03",
+      "rdojo": "Dojo 05",
+      "position": "Quarterfinal",
+      "done": false,
+      "wp": [],
+      "rp": [],
+      "type": "individual",
+      "championship": true,
+      "singleElim": true,
+      "templateNode": true,
+      "origin": "TEMPLATE",
+      "ready": true,
+      "elimNodeId": "QF3",
+      "court": "B",
+      "bracketSlot": 2
+     },
+     {
+      "division": "Womens Individual",
+      "pool": "Championship",
+      "white": "",
+      "red": "",
+      "wdojo": "",
+      "rdojo": "",
+      "position": "Semifinal",
+      "done": false,
+      "wp": [],
+      "rp": [],
+      "type": "individual",
+      "championship": true,
+      "singleElim": true,
+      "templateNode": true,
+      "origin": "TEMPLATE",
+      "ready": false,
+      "elimNodeId": "SF1",
+      "court": "B",
+      "bracketSlot": 0
+     },
+     {
+      "division": "Womens Individual",
+      "pool": "Championship",
+      "white": "",
+      "red": "",
+      "wdojo": "",
+      "rdojo": "",
+      "position": "Semifinal",
+      "done": false,
+      "wp": [],
+      "rp": [],
+      "type": "individual",
+      "championship": true,
+      "singleElim": true,
+      "templateNode": true,
+      "origin": "TEMPLATE",
+      "ready": false,
+      "elimNodeId": "SF2",
+      "court": "B",
+      "bracketSlot": 1
+     },
+     {
+      "division": "Womens Individual",
+      "pool": "Championship",
+      "white": "",
+      "red": "",
+      "wdojo": "",
+      "rdojo": "",
+      "position": "Final",
+      "done": false,
+      "wp": [],
+      "rp": [],
+      "type": "individual",
+      "championship": true,
+      "singleElim": true,
+      "templateNode": true,
+      "origin": "TEMPLATE",
+      "ready": false,
+      "elimNodeId": "F",
+      "court": "B",
+      "bracketSlot": 0
+     }
+    ],
+    "Team Tournament": [
+     {
+      "division": "Team Tournament",
+      "pool": "Semifinal",
+      "white": "Player 13",
+      "red": "Player 09",
+      "wdojo": "Team 02",
+      "rdojo": "Team 01",
+      "teamWhite": "Team 02",
+      "teamRed": "Team 01",
+      "position": "Senpo",
+      "teamPair": "node-SF1",
+      "done": false,
+      "wp": [],
+      "rp": [],
+      "type": "teamPosition",
+      "origin": "TEMPLATE",
+      "court": "A",
+      "teamNodeId": "SF1",
+      "bracketSlot": 0
+     },
+     {
+      "division": "Team Tournament",
+      "pool": "Semifinal",
+      "white": "Player 14",
+      "red": "Player 26",
+      "wdojo": "Team 02",
+      "rdojo": "Team 01",
+      "teamWhite": "Team 02",
+      "teamRed": "Team 01",
+      "position": "Chuken",
+      "teamPair": "node-SF1",
+      "done": false,
+      "wp": [],
+      "rp": [],
+      "type": "teamPosition",
+      "origin": "TEMPLATE",
+      "court": "A",
+      "teamNodeId": "SF1",
+      "bracketSlot": 0
+     },
+     {
+      "division": "Team Tournament",
+      "pool": "Semifinal",
+      "white": "Player 12",
+      "red": "Player 17",
+      "wdojo": "Team 02",
+      "rdojo": "Team 01",
+      "teamWhite": "Team 02",
+      "teamRed": "Team 01",
+      "position": "Taisho",
+      "teamPair": "node-SF1",
+      "done": false,
+      "wp": [],
+      "rp": [],
+      "type": "teamPosition",
+      "origin": "TEMPLATE",
+      "court": "A",
+      "teamNodeId": "SF1",
+      "bracketSlot": 0
+     },
+     {
+      "division": "Team Tournament",
+      "pool": "Semifinal",
+      "white": "Player 23",
+      "red": "Player 19",
+      "wdojo": "Team 04",
+      "rdojo": "Team 03",
+      "teamWhite": "Team 04",
+      "teamRed": "Team 03",
+      "position": "Senpo",
+      "teamPair": "node-SF2",
+      "done": false,
+      "wp": [],
+      "rp": [],
+      "type": "teamPosition",
+      "origin": "TEMPLATE",
+      "court": "B",
+      "teamNodeId": "SF2",
+      "bracketSlot": 1
+     },
+     {
+      "division": "Team Tournament",
+      "pool": "Semifinal",
+      "white": "Player 24",
+      "red": "Player 21",
+      "wdojo": "Team 04",
+      "rdojo": "Team 03",
+      "teamWhite": "Team 04",
+      "teamRed": "Team 03",
+      "position": "Chuken",
+      "teamPair": "node-SF2",
+      "done": false,
+      "wp": [],
+      "rp": [],
+      "type": "teamPosition",
+      "origin": "TEMPLATE",
+      "court": "B",
+      "teamNodeId": "SF2",
+      "bracketSlot": 1
+     },
+     {
+      "division": "Team Tournament",
+      "pool": "Semifinal",
+      "white": "Player 25",
+      "red": "Player 22",
+      "wdojo": "Team 04",
+      "rdojo": "Team 03",
+      "teamWhite": "Team 04",
+      "teamRed": "Team 03",
+      "position": "Taisho",
+      "teamPair": "node-SF2",
+      "done": false,
+      "wp": [],
+      "rp": [],
+      "type": "teamPosition",
+      "origin": "TEMPLATE",
+      "court": "B",
+      "teamNodeId": "SF2",
+      "bracketSlot": 1
+     }
+    ]
+   },
+   "currentByDivision": {
+    "Mens Individual": 0,
+    "Womens Individual": 0,
+    "Team Tournament": 0
+   },
+   "courtState": {
+    "A": {
+     "division": "Mens Individual",
+     "index": 0
+    },
+    "B": {
+     "division": "Womens Individual",
+     "index": 0
+    }
+   },
+   "matches": [
+    {
+     "division": "Mens Individual",
+     "pool": "A",
+     "white": "Player 02",
+     "red": "Player 08",
+     "wdojo": "Dojo 02",
+     "rdojo": "Dojo 02",
+     "whitePoolSlot": "A",
+     "redPoolSlot": "B",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "individual",
+     "origin": "TEMPLATE",
+     "court": "A",
+     "poolOrder": 0,
+     "poolTemplateOrder": 0
+    },
+    {
+     "division": "Mens Individual",
+     "pool": "A",
+     "white": "Player 04",
+     "red": "Player 06",
+     "wdojo": "Dojo 01",
+     "rdojo": "Dojo 03",
+     "whitePoolSlot": "C",
+     "redPoolSlot": "D",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "individual",
+     "origin": "TEMPLATE",
+     "court": "A",
+     "poolOrder": 0,
+     "poolTemplateOrder": 1
+    },
+    {
+     "division": "Mens Individual",
+     "pool": "A",
+     "white": "Player 04",
+     "red": "Player 02",
+     "wdojo": "Dojo 01",
+     "rdojo": "Dojo 02",
+     "whitePoolSlot": "C",
+     "redPoolSlot": "A",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "individual",
+     "origin": "TEMPLATE",
+     "court": "A",
+     "poolOrder": 0,
+     "poolTemplateOrder": 2
+    },
+    {
+     "division": "Mens Individual",
+     "pool": "A",
+     "white": "Player 08",
+     "red": "Player 06",
+     "wdojo": "Dojo 02",
+     "rdojo": "Dojo 03",
+     "whitePoolSlot": "B",
+     "redPoolSlot": "D",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "individual",
+     "origin": "TEMPLATE",
+     "court": "A",
+     "poolOrder": 0,
+     "poolTemplateOrder": 3
+    },
+    {
+     "division": "Mens Individual",
+     "pool": "A",
+     "white": "Player 08",
+     "red": "Player 04",
+     "wdojo": "Dojo 02",
+     "rdojo": "Dojo 01",
+     "whitePoolSlot": "B",
+     "redPoolSlot": "C",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "individual",
+     "origin": "TEMPLATE",
+     "court": "A",
+     "poolOrder": 0,
+     "poolTemplateOrder": 4
+    },
+    {
+     "division": "Mens Individual",
+     "pool": "A",
+     "white": "Player 06",
+     "red": "Player 02",
+     "wdojo": "Dojo 03",
+     "rdojo": "Dojo 02",
+     "whitePoolSlot": "D",
+     "redPoolSlot": "A",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "individual",
+     "origin": "TEMPLATE",
+     "court": "A",
+     "poolOrder": 0,
+     "poolTemplateOrder": 5
+    },
+    {
+     "division": "Mens Individual",
+     "pool": "B",
+     "white": "Player 05",
+     "red": "Player 01",
+     "wdojo": "Dojo 02",
+     "rdojo": "Dojo 01",
+     "whitePoolSlot": "A",
+     "redPoolSlot": "B",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "individual",
+     "origin": "TEMPLATE",
+     "court": "A",
+     "poolOrder": 1,
+     "poolTemplateOrder": 0
+    },
+    {
+     "division": "Mens Individual",
+     "pool": "B",
+     "white": "Player 03",
+     "red": "Player 01",
+     "wdojo": "Dojo 03",
+     "rdojo": "Dojo 01",
+     "whitePoolSlot": "C",
+     "redPoolSlot": "B",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "individual",
+     "origin": "TEMPLATE",
+     "court": "A",
+     "poolOrder": 1,
+     "poolTemplateOrder": 1
+    },
+    {
+     "division": "Mens Individual",
+     "pool": "B",
+     "white": "Player 03",
+     "red": "Player 05",
+     "wdojo": "Dojo 03",
+     "rdojo": "Dojo 02",
+     "whitePoolSlot": "C",
+     "redPoolSlot": "A",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "individual",
+     "origin": "TEMPLATE",
+     "court": "A",
+     "poolOrder": 1,
+     "poolTemplateOrder": 2
+    },
+    {
+     "division": "Mens Individual",
+     "pool": "Championship",
+     "white": "",
+     "red": "",
+     "wdojo": "",
+     "rdojo": "",
+     "position": "Semifinal",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "individual",
+     "championship": true,
+     "templateNode": true,
+     "origin": "TEMPLATE",
+     "ready": false,
+     "champNodeId": "C-Semifinal-0",
+     "bracketSlot": 0,
+     "court": "A",
+     "seedRed": "A1",
+     "seedWhite": "B2"
+    },
+    {
+     "division": "Mens Individual",
+     "pool": "Championship",
+     "white": "",
+     "red": "",
+     "wdojo": "",
+     "rdojo": "",
+     "position": "Semifinal",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "individual",
+     "championship": true,
+     "templateNode": true,
+     "origin": "TEMPLATE",
+     "ready": false,
+     "champNodeId": "C-Semifinal-1",
+     "bracketSlot": 1,
+     "court": "A",
+     "seedRed": "B1",
+     "seedWhite": "A2"
+    },
+    {
+     "division": "Mens Individual",
+     "pool": "Championship",
+     "white": "",
+     "red": "",
+     "wdojo": "",
+     "rdojo": "",
+     "position": "Final",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "individual",
+     "championship": true,
+     "templateNode": true,
+     "origin": "TEMPLATE",
+     "ready": false,
+     "champNodeId": "C-Final-0",
+     "bracketSlot": 0,
+     "court": "A",
+     "seedRed": null,
+     "seedWhite": null
+    }
+   ],
+   "current": 0,
+   "score": {
+    "W": [],
+    "R": [],
+    "WT": 0,
+    "RT": 0
+   },
+   "currentDivision": "Mens Individual",
+   "poolViewDivision": "Mens Individual",
+   "currentCourt": "A",
+   "publicCourt": "A",
+   "courtActiveDivision": {
+    "A": "Mens Individual",
+    "B": "Womens Individual"
+   },
+   "regMode": "individual",
+   "teamAwardMode": "top2",
+   "generated": true,
+   "teamElimTeams": {
+    "Team Tournament": [
+     {
+      "team": "Team 01",
+      "division": "Team Tournament",
+      "id": "team:b210da1aae37f5869575daae57339861",
+      "teamDivisionId": "Team Tournament",
+      "type": "3-Person Team",
+      "senpo": "Player 09",
+      "jiho": "",
+      "chuken": "Player 26",
+      "fukusho": "",
+      "taisho": "Player 17",
+      "status": "Checked"
+     },
+     {
+      "team": "Team 02",
+      "division": "Team Tournament",
+      "id": "team:08adf2ebca77c32e2557053a1ddb2471",
+      "teamDivisionId": "Team Tournament",
+      "type": "3-Person Team",
+      "senpo": "Player 13",
+      "jiho": "",
+      "chuken": "Player 14",
+      "fukusho": "",
+      "taisho": "Player 12",
+      "status": "Checked"
+     },
+     {
+      "team": "Team 03",
+      "division": "Team Tournament",
+      "id": "team:f5ea58e2d76b5c289c2ed15d8fd04570",
+      "teamDivisionId": "Team Tournament",
+      "type": "3-Person Team",
+      "senpo": "Player 19",
+      "jiho": "",
+      "chuken": "Player 21",
+      "fukusho": "",
+      "taisho": "Player 22",
+      "status": "Checked"
+     },
+     {
+      "team": "Team 04",
+      "division": "Team Tournament",
+      "id": "team:e9087ac3815398af3995b465fc7ece3e",
+      "teamDivisionId": "Team Tournament",
+      "type": "3-Person Team",
+      "senpo": "Player 23",
+      "jiho": "",
+      "chuken": "Player 24",
+      "fukusho": "",
+      "taisho": "Player 25",
+      "status": "Checked"
+     }
+    ]
+   },
+   "managementRevision": 1,
+   "courtActionHistory": {
+    "A": [],
+    "B": []
+   },
+   "courtRedoHistory": {
+    "A": [],
+    "B": []
+   },
+   "teamDivisions": [
+    {
+     "id": "Team Tournament",
+     "name": "Team Tournament",
+     "teamFormat": "3-Person Team",
+     "teamTournamentFormat": "Single Elimination",
+     "court": "Both",
+     "awardMode": "top2",
+     "order": 0
+    }
+   ],
+   "singleElimComps": {
+    "Womens Individual": [
+     {
+      "name": "Player 10",
+      "dojo": "Dojo 03",
+      "division": "Womens Individual",
+      "seed": "",
+      "status": "Checked"
+     },
+     {
+      "name": "Player 18",
+      "dojo": "Dojo 04",
+      "division": "Womens Individual",
+      "seed": "",
+      "status": "Checked"
+     },
+     {
+      "name": "Player 11",
+      "dojo": "Dojo 04",
+      "division": "Womens Individual",
+      "seed": "",
+      "status": "Checked"
+     },
+     {
+      "name": "Player 20",
+      "dojo": "Dojo 05",
+      "division": "Womens Individual",
+      "seed": "",
+      "status": "Checked"
+     },
+     {
+      "name": "Player 15",
+      "dojo": "Dojo 05",
+      "division": "Womens Individual",
+      "seed": "",
+      "status": "Checked"
+     },
+     {
+      "name": "Player 16",
+      "dojo": "Dojo 03",
+      "division": "Womens Individual",
+      "seed": "",
+      "status": "Checked"
+     }
+    ]
+   },
+   "byeWinners": {},
+   "teamBracketState": {},
+   "history": [],
+   "contextMode": "pool"
+  }
+ },
+ "plays": {
+  "A": [
+   {
+    "key": "Mens Individual|A|||Player 02|Player 08|",
+    "division": "Mens Individual",
+    "white": "Player 02",
+    "red": "Player 08",
+    "pool": "A",
+    "position": "",
+    "teamPair": "",
+    "dynamic": false,
+    "wp": [
+     "K"
+    ],
+    "rp": [],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 02",
+    "court": "A"
+   },
+   {
+    "key": "Mens Individual|A|||Player 04|Player 06|",
+    "division": "Mens Individual",
+    "white": "Player 04",
+    "red": "Player 06",
+    "pool": "A",
+    "position": "",
+    "teamPair": "",
+    "dynamic": false,
+    "wp": [
+     "K"
+    ],
+    "rp": [],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 04",
+    "court": "A"
+   },
+   {
+    "key": "Mens Individual|A|||Player 04|Player 02|",
+    "division": "Mens Individual",
+    "white": "Player 04",
+    "red": "Player 02",
+    "pool": "A",
+    "position": "",
+    "teamPair": "",
+    "dynamic": false,
+    "wp": [],
+    "rp": [
+     "K"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 02",
+    "court": "A"
+   },
+   {
+    "key": "Mens Individual|A|||Player 08|Player 06|",
+    "division": "Mens Individual",
+    "white": "Player 08",
+    "red": "Player 06",
+    "pool": "A",
+    "position": "",
+    "teamPair": "",
+    "dynamic": false,
+    "wp": [],
+    "rp": [
+     "K"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 06",
+    "court": "A"
+   },
+   {
+    "key": "Mens Individual|A|||Player 08|Player 04|",
+    "division": "Mens Individual",
+    "white": "Player 08",
+    "red": "Player 04",
+    "pool": "A",
+    "position": "",
+    "teamPair": "",
+    "dynamic": false,
+    "wp": [],
+    "rp": [
+     "K"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 04",
+    "court": "A"
+   },
+   {
+    "key": "Mens Individual|A|||Player 06|Player 02|",
+    "division": "Mens Individual",
+    "white": "Player 06",
+    "red": "Player 02",
+    "pool": "A",
+    "position": "",
+    "teamPair": "",
+    "dynamic": false,
+    "wp": [],
+    "rp": [
+     "K"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 02",
+    "court": "A"
+   },
+   {
+    "key": "Mens Individual|B|||Player 05|Player 01|",
+    "division": "Mens Individual",
+    "white": "Player 05",
+    "red": "Player 01",
+    "pool": "B",
+    "position": "",
+    "teamPair": "",
+    "dynamic": false,
+    "wp": [],
+    "rp": [
+     "K"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 01",
+    "court": "A"
+   },
+   {
+    "key": "Mens Individual|B|||Player 03|Player 01|",
+    "division": "Mens Individual",
+    "white": "Player 03",
+    "red": "Player 01",
+    "pool": "B",
+    "position": "",
+    "teamPair": "",
+    "dynamic": false,
+    "wp": [],
+    "rp": [
+     "K"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 01",
+    "court": "A"
+   },
+   {
+    "key": "Mens Individual|B|||Player 03|Player 05|",
+    "division": "Mens Individual",
+    "white": "Player 03",
+    "red": "Player 05",
+    "pool": "B",
+    "position": "",
+    "teamPair": "",
+    "dynamic": false,
+    "wp": [
+     "K"
+    ],
+    "rp": [],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 03",
+    "court": "A"
+   },
+   {
+    "key": "Mens Individual|Championship|Semifinal||Player 03|Player 02|",
+    "division": "Mens Individual",
+    "white": "Player 03",
+    "red": "Player 02",
+    "pool": "Championship",
+    "position": "Semifinal",
+    "teamPair": "",
+    "dynamic": false,
+    "wp": [],
+    "rp": [
+     "M"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 02",
+    "court": "A"
+   },
+   {
+    "key": "Mens Individual|Championship|Semifinal||Player 04|Player 01|",
+    "division": "Mens Individual",
+    "white": "Player 04",
+    "red": "Player 01",
+    "pool": "Championship",
+    "position": "Semifinal",
+    "teamPair": "",
+    "dynamic": false,
+    "wp": [],
+    "rp": [
+     "H",
+     "M",
+     "T"
+    ],
+    "wt": 2,
+    "rt": 0,
+    "winner": "Player 01",
+    "court": "A"
+   },
+   {
+    "key": "Mens Individual|Championship|Final||Player 01|Player 02|",
+    "division": "Mens Individual",
+    "white": "Player 01",
+    "red": "Player 02",
+    "pool": "Championship",
+    "position": "Final",
+    "teamPair": "",
+    "dynamic": false,
+    "wp": [
+     "M",
+     "D"
+    ],
+    "rp": [
+     "K"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 01",
+    "court": "A"
+   },
+   {
+    "key": "Team Tournament|Semifinal|Senpo|node-SF1|Player 13|Player 09|",
+    "division": "Team Tournament",
+    "white": "Player 13",
+    "red": "Player 09",
+    "pool": "Semifinal",
+    "position": "Senpo",
+    "teamPair": "node-SF1",
+    "dynamic": false,
+    "wp": [],
+    "rp": [
+     "F",
+     "F"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 09",
+    "court": "A"
+   },
+   {
+    "key": "Team Tournament|Semifinal|Chuken|node-SF1|Player 14|Player 26|",
+    "division": "Team Tournament",
+    "white": "Player 14",
+    "red": "Player 26",
+    "pool": "Semifinal",
+    "position": "Chuken",
+    "teamPair": "node-SF1",
+    "dynamic": false,
+    "wp": [
+     "M"
+    ],
+    "rp": [
+     "K"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Hikiwake",
+    "court": "A"
+   },
+   {
+    "key": "Team Tournament|Semifinal|Taisho|node-SF1|Player 12|Player 17|",
+    "division": "Team Tournament",
+    "white": "Player 12",
+    "red": "Player 17",
+    "pool": "Semifinal",
+    "position": "Taisho",
+    "teamPair": "node-SF1",
+    "dynamic": false,
+    "wp": [
+     "D",
+     "K"
+    ],
+    "rp": [],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 12",
+    "court": "A"
+   },
+   {
+    "key": "Team Tournament|Semifinal|Team Playoff|node-SF1|Team 02 Representative|Team 01 Representative|tb.",
+    "division": "Team Tournament",
+    "white": "Team 02 Representative",
+    "red": "Team 01 Representative",
+    "pool": "Semifinal",
+    "position": "Team Playoff",
+    "teamPair": "node-SF1",
+    "dynamic": true,
+    "wp": [
+     "D",
+     "K"
+    ],
+    "rp": [],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Team 02 Representative",
+    "court": "A"
+   },
+   {
+    "key": "Team Tournament|Final|Senpo|node-F|Player 23|Player 13|",
+    "division": "Team Tournament",
+    "white": "Player 23",
+    "red": "Player 13",
+    "pool": "Final",
+    "position": "Senpo",
+    "teamPair": "node-F",
+    "dynamic": false,
+    "wp": [
+     "D",
+     "K"
+    ],
+    "rp": [],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 23",
+    "court": "A"
+   },
+   {
+    "key": "Team Tournament|Final|Chuken|node-F|Player 24|Player 14|",
+    "division": "Team Tournament",
+    "white": "Player 24",
+    "red": "Player 14",
+    "pool": "Final",
+    "position": "Chuken",
+    "teamPair": "node-F",
+    "dynamic": false,
+    "wp": [
+     "M"
+    ],
+    "rp": [
+     "K"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Hikiwake",
+    "court": "A"
+   },
+   {
+    "key": "Team Tournament|Final|Taisho|node-F|Player 25|Player 12|",
+    "division": "Team Tournament",
+    "white": "Player 25",
+    "red": "Player 12",
+    "pool": "Final",
+    "position": "Taisho",
+    "teamPair": "node-F",
+    "dynamic": false,
+    "wp": [
+     "D",
+     "K"
+    ],
+    "rp": [],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 25",
+    "court": "A"
+   }
+  ],
+  "B": [
+   {
+    "key": "Womens Individual|Championship|Quarterfinal||Player 18|Player 10|",
+    "division": "Womens Individual",
+    "white": "Player 18",
+    "red": "Player 10",
+    "pool": "Championship",
+    "position": "Quarterfinal",
+    "teamPair": "",
+    "dynamic": false,
+    "wp": [],
+    "rp": [
+     "K"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 10",
+    "court": "B"
+   },
+   {
+    "key": "Womens Individual|Championship|Quarterfinal||Player 20|Player 11|",
+    "division": "Womens Individual",
+    "white": "Player 20",
+    "red": "Player 11",
+    "pool": "Championship",
+    "position": "Quarterfinal",
+    "teamPair": "",
+    "dynamic": false,
+    "wp": [],
+    "rp": [
+     "K"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 11",
+    "court": "B"
+   },
+   {
+    "key": "Womens Individual|Championship|Quarterfinal||Player 16|Player 15|",
+    "division": "Womens Individual",
+    "white": "Player 16",
+    "red": "Player 15",
+    "pool": "Championship",
+    "position": "Quarterfinal",
+    "teamPair": "",
+    "dynamic": false,
+    "wp": [],
+    "rp": [
+     "M"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 15",
+    "court": "B"
+   },
+   {
+    "key": "Womens Individual|Championship|Semifinal||Player 11|Player 10|",
+    "division": "Womens Individual",
+    "white": "Player 11",
+    "red": "Player 10",
+    "pool": "Championship",
+    "position": "Semifinal",
+    "teamPair": "",
+    "dynamic": false,
+    "wp": [],
+    "rp": [
+     "M"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 10",
+    "court": "B"
+   },
+   {
+    "key": "Womens Individual|Championship|Final||Player 15|Player 10|",
+    "division": "Womens Individual",
+    "white": "Player 15",
+    "red": "Player 10",
+    "pool": "Championship",
+    "position": "Final",
+    "teamPair": "",
+    "dynamic": false,
+    "wp": [
+     "K"
+    ],
+    "rp": [
+     "M",
+     "D"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 10",
+    "court": "B"
+   },
+   {
+    "key": "Team Tournament|Semifinal|Senpo|node-SF2|Player 23|Player 19|",
+    "division": "Team Tournament",
+    "white": "Player 23",
+    "red": "Player 19",
+    "pool": "Semifinal",
+    "position": "Senpo",
+    "teamPair": "node-SF2",
+    "dynamic": false,
+    "wp": [
+     "D"
+    ],
+    "rp": [],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 23",
+    "court": "B"
+   },
+   {
+    "key": "Team Tournament|Semifinal|Chuken|node-SF2|Player 24|Player 21|",
+    "division": "Team Tournament",
+    "white": "Player 24",
+    "red": "Player 21",
+    "pool": "Semifinal",
+    "position": "Chuken",
+    "teamPair": "node-SF2",
+    "dynamic": false,
+    "wp": [],
+    "rp": [
+     "D"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 21",
+    "court": "B"
+   },
+   {
+    "key": "Team Tournament|Semifinal|Taisho|node-SF2|Player 25|Player 22|",
+    "division": "Team Tournament",
+    "white": "Player 25",
+    "red": "Player 22",
+    "pool": "Semifinal",
+    "position": "Taisho",
+    "teamPair": "node-SF2",
+    "dynamic": false,
+    "wp": [
+     "M"
+    ],
+    "rp": [
+     "M"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Hikiwake",
+    "court": "B"
+   },
+   {
+    "key": "Team Tournament|Semifinal|Team Playoff|node-SF2|Team 04 Representative|Team 03 Representative|tb.",
+    "division": "Team Tournament",
+    "white": "Team 04 Representative",
+    "red": "Team 03 Representative",
+    "pool": "Semifinal",
+    "position": "Team Playoff",
+    "teamPair": "node-SF2",
+    "dynamic": true,
+    "wp": [
+     "M"
+    ],
+    "rp": [],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Team 04 Representative",
+    "court": "B"
+   }
+  ]
+ },
+ "expected": {
+  "matches": [
+   {
+    "key": "Mens Individual|A|||Player 02|Player 08|",
+    "division": "Mens Individual",
+    "white": "Player 02",
+    "red": "Player 08",
+    "wp": [
+     "K"
+    ],
+    "rp": [],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 02"
+   },
+   {
+    "key": "Mens Individual|A|||Player 04|Player 06|",
+    "division": "Mens Individual",
+    "white": "Player 04",
+    "red": "Player 06",
+    "wp": [
+     "K"
+    ],
+    "rp": [],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 04"
+   },
+   {
+    "key": "Mens Individual|A|||Player 04|Player 02|",
+    "division": "Mens Individual",
+    "white": "Player 04",
+    "red": "Player 02",
+    "wp": [],
+    "rp": [
+     "K"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 02"
+   },
+   {
+    "key": "Mens Individual|A|||Player 08|Player 06|",
+    "division": "Mens Individual",
+    "white": "Player 08",
+    "red": "Player 06",
+    "wp": [],
+    "rp": [
+     "K"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 06"
+   },
+   {
+    "key": "Mens Individual|A|||Player 08|Player 04|",
+    "division": "Mens Individual",
+    "white": "Player 08",
+    "red": "Player 04",
+    "wp": [],
+    "rp": [
+     "K"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 04"
+   },
+   {
+    "key": "Mens Individual|A|||Player 06|Player 02|",
+    "division": "Mens Individual",
+    "white": "Player 06",
+    "red": "Player 02",
+    "wp": [],
+    "rp": [
+     "K"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 02"
+   },
+   {
+    "key": "Mens Individual|B|||Player 05|Player 01|",
+    "division": "Mens Individual",
+    "white": "Player 05",
+    "red": "Player 01",
+    "wp": [],
+    "rp": [
+     "K"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 01"
+   },
+   {
+    "key": "Mens Individual|B|||Player 03|Player 01|",
+    "division": "Mens Individual",
+    "white": "Player 03",
+    "red": "Player 01",
+    "wp": [],
+    "rp": [
+     "K"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 01"
+   },
+   {
+    "key": "Mens Individual|B|||Player 03|Player 05|",
+    "division": "Mens Individual",
+    "white": "Player 03",
+    "red": "Player 05",
+    "wp": [
+     "K"
+    ],
+    "rp": [],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 03"
+   },
+   {
+    "key": "Mens Individual|Championship|Semifinal||Player 03|Player 02|",
+    "division": "Mens Individual",
+    "white": "Player 03",
+    "red": "Player 02",
+    "wp": [],
+    "rp": [
+     "M"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 02"
+   },
+   {
+    "key": "Mens Individual|Championship|Semifinal||Player 04|Player 01|",
+    "division": "Mens Individual",
+    "white": "Player 04",
+    "red": "Player 01",
+    "wp": [],
+    "rp": [
+     "H",
+     "M",
+     "T"
+    ],
+    "wt": 2,
+    "rt": 0,
+    "winner": "Player 01"
+   },
+   {
+    "key": "Mens Individual|Championship|Final||Player 01|Player 02|",
+    "division": "Mens Individual",
+    "white": "Player 01",
+    "red": "Player 02",
+    "wp": [
+     "M",
+     "D"
+    ],
+    "rp": [
+     "K"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 01"
+   },
+   {
+    "key": "Team Tournament|Semifinal|Senpo|node-SF1|Player 13|Player 09|",
+    "division": "Team Tournament",
+    "white": "Player 13",
+    "red": "Player 09",
+    "wp": [],
+    "rp": [
+     "F",
+     "F"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 09"
+   },
+   {
+    "key": "Team Tournament|Semifinal|Chuken|node-SF1|Player 14|Player 26|",
+    "division": "Team Tournament",
+    "white": "Player 14",
+    "red": "Player 26",
+    "wp": [
+     "M"
+    ],
+    "rp": [
+     "K"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Hikiwake"
+   },
+   {
+    "key": "Team Tournament|Semifinal|Taisho|node-SF1|Player 12|Player 17|",
+    "division": "Team Tournament",
+    "white": "Player 12",
+    "red": "Player 17",
+    "wp": [
+     "D",
+     "K"
+    ],
+    "rp": [],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 12"
+   },
+   {
+    "key": "Team Tournament|Semifinal|Team Playoff|node-SF1|Team 02 Representative|Team 01 Representative|tb.",
+    "division": "Team Tournament",
+    "white": "Team 02 Representative",
+    "red": "Team 01 Representative",
+    "wp": [
+     "D",
+     "K"
+    ],
+    "rp": [],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Team 02 Representative"
+   },
+   {
+    "key": "Team Tournament|Final|Senpo|node-F|Player 23|Player 13|",
+    "division": "Team Tournament",
+    "white": "Player 23",
+    "red": "Player 13",
+    "wp": [
+     "D",
+     "K"
+    ],
+    "rp": [],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 23"
+   },
+   {
+    "key": "Team Tournament|Final|Chuken|node-F|Player 24|Player 14|",
+    "division": "Team Tournament",
+    "white": "Player 24",
+    "red": "Player 14",
+    "wp": [
+     "M"
+    ],
+    "rp": [
+     "K"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Hikiwake"
+   },
+   {
+    "key": "Team Tournament|Final|Taisho|node-F|Player 25|Player 12|",
+    "division": "Team Tournament",
+    "white": "Player 25",
+    "red": "Player 12",
+    "wp": [
+     "D",
+     "K"
+    ],
+    "rp": [],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 25"
+   },
+   {
+    "key": "Womens Individual|Championship|Quarterfinal||Player 18|Player 10|",
+    "division": "Womens Individual",
+    "white": "Player 18",
+    "red": "Player 10",
+    "wp": [],
+    "rp": [
+     "K"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 10"
+   },
+   {
+    "key": "Womens Individual|Championship|Quarterfinal||Player 20|Player 11|",
+    "division": "Womens Individual",
+    "white": "Player 20",
+    "red": "Player 11",
+    "wp": [],
+    "rp": [
+     "K"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 11"
+   },
+   {
+    "key": "Womens Individual|Championship|Quarterfinal||Player 16|Player 15|",
+    "division": "Womens Individual",
+    "white": "Player 16",
+    "red": "Player 15",
+    "wp": [],
+    "rp": [
+     "M"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 15"
+   },
+   {
+    "key": "Womens Individual|Championship|Semifinal||Player 11|Player 10|",
+    "division": "Womens Individual",
+    "white": "Player 11",
+    "red": "Player 10",
+    "wp": [],
+    "rp": [
+     "M"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 10"
+   },
+   {
+    "key": "Womens Individual|Championship|Final||Player 15|Player 10|",
+    "division": "Womens Individual",
+    "white": "Player 15",
+    "red": "Player 10",
+    "wp": [
+     "K"
+    ],
+    "rp": [
+     "M",
+     "D"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 10"
+   },
+   {
+    "key": "Team Tournament|Semifinal|Senpo|node-SF2|Player 23|Player 19|",
+    "division": "Team Tournament",
+    "white": "Player 23",
+    "red": "Player 19",
+    "wp": [
+     "D"
+    ],
+    "rp": [],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 23"
+   },
+   {
+    "key": "Team Tournament|Semifinal|Chuken|node-SF2|Player 24|Player 21|",
+    "division": "Team Tournament",
+    "white": "Player 24",
+    "red": "Player 21",
+    "wp": [],
+    "rp": [
+     "D"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Player 21"
+   },
+   {
+    "key": "Team Tournament|Semifinal|Taisho|node-SF2|Player 25|Player 22|",
+    "division": "Team Tournament",
+    "white": "Player 25",
+    "red": "Player 22",
+    "wp": [
+     "M"
+    ],
+    "rp": [
+     "M"
+    ],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Hikiwake"
+   },
+   {
+    "key": "Team Tournament|Semifinal|Team Playoff|node-SF2|Team 04 Representative|Team 03 Representative|tb.",
+    "division": "Team Tournament",
+    "white": "Team 04 Representative",
+    "red": "Team 03 Representative",
+    "wp": [
+     "M"
+    ],
+    "rp": [],
+    "wt": 0,
+    "rt": 0,
+    "winner": "Team 04 Representative"
+   }
+  ],
+  "unplayedWithNames": 0,
+  "placements": {
+   "Mens Individual": [
+    [
+     "1st",
+     "Player 01"
+    ],
+    [
+     "2nd",
+     "Player 02"
+    ],
+    [
+     "3rd",
+     "Player 03"
+    ],
+    [
+     "3rd",
+     "Player 04"
+    ]
+   ],
+   "Womens Individual": [
+    [
+     "1st",
+     "Player 10"
+    ],
+    [
+     "2nd",
+     "Player 15"
+    ],
+    [
+     "3rd",
+     "Player 11"
+    ]
+   ],
+   "Team Tournament": [
+    [
+     "1st",
+     "Team 04"
+    ],
+    [
+     "2nd",
+     "Team 02"
+    ]
+   ]
+  },
+  "awards": []
+ }
+}
