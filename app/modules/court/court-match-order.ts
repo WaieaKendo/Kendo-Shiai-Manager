@@ -35,9 +35,10 @@ function teamMatchSortKey(div?,m?,map=teamNodeOrderMap(div),list=selectAllMatche
 // The division's list sorted through match-writes.js (#15 PR 13c-1); returns it as it is after, read again. The sort keys
 // read the list as it was before the sort (V8 sorts a copy and writes it back at the end, so the in-place sort's
 // comparator read that order too; 13c-2 sorts a copy of the store's list).
-export function sortTeamMatches(div?,nodes?){let arr=selectAllMatches(getState())[div]||[];if(!arr.some(isTeamMatch))return arr;const map=teamNodeOrderMap(div,nodes),before=[...arr],pairOrder=teamPairOrderMap(div,before);return ksmSortDivisionMatches(div,(a,b)=>{
+/** `pure`: the order as a copy, nothing written (for a screen that only reads, e.g. the Overview's look-ahead). */
+export function sortTeamMatches(div?,nodes?,pure=false){let arr=selectAllMatches(getState())[div]||[];if(!arr.some(isTeamMatch))return arr;const map=teamNodeOrderMap(div,nodes),before=[...arr],pairOrder=teamPairOrderMap(div,before),compare=(a,b)=>{
   let at=isTeamMatch(a),bt=isTeamMatch(b);if(at&&bt)return teamMatchSortKey(div,a,map,before,pairOrder)-teamMatchSortKey(div,b,map,before,pairOrder);if(at&&!bt)return -1;if(!at&&bt)return 1;return 0;
-});}
+};return pure?[...arr].sort(compare):ksmSortDivisionMatches(div,compare);}
 export function individualMatchReady(m?){return KSMEngine.individualMatchReady(m);// moved to app/engine/match-helpers.ts
   }
 function championshipRoundIndex(div?,round?){
@@ -46,7 +47,8 @@ function championshipRoundIndex(div?,round?){
   const idx=seq.indexOf(round);
   return idx<0?999:idx;
 }
-export function sortIndividualDivisionMatches(div?,arr?){
+/** sortIndividualDivisionMatches()'s order as a copy: nothing is written. */
+export function individualMatchesInOrder(div?,arr?){
   const indexed=arr.map((m,i)=>({m,i}));
   indexed.sort((a,b)=>{
     const ac=a.m.championship?1:0,bc=b.m.championship?1:0;
@@ -61,7 +63,10 @@ export function sortIndividualDivisionMatches(div?,arr?){
     const as=Number(a.m.bracketSlot??9999),bs=Number(b.m.bracketSlot??9999);
     return as!==bs?as-bs:a.i-b.i;
   });
-  const out=indexed.map(x=>x.m);ksmSetDivisionMatches(div,out);return selectAllMatches(getState())[div];
+  return indexed.map(x=>x.m);
+}
+export function sortIndividualDivisionMatches(div?,arr?){
+  ksmSetDivisionMatches(div,individualMatchesInOrder(div,arr));return selectAllMatches(getState())[div];
 }
 export function findNextForCourt(court?,preferredDiv=null,startIndex=0){
   // The active match must always be pulled from the same ordered queue that

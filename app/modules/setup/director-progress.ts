@@ -1,6 +1,6 @@
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectCourtActiveDivision,selectGrandChampions,selectCourtState,selectDivisionCourts,selectPools,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes,selectTeams} from '../selectors.ts';
-import {individualMatchReady,isTeamMatch,sortIndividualDivisionMatches,sortTeamMatches} from '../court/court-match-order.ts';
+import {individualMatchReady,individualMatchesInOrder,isTeamMatch,sortTeamMatches} from '../court/court-match-order.ts';
 import {ksmNextCourtDivision} from '../react-bridges/court.ts';
 import {championshipLabels,firstRoundName,nextRoundFromName} from '../engine/engine-championship.ts';
 import {matchBelongsToCourt} from '../engine/engine-generation.ts';
@@ -117,7 +117,8 @@ function nextDivisionMatches(court:string,div:string|null,limit:number){
     if(!d||seen.has(d))break;
     seen.add(d);
     let arr=selectAllMatches(getState())?.[d]||[];
-    arr=arr.some(isTeamMatch)?sortTeamMatches(d):sortIndividualDivisionMatches(d,arr);
+    // A copy in the court's order: this runs on every Overview refresh, so it must not write the store.
+    arr=arr.some(isTeamMatch)?sortTeamMatches(d,undefined,true):individualMatchesInOrder(d,arr);
     const pairs=new Set<string>();
     for(const m of arr){
       if(out.length>=limit)break;
