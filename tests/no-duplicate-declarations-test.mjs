@@ -11,8 +11,8 @@ import { ENTRY_FILE, moduleFiles, moduleSource, ROOT } from '../scripts/app-sour
 // text the build ships) and mapped back to its file by offset.
 function topLevelFunctions(files) {
   const parts = files.map(f => ({ file: f, text: moduleSource(f) }));
-  // import lines are blanked (same length, so offsets still map to files): a script cannot contain them
-  const source = parts.map(p => p.text.replace(/^import \{[^}]*\} from '[^']+';?/gm, m => ' '.repeat(m.length))).join('');
+  // import lines are blanked (same length, so offsets still map to files): a script cannot contain them (named, namespace and side-effect imports; rolldown 1.3 rejects `import * as` in a script)
+  const source = parts.map(p => p.text.replace(/^import\s[^;'\n]*(?:\{[^}]*\}[^;'\n]*)?from\s*'[^']+';?|^import\s*'[^']+';?/gm, m => ' '.repeat(m.length))).join('');
   const program = parseAst(source, { lang: 'js', sourceType: 'script' });
   const starts = []; let at = 0;
   for (const p of parts) { starts.push(at); at += p.text.length; }

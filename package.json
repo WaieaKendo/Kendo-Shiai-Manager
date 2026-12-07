@@ -66,6 +66,7 @@
     "guide": "npm run guide:screenshots && npm run build && npm run print-pdf -- scorekeeper-guide"
   },
   "devDependencies": {
+    "@types/node": "^22.20.7",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.1",
