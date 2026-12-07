@@ -30,8 +30,10 @@ const snapshot = (): OverviewInput => overviewWindow().ksmOverviewInput ?? EMPTY
 function MatchRow({ row }: { row: OverviewMatchRowView }) {
   return (
     <div className="director-match-row">
-      <div className="director-match-label">{row.label}</div>
-      {row.match
+      <div className="director-match-label">{row.label}{row.match?.division && !row.match.note ? ` · ${row.match.division}` : ''}</div>
+      {row.match?.note
+        ? <div className="director-empty">{row.match.division}: {row.match.note}</div>
+        : row.match
         ? (
           <div className="director-match-grid">
             <div className="director-player white">{row.match.white}</div>

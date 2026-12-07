@@ -25,6 +25,10 @@ export interface OverviewProgressInput {
 export interface OverviewMatchInput {
   white: string;
   red: string;
+  /** #209: the division of a match that is not in the court's current division (the court's next one). */
+  division?: string;
+  /** #209: an undrawn grand champion has no match yet; this says what it waits for. */
+  note?: string;
 }
 
 /** courtSummaryFor(court) as data. */

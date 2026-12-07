@@ -19,7 +19,12 @@ const overviewWindow = (): OverviewWindow => window as unknown as OverviewWindow
 export function ksmOverviewMatch(m: Match | null | undefined): OverviewMatchInput | null {
   if (!m) return null;
   const text = legacy('ksmText');
-  return { white: text(m.white || '—'), red: text(m.red || '—') };
+  const out: OverviewMatchInput = { white: text(m.white || '—'), red: text(m.red || '—') };
+  // #209: a match from the court's next division, or an undrawn grand champion's placeholder (courtSummaryFor()).
+  const ahead = m as Match & { lookaheadDivision?: string; lookaheadNote?: string };
+  if (ahead.lookaheadDivision) out.division = text(ahead.lookaheadDivision);
+  if (ahead.lookaheadNote) out.note = text(ahead.lookaheadNote);
+  return out;
 }
 
 export function ksmOverviewProgress(x: { completed: number; total: number | null; remaining: number | null; variable?: boolean }): OverviewProgressInput {
