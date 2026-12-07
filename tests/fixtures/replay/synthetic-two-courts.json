@@ -1369,6 +1369,7 @@
     "wt": 0,
     "rt": 0,
     "winner": "Player 02",
+    "at": "2026-12-07T23:23:37.753Z",
     "court": "A"
    },
    {
@@ -1387,6 +1388,7 @@
     "wt": 0,
     "rt": 0,
     "winner": "Player 04",
+    "at": "2026-12-07T23:23:38.257Z",
     "court": "A"
    },
    {
@@ -1405,6 +1407,7 @@
     "wt": 0,
     "rt": 0,
     "winner": "Player 02",
+    "at": "2026-12-07T23:23:38.813Z",
     "court": "A"
    },
    {
@@ -1423,6 +1426,7 @@
     "wt": 0,
     "rt": 0,
     "winner": "Player 06",
+    "at": "2026-12-07T23:23:40.022Z",
     "court": "A"
    },
    {
@@ -1441,6 +1445,7 @@
     "wt": 0,
     "rt": 0,
     "winner": "Player 04",
+    "at": "2026-12-07T23:23:40.556Z",
     "court": "A"
    },
    {
@@ -1459,6 +1464,7 @@
     "wt": 0,
     "rt": 0,
     "winner": "Player 02",
+    "at": "2026-12-07T23:23:41.808Z",
     "court": "A"
    },
    {
@@ -1477,6 +1483,7 @@
     "wt": 0,
     "rt": 0,
     "winner": "Player 01",
+    "at": "2026-12-07T23:23:42.139Z",
     "court": "A"
    },
    {
@@ -1495,6 +1502,7 @@
     "wt": 0,
     "rt": 0,
     "winner": "Player 01",
+    "at": "2026-12-07T23:23:42.592Z",
     "court": "A"
    },
    {
@@ -1513,6 +1521,7 @@
     "wt": 0,
     "rt": 0,
     "winner": "Player 03",
+    "at": "2026-12-07T23:23:43.168Z",
     "court": "A"
    },
    {
@@ -1531,6 +1540,7 @@
     "wt": 0,
     "rt": 0,
     "winner": "Player 02",
+    "at": "2026-12-07T23:23:43.747Z",
     "court": "A"
    },
    {
@@ -1551,6 +1561,7 @@
     "wt": 2,
     "rt": 0,
     "winner": "Player 01",
+    "at": "2026-12-07T23:23:44.245Z",
     "court": "A"
    },
    {
@@ -1572,6 +1583,7 @@
     "wt": 0,
     "rt": 0,
     "winner": "Player 01",
+    "at": "2026-12-07T23:23:44.477Z",
     "court": "A"
    },
    {
@@ -1591,6 +1603,7 @@
     "wt": 0,
     "rt": 0,
     "winner": "Player 09",
+    "at": "2026-12-07T23:23:44.785Z",
     "court": "A"
    },
    {
@@ -1611,6 +1624,7 @@
     "wt": 0,
     "rt": 0,
     "winner": "Hikiwake",
+    "at": "2026-12-07T23:23:45.063Z",
     "court": "A"
    },
    {
@@ -1630,6 +1644,7 @@
     "wt": 0,
     "rt": 0,
     "winner": "Player 12",
+    "at": "2026-12-07T23:23:45.201Z",
     "court": "A"
    },
    {
@@ -1649,6 +1664,7 @@
     "wt": 0,
     "rt": 0,
     "winner": "Team 02 Representative",
+    "at": "2026-12-07T23:23:45.473Z",
     "court": "A"
    },
    {
@@ -1668,6 +1684,7 @@
     "wt": 0,
     "rt": 0,
     "winner": "Player 23",
+    "at": "2026-12-07T23:23:45.739Z",
     "court": "A"
    },
    {
@@ -1688,6 +1705,7 @@
     "wt": 0,
     "rt": 0,
     "winner": "Hikiwake",
+    "at": "2026-12-07T23:23:45.979Z",
     "court": "A"
    },
    {
@@ -1707,6 +1725,7 @@
     "wt": 0,
     "rt": 0,
     "winner": "Player 25",
+    "at": "2026-12-07T23:23:46.198Z",
     "court": "A"
    }
   ],
@@ -1727,6 +1746,7 @@
     "wt": 0,
     "rt": 0,
     "winner": "Player 10",
+    "at": "2026-12-07T23:23:37.967Z",
     "court": "B"
    },
    {
@@ -1745,6 +1765,7 @@
     "wt": 0,
     "rt": 0,
     "winner": "Player 11",
+    "at": "2026-12-07T23:23:38.564Z",
     "court": "B"
    },
    {
@@ -1763,6 +1784,7 @@
     "wt": 0,
     "rt": 0,
     "winner": "Player 15",
+    "at": "2026-12-07T23:23:38.922Z",
     "court": "B"
    },
    {
@@ -1781,6 +1803,7 @@
     "wt": 0,
     "rt": 0,
     "winner": "Player 10",
+    "at": "2026-12-07T23:23:40.288Z",
     "court": "B"
    },
    {
@@ -1802,6 +1825,7 @@
     "wt": 0,
     "rt": 0,
     "winner": "Player 10",
+    "at": "2026-12-07T23:23:40.838Z",
     "court": "B"
    },
    {
@@ -1820,6 +1844,7 @@
     "wt": 0,
     "rt": 0,
     "winner": "Player 23",
+    "at": "2026-12-07T23:23:42.219Z",
     "court": "B"
    },
    {
@@ -1838,6 +1863,7 @@
     "wt": 0,
     "rt": 0,
     "winner": "Player 21",
+    "at": "2026-12-07T23:23:42.904Z",
     "court": "B"
    },
    {
@@ -1858,6 +1884,7 @@
     "wt": 0,
     "rt": 0,
     "winner": "Hikiwake",
+    "at": "2026-12-07T23:23:43.481Z",
     "court": "B"
    },
    {
@@ -1876,11 +1903,43 @@
     "wt": 0,
     "rt": 0,
     "winner": "Team 04 Representative",
+    "at": "2026-12-07T23:23:43.826Z",
     "court": "B"
    }
   ]
  },
  "expected": {
+  "tiebreaks": [
+   {
+    "key": "Team Tournament|Semifinal|Team Playoff|node-SF2|Team 04 Representative|Team 03 Representative|tb.",
+    "division": "Team Tournament",
+    "pool": "Semifinal",
+    "position": "Team Playoff",
+    "white": "Team 04 Representative",
+    "red": "Team 03 Representative",
+    "court": "B",
+    "wp": [
+     "M"
+    ],
+    "rp": [],
+    "winner": "Team 04 Representative"
+   },
+   {
+    "key": "Team Tournament|Semifinal|Team Playoff|node-SF1|Team 02 Representative|Team 01 Representative|tb.",
+    "division": "Team Tournament",
+    "pool": "Semifinal",
+    "position": "Team Playoff",
+    "white": "Team 02 Representative",
+    "red": "Team 01 Representative",
+    "court": "A",
+    "wp": [
+     "D",
+     "K"
+    ],
+    "rp": [],
+    "winner": "Team 02 Representative"
+   }
+  ],
   "matches": [
    {
     "key": "Mens Individual|A|||Player 02|Player 08|",

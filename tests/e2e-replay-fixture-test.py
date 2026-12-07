@@ -15,6 +15,10 @@ Not covered (phase 2, #184): real timing, undos, edits made mid-day, the real in
 
     .venv/bin/python tests/e2e-replay-fixture-test.py                  every fixture
     .venv/bin/python tests/e2e-replay-fixture-test.py path/to/x.json   one fixture
+    .venv/bin/python tests/e2e-replay-fixture-test.py x.json --report out.json [--source raw-record.json]
+                                                                       no pass/fail: writes every difference per division and
+                                                                       per match, and the tie-break bouts (real vs replay);
+                                                                       --source: the unanonymized final record, for its placements
     .venv/bin/python tests/e2e-replay-fixture-test.py --record x.json  play it and write the placements it
                                                                        shows into the fixture (check them
                                                                        against the real event first!)
@@ -55,8 +59,9 @@ def interleave(white, red):
 class Scorekeeper:
     """Plays one court from its court screen, following the fixture's plays for that court."""
 
-    def __init__(self, app, court, plays, log):
+    def __init__(self, app, court, plays, log, labels=None):
         self.app, self.court, self.log = app, court, log
+        self.label = lambda division: (labels or {}).get(division, division)  # the court screen shows a team or grand champion division by its name
         self.todo = list(plays)
         self.division = None
         self.done = not self.todo
@@ -65,7 +70,7 @@ class Scorekeeper:
         """The unplayed fixture entry for what the court screen shows, or None."""
         # A representative bout's sides are shown as "<team> Representative" followed by the team's lineup.
         named = lambda real, shown: shown == real or (real.endswith(' Representative') and shown.startswith(real))
-        same = [p for p in self.todo if p['division'] == screen['division'] and named(p['white'], screen['white']) and named(p['red'], screen['red'])]
+        same = [p for p in self.todo if self.label(p['division']) == screen['division'] and named(p['white'], screen['white']) and named(p['red'], screen['red'])]
         if len(same) > 1:  # a rematch (pool, then bracket): the screen's match line says which
             narrowed = [p for p in same if (p['position'] and p['position'] in screen['meta']) or (p['pool'] and p['pool'] in screen['meta'])]
             same = narrowed or same
@@ -102,7 +107,7 @@ class Scorekeeper:
         if not self.todo:
             self.done = True
             return True
-        want = self.todo[0]['division']
+        want = self.label(self.todo[0]['division'])
         if screen['selected'] != want or screen['division'] != want:
             if want in screen['options']:
                 self.division = want
@@ -111,11 +116,46 @@ class Scorekeeper:
         return False  # waiting for the other court or for sync
 
 
+def division_labels(fixture):
+    """Team divisions and grand champion rows are keyed by id in the record and shown by name."""
+    state = fixture['payload']['state']
+    labels = {d['id']: d['name'] for d in state.get('teamDivisions', []) if d.get('id') and d.get('name')}
+    labels.update({g['id']: g['name'] for g in state.get('grandChampions', []) if g.get('id') and g.get('name')})
+    return labels
+
+
 def expected_by_key(fixture):
     return {e['key']: e for e in fixture['expected']['matches']}
 
 
-def check_server(fixture, server, problems):
+def note(problems, findings, division, where, kind, detail):
+    """One mismatch, kept per division and per match (the report) and as a line (the failure message)."""
+    findings.append({'division': division, 'match': where, 'kind': kind, 'detail': detail})
+    problems.append(f'{division}: {where}: {detail}')
+
+
+def tiebreak_row(m):
+    return {'division': m.get('division'), 'pool': m.get('pool') or '', 'position': m.get('position') or '', 'white': m.get('white'), 'red': m.get('red'),
+            'winner': (m.get('completedResult') or {}).get('winner') if 'completedResult' in m else m.get('winner'),
+            'wp': sorted(m.get('wp') or []), 'rp': sorted(m.get('rp') or [])}
+
+
+def check_tiebreaks(fixture, server, problems, findings):
+    """Tie-break and playoff bouts: the same ones, between the same people, in the same order, with the same outcome."""
+    real = [tiebreak_row(e) for e in fixture['expected'].get('tiebreaks', [])]
+    dynamic = [m for ms in server.values() for m in ms if isinstance(m, dict) and (m.get('tiebreak') or m.get('dynamicType') or m.get('type') == 'teamPlayoff')]
+    dynamic.sort(key=lambda m: (m.get('completedResult') or {}).get('recordedAt', ''))
+    got = [tiebreak_row(m) for m in dynamic]
+    for i in range(max(len(real), len(got))):
+        r, g = (real[i] if i < len(real) else None), (got[i] if i < len(got) else None)
+        if r == g:
+            continue
+        kind = 'tiebreak-missing' if g is None else 'tiebreak-extra' if r is None else 'tiebreak-differs'
+        note(problems, findings, (r or g)['division'], f'tie-break #{i + 1}', kind, f'replay {g}, real {r}')
+    return real, got
+
+
+def check_server(fixture, server, problems, findings):
     """Every real match played again with the same result; nothing else with names left over."""
     want = expected_by_key(fixture)
     got = {}
@@ -127,20 +167,20 @@ def check_server(fixture, server, problems):
             if m.get('done'):
                 got[match_key({**m, 'division': m.get('division') or division})] = m
             elif m.get('white') or m.get('red'):
-                problems.append(f'{division}: unplayed match with names on the server: {m.get("white")} vs {m.get("red")} ({m.get("pool")} {m.get("position")})')
+                note(problems, findings, division, f'{m.get("pool")} {m.get("position")}: {m.get("white")} vs {m.get("red")}', 'unplayed-with-names', 'unplayed match with names on the server')
             else:
                 placeholders.append((division, m))
     for key in sorted(set(want) - set(got)):
-        problems.append(f'not played again: {key}')
+        note(problems, findings, key.split('|')[0], key, 'not-played-again', 'real match was not played again')
     for key in sorted(set(got) - set(want)):
-        problems.append(f'played but not in the real day: {key}')
+        note(problems, findings, key.split('|')[0], key, 'not-in-real-day', 'replay played a match the real day did not')
     for key in sorted(set(want) & set(got)):
         m, e = got[key], want[key]
         shown = {'wp': sorted(m.get('wp') or []), 'rp': sorted(m.get('rp') or []), 'wt': m.get('wt') or 0, 'rt': m.get('rt') or 0,
                  'winner': (m.get('completedResult') or {}).get('winner')}
         real = {'wp': sorted(e['wp']), 'rp': sorted(e['rp']), 'wt': e['wt'], 'rt': e['rt'], 'winner': e['winner']}
         if shown != real:
-            problems.append(f'{key}: replay {shown}, real {real}')
+            note(problems, findings, key.split('|')[0], key, 'result-differs', f'replay {shown}, real {real}')
     return len(placeholders)
 
 
@@ -151,11 +191,12 @@ def match_summary(all_matches):
             for d, matches in all_matches.items()}
 
 
-def play_fixture(path, record_placements=False):
+def play_fixture(path, record_placements=False, report_path=None, source_path=None):
     fixture = json.loads(path.read_text(encoding='utf-8'))
     assert fixture.get('format') == FIXTURE_FORMAT, f'{path.name}: not a replay fixture (format {fixture.get("format")!r})'
-    problems = []
+    problems, findings = [], []
     started = time.time()
+    report = report_path is not None
     courts_used = [c for c in 'AB' if fixture['plays'].get(c)]
     with local_worker() as base, sync_playwright() as p:
         browser = launch_chromium(p)
@@ -180,19 +221,24 @@ def play_fixture(path, record_placements=False):
             app.wait_generated()
             app.staff_login()
             app.open_court(court)
-            keepers[court] = Scorekeeper(app, court, fixture['plays'][court], log)
+            keepers[court] = Scorekeeper(app, court, fixture['plays'][court], log, division_labels(fixture))
 
         # --- Both courts play, interleaved ------------------------------------------------------------
         idle_since = None
-        while not all(k.done for k in keepers.values()):
-            progressed = [k.step() for k in keepers.values()]
-            if any(progressed):
-                idle_since = None
-            else:
-                idle_since = idle_since or time.time()
-                assert time.time() - idle_since < STEP_TIMEOUT, 'courts stuck: ' + '; '.join(
-                    f'Court {c} ({len(k.todo)} real matches to go, next {k.todo[0]["key"] if k.todo else "-"}): {k.app.court_screen()}' for c, k in keepers.items())
-                time.sleep(0.2)
+        try:
+            while not all(k.done for k in keepers.values()):
+                progressed = [k.step() for k in keepers.values()]
+                if any(progressed):
+                    idle_since = None
+                else:
+                    idle_since = idle_since or time.time()
+                    assert time.time() - idle_since < STEP_TIMEOUT, 'courts stuck: ' + '; '.join(
+                        f'Court {c} ({len(k.todo)} real matches to go, next {k.todo[0]["key"] if k.todo else "-"}): {k.app.court_screen()}' for c, k in keepers.items())
+                    time.sleep(0.2)
+        except AssertionError as error:
+            if not report:
+                raise
+            note(problems, findings, '(replay)', 'the courts stopped', 'replay-stopped', str(error))
 
         # --- Everything saved and synced -------------------------------------------------------------
         for _ in range(2):
@@ -201,11 +247,23 @@ def play_fixture(path, record_placements=False):
             time.sleep(1)
         record = fetch_record(base, tid)
         server = record['payload']['state']['allMatches']
-        placeholders = check_server(fixture, server, problems)
+        placeholders = check_server(fixture, server, problems, findings)
+        tb_real, tb_got = check_tiebreaks(fixture, server, problems, findings)
 
         placements = {div: [list(r) for r in rows] for div, rows in director.placements().items()}
         awards = [list(a) for a in director.awards()]
         expected = fixture['expected']
+        if report and source_path:
+            # The real record, loaded as it ended, shown by the app: what the Results page said on the real day.
+            ref = KsmApp.open_device(browser, base, 'Reference', problems, tournament_name='Reference')
+            ref_id = ref.create_tournament()
+            ref_rec = fetch_record(base, ref_id)
+            raw = json.loads(Path(source_path).read_text(encoding='utf-8'))
+            put_record(base, ref_id, raw.get('payload') or raw, ref_rec['revision'])
+            ref.wait_revision(ref_rec['revision'] + 1)
+            ref.wait_generated()
+            expected['placements'] = {div: [list(r) for r in rows] for div, rows in ref.placements().items()}
+            expected['awards'] = expected.get('awards', [])
         if record_placements:
             expected['placements'] = placements
             path.write_text(json.dumps(fixture, indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
@@ -218,11 +276,11 @@ def play_fixture(path, record_placements=False):
                 shown = {div: [list(r) for r in rows] for div, rows in device.placements().items()}
                 for div, rows in expected['placements'].items():
                     if sorted(shown.get(div, [])) != sorted(rows):
-                        problems.append(f'{device.name} Results {div}: shows {shown.get(div)}, real {rows}')
+                        note(problems, findings, div, f'{device.name} Results', 'placements-differ', f'shows {shown.get(div)}, real {rows}')
                 if set(shown) != set(expected['placements']):
-                    problems.append(f'{device.name} Results divisions {sorted(shown)} != {sorted(expected["placements"])}')
+                    note(problems, findings, '(all)', f'{device.name} Results', 'divisions-differ', f'{sorted(shown)} != {sorted(expected["placements"])}')
         if sorted(map(tuple, awards)) != sorted(tuple(a[k] for k in ('award', 'name', 'dojo')) for a in expected.get('awards', [])):
-            problems.append(f'awards on the Results page {awards} differ from the real {expected.get("awards")}')
+            note(problems, findings, '(all)', 'awards', 'awards-differ', f'Results page {awards}, real {expected.get("awards")}')
 
         # Every device converges on the server copy.
         want = match_summary(server)
@@ -238,6 +296,19 @@ def play_fixture(path, record_placements=False):
         if watch_mode():
             time.sleep(3)
         browser.close()
+    if report:
+        by_division = {}
+        for division in sorted({e['division'] for e in fixture['expected']['matches']} | {f['division'] for f in findings}):
+            by_division[division] = {'real_matches': sum(e['division'] == division for e in fixture['expected']['matches']),
+                                     'differences': [f for f in findings if f['division'] == division]}
+        out = {'fixture': fixture['name'], 'real_matches': len(fixture['expected']['matches']), 'replayed_matches': len(log),
+               'differences': len(findings), 'by_division': by_division,
+               'tiebreaks': {'real': tb_real, 'replay': tb_got, 'same': tb_real == tb_got},
+               'placements_real': expected.get('placements'), 'awards_real': expected.get('awards'),
+               'seconds': round(time.time() - started)}
+        Path(report_path).write_text(json.dumps(out, indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
+        print(f'report {report_path}: {len(log)}/{len(fixture["expected"]["matches"])} real matches replayed, {len(findings)} difference(s), tie-breaks {"same" if tb_real == tb_got else "DIFFER"}')
+        return
     assert not problems, f'{path.name}:\n' + '\n'.join(problems[:30]) + (f'\n... and {len(problems) - 30} more' if len(problems) > 30 else '')
     print(f'PASS replay {fixture["name"]}: {len(log)} real matches played again ({", ".join(f"{len([e for e in log if e.get("court") == c])} on {c}" for c in courts_used)}), '
           f'{placeholders} empty bracket slots, revision {record["revision"]}, {time.time() - started:.0f}s')
@@ -246,12 +317,22 @@ def play_fixture(path, record_placements=False):
 def main():
     args = sys.argv[1:]
     record = '--record' in args
+    report_path = source_path = None
+    for name in ('--report', '--source'):
+        if name in args:
+            i = args.index(name)
+            value = args[i + 1]
+            del args[i:i + 2]
+            if name == '--report':
+                report_path = value
+            else:
+                source_path = value
     paths = [Path(a) for a in args if not a.startswith('-')]
     if not paths:
         paths = [p for p in sorted(FIXTURE_DIR.glob('*.json')) if json.loads(p.read_text(encoding='utf-8')).get('format') == FIXTURE_FORMAT]
     assert paths, f'no replay fixtures in {FIXTURE_DIR}'
     for path in paths:
-        play_fixture(path, record_placements=record)
+        play_fixture(path, record_placements=record, report_path=report_path, source_path=source_path)
 
 
 if __name__ == '__main__':

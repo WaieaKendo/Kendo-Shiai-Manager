@@ -94,15 +94,15 @@ export function anonymize(input) {
   const protectedNames = new Set([...(state.divisions || []), ...Object.keys(state.allMatches || {}), ...(state.teamDivisions || []).flatMap(d => [d.id, d.name])].filter(Boolean).map(normalize));
   const found = collectNames(payload, protectedNames);
   const aliases = buildAliases(found);
-  // Longest first, so "Team Lihue Representative" is not half-replaced by a shorter name.
-  const inside = [...aliases.keys()].filter(k => k.length >= 4 && !found.dojo.has(k)).sort((a, b) => b.length - a.length)
-    .map(k => [new RegExp(`(^|[^\\p{L}\\p{N}])${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+')}(?![\\p{L}\\p{N}])`, 'giu'), aliases.get(k)]);
+  // One pass per string with every name in one pattern, longest first, so "Team Lihue Representative"
+  // is not half-replaced by a shorter name (names x strings in separate patterns is far slower on a real record).
+  const escape = k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+');
+  const inside = [...aliases.keys()].filter(k => k.length >= 4 && !found.dojo.has(k)).sort((a, b) => b.length - a.length);
+  const insidePattern = inside.length ? new RegExp(`(^|[^\\p{L}\\p{N}])(${inside.map(escape).join('|')})(?![\\p{L}\\p{N}])`, 'giu') : null;
   const replace = text => {
     const exact = aliases.get(normalize(text));
     if (exact) return exact;
-    let out = text;
-    for (const [pattern, alias] of inside) out = out.replace(pattern, (m, lead) => lead + alias);
-    return out;
+    return insidePattern ? text.replace(insidePattern, (m, lead, name) => lead + aliases.get(normalize(name))) : text;
   };
   const walk = node => {
     if (Array.isArray(node)) { node.forEach((item, i) => { node[i] = typeof item === 'string' ? replace(item) : (walk(item), item); }); return; }
@@ -143,7 +143,7 @@ export function playOf(m) {
     key: matchKey(m), division: m.division, white: m.white, red: m.red,
     pool: m.pool || '', position: m.position || '', teamPair: m.teamPair || '', dynamic: isDynamic(m),
     wp: [...(m.wp || [])], rp: [...(m.rp || [])], wt: m.wt || 0, rt: m.rt || 0,
-    winner: r.winner ?? null,
+    winner: r.winner ?? null, at: r.recordedAt || '',
   };
 }
 
@@ -165,6 +165,14 @@ export function playsByCourt(state) {
   return plays;
 }
 
+/** The dynamic bouts (the app creates them when a tie or a draw needs one), in finish order across both courts. */
+export function tiebreakBouts(plays) {
+  return [...plays.A, ...plays.B].filter(p => p.dynamic)
+    .map(p => ({ ...p, at: p.at || '' }))
+    .sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0))
+    .map(({ key, division, pool, position, white, red, court, wp, rp, winner }) => ({ key, division, pool, position, white, red, court, wp, rp, winner }));
+}
+
 // ---------------------------------------------------------------- back to the draw
 
 function nodeLists(state, division) {
@@ -184,8 +192,8 @@ export function drawState(finalState, plays = playsByCourt(finalState)) {
   for (const court of ['A', 'B']) firstDivision[court] = plays[court]?.[0]?.division || null;
 
   for (const [division, list] of Object.entries(state.allMatches || {})) {
-    const nodes = nodeLists(state, division);
-    const nodeOf = m => nodes.find(n => n.id === (m.teamNodeId || m.elimNodeId || m.champNodeId));
+    const nodesById = new Map(nodeLists(state, division).map(n => [n.id, n]));
+    const nodeOf = m => nodesById.get(m.teamNodeId || m.elimNodeId || m.champNodeId);
     state.allMatches[division] = (list || []).filter(m => !isObject(m) || !isDynamic(m)).filter(m => {
       // A team bracket creates a pairing's bouts when both teams are known: later rounds do not exist yet.
       const node = isObject(m) && m.teamNodeId ? nodeOf(m) : null;
@@ -203,6 +211,10 @@ export function drawState(finalState, plays = playsByCourt(finalState)) {
       }
       return m;
     });
+  }
+  // A grand champion division (#86) is drawn by the app once its source divisions are finished: it is not part of the draw.
+  for (const value of Object.values(state)) {
+    if (isObject(value)) for (const key of Object.keys(value)) if (key.startsWith('gc:')) delete value[key];
   }
   for (const nodes of Object.values(state.singleElimNodes || {})) nodes.forEach(n => { if ('winner' in n) n.winner = null; });
   for (const nodes of Object.values(state.teamBracketNodes || {})) nodes.forEach(n => { if ('winner' in n) n.winner = null; });
@@ -252,6 +264,9 @@ export function buildFixture(record, { name = 'fixture', anonymize: doAnonymize 
     },
     plays,
     expected: {
+      // Tie-break and playoff bouts (pool tiebreaks, representative bouts, daihyosen) in the order they were played,
+      // checked on their own: same participants, same order, same outcome.
+      tiebreaks: tiebreakBouts(plays),
       // Every played match must be played again, with these points (unplayed bracket slots stay empty).
       matches: played.map(({ key, division, white, red, wp, rp, wt, rt, winner }) => ({ key, division, white, red, wp, rp, wt, rt, winner })),
       unplayedWithNames: unplayed.length,

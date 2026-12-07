@@ -119,7 +119,7 @@ const small = {
   const committed = read('synthetic-two-courts.json');
   check(same({ ...committed, expected: { ...committed.expected, placements: null } }, { ...fixture, expected: { ...fixture.expected, placements: null } }), 'the committed fixture is what the converter makes of the committed source record');
   check(committed.expected.placements && Object.keys(committed.expected.placements).length === 3, 'the committed fixture has its reviewed placements');
-  check(read('synthetic-small.json').format === FIXTURE_FORMAT, 'the one-court fixture is a fixture');
+  check(committed.expected.tiebreaks.length === 2 && committed.expected.tiebreaks.every(t => t.winner), 'tie-break and playoff bouts are carried explicitly, in order, with their winners');
   let message = '';
   try { buildFixture({ payload: { state: { allMatches: {}, generated: false } } }); } catch (error) { message = error.message; }
   check(/never drawn/.test(message), 'a tournament that was never drawn is refused');
