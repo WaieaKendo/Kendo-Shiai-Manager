@@ -10,6 +10,8 @@
 // directorMatchRow()) is mirrored here: its texts, classes and the progress bars' width, which
 // tests/golden/overview (recorded from it) pins.
 
+import { liveCourtView, type LiveCourtInput, type LiveCourtView } from '../live-scores/live-scores-model.ts';
+
 // ------------------------------------------------------------------------------ input
 
 /** directorDivisionProgress() / tournamentSummary(): total and remaining are null for kachinuki. */
@@ -42,6 +44,10 @@ export interface OverviewCourtInput extends OverviewProgressInput {
   current: OverviewMatchInput | null;
   onDeck: OverviewMatchInput | null;
   following: OverviewMatchInput | null;
+  /** #193: the live score of the court's current match (the Live Scores court card's data). */
+  live?: LiveCourtInput;
+  /** #193: the court page's address (/t/<id>/court/a); absent before the tournament has a cloud ID. */
+  href?: string;
 }
 
 export type OverviewInput =
@@ -74,6 +80,11 @@ export interface OverviewMatchRowView {
 export interface OverviewCourtView {
   /** 'Court A'. */
   title: string;
+  /** 'A' or 'B'. */
+  court: string;
+  /** #193: the live score block, when the court's live data was published. */
+  live?: LiveCourtView;
+  href?: string;
   division: string;
   round: string;
   progress: string;
@@ -100,13 +111,18 @@ const percent = (completed: number, total: number | null): number => (total ? Ma
 export function overviewCourtView(x: OverviewCourtInput): OverviewCourtView {
   return {
     title: `Court ${x.court}`,
+    court: x.court,
+    ...(x.live ? { live: liveCourtView(x.live) } : {}),
+    ...(x.href ? { href: x.href } : {}),
     division: x.division,
     round: x.round,
     progress: x.variable ? `${x.completed} ${x.completed === 1 ? 'Match' : 'Matches'} Completed` : `${x.completed} / ${x.total} Matches`,
     remaining: x.variable ? 'Total varies by wins and ties' : `${x.remaining} Remaining`,
     barStyle: x.variable ? null : `width:${percent(x.completed, x.total)}%`,
+    // #193: while a match is live its block is the current match, so the rows are what comes next. With no
+    // live match the Current row stays: it carries on into the court's next division (#209).
     rows: [
-      { label: 'Current', match: x.current },
+      ...(x.live && x.live.kind !== 'idle' && x.live.kind !== 'complete' ? [] : [{ label: 'Current' as const, match: x.current }]),
       { label: 'On Deck', match: x.onDeck },
       { label: 'Following', match: x.following },
     ],

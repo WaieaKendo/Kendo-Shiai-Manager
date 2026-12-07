@@ -61,10 +61,10 @@ PHONES = [('phone portrait', {'width': 390, 'height': 844}), ('phone landscape',
 # What a court's buttons call (app/js/10-court-scoring-and-history.js), with Live Scores on screen.
 POINT_JS = "([side, letter]) => KSMTest.app.point(side, letter)"
 NEXT_JS = "() => KSMTest.app.nextMatch()"
-SHOW_LIVE_JS = "() => KSMTest.show('public')"
+SHOW_LIVE_JS = "() => KSMTest.app.show('public')"
 # A Court B device keeps its court as the Live Scores court after a live update
 # (applyRemoteCloudRecord() in 21-: state.publicCourt from the local court).
-PUBLIC_COURT_B_JS = "() => { KSMTest.app.setPublicCourt('B'); KSMTest.show('public'); }"
+PUBLIC_COURT_B_JS = "() => { KSMTest.app.setPublicCourt('B'); KSMTest.app.show('public'); }"
 VIEW_JS = f"() => !document.querySelector('{ROOT}').classList.contains('hidden')"
 LIVE = '#public #publicLive'
 # Which kinds of Live Scores content the React island was given.
@@ -134,7 +134,7 @@ def live_scores_module_missing(browser, errors):
     page.on('pageerror', lambda e: errors.append(f'Live Scores module missing: {e}'))
     load_app(page, html=without_screens_module())
     app.configure([{'name': 'Open', 'format': 'Round Robin', 'court': 'A', 'entrants': people('P', 3)}])
-    app.nav('live-scores')
+    app.page.evaluate(SHOW_LIVE_JS)
     notice = page.locator('#public [data-testid="live-scores-module-missing"]')
     assert notice.is_visible(), 'no "Live Scores could not load" notice without the React module'
     assert 'Live Scores could not load' in notice.inner_text(), notice.inner_text()
@@ -160,16 +160,16 @@ def phone_views(g, label):
 # ---------------------------------------------------------------------------------- scenarios
 def individual_rr_actions(browser, errors):
     g = open_app('individual-rr-actions', browser, errors)
-    g.do('no tournament yet', lambda a: a.nav('live-scores'))
+    g.do('no tournament yet', lambda a: a.page.evaluate(SHOW_LIVE_JS))
     g.app.configure([{'name': 'Open', 'format': 'Round Robin', 'court': 'A', 'entrants': people('P', 3)}])
-    g.do('generated', lambda a: a.nav('live-scores'))
+    g.do('generated', lambda a: a.page.evaluate(SHOW_LIVE_JS))
 
     def on_court(action):
         """Act on the Court A screen, then open Live Scores."""
         def run(a):
             a.open_court('A')
             action(a)
-            a.nav('live-scores')
+            a.page.evaluate(SHOW_LIVE_JS)
         return run
 
     steps = [
@@ -198,13 +198,13 @@ def individual_rr_actions(browser, errors):
 
 def team_playoff(browser, errors):
     g = open_app('team-playoff', browser, errors, [team('3-Person Team', 'Single Elimination', 2, 'A')])
-    g.do('first bout', lambda a: a.nav('live-scores'))
+    g.do('first bout', lambda a: a.page.evaluate(SHOW_LIVE_JS))
 
     def on_court(action):
         def run(a):
             a.open_court('A')
             action(a)
-            a.nav('live-scores')
+            a.page.evaluate(SHOW_LIVE_JS)
         return run
 
     for bout in range(3):
@@ -226,7 +226,7 @@ def play_through(browser, errors, name, entries, draws=False, court_b_view=False
     """Play every division to the end on Courts A and B with Live Scores on screen."""
     g = open_app(name, browser, errors, entries)
     page = g.app.page
-    g.do('start', lambda a: a.nav('live-scores'))
+    g.do('start', lambda a: a.page.evaluate(SHOW_LIVE_JS))
     played = 0
     for _ in range(300):
         progressed = False

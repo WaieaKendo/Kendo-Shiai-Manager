@@ -400,10 +400,7 @@
    "+ Add Award"
   ],
   "public": [
-   "1ST",
-   "Team C",
-   "2ND",
-   "Team A"
+   "1stTeam C2ndTeam A"
   ],
   "director": [
    "TOURNAMENT OVERVIEW",
@@ -416,6 +413,11 @@
    "Division Progress",
    "11 Matches Completed",
    "Total varies by wins and ties",
+   "Team Tournament • Final Results",
+   "1ST",
+   "Team C",
+   "2ND",
+   "Team A",
    "CURRENT",
    "No match scheduled",
    "ON DECK",
@@ -427,6 +429,11 @@
    "Division Progress",
    "4 Matches Completed",
    "Total varies by wins and ties",
+   "Team Tournament • Final Results",
+   "1ST",
+   "Team C",
+   "2ND",
+   "Team A",
    "CURRENT",
    "No match scheduled",
    "ON DECK",

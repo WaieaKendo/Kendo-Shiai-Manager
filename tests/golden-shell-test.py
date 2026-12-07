@@ -309,7 +309,7 @@ def nav_staff(browser, react_check):
     page = g.app.page
     g.check('a staff device on Setup')
     g.do('no tile active for the Library', lambda a: a.page.evaluate("KSMTest.app.ksmSetActiveNav('home')"))
-    for item in ['registration', 'live-scores', 'overview', 'results', 'setup']:
+    for item in ['registration', 'overview', 'results', 'setup']:
         nav(g, item)
     nav(g, 'courts', 'Courts menu opened')
     nav(g, 'courts', 'Courts again (closed)')
@@ -319,7 +319,7 @@ def nav_staff(browser, react_check):
     nav(g, 'tv', 'TV menu opened')
     g.do('Escape closes the TV menu', lambda a: a.page.keyboard.press('Escape'))
     nav(g, 'courts', 'Courts menu opened (to leave open)')
-    nav(g, 'live-scores', 'Live Scores while the Courts menu is open')
+    nav(g, 'overview', 'Overview while the Courts menu is open')
     setup_action(g, 'export-brackets', 'Setup: Tournament Brackets')
     setup_action(g, 'export-results', 'Setup: Results & Awards')
     nav(g, 'setup')
@@ -368,7 +368,7 @@ def nav_staff(browser, react_check):
 def nav_spectator(browser, react_check):
     g = open_app('nav-spectator', browser, react_check, api=Api('golden-cup', 'golden-pass'))
     g.do('a spectator (code)', lambda a: a.page.evaluate("() => { KSMTest.app.setSessionRole('spectator'); KSMTest.app.installRoleBanner('spectator'); KSMTest.app.navigateTo('public'); }"))
-    for item in ['results', 'overview', 'live-scores']:
+    for item in ['results', 'overview']:
         nav(g, item, f'spectator: {item}')
     nav(g, 'courts', 'spectator: Courts menu opened')
     nav(g, 'court-a', 'spectator: Court A')
@@ -689,7 +689,7 @@ def main():
         if not ONLY and not UPDATE:
             expected = {
                 'menu: none', 'menu: courtsMenu', 'menu: tvMenu', 'menu placed',
-                'active: none', 'active: Setup', 'active: Registration', 'active: Courts', 'active: Live Scores', 'active: Overview',
+                'active: none', 'active: Setup', 'active: Registration', 'active: Courts', 'active: Overview',
                 'active: Brackets', 'staff button: Staff Login', 'staff button: Logout',
                 'connection: online', 'connection: offline', 'connection: connecting', 'connection: error', 'connection: local',
                 'connection: bogus', 'devices online', 'fusen', 'validation: valid', 'validation: issues', 'regenerate: list',

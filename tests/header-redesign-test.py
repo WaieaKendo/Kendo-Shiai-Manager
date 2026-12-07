@@ -50,7 +50,7 @@ def main():
                 assert chip.evaluate("el=>parseFloat(getComputedStyle(el).outlineWidth)")>0
 
             toggle=page.locator(sel('nav-toggle'))
-            for role,expected in [('spectator',['Overview','Live Scores','Courts','Brackets']),('staff',['Overview','Live Scores','Courts','TV','Brackets','Registration','Setup'])]:
+            for role,expected in [('spectator',['Overview','Courts','Brackets']),('staff',['Overview','Courts','TV','Brackets','Registration','Setup'])]:
                 page.evaluate("role=>{KSMTest.app.setSessionRole(role);KSMTest.app.installRoleBanner(role)}",role)
                 if width<=900:
                     assert toggle.is_visible() and not page.locator('nav.minimal-nav').is_visible()
@@ -87,7 +87,7 @@ def main():
                     page.locator('.mobile-nav-backdrop').click(position={'x':width-12,'y':height//2})
                     assert toggle.get_attribute('aria-expanded')=='false'
                     toggle.click()
-                    app.click('nav-live-scores')
+                    app.click('nav-overview')
                     assert toggle.get_attribute('aria-expanded')=='false'
                     app.click('nav-courts');app.click('nav-court-a')
                     assert app.visible_view()==['score'] and toggle.get_attribute('aria-expanded')=='false'

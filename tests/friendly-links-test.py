@@ -21,7 +21,7 @@ def main():
             {'name':name,'dojo':'Dojo','seed':'','status':'Checked'} for name in ['Aoki','Baba','Chiba']]}])
         staff.save_now();staff.wait_idle()
         page = staff.page
-        for suffix, view in [('', 'director'),('/live','public'),('/court/a','public'),('/court/b','public'),('/tv/a','tv'),('/tv/b','tv')]:
+        for suffix, view in [('', 'director'),('/live','director'),('/court/a','director'),('/court/b','director'),('/tv/a','tv'),('/tv/b','tv')]:
             device = KsmApp.open_device(browser,base,'Link',problems,'/lokt-2027'+suffix)
             device.wait_generated()
             assert device.tournament_id() == tid and device.visible_view() == [view]
@@ -62,7 +62,7 @@ def main():
         offline.wait_for(lambda: op.evaluate("caches.match('/index.html').then(Boolean)"),message='offline shell cached')
         op.context.set_offline(True)
         offline.reload()
-        offline.wait_for(lambda: offline.tournament_id() == tid and offline.visible_view() == ['public'],message='offline slug reload')
+        offline.wait_for(lambda: offline.tournament_id() == tid and offline.visible_view() == ['director'],message='offline slug reload')
         assert offline.address() == '/lokt-renamed-2027/court/a'
         assert 'LOKT 2027' in op.locator(sel('tournament-chip')).inner_text()
         op.context.set_offline(False)

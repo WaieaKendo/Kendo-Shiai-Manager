@@ -21,7 +21,7 @@ from ksm_browser import launch_chromium
 from ksm_server import local_worker
 
 STAFF_ONLY = ['nav-setup', 'nav-registration', 'nav-tv']
-EVERYONE = ['nav-courts', 'nav-live-scores', 'nav-overview', 'nav-results']
+EVERYONE = ['nav-courts', 'nav-overview', 'nav-results']
 VIEWS = ['setup', 'registration', 'print', 'score', 'public', 'results', 'director']
 VISIBLE_VIEW_JS = "() => [...document.querySelectorAll('main > .view')].filter(v => getComputedStyle(v).display !== 'none').map(v => v.id)"
 
@@ -80,7 +80,7 @@ def main():
         for view in VIEWS:
             spectator.show_screen(view)
             shown = page.evaluate(VISIBLE_VIEW_JS)
-            want = view if view in ('score', 'public', 'results', 'director') else 'public'
+            want = view if view in ('score', 'results', 'director') else 'director'
             assert shown == [want], f'spectator asked for {view}: shows {shown}, expected {want}'
         spectator.open_court('A')
         assert spectator.court_screen()['white'] not in ('', '—'), 'spectator court screen shows no match'
@@ -154,7 +154,7 @@ def main():
 
         # --- Staff Logout / Tournament Library return path ------------------------------------
         director.staff_logout()
-        assert director.page.evaluate(VISIBLE_VIEW_JS) == ['public'], 'logout should land on Live Scores'
+        assert director.page.evaluate(VISIBLE_VIEW_JS) == ['director'], 'logout should land on the Overview'
         for testid in STAFF_ONLY:
             assert not visible(director, testid), f'logged-out staff still sees {testid}'
         director.staff_login()

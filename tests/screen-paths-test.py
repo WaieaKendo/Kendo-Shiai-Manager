@@ -23,13 +23,13 @@ def main():
             if prefix.startswith('/t/'):
                 app.page.evaluate('(path)=>KSMTest.app.ksmReplaceUrl(path)',prefix)
             length=app.page.evaluate('history.length')
-            for screen,view,private in [('setup','setup',True),('registration','registration',True),('pools','registration',True),('overview','director',False),('results','results',False),('live','public',False),('court/b','score',False)]:
+            for screen,view,private in [('setup','setup',True),('registration','registration',True),('pools','registration',True),('overview','director',False),('results','results',False),('court/b','score',False)]:
                 if app.page.evaluate('KSMTest.role()') != 'staff':
                     app.staff_login()
                 if screen=='pools':
                     app.nav('registration');app.click('reg-tab-pools')
                 elif screen=='court/b':app.open_court('B')
-                else:app.nav({'overview':'overview','live':'live-scores'}.get(screen,screen))
+                else:app.nav(screen)
                 segment={'results':'brackets'}.get(screen,screen)  # Results is the Brackets screen, at /brackets
                 app.wait_for(lambda: app.address()==prefix+'/'+segment,message=screen+' path')
                 assert app.visible_view()==[view]

@@ -134,7 +134,7 @@ export async function ksmAuthorizeLibraryTournament(id?){
 // existing save/replacement gates. In particular, browsing and exporting cannot clear a queue.
 export function ksmReturnFromLibrary(){
   if(!cloudSession.tournamentId&&!v316StaffPassword())return;
-  document.body.classList.remove('ksm-home');show(isReadOnlySession()?'public':ksmLibraryReturnView);connectCloudSocket();ksmRefreshTournamentChip();
+  document.body.classList.remove('ksm-home');show(isReadOnlySession()?'director':ksmLibraryReturnView);connectCloudSocket();ksmRefreshTournamentChip();
 }
 export async function ksmExportLibraryTournament(id?,kind?){
   if(!ksmCanManageLibraryTournament(id))return;

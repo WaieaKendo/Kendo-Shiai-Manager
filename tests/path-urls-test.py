@@ -75,13 +75,13 @@ def main():
 
         # --- New paths ------------------------------------------------------------------------
         for path in (app_path(tid), app_path(tid, 'live')):
-            opens(path, path, 'director' if path==app_path(tid) else 'public', path)
+            opens(path, path, 'director', path)  # /live opens the Overview (#193) and keeps its address
             device.wait_generated()
             assert device.page.evaluate('KSMTest.role()') == 'spectator' and device.tournament_id() == tid
             device.reload()
-            device.wait_for(lambda: device.visible_view() == ['director' if path==app_path(tid) else 'public'], message=f'{path} after reload')
+            device.wait_for(lambda: device.visible_view() == ['director'], message=f'{path} after reload')
             assert device.address() == path
-        opens(app_path(tid, 'court', 'b'), app_path(tid, 'court', 'b'), 'public', 'court B link')
+        opens(app_path(tid, 'court', 'b'), app_path(tid, 'court', 'b'), 'director', 'court B link')
         device.wait_generated()
         device.show_screen('score')
         assert device.court_screen()['court'] == 'B', device.court_screen()
@@ -105,7 +105,7 @@ def main():
             (f'/?tournament={tid}', app_path(tid), 'director'),
             (f'/?spectator={tid}', app_path(tid), 'director'),
             (f'/index.html?tournament={tid}', app_path(tid), 'director'),
-            (f'/?tournament={tid}&court=B', app_path(tid, 'court', 'b'), 'public'),
+            (f'/?tournament={tid}&court=B', app_path(tid, 'court', 'b'), 'director'),
             (f'/?role=spectator&tournament={tid}&court=A&view=tv', app_path(tid, 'tv', 'a'), 'tv'),
             (f'/?role=spectator&tournament={tid}&court=B&view=tv', app_path(tid, 'tv', 'b'), 'tv'),
             (f'/?tournament={tid}&view=tv', app_path(tid, 'tv', 'a'), 'tv'),
@@ -118,7 +118,7 @@ def main():
             if view == 'tv':
                 court = new.split('/tv/')[1][0].upper()
                 device.wait_for(lambda: device.tv_screen()['court'] == court, message=f'{old}: the Court {court} TV')
-            if '&court=B' in old and view == 'public':
+            if '&court=B' in old and view == 'director':
                 device.show_screen('score')
                 assert device.court_screen()['court'] == 'B', f'{old}: {device.court_screen()}'
         # The old overlay link opens the overlay page at its path, its options kept.
@@ -146,15 +146,15 @@ def main():
         device.wait_generated()
         length = page.evaluate('history.length')
         device.nav('results')
-        device.nav('live-scores')
-        assert page.evaluate('history.length') == length and device.address() == app_path(tid, 'live')
+        device.nav('overview')
+        assert page.evaluate('history.length') == length and device.address() == app_path(tid, 'overview')
         page.go_back(wait_until='domcontentloaded')
         page.wait_for_function('window.KSMTest && KSMTest.booted()')
         assert device.address() == '/', f'back should return to the page before the link, at {device.address()}'
         page.go_forward(wait_until='domcontentloaded')
         page.wait_for_function('window.KSMTest && KSMTest.booted()')
-        device.wait_for(lambda: device.visible_view() == ['public'], message='forward: Live Scores')
-        assert device.address() == app_path(tid, 'live'), device.address()
+        device.wait_for(lambda: device.visible_view() == ['director'], message='forward: Overview')
+        assert device.address() == app_path(tid, 'overview'), device.address()
         device.close()
 
         # --- Links the app makes --------------------------------------------------------------------

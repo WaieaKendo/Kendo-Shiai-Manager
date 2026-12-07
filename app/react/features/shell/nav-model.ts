@@ -83,7 +83,6 @@ const call = (fn: string, ...args: string[]): NavAction => ({ fn, args });
 /** The bar, in order. */
 export const NAV_ENTRIES: readonly NavEntry[] = [
   { kind: 'tile', className: 'nav-tile role-court-access', title: 'Tournament Overview', testId: 'nav-overview', icon: 'liveScores', label: 'Overview', action: call('navigateTo', 'director') },
-  { kind: 'tile', className: 'nav-tile', title: 'Live Scores', testId: 'nav-live-scores', icon: 'liveScores', label: 'Live Scores', action: call('navigateTo', 'public') },
   {
     kind: 'menu', wrapClassName: 'nav-menu nav-tile-wrap role-court-access', menuId: 'courtsMenu', menuClassName: 'nav-dropdown',
     trigger: { title: 'Courts', testId: 'nav-courts', icon: 'courts', label: 'Courts' },

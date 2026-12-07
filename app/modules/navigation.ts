@@ -36,6 +36,8 @@ export function toggleNavMenu(id?,event?){
   return false;
 }
 export function navigateTo(id?){
+  // #193: Live Scores is merged into the Overview; the old 'public' screen is only reached through this alias.
+  if(id==='public')id='director';
   if(isSpectatorSession()&&!['score','public','results','director'].includes(id)){navigateTo('public');return}
   closeNavMenus();
   show(id);

@@ -845,14 +845,7 @@
    "+ Add Award"
   ],
   "public": [
-   "1ST",
-   "P06",
-   "2ND",
-   "P01",
-   "3RD",
-   "P03",
-   "3RD",
-   "P04"
+   "1stP062ndP013rdP033rdP04"
   ],
   "director": [
    "TOURNAMENT OVERVIEW",
@@ -865,6 +858,15 @@
    "Division Progress",
    "10 / 10 Matches",
    "0 Remaining",
+   "Open • Final Results",
+   "1ST",
+   "P06",
+   "2ND",
+   "P01",
+   "3RD",
+   "P03",
+   "3RD",
+   "P04",
    "CURRENT",
    "No match scheduled",
    "ON DECK",
@@ -876,6 +878,11 @@
    "Division Progress",
    "9 / 9 Matches",
    "0 Remaining",
+   "Team Tournament • Final Results",
+   "1ST",
+   "Team C",
+   "2ND",
+   "Team A",
    "CURRENT",
    "No match scheduled",
    "ON DECK",

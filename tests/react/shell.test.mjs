@@ -14,7 +14,7 @@ const testIds = entries => entries.flatMap(e => e.kind === 'tile' ? [e.testId]
 
 test('the bar: tiles and menus in the order and with the test IDs of the markup', () => {
   assert.deepEqual(testIds(NAV_ENTRIES), [
-    'nav-overview', 'nav-live-scores',
+    'nav-overview',
     'nav-courts', 'nav-court-a', 'nav-court-b',
     'nav-tv', 'nav-tv-a', 'nav-tv-b', 'nav-overlay-a', 'nav-overlay-b',
     'nav-results',
@@ -48,11 +48,11 @@ test('the tiles\' icons come from the branding module', () => {
 });
 
 test('the active tile: the first whose text starts with the screen label (setActiveNavForView())', () => {
-  assert.deepEqual(NAV_ENTRIES.map(tileText), ['Overview', 'Live Scores', 'Courts ▾', 'TV ▾', 'Brackets', 'Registration', 'Setup']);
+  assert.deepEqual(NAV_ENTRIES.map(tileText), ['Overview', 'Courts ▾', 'TV ▾', 'Brackets', 'Registration', 'Setup']);
   const at = label => { const i = activeEntryIndex(NAV_ENTRIES, label); return i < 0 ? null : tileText(NAV_ENTRIES[i]); };
   assert.equal(at('Courts'), 'Courts ▾');
   assert.equal(at('Export'), null);
-  assert.equal(at('Live Scores'), 'Live Scores');
+  assert.equal(at('Live Scores'), null);
   // Quirk kept: "TV Display" is not the start of "TV ▾", so the TV tile is never marked.
   assert.equal(at('TV Display'), null);
   assert.equal(at(null), null);
