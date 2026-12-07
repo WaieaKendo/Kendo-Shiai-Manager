@@ -1362,6 +1362,7 @@
     "position": "",
     "teamPair": "",
     "dynamic": false,
+    "continuation": false,
     "wp": [
      "K"
     ],
@@ -1381,6 +1382,7 @@
     "position": "",
     "teamPair": "",
     "dynamic": false,
+    "continuation": false,
     "wp": [
      "K"
     ],
@@ -1400,6 +1402,7 @@
     "position": "",
     "teamPair": "",
     "dynamic": false,
+    "continuation": false,
     "wp": [],
     "rp": [
      "K"
@@ -1419,6 +1422,7 @@
     "position": "",
     "teamPair": "",
     "dynamic": false,
+    "continuation": false,
     "wp": [],
     "rp": [
      "K"
@@ -1438,6 +1442,7 @@
     "position": "",
     "teamPair": "",
     "dynamic": false,
+    "continuation": false,
     "wp": [],
     "rp": [
      "K"
@@ -1457,6 +1462,7 @@
     "position": "",
     "teamPair": "",
     "dynamic": false,
+    "continuation": false,
     "wp": [],
     "rp": [
      "K"
@@ -1476,6 +1482,7 @@
     "position": "",
     "teamPair": "",
     "dynamic": false,
+    "continuation": false,
     "wp": [],
     "rp": [
      "K"
@@ -1495,6 +1502,7 @@
     "position": "",
     "teamPair": "",
     "dynamic": false,
+    "continuation": false,
     "wp": [],
     "rp": [
      "K"
@@ -1514,6 +1522,7 @@
     "position": "",
     "teamPair": "",
     "dynamic": false,
+    "continuation": false,
     "wp": [
      "K"
     ],
@@ -1533,6 +1542,7 @@
     "position": "Semifinal",
     "teamPair": "",
     "dynamic": false,
+    "continuation": false,
     "wp": [],
     "rp": [
      "M"
@@ -1552,6 +1562,7 @@
     "position": "Semifinal",
     "teamPair": "",
     "dynamic": false,
+    "continuation": false,
     "wp": [],
     "rp": [
      "H",
@@ -1573,6 +1584,7 @@
     "position": "Final",
     "teamPair": "",
     "dynamic": false,
+    "continuation": false,
     "wp": [
      "M",
      "D"
@@ -1595,6 +1607,7 @@
     "position": "Senpo",
     "teamPair": "node-SF1",
     "dynamic": false,
+    "continuation": false,
     "wp": [],
     "rp": [
      "F",
@@ -1615,6 +1628,7 @@
     "position": "Chuken",
     "teamPair": "node-SF1",
     "dynamic": false,
+    "continuation": false,
     "wp": [
      "M"
     ],
@@ -1636,6 +1650,7 @@
     "position": "Taisho",
     "teamPair": "node-SF1",
     "dynamic": false,
+    "continuation": false,
     "wp": [
      "D",
      "K"
@@ -1656,6 +1671,7 @@
     "position": "Team Playoff",
     "teamPair": "node-SF1",
     "dynamic": true,
+    "continuation": false,
     "wp": [
      "D",
      "K"
@@ -1676,6 +1692,7 @@
     "position": "Senpo",
     "teamPair": "node-F",
     "dynamic": false,
+    "continuation": false,
     "wp": [
      "D",
      "K"
@@ -1696,6 +1713,7 @@
     "position": "Chuken",
     "teamPair": "node-F",
     "dynamic": false,
+    "continuation": false,
     "wp": [
      "M"
     ],
@@ -1717,6 +1735,7 @@
     "position": "Taisho",
     "teamPair": "node-F",
     "dynamic": false,
+    "continuation": false,
     "wp": [
      "D",
      "K"
@@ -1739,6 +1758,7 @@
     "position": "Quarterfinal",
     "teamPair": "",
     "dynamic": false,
+    "continuation": false,
     "wp": [],
     "rp": [
      "K"
@@ -1758,6 +1778,7 @@
     "position": "Quarterfinal",
     "teamPair": "",
     "dynamic": false,
+    "continuation": false,
     "wp": [],
     "rp": [
      "K"
@@ -1777,6 +1798,7 @@
     "position": "Quarterfinal",
     "teamPair": "",
     "dynamic": false,
+    "continuation": false,
     "wp": [],
     "rp": [
      "M"
@@ -1796,6 +1818,7 @@
     "position": "Semifinal",
     "teamPair": "",
     "dynamic": false,
+    "continuation": false,
     "wp": [],
     "rp": [
      "M"
@@ -1815,6 +1838,7 @@
     "position": "Final",
     "teamPair": "",
     "dynamic": false,
+    "continuation": false,
     "wp": [
      "K"
     ],
@@ -1837,6 +1861,7 @@
     "position": "Senpo",
     "teamPair": "node-SF2",
     "dynamic": false,
+    "continuation": false,
     "wp": [
      "D"
     ],
@@ -1856,6 +1881,7 @@
     "position": "Chuken",
     "teamPair": "node-SF2",
     "dynamic": false,
+    "continuation": false,
     "wp": [],
     "rp": [
      "D"
@@ -1875,6 +1901,7 @@
     "position": "Taisho",
     "teamPair": "node-SF2",
     "dynamic": false,
+    "continuation": false,
     "wp": [
      "M"
     ],
@@ -1896,6 +1923,7 @@
     "position": "Team Playoff",
     "teamPair": "node-SF2",
     "dynamic": true,
+    "continuation": false,
     "wp": [
      "M"
     ],

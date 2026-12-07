@@ -133,7 +133,8 @@ export function matchKey(m) {
     m.tiebreak ? `tb${m.tiebreakSeries ?? ''}.${m.tiebreakIndex ?? ''}` : ''].join('|');
 }
 
-const isDynamic = m => !!(m.tiebreak || m.dynamicType || m.roundRobinTiebreak || m.type === 'teamPlayoff');
+// A kachinuki team match starts with one bout; the app adds the next bout (origin TEMPLATE_CONTINUATION) as each one ends.
+const isDynamic = m => !!(m.tiebreak || m.dynamicType || m.roundRobinTiebreak || m.type === 'teamPlayoff' || m.origin === 'TEMPLATE_CONTINUATION');
 const isDone = m => !!(m && typeof m === 'object' && m.done);
 
 /** A played match as the fixture keeps it. */
@@ -141,7 +142,7 @@ export function playOf(m) {
   const r = m.completedResult || {};
   return {
     key: matchKey(m), division: m.division, white: m.white, red: m.red,
-    pool: m.pool || '', position: m.position || '', teamPair: m.teamPair || '', dynamic: isDynamic(m),
+    pool: m.pool || '', position: m.position || '', teamPair: m.teamPair || '', dynamic: isDynamic(m), continuation: m.origin === 'TEMPLATE_CONTINUATION',
     wp: [...(m.wp || [])], rp: [...(m.rp || [])], wt: m.wt || 0, rt: m.rt || 0,
     winner: r.winner ?? null, at: r.recordedAt || '',
   };
@@ -167,7 +168,7 @@ export function playsByCourt(state) {
 
 /** The dynamic bouts (the app creates them when a tie or a draw needs one), in finish order across both courts. */
 export function tiebreakBouts(plays) {
-  return [...plays.A, ...plays.B].filter(p => p.dynamic)
+  return [...plays.A, ...plays.B].filter(p => p.dynamic && !p.continuation)
     .map(p => ({ ...p, at: p.at || '' }))
     .sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0))
     .map(({ key, division, pool, position, white, red, court, wp, rp, winner }) => ({ key, division, pool, position, white, red, court, wp, rp, winner }));

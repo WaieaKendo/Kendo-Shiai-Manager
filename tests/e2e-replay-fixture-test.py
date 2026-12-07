@@ -59,8 +59,10 @@ def interleave(white, red):
 class Scorekeeper:
     """Plays one court from its court screen, following the fixture's plays for that court."""
 
-    def __init__(self, app, court, plays, log, labels=None):
+    def __init__(self, app, court, plays, log, labels=None, peers=None):
         self.app, self.court, self.log = app, court, log
+        self.peers = peers if peers is not None else []  # every keeper, this one included: a match the app offers on the other court than the real one is still played, and noted
+        self.court_moves = []
         self.label = lambda division: (labels or {}).get(division, division)  # the court screen shows a team or grand champion division by its name
         self.todo = list(plays)
         self.division = None
@@ -69,8 +71,9 @@ class Scorekeeper:
     def find(self, screen):
         """The unplayed fixture entry for what the court screen shows, or None."""
         # A representative bout's sides are shown as "<team> Representative" followed by the team's lineup.
-        named = lambda real, shown: shown == real or (real.endswith(' Representative') and shown.startswith(real))
-        same = [p for p in self.todo if self.label(p['division']) == screen['division'] and named(p['white'], screen['white']) and named(p['red'], screen['red'])]
+        tidy = lambda text: ' '.join(str(text).split())  # a name typed with a trailing space is shown trimmed
+        named = lambda real, shown: tidy(shown) == tidy(real) or (tidy(real).endswith(' Representative') and tidy(shown).startswith(tidy(real)))
+        same = [p for k in self.peers for p in k.todo if self.label(p['division']) == screen['division'] and named(p['white'], screen['white']) and named(p['red'], screen['red'])]
         if len(same) > 1:  # a rematch (pool, then bracket): the screen's match line says which
             narrowed = [p for p in same if (p['position'] and p['position'] in screen['meta']) or (p['pool'] and p['pool'] in screen['meta'])]
             same = narrowed or same
@@ -87,7 +90,11 @@ class Scorekeeper:
             for side, letter in interleave([x for x in play['wp'] if x != 'H'], [x for x in play['rp'] if x != 'H']):
                 app.score_point(side, letter)
         app.next_match(settle=True)
-        self.todo.remove(play)
+        if play.get('court') != self.court:
+            self.court_moves.append(f'{play["key"]}: real Court {play.get("court")}, replay Court {self.court}')
+        for keeper in self.peers:
+            if play in keeper.todo:
+                keeper.todo.remove(play)
         self.log.append(play)
 
     def step(self):
@@ -143,7 +150,7 @@ def tiebreak_row(m):
 def check_tiebreaks(fixture, server, problems, findings):
     """Tie-break and playoff bouts: the same ones, between the same people, in the same order, with the same outcome."""
     real = [tiebreak_row(e) for e in fixture['expected'].get('tiebreaks', [])]
-    dynamic = [m for ms in server.values() for m in ms if isinstance(m, dict) and (m.get('tiebreak') or m.get('dynamicType') or m.get('type') == 'teamPlayoff')]
+    dynamic = [m for ms in server.values() for m in ms if isinstance(m, dict) and m.get('origin') != 'TEMPLATE_CONTINUATION' and (m.get('tiebreak') or m.get('dynamicType') or m.get('type') == 'teamPlayoff')]
     dynamic.sort(key=lambda m: (m.get('completedResult') or {}).get('recordedAt', ''))
     got = [tiebreak_row(m) for m in dynamic]
     for i in range(max(len(real), len(got))):
@@ -215,13 +222,14 @@ def play_fixture(path, record_placements=False, report_path=None, source_path=No
             assert not any(m.get('done') for m in drawn.get(division, [])), f'{division}: the loaded draw has played matches'
 
         # --- Scorekeepers join from the tournament link ----------------------------------------------
-        log, keepers = [], {}
+        log, keepers, peers = [], {}, []
         for court in courts_used:
             app = KsmApp.open_device(browser, base, f'Court {court}', problems, app_path(tid, 'court', court))
             app.wait_generated()
             app.staff_login()
             app.open_court(court)
-            keepers[court] = Scorekeeper(app, court, fixture['plays'][court], log, division_labels(fixture))
+            keepers[court] = Scorekeeper(app, court, fixture['plays'][court], log, division_labels(fixture), peers)
+            peers.append(keepers[court])
 
         # --- Both courts play, interleaved ------------------------------------------------------------
         idle_since = None
@@ -305,11 +313,15 @@ def play_fixture(path, record_placements=False, report_path=None, source_path=No
                'differences': len(findings), 'by_division': by_division,
                'tiebreaks': {'real': tb_real, 'replay': tb_got, 'same': tb_real == tb_got},
                'placements_real': expected.get('placements'), 'awards_real': expected.get('awards'),
+               'court_moves': [x for k in keepers.values() for x in k.court_moves],
                'seconds': round(time.time() - started)}
         Path(report_path).write_text(json.dumps(out, indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
         print(f'report {report_path}: {len(log)}/{len(fixture["expected"]["matches"])} real matches replayed, {len(findings)} difference(s), tie-breaks {"same" if tb_real == tb_got else "DIFFER"}')
         return
     assert not problems, f'{path.name}:\n' + '\n'.join(problems[:30]) + (f'\n... and {len(problems) - 30} more' if len(problems) > 30 else '')
+    moves = [x for k in keepers.values() for x in k.court_moves]
+    if moves:
+        print(f'note: {len(moves)} match(es) were offered on the other court than the real day played them (not a failure): {moves[:3]}')
     print(f'PASS replay {fixture["name"]}: {len(log)} real matches played again ({", ".join(f"{len([e for e in log if e.get("court") == c])} on {c}" for c in courts_used)}), '
           f'{placeholders} empty bracket slots, revision {record["revision"]}, {time.time() - started:.0f}s')
 
