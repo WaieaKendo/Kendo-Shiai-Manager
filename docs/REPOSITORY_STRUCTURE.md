@@ -129,7 +129,7 @@ src-worker.js        Cloudflare Worker backend (API + Durable Object); answers /
                       with overlay.html (wrangler.jsonc run_worker_first: /api/*, /t/*)
 scripts/             Build helpers (app-sources.mjs), reset-cloud-data.mjs, pages-proxy.mjs
 tests/               Maintained regression tests (golden/engine, golden/court, golden/live-scores, golden/tv, golden/results, golden/overview, golden/library, golden/pools, golden/setup, golden/registration, golden/registration-teams, golden/shell: approved snapshots)
-docs/                Maintained documentation
+docs/                Maintained documentation (docs/archive/: 3.15–3.17 release notes, history only)
 README.md             Project overview
 CHANGELOG.md          Consolidated release history
 package.json          Scripts and development dependency metadata
