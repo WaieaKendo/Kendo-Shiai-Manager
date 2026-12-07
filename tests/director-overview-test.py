@@ -19,9 +19,10 @@ with sync_playwright() as p:
  assert page.locator('#directorOverallCount').inner_text()=='1 / 4 Matches'
  assert page.locator('.director-court-card').first.locator('.director-division').inner_text()=='Test'
  rows=page.locator('.director-court-card').first.locator('.director-match-row')
- assert rows.nth(0).inner_text().find('W2')>=0
- assert rows.nth(1).inner_text().find('W3')>=0
- assert rows.nth(2).inner_text().find('W4')>=0
+ # #193: the live match (W2) is the court's live score block; On Deck and Following are the rows.
+ assert page.locator('.director-court-card').first.locator('[data-testid=live-white-name]').inner_text()=='W2'
+ assert rows.nth(0).inner_text().find('W3')>=0
+ assert rows.nth(1).inner_text().find('W4')>=0
  assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
  assert not errors,errors
  print('PASS: Director overview 6/6 assertions')

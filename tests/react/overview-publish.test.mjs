@@ -4,13 +4,19 @@ import { ksmOverviewInputData, ksmOverviewMatch, startOverviewInput } from '../.
 import { fakeSettingsStore } from './settings-store-fake.mjs';
 
 // A fake `window` with the legacy functions publish.ts reads through shared/legacy.ts.
-function fakeWindow({ courts = {}, summary, name } = {}) {
+function fakeWindow({ courts = {}, summary, name, tournamentId } = {}) {
   const listeners = new Map();
   const win = {
     ksmText: s => String(s || ''),
     ksmDivisionName: id => (id === 'open' ? 'Open Division' : id),
     tournamentSummary: () => summary ?? { completed: 0, total: 0, remaining: 0, variable: false },
     courtSummaryFor: c => courts[c] ?? { court: c, division: null, round: '', completed: 0, total: 0, remaining: 0, variable: false, current: null, onDeck: null, following: null },
+    // #193: the live score of each court's current match (Live Scores' court data) and the court page's address.
+    ksmLegacyState: () => ({}),
+    courtCurrentMatch: () => null,
+    ksmBetweenMatches: () => ({ reason: null, upNext: null }),
+    ksmLegacyCloudSession: () => ({ tournamentId: tournamentId ?? null }),
+    ksmLinkUrl: ({ id, court }) => `/t/${id}/court/${court.toLowerCase()}`,
     addEventListener: (type, fn) => { listeners.set(type, fn); },
     dispatch: type => listeners.get(type)?.(),
   };
@@ -28,9 +34,17 @@ test('empty tournament: default name, zero progress, two courts without a divisi
     overall: { completed: 0, total: 0, remaining: 0, variable: false },
     courts: ['A', 'B'].map(court => ({
       court, division: 'No active division', round: '', completed: 0, total: 0, remaining: 0, variable: false,
-      current: null, onDeck: null, following: null,
+      current: null, onDeck: null, following: null, live: { court, kind: 'idle' },
     })),
   });
+});
+
+test('#193: each court carries its live score and, once the tournament has an ID, its page address', () => {
+  fakeWindow({ tournamentId: 't1' });
+  const [a, b] = ksmOverviewInputData().courts;
+  assert.deepEqual(a.live, { court: 'A', kind: 'idle' });
+  assert.equal(a.href, '/t/t1/court/a');
+  assert.equal(b.href, '/t/t1/court/b');
 });
 
 test('a court with no active division reads "No active division"; the other shows its division', () => {

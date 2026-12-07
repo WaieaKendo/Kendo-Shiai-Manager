@@ -5,12 +5,14 @@
 // unchanged; tests/golden/overview pins them. publish.ts computes what to show on each
 // ksm:overview signal (legacy renderDirector() only dispatches it). The screen has no buttons. No colors or images of its own: the Overview CSS
 // and theme tokens; the white/red name columns keep the legacy side classes.
-import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { useLayoutEffect, type MouseEvent, useRef, useSyncExternalStore } from 'react';
 import {
   DIVISION_PROGRESS_LABEL, EMPTY_OVERVIEW, NO_MATCH_TEXT, OVERALL_PROGRESS_LABEL, OVERVIEW_KICKER,
   overviewView, type OverviewCourtView, type OverviewInput, type OverviewMatchRowView,
 } from './overview-model.ts';
 import { OVERVIEW_EVENT } from './publish.ts';
+import { LIVE_SCORES_EVENT } from '../live-scores/live-scores-model.ts';
+import { LiveCourtBlock } from '../live-scores/LiveScores.tsx';
 
 
 interface OverviewWindow {
@@ -22,7 +24,8 @@ const overviewWindow = (): OverviewWindow => window as unknown as OverviewWindow
 
 function subscribe(onChange: () => void): () => void {
   window.addEventListener(OVERVIEW_EVENT, onChange);
-  return () => window.removeEventListener(OVERVIEW_EVENT, onChange);
+  window.addEventListener(LIVE_SCORES_EVENT, onChange);
+  return () => { window.removeEventListener(OVERVIEW_EVENT, onChange); window.removeEventListener(LIVE_SCORES_EVENT, onChange); };
 }
 const snapshot = (): OverviewInput => overviewWindow().ksmOverviewInput ?? EMPTY_OVERVIEW;
 
@@ -59,17 +62,31 @@ function CourtBar({ style }: { style: string }) {
   return <div className="director-progress-track"><div ref={ref} className="director-progress-fill"></div></div>;
 }
 
+/** The court's title: a link to its page (/court/a, /court/b); a plain click opens it in the app. */
+function CourtTitle({ court }: { court: OverviewCourtView }) {
+  if (!court.href) return <h2>{court.title}</h2>;
+  const open = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const choose = (window as unknown as { chooseCourt?: (court: string) => void }).chooseCourt;
+    if (!choose) return;
+    e.preventDefault();
+    choose(court.court);
+  };
+  return <h2><a className="director-court-link" href={court.href} data-testid={`overview-court-link-${court.court}`} aria-label={`${court.title}: open the court page`} onClick={open}>{court.title}</a></h2>;
+}
+
 function CourtCard({ court }: { court: OverviewCourtView }) {
   return (
     <section className="director-court-card">
       <div className="director-court-head">
-        <h2>{court.title}</h2>
+        <CourtTitle court={court} />
         <div className="director-division">{court.division}</div>
         <div className="director-round">{court.round}</div>
       </div>
       <div className="director-progress-label"><span>{DIVISION_PROGRESS_LABEL}</span><strong>{court.progress}</strong></div>
       {court.barStyle !== null && <CourtBar style={court.barStyle} />}
       <div className="director-remaining">{court.remaining}</div>
+      {court.live && <LiveCourtBlock card={court.live} />}
       <div className="director-match-list">
         {court.rows.map(row => <MatchRow key={row.label} row={row} />)}
       </div>

@@ -10,7 +10,7 @@ from ksm_browser import launch_chromium
 
 SINGLETONS = [
     # header / navigation
-    'nav-setup', 'nav-registration', 'nav-courts', 'nav-court-a', 'nav-court-b', 'nav-live-scores',
+    'nav-setup', 'nav-registration', 'nav-courts', 'nav-court-a', 'nav-court-b',
     'nav-tv', 'nav-tv-a', 'nav-tv-b', 'nav-overlay-a', 'nav-overlay-b', 'nav-overview', 'nav-results',
     'setup-tournament-access',
     'setup-export-brackets', 'setup-cloud-diagnostics', 'setup-download-recovery', 'setup-load-recovery', 'recovery-file-input',

@@ -493,3 +493,8 @@
 
 .audience-court{color:#fffdf8 !important;}
 
+
+/* #193: the live score inside the Overview's court card. */
+.director-court-card .live-embedded{box-shadow:none;border:1px solid var(--line);background:transparent;margin:12px 0}
+.director-court-link{color:inherit;text-decoration:none}
+.director-court-link:hover,.director-court-link:focus-visible{text-decoration:underline}

@@ -71,8 +71,8 @@ export function ksmShowRequestedScreen(){
   const screen=ksmResolvedUrl().route.screen;
   if(screen==='overview'){navigateTo('director');return}
   if(screen==='results'){navigateTo('results');return}
-  // A court address (/court/a, /court/b) reopens that court's scorekeeper screen after a refresh
-  // (before: it fell through to Live Scores). Spectators, who have no court screen, still get Live Scores.
+  // A court address (/court/a, /court/b) reopens that court's scorekeeper screen after a refresh (before: it fell through to the Overview, which replaced Live Scores, #193). Spectators have no court address and get the Overview.
+  if(screen==='live'){navigateTo('director');return}
   if(screen==='court'&&!isSpectatorSession()){openCourt((ksmResolvedUrl().route as any).court);return}
   if(['setup','registration','pools'].includes(screen)){
     if(!isReadOnlySession()){

@@ -6,7 +6,11 @@ from ksm_source import app_html
 HTML=app_html()
 def rows_of(page,i):
     card=page.locator('.director-court-card').nth(i)
-    return [card.locator('.director-match-row').nth(k).inner_text() for k in range(3)]
+    rows = [r.inner_text() for r in card.locator('.director-match-row').all()]
+    live = card.locator('.live-embedded [data-testid="live-white-name"]')
+    # #193: a live match is shown by the court's live score block, which replaces the Current row.
+    if live.count(): rows.insert(0, card.locator('.live-embedded').inner_text())
+    return (rows + ['', '', ''])[:3]
 with sync_playwright() as p:
     b=launch_chromium(p)
     page=b.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True)

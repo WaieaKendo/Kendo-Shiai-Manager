@@ -2,6 +2,8 @@
 // Same output as the legacy builders gave, which tests/golden/overview/*.json pin; text goes
 // through ksmText()/ksmDivisionName() as before. Legacy is read only through shared/legacy.ts.
 import { legacy, setupSetting } from '../../shared/legacy.ts';
+import { LIVE_SCORES_EVENT } from '../live-scores/live-scores-model.ts';
+import { ksmLiveScoresCourt } from '../live-scores/publish.ts';
 import type { OverviewCourtInput, OverviewInput, OverviewMatchInput, OverviewProgressInput } from './overview-model.ts';
 
 export const OVERVIEW_EVENT = 'ksm:overview';
@@ -35,8 +37,12 @@ export function ksmOverviewProgress(x: { completed: number; total: number | null
 export function ksmOverviewCourt(c: string): OverviewCourtInput {
   const x = legacy('courtSummaryFor')(c);
   const text = legacy('ksmText');
+  // #193: the live score of the court's current match (Live Scores' own court data) and the court page's address.
+  const id = legacy('ksmLegacyCloudSession')()?.tournamentId;
   return {
     court: c,
+    live: ksmLiveScoresCourt(c as Court),
+    ...(id ? { href: legacy('ksmLinkUrl')({ screen: 'court', id, court: c }) } : {}),
     division: text(legacy('ksmDivisionName')(x.division || 'No active division')),
     round: text(x.round || ''),
     ...ksmOverviewProgress(x),
@@ -64,5 +70,8 @@ function refresh(): void {
  */
 export function startOverviewInput(): void {
   window.addEventListener(OVERVIEW_EVENT, refresh);
+  // #193: a score change signals Live Scores (renderPublic()); the merged Overview shows it too.
+  // Only while the Overview is shown (it is computed on demand; opening it signals ksm:overview).
+  window.addEventListener(LIVE_SCORES_EVENT, () => { if (overviewWindow().ksmOverviewInput && !document.getElementById('director')?.classList.contains('hidden')) refresh(); });
   if (overviewWindow().ksmOverviewRequested) refresh();
 }

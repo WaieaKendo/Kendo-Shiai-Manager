@@ -90,6 +90,21 @@ function Body({ body }: { body: LiveCourtBodyView }) {
   }
 }
 
+/**
+ * The live score of a court's current match inside the Overview's court card (#193): the same body,
+ * test IDs (live-court-A/B, live-meta, ...) and tie banner as the Live Scores card, without its
+ * "Court X" heading (the Overview card has one) and without the "Next" line (On Deck follows).
+ */
+export function LiveCourtBlock({ card }: { card: LiveCourtView }) {
+  return (
+    <div className={`${card.className} live-embedded`} data-testid={card.testId}>
+      <div className="live-court-head"><span data-testid="live-meta">{card.meta}</span></div>
+      <Body body={card.body} />
+      <TieFlashBanner court={card.title.replace('Court ', '')} />
+    </div>
+  );
+}
+
 function CourtCard({ card }: { card: LiveCourtView }) {
   return (
     <section className={card.className} data-testid={card.testId}>

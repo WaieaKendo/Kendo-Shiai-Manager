@@ -45,7 +45,7 @@ test('overviewView: a kachinuki division makes the overall line variable (its kn
 
 test('overviewCourtView: a fixed-format court card with its bar as the template printed it', () => {
   assert.deepEqual(overviewCourtView(court()), {
-    title: 'Court A', division: 'Open', round: 'Pool A', progress: '1 / 6 Matches', remaining: '5 Remaining', barStyle: 'width:17%',
+    title: 'Court A', court: 'A', division: 'Open', round: 'Pool A', progress: '1 / 6 Matches', remaining: '5 Remaining', barStyle: 'width:17%',
     rows: [
       { label: 'Current', match: { white: 'P 1', red: 'P 2' } },
       { label: 'On Deck', match: { white: 'P 3', red: '—' } },
@@ -74,4 +74,15 @@ test('overviewCourtView: a kachinuki court has no bar and no fixed total', () =>
 test('overviewView: the courts in the published order', () => {
   const view = overviewView({ kind: 'overview', tournamentName: 'T', overall: { completed: 0, total: 0, remaining: 0, variable: false }, courts: [court(), court({ court: 'B' })] });
   assert.deepEqual(view.courts.map(c => c.title), ['Court A', 'Court B']);
+});
+
+test('#193: a live match replaces the Current row; an idle or finished court keeps it (it carries on, #209)', () => {
+  const individual = { court: 'A', kind: 'individual', meta: { division: 'Open', line: 'Pool A' }, white: { name: 'P 1', dojo: '' }, red: { name: 'P 2', dojo: '' }, points: { W: [], R: [] }, next: null };
+  const live = overviewCourtView(court({ live: individual, href: '/t/t1/court/a' }));
+  assert.deepEqual(live.rows.map(r => r.label), ['On Deck', 'Following']);
+  assert.equal(live.live.testId, 'live-court-A');
+  assert.equal(live.href, '/t/t1/court/a');
+  const idle = overviewCourtView(court({ live: { court: 'A', kind: 'idle' } }));
+  assert.deepEqual(idle.rows.map(r => r.label), ['Current', 'On Deck', 'Following']);
+  assert.equal(overviewCourtView(court()).live, undefined);
 });

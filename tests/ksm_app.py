@@ -125,7 +125,9 @@ _TV_JS = """() => {
 }"""
 
 _LIVE_JS = """(court) => {
-  const card = document.querySelector(`[data-testid="live-scores"] [data-testid="live-court-${court}"]`);
+  // The merged Overview's card (#193); the old Live Scores screen's (hidden) when that is the one shown.
+  const cards = [...document.querySelectorAll(`[data-testid="live-court-${court}"]`)];
+  const card = cards.find(c => c.offsetParent !== null) || null;
   const text = id => (card?.querySelector(`[data-testid="${id}"]`)?.textContent || '').trim();
   // Team matches show a team sheet; its current bout carries the names.
   if (!card) return null;
@@ -505,7 +507,8 @@ class KsmApp:
 
     def nav(self, item):
         """Main navigation: setup, registration, live-scores, overview, results."""
-        self.click(f'nav-{item}')
+        # #193: Live Scores is merged into the Overview; there is no separate tile.
+        self.click('nav-overview' if item == 'live-scores' else f'nav-{item}')
 
     def create_tournament(self, timeout=20):
         """Home page '+ New Tournament' (answers name/password prompts); waits for the cloud ID."""

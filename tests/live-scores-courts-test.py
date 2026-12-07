@@ -119,12 +119,13 @@ def main():
         assert courts['A'].court_screen()['complete'] and len(kids_places) >= 3, courts['A'].court_screen()
         catch_up(courts['A'].revision())
         for device in devices:
-            device.wait_for(lambda d=device: d.live_placements() == kids_places, timeout=10,
-                            message=f'the full-screen placements of Kids ({kids_places})')
+            # #193: the merged Overview always keeps both courts; Kids' placements are in Court A's card.
+            device.wait_for(lambda d=device: (d.live_court('A') or {}).get('placements') == kids_places,
+                            timeout=10, message=f"Kids' placements in Court A's card ({kids_places}); A={device.live_court('A')}, B={device.live_court('B')}")
 
         assert not problems, '\n'.join(problems)
         print(f"PASS Live Scores keeps both courts while one plays, a finished division's placements in its court's card "
-              f'on every device, the full-screen placements once neither court plays ({time.time() - started:.0f}s)')
+              f'on every device  ({time.time() - started:.0f}s)')
         browser.close()
 
 
