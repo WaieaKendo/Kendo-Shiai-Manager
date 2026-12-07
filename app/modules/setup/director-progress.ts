@@ -1,11 +1,12 @@
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectCourtActiveDivision,selectCourtState,selectDivisionCourts,selectPools,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes,selectTeams} from '../selectors.ts';
-import {isTeamMatch,sortTeamMatches} from '../court/court-match-order.ts';
+import {selectAllMatches,selectCourtActiveDivision,selectGrandChampions,selectCourtState,selectDivisionCourts,selectPools,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes,selectTeams} from '../selectors.ts';
+import {individualMatchReady,individualMatchesInOrder,isTeamMatch,sortTeamMatches} from '../court/court-match-order.ts';
+import {ksmNextCourtDivision} from '../react-bridges/court.ts';
 import {championshipLabels,firstRoundName,nextRoundFromName} from '../engine/engine-championship.ts';
 import {matchBelongsToCourt} from '../engine/engine-generation.ts';
 import {championshipCourtFor,isTeamDivision} from '../engine/engine-pools.ts';
 import {ksmRenderOverview} from '../react-bridges/overview.ts';
-import {ksmTeamSettings} from '../registration/team-divisions.ts';
+import {ksmDivisionName,ksmTeamSettings} from '../registration/team-divisions.ts';
 import * as KSMEngine from '../../engine/index.ts';
 function directorMatchLabel(m?){return KSMEngine.directorMatchLabel(m);// moved to app/engine/match-helpers.ts
   }
@@ -99,7 +100,51 @@ export function courtSummaryFor(court?){
   const currentPos=current?KSMEngine.matchIndexIn(ordered,current):-1; // by sync identity, not object identity (#15)
   const later=currentPos>=0?ordered.slice(currentPos+1).filter(m=>!m.done):pending.slice(current?1:0);
   const progress=div?directorDivisionProgress(div,court):{completed:0,total:0,remaining:0,variable:false};
-  return {court,division:div,round:directorMatchLabel(current),...progress,current,onDeck:later[0]||null,following:later[1]||null};
+  let slots=[current,later[0]||null,later[1]||null];
+  // #209: when the court's division runs out, Current / On Deck / Following carry on into the divisions the court
+  // plays next, in the order the court itself moves on (ksmNextCourtDivision()), each tagged with its division.
+  const missing=slots.filter(x=>!x).length;
+  if(missing)slots=fillFromNextDivisions(court,div,slots);
+  return {court,division:div,round:directorMatchLabel(current),...progress,current:slots[0],onDeck:slots[1],following:slots[2]};
+}
+/** The next matches ready on `court` after division `from`, as plain {white,red,division} entries ('division' is the display name). */
+function nextDivisionMatches(court:string,div:string|null,limit:number){
+  const out:any[]=[];
+  const seen=new Set<string>(div?[div]:[]);
+  let d:string|null=div;
+  while(out.length<limit){
+    d=ksmNextCourtDivision(court,d);
+    if(!d||seen.has(d))break;
+    seen.add(d);
+    let arr=selectAllMatches(getState())?.[d]||[];
+    // A copy in the court's order: this runs on every Overview refresh, so it must not write the store.
+    arr=arr.some(isTeamMatch)?sortTeamMatches(d,undefined,true):individualMatchesInOrder(d,arr);
+    const pairs=new Set<string>();
+    for(const m of arr){
+      if(out.length>=limit)break;
+      if(!individualMatchReady(m)||!matchBelongsToCourt(m,court))continue;
+      if(isTeamMatch(m)){
+        const key=m.teamPair||m.teamNodeId||`${m.teamWhite}|${m.teamRed}`;
+        if(pairs.has(key))continue;
+        pairs.add(key);
+        out.push({white:m.teamWhite||'',red:m.teamRed||'',lookaheadDivision:ksmDivisionName(d)});
+      }else out.push({white:m.white||'',red:m.red||'',lookaheadDivision:ksmDivisionName(d)});
+    }
+  }
+  return out;
+}
+/** A grand champion on this court that is not drawn yet has no matches, so it shows as a placeholder. */
+function undrawnGrandChampions(court:string){
+  const all=selectAllMatches(getState())||{};
+  return ((selectGrandChampions(getState())||[]) as any[])
+    .filter(gc=>gc&&gc.court===court&&!(all[gc.id]||[]).length)
+    .map(gc=>({white:'',red:'',lookaheadDivision:String(gc.name||'Grand Champion'),lookaheadNote:`Waiting for ${(gc.sources||[]).map((x:string)=>ksmDivisionName(x)).join(', ')||'its source divisions'}`}));
+}
+function fillFromNextDivisions(court:string,div:string|null,slots:any[]){
+  const need=slots.filter(x=>!x).length;
+  const found=[...nextDivisionMatches(court,div,need),...undrawnGrandChampions(court)].slice(0,need);
+  const it=found[Symbol.iterator]();
+  return slots.map(x=>x||(it.next().value??null));
 }
 export function tournamentSummary(){
   const divisions=Object.keys(selectAllMatches(getState())||{});
