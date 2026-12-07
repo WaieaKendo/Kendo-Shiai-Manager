@@ -72,7 +72,7 @@ function CourtTitle({ court }: { court: OverviewCourtView }) {
     e.preventDefault();
     choose(court.court);
   };
-  return <h2><a className="director-court-link" href={court.href} data-testid={`overview-court-link-${court.court}`} onClick={open}>{court.title}</a></h2>;
+  return <h2><a className="director-court-link" href={court.href} data-testid={`overview-court-link-${court.court}`} aria-label={`${court.title}: open the court page`} onClick={open}>{court.title}</a></h2>;
 }
 
 function CourtCard({ court }: { court: OverviewCourtView }) {

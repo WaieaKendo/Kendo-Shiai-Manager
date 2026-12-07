@@ -71,7 +71,7 @@ function refresh(): void {
 export function startOverviewInput(): void {
   window.addEventListener(OVERVIEW_EVENT, refresh);
   // #193: a score change signals Live Scores (renderPublic()); the merged Overview shows it too.
-  // Only once the Overview was opened (it is computed on demand, not before).
-  window.addEventListener(LIVE_SCORES_EVENT, () => { if (overviewWindow().ksmOverviewInput) refresh(); });
+  // Only while the Overview is shown (it is computed on demand; opening it signals ksm:overview).
+  window.addEventListener(LIVE_SCORES_EVENT, () => { if (overviewWindow().ksmOverviewInput && !document.getElementById('director')?.classList.contains('hidden')) refresh(); });
   if (overviewWindow().ksmOverviewRequested) refresh();
 }
