@@ -7,7 +7,7 @@ npm install          # wrangler (local Cloudflare runtime, used by the API + end
 npm run test:setup   # .venv with Python Playwright + Chromium (browser tests)
 ```
 
-Requirements: Node 20+ and Python 3.10+. No Cloudflare account is needed; tests never touch the deployed site.
+Requirements: Node 24 (see `.nvmrc`; `nvm use`) and Python 3.10+. No Cloudflare account is needed; tests never touch the deployed site.
 
 ## Running
 
