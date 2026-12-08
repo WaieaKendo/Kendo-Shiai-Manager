@@ -125,7 +125,8 @@ export function applyDrawUpdate(div:string,id:string){
   const now=o&&prepareDrawUpdate(div),again=now&&pendingDrawUpdate!.options.find(x=>x.id===id);pendingDrawUpdate=null;
   const shape=(x:any)=>JSON.stringify([x?.pools?.map((p:any)=>p.players.map((q:any)=>[q.name,q.dojo,q.seed])),x?.places?.map((q:any)=>q&&[q.name,q.dojo,q.seed]),x?.courts]);
   if(!o||!again||shape(o)!==shape(again)){closeManagementModal('regenerateModal');alert('People changed since this preview was made. Open Regenerate again to see the current changes.');return}
-  regenerateSingleDivision(div,o.pools||undefined,o.places?{places:o.places,courts:o.courts||{}}:undefined);
+  // Apply the plan just made (its rows are the current registration rows), not the one from when the dialog opened.
+  regenerateSingleDivision(div,again.pools||undefined,again.places?{places:again.places,courts:again.courts||{}}:undefined);
 }
 export function regenerateSingleDivision(div?,keepPools?:readonly import('../../engine/pools.ts').BuiltPool<any>[],keepPlaces?:{places:readonly any[],courts:Record<string,string>}){
   if(!['ready','new'].includes(divisionRegenerationStatus(div))){alert('This division cannot be regenerated after matches have started.');return}

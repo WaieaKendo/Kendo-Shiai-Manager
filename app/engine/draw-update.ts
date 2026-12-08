@@ -294,7 +294,8 @@ export function planBracketUpdate(current: BracketUpdateCurrent, eligible: reado
 
   const courts: Record<string, string> = {};
   const oldCourt = new Map<string, string>(), oldRound = new Map(nodes.map(n => [n.id, n.round]));
-  matches.forEach(m => { if (m.elimNodeId && m.court) oldCourt.set(m.elimNodeId, m.court); });
+  // Only a split division has a court per match; with one court the bracket's sync puts every match on it.
+  if (courtMode === 'split') matches.forEach(m => { if (m.elimNodeId && m.court) oldCourt.set(m.elimNodeId, m.court); });
   const moves: string[] = [];
   for (const nd of tpl) {
     const wanted = singleElimCourtFor(courtMode, nd), have = oldCourt.get(nd.id);
