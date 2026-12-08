@@ -31,6 +31,83 @@ This deliberately avoids unsafe automatic merges of tournament engine state.
 
 Use **Setup → Advanced → Backup → Download Recovery File**. Review the recovery file separately before deciding whether any data needs to be manually re-entered. Never replace a live cloud tournament blindly during an active event.
 
+## Backups and restore check
+
+The server-side backup is `npm run backup`. It is a read-only copy (GET requests only) of every
+tournament in the library, and of the accounts list when you give it an admin sign-in token. It is
+**not** a full copy of everything on the server; the manifest says what it left out.
+
+| | In the backup? |
+|---|---|
+| Every tournament record (revision, payload) | Yes |
+| The library list | Yes |
+| The accounts / access list (people, roles, per-tournament grants, invites) | Yes, **only** with an admin token on a server where sign-in (Auth0) is on (`people.json`) |
+| Staff password hashes | **No.** No endpoint hands them out. A restored tournament gets a new staff password |
+| Restore points (the history inside each tournament) | No, only the current record |
+
+**1. Take a backup.** From the repository folder, with the URL of the server to copy:
+
+```bash
+npm run backup -- <base URL>
+```
+
+To include the accounts list you need an admin's Auth0 access token (there is no button in the app
+for copying one yet, and production has sign-in off until #134, so today production has no accounts list to save). Give it through the environment, never as an argument. Leave a space in front of the command so
+the shell does not keep it in history, or paste the token at a prompt:
+
+```bash
+ read -rs KSM_BACKUP_TOKEN && export KSM_BACKUP_TOKEN && npm run backup -- <base URL>; unset KSM_BACKUP_TOKEN
+```
+
+The backup is written to `backups/<host>-<UTC time>/` (`backups/` is git-ignored) with owner-only
+permissions (folder 0700, files 0600). The terminal shows counts and tournament names only: never
+the token, emails or hashes. The token is sent only to the URL you gave, and never over plain `http`
+to a non-local server. Check `manifest.json`: `failed` is 0, `count` equals the tournaments in the
+app's Library, and `included` lists what was and was not saved (`accounts`, `staffPasswordHashes`).
+A server with sign-in off has no accounts list, and the manifest says so.
+
+**2. Check it (every time, before relying on it).**
+
+```bash
+npm run backup:verify -- backups/<folder>
+```
+
+This confirms that `manifest.json`, `library.json` and every tournament file parse, that each record
+has a `revision` and a `payload` (and matches the manifest), that `people.json` (if included) has its
+lists, and that no file is readable by other users. It prints counts only.
+
+**3. Prove a restore works (a local server or the dev site, never production).** In one terminal,
+start a throwaway local server with sign-in off and made-up data, for example:
+
+```bash
+npm run build && npx wrangler dev --ip 127.0.0.1 --port 8787 --var AUTH0_DOMAIN: --var AUTH0_AUDIENCE: --var AUTH0_CLIENT_ID: --var ADMIN_EMAILS:
+```
+
+Then, in another terminal:
+
+```bash
+npm run backup:verify -- backups/<folder> --restore http://127.0.0.1:8787 [--id <tournament id>]
+```
+
+It creates one tournament on that server from the backup's payload (the same call as Load Tournament
+File), reads it back and compares it with the backup. The copy gets a new id and a throwaway staff
+password that is not printed (set `KSM_RESTORE_STAFF_PASSWORD` to choose one, then open the copy in the app and look it over). Delete the copy afterwards.
+The script refuses the production addresses, and any non-local server unless you add
+`--allow-remote` (use that only for the dev site; set `KSM_BACKUP_TOKEN` to an admin token there, since sign-in is on).
+
+**What a restore does not cover yet.** The accounts list is saved for the record and for rebuilding
+by hand (the Admin people page: re-add the admins and creators, and each tournament's owners and
+directors), but there is no import for it. Staff password hashes cannot be saved at all without a
+new, admin-only Worker endpoint; until one exists, plan on setting a new staff password for every
+restored tournament. A restore always makes a NEW tournament (new id), so old links and slugs do not
+come back by themselves. Practise this check before a risky step; do not discover the gaps during one.
+
+**Where to keep the copies.** The folder holds participant names and, with the accounts list, email
+addresses and who may do what. Never put it in GitHub, an issue, a chat or a shared drive. Keep two
+copies outside the repository: the Mac's own backup disk and an encrypted personal cloud folder
+(owner-only access). The token is a credential: never save it in a file; it expires on its own, and
+signing out ends it.
+
 ## Production checks
 
 - `/api/health` returns `ok: true` and version `3.14.0`.

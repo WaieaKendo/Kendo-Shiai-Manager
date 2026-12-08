@@ -21,10 +21,22 @@ const records = {
 };
 let library = [{ id: A, name: 'AHKC', updatedAt: records[A].updatedAt }, { id: B, name: 'Practice', updatedAt: records[B].updatedAt }];
 const requests = [];
-const server = http.createServer((req, res) => {
+const FAKE_TOKEN = 'fake-test-token-not-a-secret';
+const people = { users: [{ userId: 'u1', email: 'fake.person@example.test', roles: ['admin'], tournamentAccess: [] }], invites: [{ email: 'invited@example.test', scope: 'global', role: 'creator' }] };
+const posted = [];
+const server = http.createServer(async (req, res) => {
   requests.push(`${req.method} ${req.url}`);
   const send = (status, body) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)); };
+  if (req.method === 'POST' && req.url === '/api/tournaments') {
+    let text = ''; for await (const chunk of req) text += chunk;
+    const body = JSON.parse(text); posted.push(body);
+    const newId = '44444444-4444-4444-8444-444444444444';
+    records[newId] = { schemaVersion: '1.2', tournamentId: newId, revision: 1, payload: body.payload };
+    return send(200, records[newId]);
+  }
   if (req.method !== 'GET') return send(405, { error: 'read-only test server' });
+  if (req.url === '/api/people' && req.headers.authorization === 'Bearer fake-signin-off') return send(404, { error: 'Auth0 disabled' });
+  if (req.url === '/api/people') return req.headers.authorization === `Bearer ${FAKE_TOKEN}` ? send(200, people) : send(401, { error: 'Sign in again.' });
   if (req.url === '/api/health') return send(200, { ok: true, version: '9.8.7' });
   if (req.url === '/api/tournaments') return send(200, library);
   const id = req.url.match(/^\/api\/tournaments\/([0-9a-f-]+)$/)?.[1];
@@ -34,7 +46,11 @@ const server = http.createServer((req, res) => {
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
 const run = (script, ...args) => new Promise(resolve => {
-  const child = spawn(process.execPath, [path.join(root, 'scripts', script), ...args], { cwd: root });
+  // A trailing `--token-from-env <env object>` pair passes extra environment variables.
+  let env = {};
+  const at = args.indexOf('--token-from-env');
+  if (at >= 0) { env = args[at + 1]; args = args.slice(0, at); }
+  const child = spawn(process.execPath, [path.join(root, 'scripts', script), ...args], { cwd: root, env: { ...process.env, KSM_BACKUP_TOKEN: '', ...env } });
   let out = '';
   child.stdout.on('data', d => { out += d; }); child.stderr.on('data', d => { out += d; });
   child.on('close', code => resolve({ code, out }));
@@ -43,6 +59,7 @@ const run = (script, ...args) => new Promise(resolve => {
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'ksm-backup-'));
 try {
   const ok = await run('backup-tournaments.mjs', base + '/', '--out', out);
+  const getsOnly = requests.length;
   const dirs = fs.readdirSync(out);
   const dir = path.join(out, dirs[0] || 'none');
   const read = file => JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
@@ -63,7 +80,55 @@ try {
     'a tournament that cannot be read fails the run (exit 1) and is named in the manifest; the others are still saved');
   const usage = await run('backup-tournaments.mjs', 'not-a-url');
   check(usage.code === 1 && /usage/.test(usage.out), 'a missing or bad base URL is refused');
-  check(requests.length > 0 && requests.every(r => r.startsWith('GET ')), `read-only: only GET requests (${requests.length})`);
+  check(getsOnly > 0 && requests.slice(0, getsOnly).every(r => r.startsWith('GET ')), `read-only: the first backup sends only GET requests (${getsOnly})`);
+
+  // Accounts list: without a token it is skipped (and said so); with one it is saved; owner-only files.
+  check(manifest.included.accounts.included === false && /KSM_BACKUP_TOKEN/.test(manifest.included.accounts.reason)
+    && manifest.included.staffPasswordHashes.included === false && !fs.existsSync(path.join(dir, 'people.json')),
+  'without a token: no people.json, and the manifest says the accounts list and password hashes are not included');
+  check(/NOT included/.test(ok.out), 'the terminal also says what was not included');
+  const modeOf = p => fs.statSync(p).mode & 0o777;
+  check(modeOf(dir) === 0o700 && fs.readdirSync(dir).every(f => modeOf(path.join(dir, f)) === 0o600), 'backup folder is 0700 and every file 0600');
+
+  const withToken = await run('backup-tournaments.mjs', base, '--out', out, '--token-from-env', { KSM_BACKUP_TOKEN: FAKE_TOKEN });
+  const tokenDir = fs.readdirSync(out).filter(d => d !== dirs[0] && d !== second).map(d => path.join(out, d))[0];
+  const tokenManifest = tokenDir ? JSON.parse(fs.readFileSync(path.join(tokenDir, 'manifest.json'), 'utf8')) : {};
+  check(withToken.code === 1 && tokenManifest.failed === 1, 'the earlier GONE tournament still fails the run (exit 1) with a token');
+  library = library.filter(row => row.id !== GONE);
+  const full = await run('backup-tournaments.mjs', base, '--out', out, '--token-from-env', { KSM_BACKUP_TOKEN: FAKE_TOKEN });
+  const fullDir = fs.readdirSync(out).map(d => path.join(out, d)).filter(d => d !== tokenDir && d !== dir && !d.endsWith(second || '!')).sort().pop();
+  const fullManifest = JSON.parse(fs.readFileSync(path.join(fullDir, 'manifest.json'), 'utf8'));
+  check(full.code === 0 && fullManifest.included.accounts.included && fullManifest.included.accounts.users === 1 && fullManifest.included.accounts.invites === 1
+    && JSON.stringify(JSON.parse(fs.readFileSync(path.join(fullDir, 'people.json'), 'utf8'))) === JSON.stringify(people), 'with a token: people.json saved and listed in the manifest');
+  check((fs.statSync(path.join(fullDir, 'people.json')).mode & 0o777) === 0o600, 'people.json is 0600');
+  check(!full.out.includes(FAKE_TOKEN) && !full.out.includes('example.test'), 'neither the token nor anything from people.json is printed');
+  const wrong = await run('backup-tournaments.mjs', base, '--out', out, '--token-from-env', { KSM_BACKUP_TOKEN: 'wrong-fake-token' });
+  check(wrong.code === 1 && /accounts list: GET \/api\/people: HTTP 401/.test(wrong.out) && !wrong.out.includes('wrong-fake-token') && !wrong.out.includes('Sign in again'),
+    'a rejected token fails the run, naming only the status');
+  const off = await run('backup-tournaments.mjs', base, '--out', out, '--token-from-env', { KSM_BACKUP_TOKEN: 'fake-signin-off' });
+  check(off.code === 0 && /sign-in \(Auth0\) is off/.test(off.out), 'a server with sign-in off (404 on /api/people) is not a failure: it has no accounts list');
+  const plain = await run('backup-tournaments.mjs', 'http://example.invalid', '--out', out, '--token-from-env', { KSM_BACKUP_TOKEN: FAKE_TOKEN });
+  check(plain.code === 1 && /plain http/.test(plain.out), 'a token is never sent over plain http to a non-local server');
+
+  // Verify + restore check.
+  const verified = await run('verify-backup.mjs', fullDir);
+  check(verified.code === 0 && /backup check passed/.test(verified.out) && /included \(1 accounts, 1 invites\)/.test(verified.out) && !verified.out.includes('example.test'), 'verify: a good backup passes without printing any account detail');
+  const restored = await run('verify-backup.mjs', fullDir, '--restore', base, '--id', A, '--token-from-env', {});
+  check(restored.code === 0 && /restored one tournament/.test(restored.out) && /payload identical/.test(restored.out)
+    && posted.length === 1 && JSON.stringify(posted[0].payload) === JSON.stringify(records[A].payload) && posted[0].staffPassword.length >= 8 && !restored.out.includes(posted[0].staffPassword),
+  'restore check: one tournament restored to a local server from its payload, read back identical, throwaway password never printed');
+  const prod = await run('verify-backup.mjs', fullDir, '--restore', 'https://tournament.hawaiikendofederation.org', '--allow-remote');
+  const prod2 = await run('verify-backup.mjs', fullDir, '--restore', 'https://kendoshiaimanager-cloud-staging.example.workers.dev', '--allow-remote');
+  const remote = await run('verify-backup.mjs', fullDir, '--restore', 'https://dev.example.test');
+  check(prod.code === 1 && /production/.test(prod.out) && prod2.code === 1 && /production/.test(prod2.out) && remote.code === 1 && /--allow-remote/.test(remote.out), 'restore refuses production hosts, and any non-local target without --allow-remote');
+  const broken = path.join(out, 'broken'); fs.cpSync(fullDir, broken, { recursive: true });
+  fs.writeFileSync(path.join(broken, `${A}.json`), '{ not json');
+  fs.writeFileSync(path.join(broken, `${B}.json`), JSON.stringify({ tournamentId: B, revision: 2 }));
+  const brokenResult = await run('verify-backup.mjs', broken);
+  check(brokenResult.code === 1 && /PROBLEM .*11111111.*does not parse/.test(brokenResult.out) && /PROBLEM .*22222222.*no payload/.test(brokenResult.out), 'verify: an unparsable file and a record without payload are named');
+  fs.chmodSync(path.join(fullDir, 'people.json'), 0o644);
+  const loose = await run('verify-backup.mjs', fullDir);
+  check(loose.code === 1 && /readable by other users/.test(loose.out), 'verify: flags files readable by other users');
 
   const healthy = await run('health-check.mjs', base, '--version', '9.8.7', '--attempts', '2', '--delay', '10');
   check(healthy.code === 0 && /healthy/.test(healthy.out), 'health check passes on the expected version');

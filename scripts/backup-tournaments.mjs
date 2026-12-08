@@ -1,17 +1,24 @@
 #!/usr/bin/env node
-// Read-only export of every tournament on a KSM server, before any risky production step
-// (a deploy with a data change, a Durable Object migration, the production rename).
+// Export of every tournament on a KSM server (and, with an admin token, its accounts list), before
+// any risky production step (a deploy with a data change, a Durable Object migration, the rename).
 //
 //   npm run backup -- <base URL> [--out <dir>]
-//   npm run backup -- <site URL>   (e.g. the production workers.dev address, or https://ksm-tournament.pages.dev)
+//   KSM_BACKUP_TOKEN=<admin sign-in token> npm run backup -- <base URL>   (also saves people.json)
 //
-// Only GET requests: /api/health, /api/tournaments (the library), then /api/tournaments/<id> for
-// each one. Writes <out>/<host>-<UTC date and time>/ (default <out>: backups/, git-ignored):
-//   manifest.json      base URL, time, server version, every tournament with revision and file
+// Only GET requests: /api/health, /api/tournaments (the library), /api/tournaments/<id> for each
+// one and, only when KSM_BACKUP_TOKEN is set, /api/people (admin only). Writes
+// <out>/<host>-<UTC date and time>/ (default <out>: backups/, git-ignored), folder mode 0700 and
+// files mode 0600 (owner only):
+//   manifest.json      base URL, time, server version, every tournament with revision and file,
+//                      and what was and was NOT included (accounts, password hashes)
 //   library.json       the library as the server returned it
 //   <id>.json          each tournament record, exactly as GET /api/tournaments/<id> returns it
-// The records are what the server hands any client: staff password hashes are never included,
-// so a restore needs a new staff password (docs/DEPLOYMENT.md, "Backups").
+//   people.json        the accounts/access list as GET /api/people returns it (token only)
+// Staff password hashes are never included: no endpoint hands them out (the manifest says so).
+// The token is read from the environment only (never a command-line argument, so it is not in the
+// process list or shell history), is sent only to <base URL> (redirects are refused), and neither
+// the token nor anything from people.json is ever printed. After a backup run
+// `npm run backup:verify -- <folder>` (docs/CLOUD_OPERATIONS.md, "Backups and restore check").
 // Only tournaments in the library are found (every save updates it). Exit code 1 if any fails.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,15 +27,24 @@ const args = process.argv.slice(2);
 const flag = name => { const i = args.indexOf(name); return i >= 0 ? args.splice(i, 2)[1] : undefined; };
 const outRoot = flag('--out') || 'backups';
 const base = args.find(a => !a.startsWith('-'))?.replace(/\/+$/, '');
+const token = (process.env.KSM_BACKUP_TOKEN || '').trim();
 if (!base || !/^https?:\/\/[^/]+$/.test(base)) {
   console.error('usage: npm run backup -- <base URL, e.g. https://host.workers.dev> [--out <dir>]');
   process.exit(1);
 }
 
-async function getJson(pathname) {
-  const response = await fetch(base + pathname, { method: 'GET', headers: { accept: 'application/json' } });
+const isLocal = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(base);
+if (token && !base.startsWith('https://') && !isLocal) {
+  console.error('refusing to send KSM_BACKUP_TOKEN over plain http to a non-local server');
+  process.exit(1);
+}
+
+// secret: the response body can hold people's emails, so an error names the status only.
+async function getJson(pathname, { secret = false } = {}) {
+  const headers = { accept: 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) };
+  const response = await fetch(base + pathname, { method: 'GET', headers, redirect: 'error' });
   const text = await response.text();
-  if (!response.ok) throw new Error(`GET ${pathname}: HTTP ${response.status} ${text.slice(0, 200)}`);
+  if (!response.ok) throw new Error(`GET ${pathname}: HTTP ${response.status}${secret ? '' : ' ' + text.slice(0, 200)}`);
   try { return JSON.parse(text); } catch { throw new Error(`GET ${pathname}: not JSON (${text.slice(0, 80)})`); }
 }
 
@@ -38,8 +54,9 @@ const library = await getJson('/api/tournaments');
 if (!Array.isArray(library)) throw new Error('GET /api/tournaments: expected a list');
 let dir = path.join(outRoot, `${new URL(base).host.replace(/[^\w.-]/g, '_')}-${takenAt.replace(/:/g, '-').replace(/\.\d+Z$/, 'Z')}`);
 for (let n = 2; fs.existsSync(dir); n++) dir = dir.replace(/(Z)(-\d+)?$/, `$1-${n}`); // two runs in one second
-fs.mkdirSync(dir, { recursive: true });
-const save = (file, data) => fs.writeFileSync(path.join(dir, file), JSON.stringify(data, null, 2) + '\n');
+fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+fs.chmodSync(dir, 0o700); // mkdir's mode is cut by the umask; the parent backups/ folder keeps its own
+const save = (file, data) => fs.writeFileSync(path.join(dir, file), JSON.stringify(data, null, 2) + '\n', { mode: 0o600 });
 save('library.json', library);
 
 const tournaments = [];
@@ -56,7 +73,36 @@ for (const row of library) {
     console.error(`FAILED ${id}  ${row.name}: ${error.message}`);
   }
 }
+// The accounts/access list: admin sign-in only, so it needs the token (and a server with sign-in on).
+let accounts = { included: false, reason: 'no KSM_BACKUP_TOKEN was given (an admin sign-in token is needed)' };
+let accountsFailed = false;
+if (token) {
+  try {
+    const people = await getJson('/api/people', { secret: true });
+    if (!people || !Array.isArray(people.users) || !Array.isArray(people.invites)) throw new Error('GET /api/people: unexpected shape');
+    save('people.json', people);
+    accounts = { included: true, file: 'people.json', users: people.users.length, invites: people.invites.length };
+    console.log(`saved people.json  ${people.users.length} accounts, ${people.invites.length} invites`);
+  } catch (error) {
+    // 404 is what a server with sign-in off answers: it has no accounts, so nothing is missing.
+    if (/HTTP 404$/.test(error.message)) accounts = { included: false, reason: 'sign-in (Auth0) is off on this server, so it has no accounts list' };
+    else {
+      accountsFailed = true;
+      accounts = { included: false, reason: error.message };
+      console.error(`FAILED accounts list: ${error.message}`);
+    }
+  }
+}
 const failed = tournaments.filter(t => t.error);
-save('manifest.json', { baseUrl: base, takenAt, serverVersion: health.version, count: tournaments.length, failed: failed.length, tournaments });
+save('manifest.json', {
+  baseUrl: base, takenAt, serverVersion: health.version, count: tournaments.length, failed: failed.length, tournaments,
+  included: {
+    tournamentRecords: true,
+    accounts,
+    staffPasswordHashes: { included: false, reason: 'no endpoint returns them; a restored tournament needs a new staff password' },
+    restorePoints: { included: false, reason: 'only the current record of each tournament is exported' },
+  },
+});
 console.log(`${tournaments.length - failed.length}/${tournaments.length} tournaments backed up to ${dir} (server ${health.version})`);
-if (failed.length) process.exit(1);
+if (!accounts.included) console.log(`NOT included: accounts list (${accounts.reason}), staff password hashes.`);
+if (failed.length || accountsFailed) process.exit(1);
