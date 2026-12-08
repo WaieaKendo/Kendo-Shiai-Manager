@@ -179,11 +179,69 @@
 .setup-division-table tbody tr:hover{
   background:#fff9ec;
 }
-.setup-division-table input[type="checkbox"]{
+.setup-division-table input[type="checkbox"]:not(.setup-switch){
   width:18px !important;
   height:18px !important;
   min-height:0 !important;
   accent-color:#b43d3d;
+}
+/* Enabled switch (#203): the same native checkbox, drawn as a track and a knob (theme tokens only). */
+.setup-division-table input.setup-switch{
+  -webkit-appearance:none;
+  appearance:none;
+  position:relative;
+  display:block;
+  width:44px !important;
+  min-width:44px;
+  height:26px !important;
+  min-height:0 !important;
+  margin:0 auto;
+  padding:0;
+  border:1px solid var(--line-strong,var(--line));
+  border-radius:999px;
+  background:var(--muted);
+  cursor:pointer;
+  transition:background .15s ease,border-color .15s ease;
+}
+.setup-division-table input.setup-switch::before{
+  content:"";
+  position:absolute;
+  top:2px;
+  left:2px;
+  width:20px;
+  height:20px;
+  border-radius:50%;
+  background:var(--card);
+  box-shadow:var(--shadow-soft,none);
+  transition:transform .15s ease;
+}
+.setup-division-table input.setup-switch:checked{
+  background:var(--green);
+  border-color:var(--green);
+}
+.setup-division-table input.setup-switch:checked::before{
+  transform:translateX(18px);
+}
+.setup-division-table input.setup-switch:focus-visible{
+  outline:3px solid var(--red);
+  outline-offset:2px;
+  box-shadow:none;
+}
+.setup-division-table input.setup-switch:disabled{
+  opacity:.5;
+  cursor:not-allowed;
+}
+@media(max-width:760px){
+  /* A 44px tap target on phones and tablets: the hit area grows, the drawn switch does not. */
+  .setup-division-table td input.setup-switch{
+    margin:0;
+    outline-offset:2px;
+  }
+  .setup-division-table input.setup-switch::after{
+    content:"";
+    position:absolute;
+    inset:-9px -4px;
+  }
 }
 .setup-division-table select{
   min-height:40px;
