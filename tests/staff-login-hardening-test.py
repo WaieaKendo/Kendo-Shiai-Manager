@@ -88,6 +88,7 @@ def main():
         court_token = court.staff_session()
         assert court_token.startswith('ksmst_') and court_token != token, 'Court A: no session token of its own'
         court.open_court('A')
+        court.take_over()  # the director scored first: one active scorer per match (#215)
         court.score_point('R', 'K')
         court.wait_idle()
         court.wait_for(lambda: any(what == 'live socket' and key for what, key in court_keys), message='Court A staff live connection')
@@ -121,6 +122,7 @@ def main():
                                               body='{"error":"Staff session expired. Use Staff Login again.","code":"session-expired"}') \
             if route.request.method == 'PUT' else route.continue_()
         director.page.route('**/api/tournaments/**', expired)
+        director.take_over()  # Court A holds the match now
         director.score_point('R', 'K')
         director.wait_for(lambda: director.page.inner_text('[data-testid="staff-auth"]').strip() == 'Staff Login',
                           message='the director to be logged out by the expired session')
@@ -145,6 +147,8 @@ def main():
         assert refused.startswith('Too many incorrect Staff passwords. Try again in '), refused
         assert guesser.page.inner_text('[data-testid="staff-auth"]').strip() == 'Staff Login'
         # Logged-in devices keep scoring during the wait (their token is no password attempt).
+        if court.page.is_visible('[data-testid="match-claim"]'):
+            court.take_over()  # the director's Take over reached the server before its session expired (#215)
         court.score_point('R', 'M')
         court.wait_idle()
         spectator.wait_for(lambda: spectator.revision() >= court.revision(), message='the spectator to follow the court')

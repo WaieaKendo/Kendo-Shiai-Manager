@@ -105,6 +105,8 @@ interface Match {
   court?: Court;
   origin?: MatchOrigin;
   completedResult?: CompletedResult;
+  /** The device that is scoring this match now (#215, app/modules/court/match-claim.ts); gone once the match is finished. */
+  scoredBy?: { clientId: string; tabId: string; name: string; at: number };
   /** Pool label; for championship matches the round name ('Championship' in older data). */
   pool?: string;
   /** Round name for championship/elimination bouts, position name ('Senpo', ...) for team bouts. */

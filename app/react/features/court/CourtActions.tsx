@@ -25,6 +25,7 @@ interface CourtWindow {
   redo?: () => void;
   openFusenDialog?: () => void;
   nextMatch?: () => void;
+  takeOverMatch?: () => void;
 }
 
 const courtWindow = (): CourtWindow => window as unknown as CourtWindow;
@@ -51,12 +52,17 @@ function press(b: ScoreButton) {
   else w.hansoku?.(b.side);
 }
 
+function useClaim() {
+  return courtActionsView(useSyncExternalStore(subscribe, snapshot, () => STATIC_ACTIONS)).claim;
+}
+
 function Panel({ side }: { side: Side }) {
+  const held = useClaim() !== null;
   return (
     <div className={`control-panel ${side === 'W' ? 'white' : 'red'}-control-panel`}>
       <div className="score-buttons sk-score-buttons">
         {scoreButtons(side).map(b => (
-          <button key={b.testId} onClick={() => press(b)} data-testid={b.testId}>
+          <button key={b.testId} onClick={() => press(b)} disabled={held} data-testid={b.testId}>
             <span className="point-letter">{b.letter}</span><span className="point-name">{b.name}</span>
           </button>
         ))}
@@ -93,8 +99,16 @@ export function CourtActions({ icons = DEFAULT_COURT_ACTION_ICONS }: { icons?: C
   const scoreInput = useSyncExternalStore(subscribeMatch, scoreboard, () => EMPTY_SCOREBOARD);
   const next = nextMatchView(scoreInput);
   const w = courtWindow;
+  const held = view.claim !== null;
   return (
     <>
+      {view.claim && (
+        <div className="match-claim-banner" data-testid="match-claim" role="status" style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', padding: '10px 14px', borderRadius: '10px', background: 'var(--ksm-warning-bg, #fff4d6)', color: 'var(--ksm-warning-text, #5a3d00)', border: '1px solid var(--ksm-warning-border, #e0b84c)' }}>
+          <strong>Being scored on {view.claim.holder}</strong>
+          <span>You can watch it, but not score it from here.</span>
+          <button type="button" className="action-btn" onClick={() => w().takeOverMatch?.()} data-testid="match-claim-take-over">Take over</button>
+        </div>
+      )}
       <button id="undoBtn" className="action-btn undo-action" onClick={() => w().undo?.()} disabled={view.undo.disabled} data-testid="undo">
         <UndoIcon icon={icons.undo} mirrored={false} />
         <span className="action-label">{view.undo.label}</span>
@@ -103,11 +117,11 @@ export function CourtActions({ icons = DEFAULT_COURT_ACTION_ICONS }: { icons?: C
         <UndoIcon icon={icons.undo} mirrored={true} />
         <span className="action-label">{view.redo.label}</span>
       </button>
-      <button className="action-btn fusen-action" onClick={() => w().openFusenDialog?.()} disabled={fusen.disabled} data-testid="fusen-gachi">
+      <button className="action-btn fusen-action" onClick={() => w().openFusenDialog?.()} disabled={fusen.disabled || held} data-testid="fusen-gachi">
         <span className="action-symbol flag-symbol" aria-hidden="true">{icons.fusen}</span>
         <span>{fusen.label}</span>
       </button>
-      <button className="primary next-match-btn action-btn" onClick={() => w().nextMatch?.()} disabled={next.disabled} data-testid="next-match">
+      <button className="primary next-match-btn action-btn" onClick={() => w().nextMatch?.()} disabled={next.disabled || held} data-testid="next-match">
         <span className="action-symbol next-symbol" aria-hidden="true">{icons.next}</span>
         <span>
           {next.label === HIKIWAKE_NEXT_LABEL ? <>Next Match <small className="next-sub">(Hikiwake)</small></> : next.label}

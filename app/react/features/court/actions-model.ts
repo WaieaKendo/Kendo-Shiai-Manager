@@ -41,9 +41,16 @@ export interface HistoryButtonInput {
   label: string;
 }
 
+/** Another device is scoring the match on the court (#215, app/modules/court/match-claim.ts): its name. */
+export interface MatchClaimInput {
+  holder: string;
+}
+
 export interface CourtActionsInput {
   undo: HistoryButtonInput;
   redo: HistoryButtonInput;
+  /** Set while another device holds the match: the banner, and every scoring control disabled. */
+  claim?: MatchClaimInput | null;
 }
 
 /** The static markup (app/index.html), before updateUndoButton() ran: Redo disabled. */
@@ -52,7 +59,7 @@ export const STATIC_ACTIONS: CourtActionsInput = {
   redo: { disabled: true, label: 'Redo' },
 };
 
-export type CourtActionsView = CourtActionsInput;
+export type CourtActionsView = CourtActionsInput & { claim: MatchClaimInput | null };
 
 /**
  * Owner decision 4 (#29): the button shows "Fusen-sho" (display text only; the action, its stored
@@ -73,5 +80,7 @@ export function fusenButtonView(hasMatch: boolean): FusenButtonView {
 
 export function courtActionsView(input: CourtActionsInput): CourtActionsView {
   const button = (b: HistoryButtonInput): HistoryButtonInput => ({ disabled: Boolean(b.disabled), label: b.label });
-  return { undo: button(input.undo), redo: button(input.redo) };
+  const claim = input.claim ? { holder: String(input.claim.holder || 'another device') } : null;
+  // A match held by another device: nothing is pressed from here, so Undo, Redo, Fusen-sho and Next Match are off too.
+  return { undo: claim ? { ...button(input.undo), disabled: true } : button(input.undo), redo: claim ? { ...button(input.redo), disabled: true } : button(input.redo), claim };
 }

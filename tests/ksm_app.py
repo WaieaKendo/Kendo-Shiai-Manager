@@ -217,6 +217,11 @@ class KsmApp:
         """
         self.expected[prefix] = accept
 
+    def take_over(self):
+        """Court screen: another device is scoring this match (#215); Take over -> confirm."""
+        self.expect_dialog('Take over', accept=True)
+        self.click('match-claim-take-over')
+
     def wait_for_dialogs(self, count=1, timeout=10):
         """Wait until `count` expected dialogs have been seen (see expect_dialog); returns them.
 

@@ -200,9 +200,11 @@ test('actions: the module copies the request', () => {
   startCourtInput();
   const request = { undo: { disabled: false, label: 'Undo' }, redo: { disabled: true, label: 'Redo' } };
   win.ksmSignalCourtActions(request);
-  assert.deepEqual(win.ksmCourtActionsInput, request);
+  assert.deepEqual(win.ksmCourtActionsInput, { ...request, claim: null });
   assert.notEqual(win.ksmCourtActionsInput, request);
   assert.notEqual(win.ksmCourtActionsInput.undo, request.undo);
+  win.ksmSignalCourtActions({ ...request, claim: { holder: 'Court Device 2' } });
+  assert.deepEqual(win.ksmCourtActionsInput.claim, { holder: 'Court Device 2' }, 'the holder of a match another device scores is published (#215)');
 });
 
 // -------------------------------------------------------------------------------- scoreboard signal

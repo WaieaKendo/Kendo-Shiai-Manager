@@ -21,15 +21,23 @@ test('scoreButtons: every test ID once across both panels', () => {
 });
 
 test('STATIC_ACTIONS: the static markup (Undo enabled, Redo disabled)', () => {
-  assert.deepEqual(courtActionsView(STATIC_ACTIONS), { undo: { disabled: false, label: 'Undo' }, redo: { disabled: true, label: 'Redo' } });
+  assert.deepEqual(courtActionsView(STATIC_ACTIONS), { undo: { disabled: false, label: 'Undo' }, redo: { disabled: true, label: 'Redo' }, claim: null });
 });
 
 test('courtActionsView: shows what updateUndoButton() published', () => {
   const input = { undo: { disabled: true, label: 'Undo' }, redo: { disabled: false, label: 'Redo' } };
-  assert.deepEqual(courtActionsView(input), input);
+  assert.deepEqual(courtActionsView(input), { ...input, claim: null });
   const view = courtActionsView(input);
   view.undo.disabled = false;
   assert.equal(input.undo.disabled, true, 'does not share the published object');
+});
+
+test('courtActionsView: a match held by another device turns Undo and Redo off and names the holder (#215)', () => {
+  const view = courtActionsView({ undo: { disabled: false, label: 'Undo' }, redo: { disabled: false, label: 'Redo' }, claim: { holder: 'Court Device 2' } });
+  assert.deepEqual(view.claim, { holder: 'Court Device 2' });
+  assert.equal(view.undo.disabled, true);
+  assert.equal(view.redo.disabled, true);
+  assert.equal(courtActionsView({ undo: { disabled: false, label: 'Undo' }, redo: { disabled: false, label: 'Redo' }, claim: { holder: '' } }).claim.holder, 'another device');
 });
 
 test('default action icons: the legacy undo arrow (64x64, two paths, first one round-joined)', () => {

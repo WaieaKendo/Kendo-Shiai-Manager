@@ -22,6 +22,7 @@ import {showKsmToast} from '../sync/cloud-realtime-save-and-load.ts';
 import {cloudSession,updateSaveStatus} from '../sync/cloud-session-and-autosave.ts';
 import {KSM_LOCAL_VIEW_STATE_KEYS,cloneJson,courtMatchOpsWrites,historyEntryIdentity,matchHasSyncIdentity,matchSyncIdentity} from '../sync/sync-state-and-rebase.ts';
 import {KSM_TAB_ID} from '../sync/two-tabs.ts';
+import {claimHeldByOther,claimNeedsWrite,claimsApply,isScoringLabel,newClaim} from './match-claim.ts';
 import * as KSMEngine from '../../engine/index.ts';
 export function loadScoreFromMatch(m?){
   if(!m || m.done){ksmSetScore(ksmEmptyScore());return;}
@@ -113,7 +114,10 @@ function stampHistoryPatchMatchIdentity(patch?,before?,after?){return KSMEngine.
 export function performCourtAction(label?,fn?){return holdNotifications(()=>{
   // A division picked before Staff Login reaches the court's pointer with this action's save (not its Undo entry).
   syncOwnCourtPointer();
+  // One active scorer per match (#215): another device holds this match, so nothing is scored or finished from here.
+  if(!/^Take over/.test(String(label||''))&&refuseWhenHeldByOther())return undefined;
   ensureCourtHistory();const court=currentHistoryCourt(),before=historyComparableState();
+  writeClaimBeforeAction(label);
   const result=fn();const after=historyComparableState(),patches=buildHistoryPatches(before,after).map(patch=>stampHistoryPatchMatchIdentity(patch,before,after));
   // The entry is built whole, then recorded with the Redo list cleared, in one court/actionRecorded (#15 PR 13b).
   if(patches.length)ksmRecordCourtAction(court,withCourtHistoryIdentity({format:'patch-v1',label:label||'Action',court,when:new Date().toISOString(),clientId:cloudSession?.clientId||'',tabId:KSM_TAB_ID,revision:cloudSession?.revision||0,patches},before,after));
@@ -206,7 +210,7 @@ export function updateUndoButton(){
   // The React action row (35-react-court.js) draws the buttons: signal whether Undo/Redo may
   // be pressed (the labels stay plain "Undo"/"Redo").
   ensureCourtHistory();const court=currentHistoryCourt(),undoStack=selectCourtActionHistory(getState())[court],redoStack=selectCourtRedoHistory(getState())[court];
-  ksmSignalCourtActions({undo:{disabled:!undoStack.length||undoStopsAtFinishedMatch(undoStack[undoStack.length-1],redoStack),label:'Undo'},redo:{disabled:!redoStack.length,label:'Redo'}});
+  ksmSignalCourtActions({undo:{disabled:!undoStack.length||undoStopsAtFinishedMatch(undoStack[undoStack.length-1],redoStack),label:'Undo'},redo:{disabled:!redoStack.length,label:'Redo'},claim:claimForScreen()});
 }
 /**
  * #215 (owner decision 2026-12-07): Undo is per match. A Next Match may be taken back (the scorekeeper's mis-tap) and then the
@@ -463,6 +467,7 @@ export function undo(){return holdNotifications(()=>{
   syncOwnCourtPointer();
   ensureCourtHistory();const court=currentHistoryCourt(),stack=selectCourtActionHistory(getState())[court],action=stack[stack.length-1];
   if(!action){updateSaveStatus('Nothing to undo');updateUndoButton();return false}
+  if(refuseWhenHeldByOther())return false;
   if(undoStopsAtFinishedMatch(action,selectCourtRedoHistory(getState())[court])){updateSaveStatus('Undo stops at the last finished match');updateUndoButton();return false}
   moveCourtHistory('undo',court,action);
   updateUndoButton();updateSaveStatus('Undid '+action.label+courtHistorySkippedNote('Undo'));criticalAutoSave('Undo: '+action.label);return true;
@@ -471,10 +476,36 @@ export function redo(){return holdNotifications(()=>{
   syncOwnCourtPointer();
   ensureCourtHistory();const court=currentHistoryCourt(),stack=selectCourtRedoHistory(getState())[court],action=stack[stack.length-1];
   if(!action){updateSaveStatus('Nothing to redo');updateUndoButton();return false}
+  if(refuseWhenHeldByOther())return false;
   moveCourtHistory('redo',court,action);
   updateUndoButton();updateSaveStatus('Redid '+action.label+courtHistorySkippedNote('Redo'));criticalAutoSave('Redo: '+action.label);return true;
 })}
 // The score pad is store data (selectScore(getState()), device/scoreChanged, #15 PR 7): each change builds a new pad.
+// ---------- One active scorer per match (#215; match-claim.ts) ----------
+function currentMatchOnScreen(){return selectMatches(getState())?.[selectCurrentIndex(getState())]}
+function claimForScreen(){const c=claimOnCurrentMatch();return c?{holder:c.name}:null}
+/** The claim another device holds on the match on this court's screen (null: none). */
+export function claimOnCurrentMatch(){return claimHeldByOther(currentMatchOnScreen())}
+/** Tells the scorekeeper the match is held elsewhere; true when it is (the caller then does nothing). */
+function refuseWhenHeldByOther():boolean{
+  const claim=claimOnCurrentMatch();if(!claim)return false;
+  const message=`Being scored on ${claim.name}. Take over to score it here.`;
+  updateSaveStatus(message);showKsmToast(message,3000,true);updateUndoButton();return true;
+}
+/** A scoring action writes this device's claim on the match (Next Match ends it, so the finished match carries none); the write is part of the action's entry. */
+function writeClaimBeforeAction(label?){
+  if(!claimsApply())return;
+  const m=currentMatchOnScreen();if(!m||m.done)return;
+  const div=selectCurrentDivision(getState()) as string,index=selectCurrentIndex(getState());
+  if(/^Take over/.test(String(label||'')))ksmUpdateMatch(div,index,{scoredBy:newClaim()});
+  else if(/^Next Match/.test(String(label||''))){if(m.scoredBy)ksmUpdateMatch(div,index,{},['scoredBy'])}
+  else if(isScoringLabel(label)&&claimNeedsWrite(m))ksmUpdateMatch(div,index,{scoredBy:newClaim()});
+}
+/** Take the match on this court's screen over from the device that holds it (a deliberate act, confirmed by the caller). */
+export function takeOverMatch(){
+  const claim=claimOnCurrentMatch();if(!claim)return;
+  if(!window.confirm(`Take over scoring this match? ${claim.name} is scoring it now, and will not be able to score it unless it takes it back.`))return;
+  performCourtAction('Take over: scoring this match here',()=>{renderScore()})}
 export function point(side?,letter?){performCourtAction(`${side==='W'?'White':'Red'} ${letter}`,()=>{const s=selectScore(getState());ksmSetScore({...s,[side]:[...s[side],letter]});window.dispatchEvent(new Event('ksm:timer-point'));syncActiveScoreToMatch();renderScore()})}
 export function hansoku(side?){performCourtAction(`${side==='W'?'White':'Red'} Hansoku`,()=>{window.dispatchEvent(new Event('ksm:timer-point'));const s=selectScore(getState());if(side==='W'){const WT=s.WT+1;ksmSetScore({...s,WT,R:WT%2===0?[...s.R,'H']:s.R})}else{const RT=s.RT+1;ksmSetScore({...s,RT,W:RT%2===0?[...s.W,'H']:s.W})}syncActiveScoreToMatch();renderScore()})}
 export function fusen(side?){performCourtAction(`${side==='W'?'White':'Red'} Fusen-gachi`,()=>{const s=selectScore(getState());ksmSetScore(side==='W'?{...s,W:[],R:['F','F']}:{...s,R:[],W:['F','F']});syncActiveScoreToMatch();renderScore()})}
