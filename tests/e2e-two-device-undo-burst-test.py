@@ -1,20 +1,22 @@
-"""Scenario (not a test: prints what happens, never fails on behaviour): the 11/21 undo burst with a save conflict.
+"""Test: the 11/21 undo burst with a save conflict, on two devices (#184 groundwork).
 
 Two devices on a throwaway `wrangler dev`: the director's, and Court A's scorekeeper. Grand Champion is drawn from
-three finished divisions. Then Court A presses Undo several times back to back while its first save is held at the
+three finished divisions. Court A presses Undo several times back to back while its first save is held at the
 network, the director saves something else (so the server moves on), and the held save is released: it meets a
-conflict (409) and the app rebases the Undo log onto the server's copy, as when two devices save at the same
-moment. 11/21's nine Undos shared one save revision (2297), and Grand Champion kept an entrant of a division
-the burst had reopened; this looks for that on the device, the other device and the server.
-For #215 / #184: decide what should happen, then turn the printed expectation into asserts.
+conflict (409) and the app rebases the Undo log onto the server's copy, as when two devices save at the same moment.
 
-    .venv/bin/python tests/scenarios/undo-burst-two-devices.py [number of undos, default 4]
+Asserts that the server, Court A and the director end with the same matches, that the two reopened divisions are open
+(the Undos were kept) and the finished one is still done, that Grand Champion is cleared, that no director question is
+left open, and that no page error or failed request was logged. It does NOT reproduce what kept an entrant in Grand
+Champion on 11/21 (nothing here does); what Undo should do across divisions is still the owner's decision (#215).
+
+    .venv/bin/python tests/e2e-two-device-undo-burst-test.py [number of undos, default 4]
 """
 import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from playwright.sync_api import sync_playwright
 from ksm_app import KsmApp, sel, fetch_record, app_path
 from ksm_browser import launch_chromium
@@ -90,12 +92,22 @@ def main():
         server = record['payload']['state']['allMatches']
         print('3. After the conflict and rebase (revision', record['revision'], ')')
         print('   server:  ', shape(server, gc))
-        print('   Court A: ', shape(court.all_matches(), gc))
-        print('   Director:', shape(director.all_matches(), gc))
-        print('   director question open (Director / Court A):', director.page.evaluate('!!KSMTest.grandChampionQuestion()'), '/', court.page.evaluate('!!KSMTest.grandChampionQuestion()'))
+        court_shape, director_shape = shape(court.all_matches(), gc), shape(director.all_matches(), gc)
+        print('   Court A: ', court_shape)
+        print('   Director:', director_shape)
+        questions = (director.page.evaluate('!!KSMTest.grandChampionQuestion()'), court.page.evaluate('!!KSMTest.grandChampionQuestion()'))
+        print('   question open (Director, Court A):', questions)
         print('   Court A toasts:', court.page.evaluate('KSMTest.toasts()'))
         print('4. Problems:', problems or 'none')
         browser.close()
+    want = {'Open': 'open', 'Women': 'done', 'Masters': 'open', 'GrandChampion': []}
+    copies = {'server': shape(server, gc), 'Court A': court_shape, 'Director': director_shape}
+    assert presses == count, f'Court A could press Undo only {presses} of {count} times'
+    for who, got in copies.items():
+        assert got == want, f'{who} ended with {got}, expected {want}'
+    assert questions == (False, False), f'a Grand Champion question is open (Director, Court A): {questions}'
+    assert not problems, f'page errors or failed requests: {problems}'
+    print('two-device undo burst: ok')
 
 
 if __name__ == '__main__':
