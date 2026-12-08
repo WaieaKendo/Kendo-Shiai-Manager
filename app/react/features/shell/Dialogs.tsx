@@ -123,6 +123,25 @@ function RegenerateBody({ content }: { content: RegenerateContent }) {
   if (content.view === 'confirm') {
     return <div className="muted-card"><p>{content.isNew ? REGENERATE_TEXTS.drawNew : REGENERATE_TEXTS.rebuild}</p><p><b>{REGENERATE_TEXTS.others}</b></p></div>;
   }
+  if (content.view === 'update') {
+    return (
+      <>
+        <p className="sub">{REGENERATE_TEXTS.updateIntro}</p>
+        <div className="regenerate-list" data-testid="draw-update">
+          {content.options.map(o => (
+            <label key={o.id} className="regenerate-option" data-testid="draw-update-option">
+              <input type="radio" name="drawUpdate" value={o.id} defaultChecked={o.recommended} data-testid="draw-update-radio" />
+              <span>
+                <b>{o.label}</b>
+                {o.changes.map((c, i) => <div key={i} className="small" data-testid="draw-update-change">{c}</div>)}
+                {o.warning ? <div className="small" data-testid="draw-update-warning"><b>{o.warning}</b></div> : null}
+              </span>
+            </label>
+          ))}
+        </div>
+      </>
+    );
+  }
   if (content.view === 'done') {
     return (
       <div className="muted-card"><b>{`${content.label || content.division}${REGENERATE_TEXTS.done}`}</b><div className="small" ref={rawStyle('margin-top:6px')}>{REGENERATE_TEXTS.doneDetail}</div></div>
@@ -151,7 +170,12 @@ function RegenerateActions({ content }: { content: RegenerateContent }) {
   return (
     <>
       <button onClick={close}>{REGENERATE_TEXTS.cancel}</button>
-      {content.view === 'confirm'
+      {content.view === 'update'
+        ? <button className="primary" onClick={() => {
+          const id = (document.querySelector('input[name="drawUpdate"]:checked') as HTMLInputElement | null)?.value;
+          if (id) w.applyDrawUpdate?.(content.division, id);
+        }} data-testid="draw-update-confirm">{REGENERATE_TEXTS.update}</button>
+        : content.view === 'confirm'
         ? <button className="primary" onClick={() => { w.regenerateSingleDivision?.(content.division); }} data-testid="regenerate-confirm">{content.isNew ? REGENERATE_TEXTS.draw : REGENERATE_TEXTS.regenerate}</button>
         : <button className="primary" onClick={() => { w.continueRegenerateDivision?.(); }} data-testid="regenerate-continue">{REGENERATE_TEXTS.continue}</button>}
     </>

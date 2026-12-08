@@ -38,10 +38,10 @@ import * as KSMEngine from '../../engine/index.ts';
  * from the store (the championship template's seeds, the division court) follow. `how.fresh`: the division's old entries are removed in the same action (Regenerate Single
  * Division); `how.lists`: more of the slice set with it when the division was drawn (the regenerate's managementRevision).
  */
-export function generateDivisionState(div:string,how:{type?:import('./structure-store.ts').DrawAction,fresh?:boolean,lists?:import('../../store/index.ts').DrawLists}={}){return holdNotifications(()=>{
+export function generateDivisionState(div:string,how:{type?:import('./structure-store.ts').DrawAction,fresh?:boolean,pools?:readonly import('../../engine/pools.ts').BuiltPool<any>[],lists?:import('../../store/index.ts').DrawLists}={}){return holdNotifications(()=>{
   // One notification for the division's bouts and its draw (#15 PR 13c-2: the bouts are their own dispatches before it).
   const settings=ksmTeamSettings(div);
-  const plan=KSMEngine.generateDivision({division:div,teamDivisionId:ksmTeamDivision(div)?.id,competitors:ksmGrandChampion(div)?ksmGrandChampionCompetitors(div):selectCompetitors(getState()),teams:selectTeams(getState()),exhibitions:selectExhibitions(getState()),divisionType:ksmGrandChampion(div)?KSMEngine.grandChampionFormat(ksmGrandChampion(div)):selectDivisionTypes(getState())[div],courtMode:selectDivisionCourts(getState())[div],settings,bracketNodesForCount:teamBracketNodesForCount,keepOrder:!!ksmGrandChampion(div)});
+  const plan=KSMEngine.generateDivision({division:div,teamDivisionId:ksmTeamDivision(div)?.id,competitors:ksmGrandChampion(div)?ksmGrandChampionCompetitors(div):selectCompetitors(getState()),teams:selectTeams(getState()),exhibitions:selectExhibitions(getState()),divisionType:ksmGrandChampion(div)?KSMEngine.grandChampionFormat(ksmGrandChampion(div)):selectDivisionTypes(getState())[div],courtMode:selectDivisionCourts(getState())[div],settings,bracketNodesForCount:teamBracketNodesForCount,keepOrder:!!ksmGrandChampion(div),keepPools:how.pools});
   if(!plan)return false;
   // The division's queue position (currentByDivision, #15 PR 13a) starts at 0 with its draw, in the same action.
   const draw=(entries:Record<string,unknown>,drawn=true)=>ksmSetDraw(how.type||'divisionGenerated',{...ksmDrawWith(div,{...entries,currentByDivision:0},how.fresh?[...KSM_DRAW_KEYS,'currentByDivision']:[]),...(drawn?how.lists:{})});
@@ -84,7 +84,24 @@ export function generatePools(options:any={}){
   if(regenerating)ksmMarkRegenerateSave();
   renderAll();show('registration');regTab('pools');scheduleAutoSave();
 }
-export function regenerateSingleDivision(div?){
+// #213: when people were added or removed since the draw, the Regenerate dialog shows what would change and the choices
+// (planDrawUpdate()); the plan's pools wait here until the director picks one. Only individual round robins (a bracket's
+// slots depend on the count, so it is drawn again).
+let pendingDrawUpdate:{division:string,options:import('../../engine/draw-update.ts').DrawUpdateOption[]}|null=null;
+export function prepareDrawUpdate(div:string){
+  if(ksmTeamDivision(div)||ksmGrandChampion(div)||div===KSMEngine.EXHIBITION_DIVISION||div===KSMEngine.TEAM_DIVISION)return null;
+  if((selectDivisionTypes(getState())[div]||'Round Robin')!=='Round Robin')return null;
+  const pools=selectPools(getState())[div];if(!pools?.length)return null;
+  const plan=KSMEngine.planDrawUpdate(pools as any,KSMEngine.eligibleIndividuals(selectCompetitors(getState()),div));
+  if(!plan.changed||plan.options.length<2)return null;// nothing changed, or only Draw again to offer: the plain confirm (and the generation check)
+  pendingDrawUpdate={division:div,options:plan.options};
+  return {added:plan.added,removed:plan.removed,options:plan.options.map(o=>({id:o.id,label:o.label,changes:o.changes,recommended:!!o.recommended,warning:o.warning||''}))};
+}
+export function applyDrawUpdate(div:string,id:string){
+  const o=pendingDrawUpdate?.division===div?pendingDrawUpdate.options.find(x=>x.id===id):null;if(!o)return;
+  pendingDrawUpdate=null;regenerateSingleDivision(div,o.pools||undefined);
+}
+export function regenerateSingleDivision(div?,keepPools?:readonly import('../../engine/pools.ts').BuiltPool<any>[]){
   if(!['ready','new'].includes(divisionRegenerationStatus(div))){alert('This division cannot be regenerated after matches have started.');return}
   let validation=validateTournament({division:div});if(!validation.valid){closeManagementModal('regenerateModal');showValidationDialog(validation,()=>{});return}
   let snapshot=JSON.parse(JSON.stringify({pools:selectPools(getState())[div],teamPools:selectTeamPools(getState())[div],allMatches:selectAllMatches(getState())[div],teamBracketNodes:selectTeamBracketNodes(getState())[div],singleElimNodes:selectSingleElimNodes(getState())[div],singleElimComps:selectSingleElimComps(getState())?.[div],teamElimTeams:selectTeamElimTeams(getState())?.[div],brackets:selectBrackets(getState())[div],championshipNodes:selectChampionshipNodes(getState())?.[div],byeWinners:selectByeWinners(getState())?.[div],currentByDivision:selectCurrentByDivision(getState())[div]}));
@@ -97,7 +114,7 @@ export function regenerateSingleDivision(div?){
   holdNotifications(()=>{try{
     // The bracket nodes and `teamElimTeams` go with the rest of the draw: removed and drawn again in the one action.
     ksmDeleteDivisionMatches(div);
-    if(!generateDivisionState(div,{type:'divisionRegenerated',fresh:true,lists:{managementRevision:ksmNextManagementRevision()}}))throw new Error('No eligible entrants remain in this division.');
+    if(!generateDivisionState(div,{type:'divisionRegenerated',fresh:true,pools:keepPools,lists:{managementRevision:ksmNextManagementRevision()}}))throw new Error('No eligible entrants remain in this division.');
     initCourtStates();bumped=true;renderAll();scheduleAutoSave();ksmRegenerateDone(div);
   }catch(err){
     ksmSetDivisionMatches(div,snapshot.allMatches);

@@ -70,6 +70,8 @@ export {
   individualLogicalMatchKey, uniqueIndividualMatches, legacyTiebreakSyncIdentity, matchSyncIdentity, matchHasSyncIdentity, matchIndexIn, findMatchAgain,
 } from './integrity.ts';
 export type { CompletedResult, CompletedResultRepair, IdentityMatch } from './integrity.ts';
+export { planDrawUpdate } from './draw-update.ts';
+export type { DrawUpdateOption, DrawUpdatePlan } from './draw-update.ts';
 export { eligibleIndividuals, eligibleTeams, generateDivision, TEAM_DIVISION, EXHIBITION_DIVISION } from './generation.ts';
 export type { CompetitorRow, TeamRow, ExhibitionRow, GenerationInput, DivisionPlan, RoundRobinPool, ExhibitionMatch } from './generation.ts';
 export {

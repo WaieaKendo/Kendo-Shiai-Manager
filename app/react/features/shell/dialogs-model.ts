@@ -102,7 +102,11 @@ export interface RegenerateOption {
 export type RegenerateContent =
   | { view: 'list'; options: RegenerateOption[] }
   | { view: 'confirm'; division: string; isNew?: boolean }
+  | { view: 'update'; division: string; added: string[]; removed: string[]; options: DrawUpdateChoice[] }
   | { view: 'done'; division: string; label?: string };
+
+/** One choice of the "what will change" step (#213): the safe one is `recommended`; Draw again is last. */
+export interface DrawUpdateChoice { id: string; label: string; changes: string[]; recommended: boolean; warning: string }
 
 export interface RegenerateInput {
   open: boolean;
@@ -123,6 +127,8 @@ export const REGENERATE_TEXTS = {
   rebuild: 'This will rebuild this division’s pools or bracket, Match Objects, court queues, Court Context, Results state, and Director progress.',
   others: 'All other divisions will remain unchanged.',
   regenerate: 'Regenerate',
+  updateIntro: 'People were added or removed since this division was drawn. Pick what should happen; nothing changes until you press Update.',
+  update: 'Update',
   draw: 'Draw',
   drawNew: 'This draws this division’s pools or bracket and adds its matches to its court’s queue.',
   done: ' successfully regenerated.',
