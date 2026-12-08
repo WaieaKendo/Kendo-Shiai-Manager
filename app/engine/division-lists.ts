@@ -109,10 +109,14 @@ export function addedDivision(st: DivisionListsState, division: string, format: 
  */
 export function removedDivision(st: DivisionListsState, division: string, { index, keepSettings }: { index?: number | undefined; keepSettings?: boolean | undefined } = {}): DivisionListsState {
   const divisions = [...(st.divisions || [])];
+  // Array#splice clamps a negative index below -length to 0; the removed name is read the same way, before the splice.
+  const at = index === undefined ? undefined : index < 0 ? Math.max(0, divisions.length + index) : index;
+  const gone = at === undefined ? division : divisions[at];
   if (index !== undefined) divisions.splice(index, 1);
-  const gone = index !== undefined ? (st.divisions || [])[index < 0 ? (st.divisions || []).length + index : index] : division;
   const out: DivisionListsState = { divisions: index !== undefined ? divisions : divisions.filter(d => d !== division) };
   // #200: the division leaves the combined order too (when there is one), whether or not its settings are kept.
+  // An order left empty is dropped (undefined would still be an own key), so no key shows in the saved copy: the order is
+  // then absent in effect; the caller's assign writes `[]`, which reads as "no order" (orderedDivisions()).
   if (st.divisionOrder && gone !== undefined && st.divisionOrder.includes(gone)) out.divisionOrder = st.divisionOrder.filter(d => d !== gone);
   if (keepSettings) return out;
   const types = { ...(st.divisionTypes || {}) };

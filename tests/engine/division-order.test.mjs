@@ -54,5 +54,8 @@ test('removing a division takes it out of the order too, with or without its set
   assert.deepEqual(removedDivision(s, 'Juniors', { keepSettings: true }).divisionOrder, ['Kids', 'team-1', 'Masters']);
   assert.deepEqual(removedDivision(s, 'ignored', { index: 0 }).divisionOrder, ['team-1', 'Juniors', 'Masters'], 'by index');
   assert.deepEqual(removedDivision(s, 'ignored', { index: -1 }).divisionOrder, ['Kids', 'team-1', 'Juniors'], 'by a negative index');
+  assert.deepEqual(removedDivision(s, 'ignored', { index: -10 }).divisionOrder, ['team-1', 'Juniors', 'Masters'], 'a negative index below -length clamps to the first, as splice does');
+  assert.deepEqual(removedDivision(s, 'ignored', { index: 9 }).divisionOrder, undefined, 'an index past the end removes nothing');
+  assert.deepEqual(removedDivision(st({ divisionOrder: ['Kids'] }), 'Kids').divisionOrder ?? [], [], 'the last entry leaves an empty order, which reads as no order');
   assert.ok(!('divisionOrder' in removedDivision(st(), 'Juniors')), 'no order saved, none written');
 });
