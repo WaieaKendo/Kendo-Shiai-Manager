@@ -133,6 +133,23 @@ const base = payload();
   check(both.toasts.length === 1 && both.toasts[0].message.includes('Registration'), 'and the conflict is reported');
 }
 
+// #200: the combined running order (state.divisionOrder) merges as one whole value.
+{
+  const T = 'team-1';
+  const withOrder = order => payload({}, order === undefined ? {} : { divisionOrder: order });
+  const only = await run({ base: withOrder(undefined), local: withOrder([T, 'Open', 'Kids']), conflicts: [payload({ tHost: 'Desk' })] });
+  check(JSON.stringify(only.saved.state.divisionOrder) === JSON.stringify([T, 'Open', 'Kids']) && only.toasts.length === 0,
+    'a division order set only on this device survives a conflict, without a notice');
+  const theirs = await run({ base: withOrder(undefined), local: payload({ tHost: 'Dir' }), conflicts: [withOrder(['Kids', 'Open', T])] });
+  check(JSON.stringify(theirs.saved.state.divisionOrder) === JSON.stringify(['Kids', 'Open', T]) && theirs.saved.setup.tHost === 'Dir' && theirs.toasts.length === 0,
+    'a division order set only on the other device is kept next to this device\'s other edit');
+  const both = await run({ base: withOrder(['Open', 'Kids', T]), local: withOrder([T, 'Open', 'Kids']), conflicts: [withOrder(['Open', T, 'Kids'])] });
+  check(JSON.stringify(both.saved.state.divisionOrder) === JSON.stringify(['Open', T, 'Kids']), 'both devices reordered: the server order is kept whole, never mixed');
+  check(both.toasts.length === 1 && both.toasts[0].message.includes('Division order'), 'and the conflict is reported as "Division order"');
+  const none = await run({ base: withOrder(undefined), local: payload({ tHost: 'Dir' }), conflicts: [payload({ tLocation: 'Hall 2' })] });
+  check(!('divisionOrder' in none.saved.state), 'old tournaments (no order on either side) never gain a divisionOrder');
+}
+
 // Two conflicts in a row: the second rebase uses the first server record as its base.
 {
   const { saved, toasts, sent } = await run({ base, local: payload({ tName: 'Renamed Cup' }), conflicts: [payload({ tHost: 'Host 1' }), payload({ tHost: 'Host 2' })] });

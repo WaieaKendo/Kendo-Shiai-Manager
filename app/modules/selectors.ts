@@ -80,5 +80,7 @@ export const selectTeamAwardMode=(s:RootState)=>(selectTournament(s)).settings.t
 export const selectPublicCourt=(s:RootState):T['publicCourt']=>(selectDevice(s) as any).publicCourt;
 /** `state.hiddenPresets`. */
 export const selectHiddenPresets=(s:RootState)=>selectTournamentField(s,'hiddenPresets');
+/** `state.divisionOrder` (#200): the combined running order, or undefined. */
+export const selectDivisionOrder=(s:RootState)=>selectTournamentField(s,'divisionOrder');
 /** `state.divisionRenames`. */
 export const selectDivisionRenames=(s:RootState)=>selectTournamentField(s,'divisionRenames');

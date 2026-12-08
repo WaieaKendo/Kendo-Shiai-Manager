@@ -6,7 +6,7 @@
 // renders: the caller does what it did before.
 // The team court: `divisionCourts['Team Tournament']` is the Setup field `settings.teamCourt` (the store keeps the two
 // equal after every action); a court change for that key is the Setup's (ksmSetTeamCourt()), never a division action.
-import {selectDivisionCourts,selectDivisionRenames,selectDivisionTypes,selectDivisions,selectHiddenPresets} from '../selectors.ts';
+import {selectDivisionCourts,selectDivisionOrder,selectDivisionRenames,selectDivisionTypes,selectDivisions,selectHiddenPresets} from '../selectors.ts';
 import {dispatch,getState,tournamentSlice} from '../../store/index.ts';
 import {ksmSetTeamCourt} from '../registration/team-divisions.ts';
 import {settingsMeta} from '../sync/cloud-session-and-autosave.ts';
@@ -16,7 +16,7 @@ type DivisionAction='divisionAdded'|'divisionRemoved'|'divisionMoved'|'divisionR
 /**
  * The lists as the store holds them now (the engine's input).
  */
-const lists=():DivisionLists=>({divisions:selectDivisions(getState()),divisionTypes:selectDivisionTypes(getState()),divisionCourts:selectDivisionCourts(getState()),hiddenPresets:selectHiddenPresets(getState()),divisionRenames:selectDivisionRenames(getState())});
+const lists=():DivisionLists=>({divisions:selectDivisions(getState()),divisionTypes:selectDivisionTypes(getState()),divisionCourts:selectDivisionCourts(getState()),hiddenPresets:selectHiddenPresets(getState()),divisionOrder:selectDivisionOrder(getState()),divisionRenames:selectDivisionRenames(getState())});
 /** One division action with the lists the edit changed; none for an edit that changes nothing. */
 function divisionAction(type:DivisionAction,changed:DivisionLists){
   if(!Object.keys(changed).length)return;
@@ -82,6 +82,6 @@ export function ksmRenameDivisionLists(renamed:Record<string,unknown>){
   divisionAction('divisionRenamed',changed);
 }
 /** The keys of `state` this module's actions own. */
-export const KSM_DIVISION_STATE_KEYS=Object.freeze(['divisions','divisionTypes','divisionCourts','hiddenPresets','divisionRenames']);
+export const KSM_DIVISION_STATE_KEYS=Object.freeze(['divisions','divisionTypes','divisionCourts','hiddenPresets','divisionOrder','divisionRenames']);
 /** The keys a rename's tournament/divisionRenamed sets (the keys the rename writes in its one action; it assigns nothing else). */
 export const KSM_RENAMED_STATE_KEYS=Object.freeze([...KSM_DIVISION_STATE_KEYS,'competitors','grandChampions','courtState','courtActiveDivision']);

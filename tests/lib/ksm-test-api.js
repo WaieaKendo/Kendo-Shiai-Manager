@@ -202,6 +202,9 @@ window.KSMTest = {
     mergeLocalEditsThreeWay: (...a) => mergeLocalEditsThreeWay(...a),
     rebaseLocalPayloadOnRecord: (...a) => rebaseLocalPayloadOnRecord(...a),
     ksmUpNext: (...a) => ksmUpNext(...a),
+    ksmCourtDivisionList: (...a) => ksmCourtDivisionList(...a),
+    ksmRenameSetupDivision: (...a) => ksmRenameSetupDivision(...a),
+    ksmRemoveSetupDivision: (...a) => ksmRemoveSetupDivision(...a),
     toggleDivision: (...a) => toggleDivision(...a),
     selectScorekeeperDivision: (...a) => selectScorekeeperDivision(...a),
 
