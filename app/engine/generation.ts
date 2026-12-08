@@ -49,6 +49,8 @@ export interface GenerationInput {
   keepOrder?: boolean | undefined;
   /** Round robin: these pools (labels, people in order) are used as they are instead of drawing new ones (#213, updating the draw). */
   keepPools?: readonly BuiltPool<CompetitorRow>[] | undefined;
+  /** Single elimination: these places (place 1 first, null = empty place) are used as they are, with `keepCourts` (court per node id), instead of drawing again (#213). */
+  keepPlaces?: { places: readonly (CompetitorRow | null)[]; courts: Readonly<Record<string, string>> } | undefined;
 }
 
 export type RoundRobinPool = BuiltPool<SlottedPlayer<CompetitorRow>> & { court?: 'A' | 'B' };
@@ -58,7 +60,7 @@ export interface ExhibitionMatch { division: string; pool: string; white: string
 export type DivisionPlan =
   | { kind: 'team'; generated: true; pools: BuiltPool<PoolPlayer>[]; teamPools: BuiltPool<PoolPlayer>[]; teamElimTeams: TeamRow[]; singleElim: boolean; teamBracketNodes: TeamBracketNode<'A' | 'B'>[] | null; matches: TeamBout[]; divisionCourt: string }
   | { kind: 'exhibition'; generated: boolean; pools: BuiltPool<PoolPlayer>[]; matches: ExhibitionMatch[]; divisionCourt: string }
-  | { kind: 'singleElim'; generated: true; pools: never[]; singleElimComps: CompetitorRow[]; singleElimNodes: SingleElimNode<string>[]; matches: SingleElimMatch<string>[] }
+  | { kind: 'singleElim'; generated: true; pools: never[]; singleElimComps: (CompetitorRow | null)[]; singleElimNodes: SingleElimNode<string>[]; matches: SingleElimMatch<string>[] }
   | { kind: 'roundRobin'; generated: true; pools: RoundRobinPool[]; brackets: string[][]; championshipNodes: ChampNode<string>[] | null; matches: (PoolMatch<string> | ChampionshipMatch<string>)[] };
 
 const defaultNodes = (n: number): TeamBracketNode<'A' | 'B'>[] => teamBracketNodesForCount(n) || [];
@@ -100,9 +102,15 @@ export function generateDivision(input: GenerationInput): DivisionPlan | null {
   const comps = eligibleIndividuals(input.competitors, div); if (!comps.length) return null;
   const mode = input.courtMode || 'A';
   if ((input.divisionType || 'Round Robin') === 'Single Elimination') {
-    const ordered = input.keepOrder ? comps : placeIndividualsForSingleElim(comps, comps.length > 1 ? nodesFor(comps.length) : []);
+    const keep = input.keepPlaces;
+    const ordered = keep ? [...keep.places] : input.keepOrder ? comps : placeIndividualsForSingleElim(comps, comps.length > 1 ? nodesFor(comps.length) : []);
     const built = buildIndividualSingleElimMatches(div, nodesFor(ordered.length) as SingleElimTemplateNode<string>[], mode);
-    return { kind: 'singleElim', generated: true, pools: [], singleElimComps: ordered, singleElimNodes: built.nodes, matches: built.matches };
+    // An update keeps each existing match on the court it had (the plan's `courts`); a new match keeps the template's.
+    // The nodes carry the court too: the bracket's sync writes each match's court from its node.
+    const court = <W extends string>(id: string, was: W): W | 'A' | 'B' => { const c = keep?.courts[id]; return c === 'A' || c === 'B' ? c : was; };
+    const nodes = keep ? built.nodes.map(n => ({ ...n, court: court(n.id, n.court) })) : built.nodes;
+    const matches = keep ? built.matches.map(m => ({ ...m, court: court(m.elimNodeId, m.court) })) : built.matches;
+    return { kind: 'singleElim', generated: true, pools: [], singleElimComps: ordered, singleElimNodes: nodes, matches };
   }
   const pools: RoundRobinPool[] = input.keepPools ? assignPoolPlayerSlots<CompetitorRow, BuiltPool<CompetitorRow>>(input.keepPools.map(p => ({ ...p }))) : buildPools(comps);
   // Split courts: the first half of the pools on Court A, the rest on B (saved on the pool).
