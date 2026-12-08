@@ -91,7 +91,7 @@ export function anonymize(input) {
     if (state[key]) state[key] = Object.fromEntries(Object.keys(state[key]).map(court => [court, []]));
   }
   // Division names are not personal and are keys all over the state: they stay as they are.
-  const protectedNames = new Set([...(state.divisions || []), ...Object.keys(state.allMatches || {}), ...(state.teamDivisions || []).flatMap(d => [d.id, d.name])].filter(Boolean).map(normalize));
+  const protectedNames = new Set([...(state.divisions || []), ...Object.keys(state.allMatches || {}), ...(state.teamDivisions || []).flatMap(d => [d.id, d.name]), ...(state.grandChampions || []).flatMap(g => [g.id, g.name])].filter(Boolean).map(normalize));
   const found = collectNames(payload, protectedNames);
   const aliases = buildAliases(found);
   // One pass per string with every name in one pattern, longest first, so "Team Lihue Representative"

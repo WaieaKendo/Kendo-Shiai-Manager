@@ -60,7 +60,7 @@ const small = {
   payload: {
     setup: { tName: 'Real Cup', tHost: 'Real Host', tLocation: 'Real Hall', court1Refs: 'Ref One', tDate: '2026-11-21' },
     state: {
-      divisions: ['Open'], teamDivisions: [{ id: 'Team Tournament', name: 'Team Tournament' }],
+      divisions: ['Open'], grandChampions: [{ id: 'gc:1', name: 'Grand Champion', sources: ['Open'] }], teamDivisions: [{ id: 'Team Tournament', name: 'Team Tournament' }],
       competitors: [
         { name: 'Zed Zane', dojo: 'North Dojo', division: 'Open', status: 'Checked' },
         { name: 'Amy Abe', dojo: 'South Dojo', division: 'Open', status: 'Checked' },
@@ -93,6 +93,7 @@ const small = {
   check(s.allMatches['Team Tournament'][0].teamWhite === s.teams[0].team && s.allMatches['Team Tournament'][0].white === `${s.teams[0].team} Representative`, 'a representative bout follows its team\'s alias');
   check(s.allMatches['Team Tournament'][0].lineupW[0] === s.competitors[0].name && s.allMatches['Team Tournament'][0].lineupW[1] === s.awards[0].name, 'lineups use the aliases (a person only in a team and an award too)');
   check(/Player 0\d/.test(s.competitors[0].name) && Number(s.competitors[0].name.slice(-2)) > Number(s.competitors[1].name.slice(-2)), 'aliases keep the sort order of the originals (Zed after Amy)');
+  check(s.grandChampions[0].name === 'Grand Champion', 'a grand champion row keeps its name');
   check(Object.keys(s.allMatches).join() === 'Open,Team Tournament' && s.divisions[0] === 'Open', 'division names stay');
   check(value.payload.setup.tName === 'Replay fixture' && value.payload.setup.tHost === '' && value.payload.setup.court1Refs === '' && value.payload.setup.tDate === '2026-11-21', 'tournament name, host, location and referees are cleared, the date stays');
   check(s.courtActionHistory.A.length === 0, 'the undo history (its labels name people) is dropped');
