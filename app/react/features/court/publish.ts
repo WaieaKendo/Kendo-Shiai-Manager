@@ -116,7 +116,7 @@ export function ksmCourtHeaderInput(request: HeaderRequest): CourtHeaderInput {
 // --------------------------------------------------------------------------------- actions
 
 export function ksmActionsInput(request: CourtActionsInput): CourtActionsInput {
-  return { undo: { ...request.undo }, redo: { ...request.redo } };
+  return { undo: { ...request.undo }, redo: { ...request.redo }, claim: request.claim ? { holder: String(request.claim.holder || '') } : null };
 }
 
 // --------------------------------------------------------------------------------- complete

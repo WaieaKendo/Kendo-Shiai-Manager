@@ -19,7 +19,7 @@ import {applyCourtState,findNextForCourt,individualMatchReady,initCourtStates,is
 import {normalizeQueueGroupLabel,setCourtSupportMode} from './modules/court/court-queue-and-context.ts';
 import {activeScoreArrays,courtCurrentMatch,setShowDojoProfile,showCompProfile,showDojoProfile,teamSideLabel} from './modules/court/court-queue-and-views.ts';
 import {KSMCommands} from './modules/commands/index.ts';
-import {hansoku,matchRequiresWinner,nextMatch,point,redo,undo,updateUndoButton} from './modules/court/court-scoring-and-history.ts';
+import {hansoku,matchRequiresWinner,nextMatch,point,redo,takeOverMatch,undo,updateUndoButton} from './modules/court/court-scoring-and-history.ts';
 import {ksmMatchTimerInput,ksmNormalizeTimerSettings,ksmSaveTimerSettings,ksmSetCourtTimerEnabled,ksmSetCourtTimerSound} from './modules/court/match-timer.ts';
 import {closeFusenDialog,confirmFusen,openFusenDialog,renderScore,updateScoreTournamentName} from './modules/court/scorekeeper-screen.ts';
 import {contextDivisionForCourt,renderContext,renderQueue,setCourtCompletePresentation,syncIndividualSingleElim} from './modules/court/split-court-templates.ts';
@@ -251,7 +251,7 @@ Object.assign(window, {
   // app/modules/results/results-and-awards.js
   canModifyRepresentative, divisionComplete, exportCSV, setRepresentative, teamRoster,
   // app/modules/court/court-scoring-and-history.js
-  hansoku, matchRequiresWinner, nextMatch, point, redo, undo,
+  hansoku, matchRequiresWinner, nextMatch, point, redo, takeOverMatch, undo,
   updateUndoButton,
   // app/modules/court/court-queue-and-views.js
   activeScoreArrays, courtCurrentMatch, showCompProfile, teamSideLabel,

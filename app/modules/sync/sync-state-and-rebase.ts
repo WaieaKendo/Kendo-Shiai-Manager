@@ -7,6 +7,7 @@ import {ksmAppendMatches,ksmDeleteDivisionMatches,ksmSetDivisionMatches,ksmWrite
 import {repairCompletedMatchResults} from '../engine/engine-result-integrity.ts';
 import {isIndividualPoolTiebreakMatch,normalizeAllIndividualPoolTiebreakOrder,normalizeIndividualPoolTiebreakOrderInState} from '../engine/engine-standings-and-tiebreaks.ts';
 import {ksmLinkParams} from '../links/path-urls.ts';
+import {claimHeldByOther} from '../court/match-claim.ts';
 import {ksmCarryGrandChampionDraws,ksmNoteGrandChampionPatchDropped,ksmSameGrandChampionDraw} from '../registration/grand-champion.ts';
 import {ksmTeamDivisionPayload,ksmTeamInDrawOf} from '../registration/team-divisions.ts';
 import {writeCloudDiagnosticsState} from './cloud-diagnostics.ts';
@@ -237,6 +238,9 @@ function resolveRebasePatch(localState?,rebasedState?,patch?){
   // #215: a score or a finish recorded here is not put on a match whose side the server copy has since
   // emptied (another device undid back through the bracket): it would come back `done` with an empty side
   // and a winner of "". The fields that make a result; the players themselves are never held back.
+  // #215 problem 1: a score, a finish or a claim recorded here is not put on a match another device holds on the server copy
+  // (it claimed the match first): the earlier claim stays, and this device, which gets the server's copy, shows who holds it.
+  if(path.length>3&&(path[3]==='scoredBy'||MATCH_RESULT_FIELDS.has(path[3]))&&claimHeldByOther(remoteArr[remoteIndex]))return null;
   if(path.length>3&&MATCH_RESULT_FIELDS.has(path[3])){
     const other=remoteArr[remoteIndex],emptied=(a,b)=>!!a&&!b;
     if(emptied(localMatch.white,other?.white)||emptied(localMatch.red,other?.red))return null;
