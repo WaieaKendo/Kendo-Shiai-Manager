@@ -4,7 +4,8 @@ import {ksmSetDivisionCourt} from '../setup/divisions-store.ts';
 import {getState,holdNotifications} from '../../store/index.ts';
 import {selectAllMatches,selectBrackets,selectByeWinners,selectChampionshipNodes,selectCompetitors,selectCourtState,selectCurrentByDivision,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectDivisionCourts,selectDivisionTypes,selectDivisions,selectExhibitions,selectGenerated,selectManagementRevision,selectMatches,selectPoolViewDivision,selectPools,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes,selectTeamElimTeams,selectTeamPools,selectTeams} from '../selectors.ts';
 import {renderAll} from '../court/court-context-and-pool-editing.ts';
-import {individualMatchReady,initCourtStates,isCourtScorekeeper,isTeamMatch,renderDivisions,sortIndividualDivisionMatches,setCourtPointer,sortTeamMatches} from '../court/court-match-order.ts';
+import {ksmResolveCourts} from '../court/court-pointers-store.ts';
+import {findNextForCourt,individualMatchReady,initCourtStates,isCourtScorekeeper,isTeamMatch,renderDivisions,sortIndividualDivisionMatches,setCourtPointer,sortTeamMatches} from '../court/court-match-order.ts';
 import {loadScoreFromMatch} from '../court/court-scoring-and-history.ts';
 import {ksmDeleteDivisionMatches,ksmSetAllMatches,ksmSetDivisionMatches} from '../court/match-writes.ts';
 import {renderScore} from '../court/scorekeeper-screen.ts';
@@ -84,6 +85,15 @@ export function generatePools(options:any={}){
   if(regenerating)ksmMarkRegenerateSave();
   renderAll();show('registration');regTab('pools');scheduleAutoSave();
 }
+/**
+ * #213: regenerating one division puts back only the court that was on it (to the first match the new draw has for it: not on to another division); the other court,
+ * and a court that had been moved on to another division, keep their division and match. (initCourtStates() put both courts
+ * back on the first division with a match to play: a court on its later division jumped back, on the other court's account.)
+ */
+function initCourtStatesAfterRegenerate(div?){
+  const state=selectCourtState(getState());
+  ksmResolveCourts(['A','B'],c=>{const cur=state?.[c];return cur&&cur.division&&cur.division!==div?{...cur}:findNextForCourt(c,cur?.division===div?div:null,0)});
+}
 export function regenerateSingleDivision(div?){
   if(!['ready','new'].includes(divisionRegenerationStatus(div))){alert('This division cannot be regenerated after matches have started.');return}
   let validation=validateTournament({division:div});if(!validation.valid){closeManagementModal('regenerateModal');showValidationDialog(validation,()=>{});return}
@@ -98,7 +108,7 @@ export function regenerateSingleDivision(div?){
     // The bracket nodes and `teamElimTeams` go with the rest of the draw: removed and drawn again in the one action.
     ksmDeleteDivisionMatches(div);
     if(!generateDivisionState(div,{type:'divisionRegenerated',fresh:true,lists:{managementRevision:ksmNextManagementRevision()}}))throw new Error('No eligible entrants remain in this division.');
-    initCourtStates();bumped=true;renderAll();scheduleAutoSave();ksmRegenerateDone(div);
+    initCourtStatesAfterRegenerate(div);bumped=true;renderAll();scheduleAutoSave();ksmRegenerateDone(div);
   }catch(err){
     ksmSetDivisionMatches(div,snapshot.allMatches);
     ksmSetDraw('divisionCleared',{...ksmDrawWith(div,{currentByDivision:snapshot.currentByDivision,teamBracketNodes:snapshot.teamBracketNodes,singleElimNodes:snapshot.singleElimNodes,teamElimTeams:snapshot.teamElimTeams,championshipNodes:snapshot.championshipNodes,pools:snapshot.pools,teamPools:snapshot.teamPools,singleElimComps:snapshot.singleElimComps,brackets:snapshot.brackets,byeWinners:snapshot.byeWinners},[...KSM_DRAW_KEYS,'currentByDivision']),...(bumped?{}:{managementRevision:revision})});
