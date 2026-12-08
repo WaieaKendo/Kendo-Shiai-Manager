@@ -1,4 +1,4 @@
-"""KNOWN BUG, FAILS TODAY (reproduces #215 problem 2; not run by run-all): two devices score the same court, one undoes back through the bracket, the other's held work is merged (#215).
+"""Test (#215 problem 2): two devices score the same court, one undoes back through the bracket, the other's held work is merged (#215).
 
 11/21, Yudansha 4 Dan+ Final (issue #215): two Court A devices scored the same bracket. One pressed Undo nine times,
 which reopened the first semifinal and so cleared the Final's red side; later the other device's saved actions were
@@ -11,18 +11,16 @@ released: it meets a conflict (409) and is rebased onto the server's copy.
 
 Asserts (the invariant, not a particular outcome): on the server, X and Y, no finished match has an empty side or an
 empty winner, and the three copies are identical. That is #215 problem 2 ("a merge can re-finish a match whose
-players changed"). Today it FAILS, every time: the merge leaves the Final `done` with an empty white side and a winner of "" on the
-server and on both devices. When #215 is fixed, move this file to tests/e2e-two-scorers-same-court-test.py (the
-suite picks it up), add it to tests/test-durations.json, and drop this note.
+players changed"). The merge must not re-finish the Final: the server's Final had lost its white side, so X's result for it is dropped.
 
-    .venv/bin/python tests/scenarios/two-scorers-same-court-merge-bug.py
+    .venv/bin/python tests/e2e-two-scorers-same-court-test.py
 """
 import json
 import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from playwright.sync_api import sync_playwright
 from ksm_app import KsmApp, sel, fetch_record, app_path
 from ksm_browser import launch_chromium

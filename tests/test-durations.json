@@ -29,6 +29,7 @@
  "e2e-full-tournament-test.py": 37,
  "e2e-replay-fixture-test.py": 130,
  "e2e-two-device-undo-burst-test.py": 20,
+ "e2e-two-scorers-same-court-test.py": 20,
  "e2e-two-court-sync-test.py": 16,
  "edit-conflicts-test.py": 48,
  "edit-sync-test.py": 64,
