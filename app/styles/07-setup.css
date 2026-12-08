@@ -225,6 +225,7 @@
 .setup-division-table input.setup-switch:focus-visible{
   outline:3px solid var(--red);
   outline-offset:2px;
+  box-shadow:none;
 }
 .setup-division-table input.setup-switch:disabled{
   opacity:.5;
@@ -232,7 +233,8 @@
 }
 @media(max-width:760px){
   /* A 44px tap target on phones and tablets: the hit area grows, the drawn switch does not. */
-  .setup-division-table input.setup-switch{
+  .setup-division-table td input.setup-switch{
+    margin:0;
     outline-offset:2px;
   }
   .setup-division-table input.setup-switch::after{
