@@ -206,8 +206,15 @@ export function updateUndoButton(){
   // The React action row (35-react-court.js) draws the buttons: signal whether Undo/Redo may
   // be pressed (the labels stay plain "Undo"/"Redo").
   ensureCourtHistory();const court=currentHistoryCourt(),undoStack=selectCourtActionHistory(getState())[court],redoStack=selectCourtRedoHistory(getState())[court];
-  ksmSignalCourtActions({undo:{disabled:!undoStack.length,label:'Undo'},redo:{disabled:!redoStack.length,label:'Redo'}});
+  ksmSignalCourtActions({undo:{disabled:!undoStack.length||undoStopsAtFinishedMatch(undoStack[undoStack.length-1],redoStack),label:'Undo'},redo:{disabled:!redoStack.length,label:'Redo'}});
 }
+/**
+ * #215 (owner decision 2026-12-07): Undo is per match. A Next Match may be taken back (the scorekeeper's mis-tap) and then the
+ * match's own points, but not the Next Match before that: once something was undone on this court and not redone (the Redo
+ * list is not empty), the Undo that would reopen a finished match is refused. Going further back is an edit of a finished
+ * result (#13), not an Undo. A new action empties the Redo list, so the next finished match can be taken back again.
+ */
+function undoStopsAtFinishedMatch(action?,redoStack?){return !!redoStack?.length&&/^Next Match/.test(String(action?.label||''))}
 // F30: an Undo or Redo removes or re-adds an action instead of adding one, so a save conflict's
 // rebase (18-, replayPendingCourtHistory()) had nothing to replay and the server copy brought the
 // undone point back. Each Undo/Redo is also logged (per court, with the action's patches and
@@ -454,6 +461,7 @@ export function undo(){return holdNotifications(()=>{
   syncOwnCourtPointer();
   ensureCourtHistory();const court=currentHistoryCourt(),stack=selectCourtActionHistory(getState())[court],action=stack[stack.length-1];
   if(!action){updateSaveStatus('Nothing to undo');updateUndoButton();return false}
+  if(undoStopsAtFinishedMatch(action,selectCourtRedoHistory(getState())[court])){updateSaveStatus('Undo stops at the last finished match');updateUndoButton();return false}
   moveCourtHistory('undo',court,action);
   updateUndoButton();updateSaveStatus('Undid '+action.label+courtHistorySkippedNote('Undo'));criticalAutoSave('Undo: '+action.label);return true;
 })}

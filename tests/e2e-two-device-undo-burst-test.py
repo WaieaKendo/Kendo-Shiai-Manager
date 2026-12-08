@@ -1,12 +1,12 @@
 """Test: the 11/21 undo burst with a save conflict, on two devices (#184 groundwork).
 
 Two devices on a throwaway `wrangler dev`: the director's, and Court A's scorekeeper. Grand Champion is drawn from
-three finished divisions. Court A presses Undo several times back to back while its first save is held at the
+three finished divisions. Court A presses Undo several times back to back (per match, #215: the Next Match and the point of the last match, then Undo stops) while its first save is held at the
 network, the director saves something else (so the server moves on), and the held save is released: it meets a
 conflict (409) and the app rebases the Undo log onto the server's copy, as when two devices save at the same moment.
 
-Asserts that the server, Court A and the director end with the same matches, that the two reopened divisions are open
-(the Undos were kept) and the finished one is still done, that Grand Champion is cleared, that no director question is
+Asserts that the server, Court A and the director end with the same matches, that the last division is reopened
+(its Undos were kept) and the others are still done, that Grand Champion is cleared, that no director question is
 left open, and that no page error or failed request was logged. It does NOT reproduce what kept an entrant in Grand
 Champion on 11/21 (nothing here does); what Undo should do across divisions is still the owner's decision (#215).
 
@@ -103,11 +103,11 @@ def main():
         print('   Court A toasts:', court.page.evaluate('KSMTest.toasts()'))
         print('4. Problems:', problems or 'none')
         browser.close()
-    want = {'Open': 'open', 'Women': 'done', 'Masters': 'open', 'GrandChampion': []}
+    want = {'Open': 'done', 'Women': 'done', 'Masters': 'open', 'GrandChampion': []}
     copies = {'server': shape(server, gc), 'Court A': court_shape, 'Director': director_shape}
     assert conflicts >= 1, 'Court A met no save conflict (409), so the rebase was not exercised'
     assert 'Spirit' in json.dumps(record['payload']), "the director's award is not on the server"
-    assert presses == count, f'Court A could press Undo only {presses} of {count} times'
+    assert presses == 2 and count > 2, f'Undo is per match (#215): Next Match then its point, then it stops; Court A pressed {presses} of {count}'
     for who, got in copies.items():
         assert got == want, f'{who} ended with {got}, expected {want}'
     assert questions == (False, False), f'a Grand Champion question is open (Director, Court A): {questions}'
