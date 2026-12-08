@@ -12,6 +12,7 @@ import {KSM_CLOUD_BASE,KSM_CLOUD_RECOVERY_KEY,ksmClearRestoreRecoveries,ksmDefer
 import {ksmDropOutboxesFor} from '../sync/two-tabs.ts';
 import {ksmCanManageLibraryTournament,ksmLibraryStaffTokens,ksmRenderLibrary} from './library.ts';
 import {ksmHtmlText} from './registration.ts';
+import {prepareDrawUpdate} from '../engine/engine-generation.ts';
 import * as KSMEngine from '../../engine/index.ts';
 // ==========================================================
 // React shell (app/react/features/shell/, roadmap M.13: the navigation bar and its menus, the
@@ -253,6 +254,8 @@ export function ksmRegeneratePoolDivision(){
 // confirm.
 export function ksmContinueRegenerateDivision(){
   let selected=((document.querySelector('input[name="regenDiv"]:checked')) as HTMLInputElement|null)?.value;if(!selected){alert('No division is ready to regenerate.');return}const status=divisionRegenerationStatus(selected);if(!['ready','new'].includes(status)){alert('This division cannot be regenerated.');return}
+  const update=status==='ready'?prepareDrawUpdate(selected):null;
+  if(update){ksmShowRegenerate(`Update ${ksmDivisionName(selected)}?`,{view:'update',division:selected,added:update.added,removed:update.removed,options:update.options});return}
   ksmShowRegenerate(`${status==='new'?'Draw':'Regenerate'} ${ksmDivisionName(selected)}?`,{view:'confirm',division:selected,isNew:status==='new'});
 }
 // regenerateSingleDivision(div) (08): done.

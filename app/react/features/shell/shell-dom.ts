@@ -31,6 +31,7 @@ export interface ShellWindow {
   ksmConfirmValidation?: () => unknown;
   continueRegenerateDivision?: () => unknown;
   regenerateSingleDivision?: (division: string) => unknown;
+  applyDrawUpdate?: (division: string, id: string) => unknown;
   closeCloudModal?: () => unknown;
   copyTextValue?: (value: string, success: string, closeAfter?: boolean) => unknown;
   downloadSnapshotAnalysis?: () => unknown;

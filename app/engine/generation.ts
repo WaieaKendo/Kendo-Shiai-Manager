@@ -5,7 +5,7 @@
 // Pure: the plan comes back as data. The legacy generateDivisionState() writes it to
 // `state` and then runs the advancement syncs (championship seeds, single-elimination byes,
 // team bracket byes), which read other state (standings, court modes) and stay legacy.
-import { buildPools, buildPoolMatches } from './pools.ts';
+import { buildPools, buildPoolMatches, assignPoolPlayerSlots } from './pools.ts';
 import type { BuiltPool, PoolEntrant, PoolMatch, SlottedPlayer } from './pools.ts';
 import { championshipTemplateForTotal, championshipCourtFor, buildChampionshipTemplateMatches } from './championship.ts';
 import type { ChampNode, ChampionshipMatch } from './championship.ts';
@@ -47,6 +47,8 @@ export interface GenerationInput {
   bracketNodesForCount?: ((n: number) => TeamBracketNode<'A' | 'B'>[]) | undefined;
   /** Single elimination: bracket slots follow the competitors' order (a grand champion's sources), no seed or dojo placement. */
   keepOrder?: boolean | undefined;
+  /** Round robin: these pools (labels, people in order) are used as they are instead of drawing new ones (#213, updating the draw). */
+  keepPools?: readonly BuiltPool<CompetitorRow>[] | undefined;
 }
 
 export type RoundRobinPool = BuiltPool<SlottedPlayer<CompetitorRow>> & { court?: 'A' | 'B' };
@@ -102,7 +104,7 @@ export function generateDivision(input: GenerationInput): DivisionPlan | null {
     const built = buildIndividualSingleElimMatches(div, nodesFor(ordered.length) as SingleElimTemplateNode<string>[], mode);
     return { kind: 'singleElim', generated: true, pools: [], singleElimComps: ordered, singleElimNodes: built.nodes, matches: built.matches };
   }
-  const pools: RoundRobinPool[] = buildPools(comps);
+  const pools: RoundRobinPool[] = input.keepPools ? assignPoolPlayerSlots<CompetitorRow, BuiltPool<CompetitorRow>>(input.keepPools.map(p => ({ ...p }))) : buildPools(comps);
   // Split courts: the first half of the pools on Court A, the rest on B (saved on the pool).
   const aCount = Math.floor(pools.length / 2);
   const courts = pools.map((pool, idx) => {

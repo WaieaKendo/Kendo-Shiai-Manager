@@ -802,7 +802,7 @@ class KsmApp:
         raise AssertionError(f'{self.name}: no registration row for {name!r}')
 
     def regenerate_division(self, division):
-        """Registration -> Regenerate Single Division -> `division` -> Continue -> Regenerate -> Close."""
+        """Registration -> Regenerate Single Division -> `division` -> Continue -> Regenerate (or Update, when people changed) -> Close."""
         page = self.page
         self.nav('registration')
         self.click('regenerate-division-button')
@@ -810,7 +810,8 @@ class KsmApp:
         page.locator(sel('regenerate-option'), has=page.locator(sel('regenerate-option-name'), has_text=division)) \
             .locator(sel('regenerate-option-radio')).check()
         self.click('regenerate-continue')
-        self.click('regenerate-confirm')
+        # People added or removed since the draw: the "what will change" step (#213), its recommended choice taken.
+        self.click('draw-update-confirm' if page.locator(sel('draw-update-confirm')).count() else 'regenerate-confirm')
         page.wait_for_function(f"document.querySelector('{sel('regenerate-modal-title')}')?.textContent.trim() === 'Division Regenerated'")
         self.click('regenerate-modal-close')
 
