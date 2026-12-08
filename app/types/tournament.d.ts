@@ -236,6 +236,8 @@ interface TournamentState {
   divisions: string[];
   /** Owner request (4.0): preset divisions removed for this tournament (Setup's "Restore standard divisions" brings them back). */
   hiddenPresets?: string[];
+  /** #200: the combined running order (individual names and team division ids); absent = individuals, then team events. */
+  divisionOrder?: string[];
   divisionTypes: ByDivision<DivisionFormat>;
   divisionCourts: ByDivision<CourtMode>;
   /** #25: the division rename log ({id, from, to}) the save-conflict replay uses; absent until a rename (#15 PR 9 types it). */

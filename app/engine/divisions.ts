@@ -21,7 +21,7 @@ import { renameGrandChampionSources, type GrandChampion } from './grand-champion
 import { renamedDivisionRecords, type DivisionRename } from './division-lists.ts';
 
 export {
-  DIVISION_PRESETS, TEAM_COURT_KEY, addedDivision, defaultedDivisionCourts, movedDivision, removedDivision, renamedDivisionRecords, withDivisionCourts,
+  DIVISION_PRESETS, TEAM_COURT_KEY, addedDivision, defaultedDivisionCourts, movedDivision, removedDivision, renamedDivisionRecords, withDivisionCourts, orderedDivisions,
 } from './division-lists.ts';
 export type { DivisionListsState, DivisionRecords, DivisionRename } from './division-lists.ts';
 
@@ -35,6 +35,8 @@ export interface RenameState {
   divisionCourts?: Record<string, string> | undefined;
   competitors?: { division?: string | undefined }[] | undefined;
   divisionRenames?: DivisionRename[] | undefined;
+  /** #200: the combined running order (names and team division ids); a rename rewrites the name in it. */
+  divisionOrder?: string[] | undefined;
   /** #86: grand champion rows name their source divisions. */
   grandChampions?: GrandChampion[] | undefined;
   generated?: boolean | undefined;
@@ -166,6 +168,11 @@ export function divisionRenameError(st: RenameState, presets: readonly string[],
 export function renamedDivisionState(st: RenameState, from: string, to: string, record?: DivisionRename): Partial<RenameState> {
   if (from === to) return record ? { divisionRenames: [...(st.divisionRenames || []), record] } : {};
   const out: Partial<RenameState> = { ...renamedDivisionRecords(st, from, to) };
+  if (st.divisionOrder?.includes(from)) {
+    // Where `to` already exists (two devices' divisions meeting) the list keeps the first of the two.
+    const renamed = st.divisionOrder.map(d => (d === from ? to : d));
+    out.divisionOrder = renamed.filter((d, i) => renamed.indexOf(d) === i);
+  }
   if (st.competitors) out.competitors = st.competitors.map(c => (c && c.division === from ? { ...c, division: to } : c));
   if (st.grandChampions) out.grandChampions = renameGrandChampionSources(st.grandChampions, from, to);
   if (st.currentDivision === from) out.currentDivision = to;

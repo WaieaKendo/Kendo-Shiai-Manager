@@ -64,6 +64,22 @@ export const TEAM_COURT_KEY = 'Team Tournament';
 export interface DivisionListsState extends DivisionRecords {
   hiddenPresets?: string[] | undefined;
   divisionRenames?: DivisionRename[] | undefined;
+  /** #200: every division's place in the running order (individual names and team division ids); absent = the default order. */
+  divisionOrder?: string[] | undefined;
+}
+
+/**
+ * #200: `all` (the default running order: the individual divisions, then the generated team events, then any other
+ * generated division) arranged by `order` (state.divisionOrder). Absent, empty or not a list = `all` unchanged, so a
+ * tournament nobody reordered behaves as before. Read leniently: ids in `order` that are not in `all` (a removed
+ * division) and repeats are skipped, and divisions `order` does not name keep their default order after the named ones.
+ */
+export function orderedDivisions(all: readonly string[], order?: readonly string[] | null): string[] {
+  if (!Array.isArray(order) || !order.length) return [...all];
+  const have = new Set(all), seen = new Set<string>(), out: string[] = [];
+  for (const d of order) if (typeof d === 'string' && have.has(d) && !seen.has(d)) { seen.add(d); out.push(d); }
+  for (const d of all) if (!seen.has(d)) { seen.add(d); out.push(d); }
+  return out;
 }
 
 /** `courts` with each named division's court set (null: forgotten), the team court's entry left alone. */
@@ -93,8 +109,15 @@ export function addedDivision(st: DivisionListsState, division: string, format: 
  */
 export function removedDivision(st: DivisionListsState, division: string, { index, keepSettings }: { index?: number | undefined; keepSettings?: boolean | undefined } = {}): DivisionListsState {
   const divisions = [...(st.divisions || [])];
+  // Array#splice clamps a negative index below -length to 0; the removed name is read the same way, before the splice.
+  const at = index === undefined ? undefined : index < 0 ? Math.max(0, divisions.length + index) : index;
+  const gone = at === undefined ? division : divisions[at];
   if (index !== undefined) divisions.splice(index, 1);
   const out: DivisionListsState = { divisions: index !== undefined ? divisions : divisions.filter(d => d !== division) };
+  // #200: the division leaves the combined order too (when there is one), whether or not its settings are kept.
+  // An order left empty is dropped (undefined would still be an own key), so no key shows in the saved copy: the order is
+  // then absent in effect; the caller's assign writes `[]`, which reads as "no order" (orderedDivisions()).
+  if (st.divisionOrder && gone !== undefined && st.divisionOrder.includes(gone)) out.divisionOrder = st.divisionOrder.filter(d => d !== gone);
   if (keepSettings) return out;
   const types = { ...(st.divisionTypes || {}) };
   delete types[division];

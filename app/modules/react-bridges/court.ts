@@ -1,5 +1,5 @@
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectDivisionCourts,selectDivisions,selectScore,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes} from '../selectors.ts';
+import {selectAllMatches,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectDivisionCourts,selectDivisionOrder,selectDivisions,selectScore,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes} from '../selectors.ts';
 import {individualMatchReady,isTeamMatch} from '../court/court-match-order.ts';
 import {SINGLE_ELIM_CONTEXT_LAYOUTS} from '../court/court-queue-and-context.ts';
 import {activeScoreArrays,isScoringMatch,teamSideLabel} from '../court/court-queue-and-views.ts';
@@ -115,7 +115,7 @@ export function ksmDivisionCompleteInput(div?,complete?){
 // dropdown's options (renderDivisions(), 02-: state.divisions, then any other generated division
 // such as the team event; the divisions on this court, split ones and a team event on both).
 export function ksmCourtDivisionList(court?){
-  const all=[...new Set([...selectDivisions(getState()),...ksmTeamDivisions().filter(d=>selectAllMatches(getState())?.[d.id]).map(d=>d.id),...Object.keys(selectAllMatches(getState())||{})])].filter(Boolean);
+  const all=KSMEngine.orderedDivisions([...new Set([...selectDivisions(getState()),...ksmTeamDivisions().filter(d=>selectAllMatches(getState())?.[d.id]).map(d=>d.id),...Object.keys(selectAllMatches(getState())||{})])].filter(Boolean),selectDivisionOrder(getState()));
   return all.filter(d=>{const c=selectDivisionCourts(getState())[d]||'A';return c===court||c==='split'||(isTeamDivision(d)&&(selectDivisionCourts(getState())[d]||'Both')==='Both')});
 }
 // A division has a match ready to play on the court (as findNextForCourt() picks one): generated,
