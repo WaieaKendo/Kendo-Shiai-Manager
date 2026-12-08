@@ -134,13 +134,27 @@ def main():
         merge = next((o for o in view['options'] if o['label'].startswith('Merge')), None)
         if merge:  # the pool had to fall below 3 for a merge to be offered
             assert merge['checked'], view
-            assert any('moves from Pool' in c for c in merge['changes']), merge
+            assert any('moves out of the small pool' in c for c in merge['changes']), merge
             update(app)
             merged = app.pools('Open')
             assert len(merged) == len(before) - 1 or not gone, merged
             assert sorted(sum(merged.values(), [])) == sorted(n for n in sum(before.values(), []) if n not in gone), 'the merge lost or added someone'
         else:
             app.page.keyboard.press('Escape')
+
+        # A preview made before someone else changed the roster is not applied: the person is told to look again.
+        # (the roster matches the draw again after the merge, so first add someone to get a preview)
+        app.register('Pending', 'P-dojo', 'Open')
+        open_dialog(app, 'Open')
+        if page.locator(sel('draw-update-confirm')).count():
+            page.evaluate("() => KSMTest.app.setPeople({competitors: KSMTest.app.state.competitors.concat([{name: 'Sneaky', dojo: 'S', division: 'Open', status: 'Checked', seed: ''}])})")
+            app.expected['People changed'] = True
+            app.click('draw-update-confirm')
+            assert 'Sneaky' not in sum(app.pools('Open').values(), []), 'a stale preview was applied'
+            assert 'Pending' not in sum(app.pools('Open').values(), []), 'a stale preview was applied'
+            page.evaluate("() => KSMTest.app.setPeople({competitors: KSMTest.app.state.competitors.filter(c => c.name !== 'Sneaky')})")
+        else:
+            page.keyboard.press('Escape')
 
         # 4. Draw again: from scratch, as Regenerate always did.
         last = [n for n in sum(app.pools('Open').values(), []) if n not in gone][-1]

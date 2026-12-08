@@ -50,7 +50,7 @@ test('a pool left with 2: merge into the others (recommended), keep small, then 
   assert.ok(merge.recommended); assert.ok(!small.recommended);
   assert.deepEqual(merge.pools.map(x => x.players.length), [5, 5]);
   assert.equal(merge.pools.flatMap(x => x.players).length, 10);
-  assert.ok(merge.changes.some(c => /c1 moves from Pool C/.test(c)) && merge.changes.some(c => /c2 moves from Pool C/.test(c)));
+  assert.ok(merge.changes.some(c => /c1 moves out of the small pool to Pool [AB]/.test(c)) && merge.changes.some(c => /c2 moves out of the small pool/.test(c)));
   assert.deepEqual(small.pools.map(x => x.players.length), [4, 4, 2]);
   assert.ok(small.changes.some(c => /Pool C would have 2 people/.test(c)));
 });
@@ -61,7 +61,7 @@ test('a pool left with 1 person: the merge moves that person; labels run A, B ag
   const merge = plan.options.find(o => o.id === 'merge');
   assert.deepEqual(merge.pools.map(x => x.label), ['A', 'B']);
   assert.equal(merge.pools.flatMap(x => x.players).length, 7);
-  assert.ok(merge.changes.some(c => /b1 moves from Pool B/.test(c)));
+  assert.ok(merge.changes.some(c => /b1 moves out of the small pool to Pool [AB]/.test(c)));
 });
 
 test('the only pool shrinking is kept (nothing to merge into)', () => {
@@ -95,4 +95,13 @@ test('too few people left: only Draw again', () => {
   const cur = [pool('A', p('a1'), p('a2'), p('a3'))];
   const plan = planDrawUpdate(cur, [p('a1')]);
   assert.deepEqual(plan.options.map(o => o.id), ['redraw']);
+});
+
+test('the text uses the final pool letters when an earlier pool is merged away', () => {
+  const cur = [pool('A', p('a1'), p('a2'), p('a3')), pool('B', p('b1'), p('b2'), p('b3')), pool('C', p('c1'), p('c2'), p('c3'))];
+  const plan = planDrawUpdate(cur, [...cur.flatMap(x => x.players).filter(x => !['a2', 'a3'].includes(x.name)), p('new')]);
+  const merge = plan.options.find(o => o.id === 'merge');
+  assert.deepEqual(merge.pools.map(x => x.label), ['A', 'B']);
+  // `new` fills the small pool A first (fewest people), then moves with a1; the lines name the final pools only
+  assert.ok(merge.changes.every(c => !/Pool C/.test(c)), merge.changes.join(' | '));
 });

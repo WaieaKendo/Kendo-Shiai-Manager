@@ -82,7 +82,9 @@ export function planDrawUpdate(current: readonly UpdatePool[], eligible: readonl
   const base = clonePools(current).map(p => ({ ...p, players: p.players.filter(x => byName.has(x.name)).map(x => byName.get(x.name)!) }));
   const before = total(current), after = byName.size;
   const options: DrawUpdateOption[] = [];
-  const lineFor = (pool: UpdatePool, who: string): string => `${who} goes to Pool ${pool.label} (${people(pool.players.length)}).`;
+  // A pool is named by a token (its label before the pools are lettered again); finish() writes the final letter.
+  const tok = (label: string): string => `\u0001${label}\u0002`;
+  const lineFor = (pool: UpdatePool, who: string): string => `${who} goes to Pool ${tok(pool.label)} (${people(pool.players.length)}).`;
   const common: string[] = [];
   if (removed.length) common.push(`${names(removed)} ${removed.length === 1 ? 'is' : 'are'} taken out of the draw.`);
 
@@ -92,9 +94,11 @@ export function planDrawUpdate(current: readonly UpdatePool[], eligible: readonl
     return lineFor(target, who);
   };
   const finish = (pools: UpdatePool[], changes: string[], o: Omit<DrawUpdateOption, 'pools' | 'changes'>): void => {
-    const labelled = relabel(pools.filter(p => p.players.length));
+    const kept = pools.filter(p => p.players.length);
+    const letter = new Map(kept.map((p, i) => [p.label, String.fromCharCode(65 + i)]));
+    const final = (line: string): string => line.replace(/\u0001(.*?)\u0002/g, (_m, l: string) => letter.get(l) ?? l);
     const champ = championshipLine(before, after);
-    options.push({ ...o, pools: labelled, changes: [...common, ...changes, ...(champ ? [champ] : [])] });
+    options.push({ ...o, pools: relabel(kept), changes: [...common, ...changes, ...(champ ? [champ] : [])].map(final) });
   };
 
   if (!base.length || after < 2) {
@@ -122,11 +126,11 @@ export function planDrawUpdate(current: readonly UpdatePool[], eligible: readonl
       dissolved.forEach(p => p.players.forEach(x => {
         const to = bestPoolFor(rest, x)!;
         to.players.push(x);
-        mergeLines.push(`${x.name} moves from Pool ${p.label} to Pool ${to.label}.`);
+        mergeLines.push(`${x.name} moves out of the small pool to Pool ${tok(to.label)}.`);
       }));
-      finish(rest, [...mergeLines, `Pool ${dissolved.map(p => p.label).join(', ')} ${dissolved.length === 1 ? 'is' : 'are'} merged into the others.`], { id: 'merge', label: 'Merge the small pool into the others', recommended: true });
+      finish(rest, [...mergeLines, `${dissolved.length === 1 ? 'The small pool is' : 'The small pools are'} merged into the others.`], { id: 'merge', label: 'Merge the small pool into the others', recommended: true });
     }
-    const note = `Pool ${small.map(p => p.label).join(', ')} would have ${small.map(p => people(p.players.length)).join(' and ')}.`;
+    const note = `Pool ${small.map(p => tok(p.label)).join(', ')} would have ${small.map(p => people(p.players.length)).join(' and ')}.`;
     finish(grown, [...addLines, note], { id: 'keep-small', label: 'Keep it as a small pool', ...(rest.length ? {} : { recommended: true }) });
   }
   options.push(redraw);

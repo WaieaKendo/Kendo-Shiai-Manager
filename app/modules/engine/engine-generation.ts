@@ -91,6 +91,7 @@ let pendingDrawUpdate:{division:string,options:import('../../engine/draw-update.
 export function prepareDrawUpdate(div:string){
   if(ksmTeamDivision(div)||ksmGrandChampion(div)||div===KSMEngine.EXHIBITION_DIVISION||div===KSMEngine.TEAM_DIVISION)return null;
   if((selectDivisionTypes(getState())[div]||'Round Robin')!=='Round Robin')return null;
+  pendingDrawUpdate=null;
   const pools=selectPools(getState())[div];if(!pools?.length)return null;
   const plan=KSMEngine.planDrawUpdate(pools as any,KSMEngine.eligibleIndividuals(selectCompetitors(getState()),div));
   if(!plan.changed||plan.options.length<2)return null;// nothing changed, or only Draw again to offer: the plain confirm (and the generation check)
@@ -98,8 +99,12 @@ export function prepareDrawUpdate(div:string){
   return {added:plan.added,removed:plan.removed,options:plan.options.map(o=>({id:o.id,label:o.label,changes:o.changes,recommended:!!o.recommended,warning:o.warning||''}))};
 }
 export function applyDrawUpdate(div:string,id:string){
-  const o=pendingDrawUpdate?.division===div?pendingDrawUpdate.options.find(x=>x.id===id):null;if(!o)return;
-  pendingDrawUpdate=null;regenerateSingleDivision(div,o.pools||undefined);
+  const o=pendingDrawUpdate?.division===div?pendingDrawUpdate.options.find(x=>x.id===id):null;pendingDrawUpdate=null;
+  // The plan was made when the dialog opened: plan again now and apply only if it is the same (people may have changed meanwhile).
+  const now=o&&prepareDrawUpdate(div),again=now&&pendingDrawUpdate!.options.find(x=>x.id===id);pendingDrawUpdate=null;
+  const same=(a:any,b:any)=>JSON.stringify(a?.pools?.map((p:any)=>p.players.map((x:any)=>[x.name,x.dojo,x.seed])))===JSON.stringify(b?.pools?.map((p:any)=>p.players.map((x:any)=>[x.name,x.dojo,x.seed])));
+  if(!o||!again||!same(o,again)){closeManagementModal('regenerateModal');alert('People changed since this preview was made. Open Regenerate again to see the current changes.');return}
+  regenerateSingleDivision(div,o.pools||undefined);
 }
 export function regenerateSingleDivision(div?,keepPools?:readonly import('../../engine/pools.ts').BuiltPool<any>[]){
   if(!['ready','new'].includes(divisionRegenerationStatus(div))){alert('This division cannot be regenerated after matches have started.');return}
