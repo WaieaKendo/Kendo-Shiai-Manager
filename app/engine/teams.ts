@@ -73,14 +73,64 @@ export function teamPairMatchObjects(div: string, a: TeamEntry, b: TeamEntry, po
  * alternating A/B by i+j). Single elimination: `singleElim` and no bouts; the caller
  * stores the bracket template and fills it with syncTeamBracket.
  */
-export function buildTeamMatches(div: string, teams: readonly TeamEntry[], settings: Pick<TournamentSettings, 'teamFormat' | 'teamTournamentFormat'>): { singleElim: boolean; matches: TeamBout[] } {
+export function buildTeamMatches(div: string, teams: readonly (TeamEntry | null | undefined)[], settings: Pick<TournamentSettings, 'teamFormat' | 'teamTournamentFormat'>): { singleElim: boolean; matches: TeamBout[] } {
   const fmt = settings.teamTournamentFormat || 'Single Elimination';
   if (fmt === 'Single Elimination') return { singleElim: true, matches: [] };
   const m: TeamBout[] = [], slots = teamSlots(settings.teamFormat), matchFmt = settings.teamFormat || '5-Person Team';
+  // A null place (a team removed from a kept draw, keepTeamPlaces()) has no bouts; the others keep their indexes.
   for (let i = 0; i < teams.length; i++) for (let j = i + 1; j < teams.length; j++) {
+    if (!teams[i] || !teams[j]) continue;
     m.push(...teamPairMatchObjects(div, teams[i]!, teams[j]!, 'A', `${i}-${j}`, (i + j) % 2 === 0 ? 'A' : 'B', matchFmt, slots));
   }
   return { singleElim: false, matches: m };
+}
+
+// ---- Keeping a team draw's places ------------------------------------------------------
+
+/** A team row as the draw keeps it: the id (a 4.0 save's teams get theirs at the migration) or else the name names the team. */
+type PlacedTeam = TeamEntry & { id?: string | undefined };
+const teamKey = (t: PlacedTeam): string => (t.id ? `id:${t.id}` : `name:${String(t.team).trim()}`);
+
+/**
+ * A team division's places for a regenerate that must not shuffle (#216): `stored` is the drawn order (`teamElimTeams`,
+ * `null` = an empty place), `eligible` the teams registered now, in registration order. A team still eligible keeps
+ * its place (with its current row); one that is gone (deleted, No Show, moved to another division) leaves a `null`.
+ * A new team takes the first empty place when `fillGaps` (a bracket: a bye becomes a match) or else is appended (a round
+ * robin: pair ids are place indexes, so nobody is renumbered and a removed team's pair ids are never reused).
+ */
+export function keepTeamPlaces<T extends PlacedTeam>(stored: readonly (T | null | undefined)[], eligible: readonly T[], fillGaps: boolean): { places: (T | null)[]; added: string[]; removed: string[] } {
+  const now = new Map(eligible.map(t => [teamKey(t), t] as const)), kept = new Set<string>(), removed: string[] = [], added: string[] = [];
+  const places = stored.map((s): T | null => {
+    if (!s) return null;
+    const t = now.get(teamKey(s));
+    if (t && !kept.has(teamKey(s))) { kept.add(teamKey(s)); return t; }
+    removed.push(s.team); return null;
+  });
+  for (const t of eligible) {
+    if (kept.has(teamKey(t))) continue;
+    const gap = fillGaps ? places.indexOf(null) : -1;
+    if (gap >= 0) places[gap] = t; else places.push(t);
+    added.push(t.team);
+  }
+  return { places, added, removed };
+}
+
+const POSITION_KEYS: readonly TeamPosition[] = ['senpo', 'jiho', 'chuken', 'fukusho', 'taisho'];
+/**
+ * The drawn places with each team's members as the registration row has them now (rows matched by id, else name). A
+ * bracket keeps its own copy of the rows from the draw and makes the later rounds' bouts from it, so a roster edit after
+ * the draw (or a load, which gives copies) must reach it (#216). Only the members move: the name stays what the bouts
+ * and winners already say. A new list always comes back; a place with no registered row stays as it is.
+ */
+export function currentTeamPlaces<T extends PlacedTeam>(stored: readonly (T | null | undefined)[], rows: readonly T[]): (T | null | undefined)[] {
+  const byKey = new Map(rows.map(r => [teamKey(r), r] as const));
+  return stored.map(s => {
+    const r = s && byKey.get(teamKey(s));
+    if (!s || !r) return s;
+    const copy: T = { ...s };
+    for (const k of POSITION_KEYS) { if (r[k] === undefined) delete copy[k]; else (copy as TeamEntry)[k] = r[k]; }
+    return copy;
+  });
 }
 
 // ---- Bracket templates -----------------------------------------------------------------

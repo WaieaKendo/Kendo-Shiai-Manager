@@ -1,5 +1,5 @@
 import {getState} from '../../store/index.ts';
-import {selectCompetitors,selectDivisionCourts,selectDivisionTypes,selectPools,selectTeamDivisions,selectTeams} from '../selectors.ts';
+import {selectCompetitors,selectDivisionCourts,selectDivisionTypes,selectPools,selectTeamDivisions,selectTeamElimTeams,selectTeams} from '../selectors.ts';
 import {ksmTeamDivision} from '../registration/team-divisions.ts';
 import {ksmDrawHolds,ksmEditedPools,ksmSetDraw} from './structure-store.ts';
 import * as KSMEngine from '../../engine/index.ts';
@@ -22,6 +22,15 @@ export function eligibleIndividuals(div:string):Competitor[]{
 }
 export function eligibleTeams(div:string):Team[]{
   return KSMEngine.eligibleTeams(selectTeams(getState()).filter(t=>!selectTeamDivisions(getState())||(t.teamDivisionId||'Team Tournament')===div));
+}
+/**
+ * A team bracket's places as the draw has them (`teamElimTeams`: the drawn order, `null` = an empty place), each team's
+ * members as Registration has them now, so a roster edit after the draw reaches the bouts made later and a place never
+ * moves with registration order (#216). A division with no drawn list: its eligible teams.
+ */
+export function teamBracketPlaces(div:string):(Team|null|undefined)[]{
+  const stored=selectTeamElimTeams(getState())?.[div];
+  return stored?.length?KSMEngine.currentTeamPlaces(stored as Team[],selectTeams(getState())||[]):eligibleTeams(div);
 }
 /**
  * Pool sizes for n entrants (frozen template library). Delegates to app/engine/pools.ts.

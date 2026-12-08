@@ -1,6 +1,6 @@
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectTeamElimTeams} from '../selectors.ts';
-import {eligibleTeams} from './engine-pools.ts';
+import {selectAllMatches} from '../selectors.ts';
+import {teamBracketPlaces} from './engine-pools.ts';
 import {teamPairMatches} from './engine-standings-and-tiebreaks.ts';
 import {syncTeamBracket} from './engine-team-matches.ts';
 import {ksmTeamSettings} from '../registration/team-divisions.ts';
@@ -55,5 +55,5 @@ export function maybeAdvanceTeamBracket(m:Match){
   if(!m || !(m.type==='teamPosition'||m.type==='teamPlayoff'||m.type==='kachinuki'))return;
   let div=m.division, fmt=ksmTeamSettings(div).teamTournamentFormat||'Single Elimination';
   if(fmt!=='Single Elimination')return;
-  syncTeamBracket(div,selectAllMatches(getState())[div]||[],selectTeamElimTeams(getState())?.[div]||eligibleTeams(div));
+  syncTeamBracket(div,selectAllMatches(getState())[div]||[],teamBracketPlaces(div) as Team[]);
 }

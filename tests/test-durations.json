@@ -148,6 +148,7 @@
  "team-award-mode-change-test.py": 15,
  "team-daihyosen-award-mode-test.py": 3,
  "team-daihyosen-test.py": 16,
+ "team-regenerate-keeps-places-test.py": 25,
  "template-consistency-seed-resolution-test.mjs": 0,
  "test-api-boundary-test.py": 0,
  "test-ids-test.py": 4,

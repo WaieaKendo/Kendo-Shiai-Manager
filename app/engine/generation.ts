@@ -11,7 +11,7 @@ import { championshipTemplateForTotal, championshipCourtFor, buildChampionshipTe
 import type { ChampNode, ChampionshipMatch } from './championship.ts';
 import { placeIndividualsForSingleElim, buildIndividualSingleElimMatches } from './single-elim.ts';
 import type { SingleElimMatch, SingleElimNode, SingleElimTemplateNode } from './single-elim.ts';
-import { buildTeamMatches, teamBracketNodesForCount } from './teams.ts';
+import { buildTeamMatches, keepTeamPlaces, teamBracketNodesForCount } from './teams.ts';
 import type { TeamBout, TeamBracketNode, TeamEntry } from './teams.ts';
 import type { TournamentSettings } from './settings.ts';
 
@@ -49,6 +49,8 @@ export interface GenerationInput {
   keepOrder?: boolean | undefined;
   /** Round robin: these pools (labels, people in order) are used as they are instead of drawing new ones (#213, updating the draw). */
   keepPools?: readonly BuiltPool<CompetitorRow>[] | undefined;
+  /** A team division: the drawn places (`teamElimTeams`, null = empty) a regenerate keeps instead of using registration order (#216). */
+  keepTeams?: readonly (TeamRow | null | undefined)[] | undefined;
 }
 
 export type RoundRobinPool = BuiltPool<SlottedPlayer<CompetitorRow>> & { court?: 'A' | 'B' };
@@ -56,7 +58,7 @@ type PoolPlayer = { name: string; dojo: string; team?: true; exhibition?: true }
 export interface ExhibitionMatch { division: string; pool: string; white: string; red: string; wdojo: string; rdojo: string; done: boolean; wp: never[]; rp: never[]; type: 'exhibition'; court: string }
 
 export type DivisionPlan =
-  | { kind: 'team'; generated: true; pools: BuiltPool<PoolPlayer>[]; teamPools: BuiltPool<PoolPlayer>[]; teamElimTeams: TeamRow[]; singleElim: boolean; teamBracketNodes: TeamBracketNode<'A' | 'B'>[] | null; matches: TeamBout[]; divisionCourt: string }
+  | { kind: 'team'; generated: true; pools: BuiltPool<PoolPlayer>[]; teamPools: BuiltPool<PoolPlayer>[]; teamElimTeams: (TeamRow | null)[]; singleElim: boolean; teamBracketNodes: TeamBracketNode<'A' | 'B'>[] | null; matches: TeamBout[]; divisionCourt: string }
   | { kind: 'exhibition'; generated: boolean; pools: BuiltPool<PoolPlayer>[]; matches: ExhibitionMatch[]; divisionCourt: string }
   | { kind: 'singleElim'; generated: true; pools: never[]; singleElimComps: CompetitorRow[]; singleElimNodes: SingleElimNode<string>[]; matches: SingleElimMatch<string>[] }
   | { kind: 'roundRobin'; generated: true; pools: RoundRobinPool[]; brackets: string[][]; championshipNodes: ChampNode<string>[] | null; matches: (PoolMatch<string> | ChampionshipMatch<string>)[] };
@@ -71,10 +73,14 @@ const defaultNodes = (n: number): TeamBracketNode<'A' | 'B'>[] => teamBracketNod
 export function generateDivision(input: GenerationInput): DivisionPlan | null {
   const div = input.division, nodesFor = input.bracketNodesForCount || defaultNodes;
   if (div === TEAM_DIVISION || input.teamDivisionId) {
-    const teams = eligibleTeams(input.teamDivisionId ? input.teams.filter(t => t.teamDivisionId === input.teamDivisionId) : input.teams); if (!teams.length) return null;
+    const eligible = eligibleTeams(input.teamDivisionId ? input.teams.filter(t => t.teamDivisionId === input.teamDivisionId) : input.teams); if (!eligible.length) return null;
     const fmt = input.settings.teamTournamentFormat || 'Single Elimination';
+    // A kept draw (a regenerate): the teams stay in their drawn places, so removing or adding one cannot move the others
+    // (a bracket's places, a round robin's pair ids). Past the template limit the places start again.
+    const kept = input.keepTeams?.some(Boolean) ? keepTeamPlaces(input.keepTeams, eligible, fmt === 'Single Elimination') : null;
+    const teams: (TeamRow | null)[] = kept && kept.places.length <= 32 ? kept.places : eligible;
     let pools: BuiltPool<PoolPlayer>[], teamPools: BuiltPool<PoolPlayer>[];
-    if (fmt === 'Round Robin') { pools = [{ label: 'A', size: teams.length, players: teams.map(t => ({ name: t.team, dojo: '', team: true as const })) }]; teamPools = pools; }
+    if (fmt === 'Round Robin') { pools = [{ label: 'A', size: teams.filter(Boolean).length, players: teams.filter((t): t is TeamRow => !!t).map(t => ({ name: t.team, dojo: '', team: true as const })) }]; teamPools = pools; }
     else { pools = []; teamPools = []; }
     const plan = buildTeamMatches(div, teams, input.settings);
     // F21: Setup's team court A or B puts every team bout on that court (round robin
