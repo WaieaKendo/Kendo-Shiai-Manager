@@ -225,7 +225,7 @@ function DivisionRow({ row }: { row: SetupDivisionRowView }) {
   const court = useChange<HTMLSelectElement>(el => setupWindow().setDivisionCourt?.(row.division, el.value));
   return (
     <tr data-testid="setup-division-row">
-      <td><input ref={use} type="checkbox" defaultChecked={row.enabled} aria-label={`Enabled — ${row.name}`} data-testid="setup-division-enabled" /></td>
+      <td><input ref={use} type="checkbox" role="switch" className="setup-switch" defaultChecked={row.enabled} aria-label={`Enabled — ${row.name}`} data-testid="setup-division-enabled" /></td>
       <td><MoveButtons row={row} /><DivisionName row={row} /></td>
       <td>
         <select ref={format} disabled={!row.enabled} defaultValue={row.formatSelected ?? undefined} data-testid="setup-division-format">
