@@ -210,11 +210,13 @@ export function updateUndoButton(){
 }
 /**
  * #215 (owner decision 2026-12-07): Undo is per match. A Next Match may be taken back (the scorekeeper's mis-tap) and then the
- * match's own points, but not the Next Match before that: once something was undone on this court and not redone (the Redo
- * list is not empty), the Undo that would reopen a finished match is refused. Going further back is an edit of a finished
- * result (#13), not an Undo. A new action empties the Redo list, so the next finished match can be taken back again.
+ * match's own points, but not a second Next Match: once a Next Match has been undone and not redone (it is in the Redo list),
+ * the Undo that would reopen another finished match is refused. Going further back is an edit of a finished result (#13), not
+ * an Undo. A new action empties the Redo list, so the next finished match can be taken back again. (Points in the Redo list do
+ * not count: a mis-tapped Next Match, a point in the next match, undone, may still be followed by taking the Next Match back.)
  */
-function undoStopsAtFinishedMatch(action?,redoStack?){return !!redoStack?.length&&/^Next Match/.test(String(action?.label||''))}
+function isNextMatchAction(action?){return /^Next Match/.test(String(action?.label||''))}
+function undoStopsAtFinishedMatch(action?,redoStack?){return isNextMatchAction(action)&&!!redoStack?.some(isNextMatchAction)}
 // F30: an Undo or Redo removes or re-adds an action instead of adding one, so a save conflict's
 // rebase (18-, replayPendingCourtHistory()) had nothing to replay and the server copy brought the
 // undone point back. Each Undo/Redo is also logged (per court, with the action's patches and

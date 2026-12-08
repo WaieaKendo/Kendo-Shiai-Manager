@@ -6,6 +6,7 @@ before it: that needs a deliberate edit of the result (#13). So with a four-play
 the end (two semifinals, the Final):
   * Undo, Undo: the Final's Next Match and its point are taken back (the Final is open and unscored again);
   * a third Undo is not offered (the button is disabled) and nothing changes: both semifinals stay done;
+  * a point undone in the next match does not stop taking back a mis-tapped Next Match (only an undone Next Match does);
   * Redo twice puts the Final back; then Undo works again from there (the rule follows what was undone, not time);
   * a point scored in the current match is undone freely, and a new action after an Undo moves on as before.
 """
@@ -31,9 +32,17 @@ def main():
         enabled = lambda testid: page.is_enabled(f'#score {sel(testid)}')
         done = lambda: [bool(m.get('done')) for m in app.all_matches()['Open']]
 
-        for _ in range(3):  # both semifinals and the Final: the first-named side wins by Men
-            app.score_point('W', 'M')
-            app.next_match()
+        # A mis-tapped Next Match found only after a point was scored in the next match: undo the point, then the Next Match.
+        app.score_point('W', 'M'); app.next_match()  # semifinal 1
+        app.score_point('W', 'M'); app.undo()  # a point in semifinal 2, taken back (it is in the Redo list)
+        assert enabled('undo'), 'Undo should still be offered: only a point is in the Redo list'
+        app.undo()  # semifinal 1's Next Match
+        assert done() == [False, False, False], f'the mis-tap was not taken back: {done()}'
+        app.redo(); app.redo()  # the Next Match and the point are back
+        assert done() == [True, False, False], done()
+        app.next_match()  # semifinal 2 (its point is there); then the Final: the first-named side wins by Men
+        app.score_point('W', 'M')
+        app.next_match()
         assert done() == [True, True, True], done()
 
         app.undo(); app.undo()  # the Final's Next Match, then its point
