@@ -12,6 +12,7 @@ Champion on 11/21 (nothing here does); what Undo should do across divisions is s
 
     .venv/bin/python tests/e2e-two-device-undo-burst-test.py [number of undos, default 4]
 """
+import json
 import sys
 import time
 from pathlib import Path
@@ -73,6 +74,7 @@ def main():
         print('1. Grand Champion drawn:', shape(court.all_matches(), gc))
         court.open_court('A')
 
+        court.watch_conflicts()
         court.hold_next_save()
         presses = 0
         for _ in range(count):
@@ -88,6 +90,7 @@ def main():
         court.wait_idle(timeout=45)
         director.wait_idle(timeout=45)
         time.sleep(1)
+        conflicts = court.conflicts()
         record = fetch_record(base, tid)
         server = record['payload']['state']['allMatches']
         print('3. After the conflict and rebase (revision', record['revision'], ')')
@@ -102,6 +105,8 @@ def main():
         browser.close()
     want = {'Open': 'open', 'Women': 'done', 'Masters': 'open', 'GrandChampion': []}
     copies = {'server': shape(server, gc), 'Court A': court_shape, 'Director': director_shape}
+    assert conflicts >= 1, 'Court A met no save conflict (409), so the rebase was not exercised'
+    assert 'Spirit' in json.dumps(record['payload']), "the director's award is not on the server"
     assert presses == count, f'Court A could press Undo only {presses} of {count} times'
     for who, got in copies.items():
         assert got == want, f'{who} ended with {got}, expected {want}'
