@@ -59,10 +59,12 @@ for (const row of rows) {
 }
 
 const accounts = manifest?.included?.accounts;
+if (accounts?.included && path.basename(String(accounts.file)) !== accounts.file) { bad('manifest.json: accounts file name is not a plain file name'); accounts.included = false; }
 if (accounts?.included) {
   const people = readJson(accounts.file || 'people.json', 'people.json');
   if (people && (!Array.isArray(people.users) || !Array.isArray(people.invites))) bad('people.json: no users or invites list');
 }
+if (fs.existsSync(dir) && (fs.statSync(dir).mode & 0o077)) bad(`the folder is accessible to other users (run: chmod -R go-rwx "${dir}")`);
 for (const f of fs.existsSync(dir) ? fs.readdirSync(dir) : []) {
   const mode = fs.statSync(path.join(dir, f)).mode & 0o077;
   if (mode) bad(`${f}: readable by other users (run: chmod -R go-rwx "${dir}")`);
@@ -79,10 +81,14 @@ if (!restoreTo) { console.log('No restore tried (add --restore <local or dev bas
 // ---- restore one tournament into a local or dev server ----
 let target;
 try { target = new URL(restoreTo); } catch { fail('--restore needs a base URL such as http://127.0.0.1:8787'); }
-const local = ['localhost', '127.0.0.1', '[::1]'].includes(target.hostname);
-const production = /(^|\.)hawaiikendofederation\.org$|kendoshiaimanager-cloud-staging|(^|\.)ksm-tournament\.pages\.dev$/i.test(target.hostname);
-if (production) fail('refusing: that is the production site. Restore checks run only on a local wrangler dev or the dev site.');
-if (!local && !allowRemote) fail('refusing a non-local target without --allow-remote (use only a dev site, never production)');
+const host = target.hostname.replace(/\.$/, '').toLowerCase();
+const local = ['localhost', '127.0.0.1', '[::1]'].includes(host) && !target.username;
+// An allowlist, not a list of production names: anything else (including a renamed production
+// Worker) is refused. The dev site is the only remote target.
+const devSite = !target.username && target.protocol === 'https:'
+  && /^(kendoshiaimanager-dev[a-z0-9-]*\.[a-z0-9-]+\.workers\.dev|ksm-tournament-dev\.pages\.dev|dev\.tournament\.hawaiikendofederation\.org)$/.test(host);
+if (!local && !devSite) fail('refusing: restore checks run only on a local wrangler dev (localhost) or the dev site, never production.');
+if (!local && !allowRemote) fail('refusing a non-local target without --allow-remote (the dev site only, never production)');
 const token = (process.env.KSM_BACKUP_TOKEN || '').trim();
 if (token && !local && target.protocol !== 'https:') fail('refusing to send KSM_BACKUP_TOKEN over plain http to a non-local server');
 const id = onlyId || [...records.keys()][0];

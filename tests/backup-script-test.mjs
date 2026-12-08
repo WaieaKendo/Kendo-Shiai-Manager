@@ -35,6 +35,7 @@ const server = http.createServer(async (req, res) => {
     return send(200, records[newId]);
   }
   if (req.method !== 'GET') return send(405, { error: 'read-only test server' });
+  if (req.url === '/api/auth/me' && req.headers.authorization === 'Bearer fake-signin-off') return send(200, { enabled: false });
   if (req.url === '/api/people' && req.headers.authorization === 'Bearer fake-signin-off') return send(404, { error: 'Auth0 disabled' });
   if (req.url === '/api/people') return req.headers.authorization === `Bearer ${FAKE_TOKEN}` ? send(200, people) : send(401, { error: 'Sign in again.' });
   if (req.url === '/api/health') return send(200, { ok: true, version: '9.8.7' });
@@ -121,11 +122,17 @@ try {
   const prod2 = await run('verify-backup.mjs', fullDir, '--restore', 'https://kendoshiaimanager-cloud-staging.example.workers.dev', '--allow-remote');
   const remote = await run('verify-backup.mjs', fullDir, '--restore', 'https://dev.example.test');
   check(prod.code === 1 && /production/.test(prod.out) && prod2.code === 1 && /production/.test(prod2.out) && remote.code === 1 && /--allow-remote/.test(remote.out), 'restore refuses production hosts, and any non-local target without --allow-remote');
+  const edge = await Promise.all(['https://tournament.hawaiikendofederation.org.', 'https://TOURNAMENT.hawaiikendofederation.org', 'https://kendoshiaimanager-cloud.example.workers.dev', 'http://localhost@evil.example.test'].map(u => run('verify-backup.mjs', fullDir, '--restore', u, '--allow-remote')));
+  check(edge.every(r => r.code === 1 && /refusing/.test(r.out)), 'restore: trailing dot, uppercase, an unlisted Worker and userinfo hosts are all refused (allowlist)');
   const broken = path.join(out, 'broken'); fs.cpSync(fullDir, broken, { recursive: true });
   fs.writeFileSync(path.join(broken, `${A}.json`), '{ not json');
   fs.writeFileSync(path.join(broken, `${B}.json`), JSON.stringify({ tournamentId: B, revision: 2 }));
   const brokenResult = await run('verify-backup.mjs', broken);
   check(brokenResult.code === 1 && /PROBLEM .*11111111.*does not parse/.test(brokenResult.out) && /PROBLEM .*22222222.*no payload/.test(brokenResult.out), 'verify: an unparsable file and a record without payload are named');
+  fs.chmodSync(fullDir, 0o755);
+  const openDir = await run('verify-backup.mjs', fullDir);
+  fs.chmodSync(fullDir, 0o700);
+  check(openDir.code === 1 && /folder is accessible/.test(openDir.out), 'verify: flags a folder open to other users');
   fs.chmodSync(path.join(fullDir, 'people.json'), 0o644);
   const loose = await run('verify-backup.mjs', fullDir);
   check(loose.code === 1 && /readable by other users/.test(loose.out), 'verify: flags files readable by other users');

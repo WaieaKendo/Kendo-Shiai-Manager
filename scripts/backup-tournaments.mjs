@@ -28,7 +28,7 @@ const flag = name => { const i = args.indexOf(name); return i >= 0 ? args.splice
 const outRoot = flag('--out') || 'backups';
 const base = args.find(a => !a.startsWith('-'))?.replace(/\/+$/, '');
 const token = (process.env.KSM_BACKUP_TOKEN || '').trim();
-if (!base || !/^https?:\/\/[^/]+$/.test(base)) {
+if (!base || !/^https?:\/\/[^/@]+$/.test(base)) {
   console.error('usage: npm run backup -- <base URL, e.g. https://host.workers.dev> [--out <dir>]');
   process.exit(1);
 }
@@ -45,7 +45,7 @@ async function getJson(pathname, { secret = false } = {}) {
   const response = await fetch(base + pathname, { method: 'GET', headers, redirect: 'error' });
   const text = await response.text();
   if (!response.ok) throw new Error(`GET ${pathname}: HTTP ${response.status}${secret ? '' : ' ' + text.slice(0, 200)}`);
-  try { return JSON.parse(text); } catch { throw new Error(`GET ${pathname}: not JSON (${text.slice(0, 80)})`); }
+  try { return JSON.parse(text); } catch { throw new Error(`GET ${pathname}: not JSON${secret ? '' : ` (${text.slice(0, 80)})`}`); }
 }
 
 const takenAt = new Date().toISOString();
@@ -85,7 +85,8 @@ if (token) {
     console.log(`saved people.json  ${people.users.length} accounts, ${people.invites.length} invites`);
   } catch (error) {
     // 404 is what a server with sign-in off answers: it has no accounts, so nothing is missing.
-    if (/HTTP 404$/.test(error.message)) accounts = { included: false, reason: 'sign-in (Auth0) is off on this server, so it has no accounts list' };
+    const signInOff = /HTTP 404$/.test(error.message) && (await getJson('/api/auth/me').catch(() => null))?.enabled === false;
+    if (signInOff) accounts = { included: false, reason: 'sign-in (Auth0) is off on this server, so it has no accounts list' };
     else {
       accountsFailed = true;
       accounts = { included: false, reason: error.message };

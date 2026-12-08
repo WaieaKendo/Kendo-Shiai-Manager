@@ -52,8 +52,8 @@ npm run backup -- <base URL>
 ```
 
 To include the accounts list you need an admin's Auth0 access token (there is no button in the app
-for copying one yet, and production has sign-in off until #134, so today production has no accounts list to save). Give it through the environment, never as an argument. Leave a space in front of the command so
-the shell does not keep it in history, or paste the token at a prompt:
+for copying one yet, and production has sign-in off until #134, so today production has no accounts list to save). Give it through the environment, never as an argument. Paste it at the hidden prompt below (it is not
+stored in shell history):
 
 ```bash
  read -rs KSM_BACKUP_TOKEN && export KSM_BACKUP_TOKEN && npm run backup -- <base URL>; unset KSM_BACKUP_TOKEN
@@ -93,7 +93,7 @@ It creates one tournament on that server from the backup's payload (the same cal
 File), reads it back and compares it with the backup. The copy gets a new id and a throwaway staff
 password that is not printed (set `KSM_RESTORE_STAFF_PASSWORD` to choose one, then open the copy in the app and look it over). Delete the copy afterwards.
 The script refuses the production addresses, and any non-local server unless you add
-`--allow-remote` (use that only for the dev site; set `KSM_BACKUP_TOKEN` to an admin token there, since sign-in is on).
+`--allow-remote`, and then only the dev site (`dev.tournament.hawaiikendofederation.org`, `ksm-tournament-dev.pages.dev` or a `kendoshiaimanager-dev*.workers.dev` address) is accepted; set `KSM_BACKUP_TOKEN` to an admin token there, since sign-in is on).
 
 **What a restore does not cover yet.** The accounts list is saved for the record and for rebuilding
 by hand (the Admin people page: re-add the admins and creators, and each tournament's owners and
