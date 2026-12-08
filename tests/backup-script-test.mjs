@@ -121,7 +121,9 @@ try {
   const prod = await run('verify-backup.mjs', fullDir, '--restore', 'https://tournament.hawaiikendofederation.org', '--allow-remote');
   const prod2 = await run('verify-backup.mjs', fullDir, '--restore', 'https://kendoshiaimanager-cloud-staging.example.workers.dev', '--allow-remote');
   const remote = await run('verify-backup.mjs', fullDir, '--restore', 'https://dev.example.test');
-  check(prod.code === 1 && /production/.test(prod.out) && prod2.code === 1 && /production/.test(prod2.out) && remote.code === 1 && /--allow-remote/.test(remote.out), 'restore refuses production hosts, and any non-local target without --allow-remote');
+  const devNoFlag = await run('verify-backup.mjs', fullDir, '--restore', 'https://dev.tournament.hawaiikendofederation.org');
+  check(devNoFlag.code === 1 && /--allow-remote/.test(devNoFlag.out), 'the dev site is allowed only with --allow-remote');
+  check(prod.code === 1 && /never production/.test(prod.out) && prod2.code === 1 && /never production/.test(prod2.out) && remote.code === 1 && /never production/.test(remote.out), 'restore refuses production hosts, and any non-local target without --allow-remote');
   const edge = await Promise.all(['https://tournament.hawaiikendofederation.org.', 'https://TOURNAMENT.hawaiikendofederation.org', 'https://kendoshiaimanager-cloud.example.workers.dev', 'http://localhost@evil.example.test'].map(u => run('verify-backup.mjs', fullDir, '--restore', u, '--allow-remote')));
   check(edge.every(r => r.code === 1 && /refusing/.test(r.out)), 'restore: trailing dot, uppercase, an unlisted Worker and userinfo hosts are all refused (allowlist)');
   const broken = path.join(out, 'broken'); fs.cpSync(fullDir, broken, { recursive: true });
