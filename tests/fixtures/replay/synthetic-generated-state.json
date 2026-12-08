@@ -1,0 +1,1318 @@
+{
+ "note": "The state the app wrote right after Generate for the same draw as synthetic-source-record.json (unit test reference for drawState).",
+ "state": {
+  "brackets": {
+   "Mens Individual": [
+    [
+     "A1",
+     "B2"
+    ],
+    [
+     "B1",
+     "A2"
+    ]
+   ]
+  },
+  "championshipNodes": {
+   "Mens Individual": [
+    {
+     "id": "C-Semifinal-0",
+     "round": "Semifinal",
+     "slot": 0,
+     "left": {
+      "seed": "A1"
+     },
+     "right": {
+      "seed": "B2"
+     },
+     "court": "A"
+    },
+    {
+     "id": "C-Semifinal-1",
+     "round": "Semifinal",
+     "slot": 1,
+     "left": {
+      "seed": "B1"
+     },
+     "right": {
+      "seed": "A2"
+     },
+     "court": "A"
+    },
+    {
+     "id": "C-Final-0",
+     "round": "Final",
+     "slot": 0,
+     "left": {
+      "ref": "C-Semifinal-0"
+     },
+     "right": {
+      "ref": "C-Semifinal-1"
+     },
+     "court": "A"
+    }
+   ]
+  },
+  "teamBracketNodes": {
+   "Team Tournament": [
+    {
+     "id": "SF1",
+     "round": "Semifinal",
+     "court": "A",
+     "left": {
+      "team": 1
+     },
+     "right": {
+      "team": 2
+     },
+     "slot": 0,
+     "winner": null
+    },
+    {
+     "id": "SF2",
+     "round": "Semifinal",
+     "court": "B",
+     "left": {
+      "team": 3
+     },
+     "right": {
+      "team": 4
+     },
+     "slot": 1,
+     "winner": null
+    },
+    {
+     "id": "F",
+     "round": "Final",
+     "court": "A",
+     "left": {
+      "ref": "SF1"
+     },
+     "right": {
+      "ref": "SF2"
+     },
+     "slot": 0,
+     "winner": null
+    }
+   ]
+  },
+  "singleElimNodes": {
+   "Womens Individual": [
+    {
+     "id": "QF1",
+     "round": "Quarterfinal",
+     "court": "A",
+     "left": {
+      "team": 1
+     },
+     "right": {
+      "team": 2
+     },
+     "slot": 0,
+     "winner": null
+    },
+    {
+     "id": "QF2",
+     "round": "Quarterfinal",
+     "court": "A",
+     "left": {
+      "team": 3
+     },
+     "right": {
+      "team": 4
+     },
+     "slot": 1,
+     "winner": null
+    },
+    {
+     "id": "QF3",
+     "round": "Quarterfinal",
+     "court": "B",
+     "left": {
+      "team": 5
+     },
+     "right": {
+      "team": 6
+     },
+     "slot": 2,
+     "winner": null
+    },
+    {
+     "id": "SF1",
+     "round": "Semifinal",
+     "court": "A",
+     "left": {
+      "ref": "QF1"
+     },
+     "right": {
+      "ref": "QF2"
+     },
+     "slot": 0,
+     "winner": null
+    },
+    {
+     "id": "SF2",
+     "round": "Semifinal",
+     "court": "B",
+     "left": {
+      "ref": "QF3"
+     },
+     "right": null,
+     "slot": 1,
+     "winner": null
+    },
+    {
+     "id": "F",
+     "round": "Final",
+     "court": "A",
+     "left": {
+      "ref": "SF1"
+     },
+     "right": {
+      "ref": "SF2"
+     },
+     "slot": 0,
+     "winner": null
+    }
+   ]
+  },
+  "divisions": [
+   "Mens Individual",
+   "Womens Individual"
+  ],
+  "divisionTypes": {
+   "Yonenbu (11 years and under)": "Round Robin",
+   "Shonenbu (12–14 years old)": "Round Robin",
+   "Seinenbu (15+ years without dan)": "Round Robin",
+   "Women’s Open": "Round Robin",
+   "Yudansha 1–3 Dan": "Round Robin",
+   "Yudansha 4 Dan+": "Round Robin",
+   "Masters Open (50+ years old)": "Round Robin",
+   "Mens Individual": "Round Robin",
+   "Womens Individual": "Single Elimination"
+  },
+  "divisionCourts": {
+   "Yonenbu (11 years and under)": "A",
+   "Shonenbu (12–14 years old)": "A",
+   "Seinenbu (15+ years without dan)": "A",
+   "Women’s Open": "B",
+   "Yudansha 1–3 Dan": "A",
+   "Yudansha 4 Dan+": "B",
+   "Masters Open (50+ years old)": "B",
+   "Team Tournament": "Both",
+   "Mens Individual": "A",
+   "Womens Individual": "B"
+  },
+  "competitors": [
+   {
+    "name": "Abe Taro",
+    "dojo": "Dojo A",
+    "division": "Mens Individual",
+    "seed": "",
+    "status": "Checked"
+   },
+   {
+    "name": "Baba Jiro",
+    "dojo": "Dojo B",
+    "division": "Mens Individual",
+    "seed": "",
+    "status": "Checked"
+   },
+   {
+    "name": "Chiba Saburo",
+    "dojo": "Dojo C",
+    "division": "Mens Individual",
+    "seed": "",
+    "status": "Checked"
+   },
+   {
+    "name": "Doi Shiro",
+    "dojo": "Dojo A",
+    "division": "Mens Individual",
+    "seed": "",
+    "status": "Checked"
+   },
+   {
+    "name": "Endo Goro",
+    "dojo": "Dojo B",
+    "division": "Mens Individual",
+    "seed": "",
+    "status": "Checked"
+   },
+   {
+    "name": "Fujii Rokuro",
+    "dojo": "Dojo C",
+    "division": "Mens Individual",
+    "seed": "",
+    "status": "Checked"
+   },
+   {
+    "name": "Goto Shichiro",
+    "dojo": "Dojo A",
+    "division": "Mens Individual",
+    "seed": "",
+    "status": "NoShow"
+   },
+   {
+    "name": "Hara Hachiro",
+    "dojo": "Dojo B",
+    "division": "Mens Individual",
+    "seed": "",
+    "status": "Checked"
+   },
+   {
+    "name": "Ito Hana",
+    "dojo": "Dojo C",
+    "division": "Womens Individual",
+    "seed": "",
+    "status": "Checked"
+   },
+   {
+    "name": "Kato Yui",
+    "dojo": "Dojo D",
+    "division": "Womens Individual",
+    "seed": "",
+    "status": "Checked"
+   },
+   {
+    "name": "Mori Aya",
+    "dojo": "Dojo E",
+    "division": "Womens Individual",
+    "seed": "",
+    "status": "Checked"
+   },
+   {
+    "name": "Noda Rin",
+    "dojo": "Dojo C",
+    "division": "Womens Individual",
+    "seed": "",
+    "status": "Checked"
+   },
+   {
+    "name": "Ono Mei",
+    "dojo": "Dojo D",
+    "division": "Womens Individual",
+    "seed": "",
+    "status": "Checked"
+   },
+   {
+    "name": "Sato Emi",
+    "dojo": "Dojo E",
+    "division": "Womens Individual",
+    "seed": "",
+    "status": "Checked"
+   }
+  ],
+  "teams": [
+   {
+    "team": "Team Aiea",
+    "division": "Team Tournament",
+    "id": "team:b210da1aae37f5869575daae57339861",
+    "teamDivisionId": "Team Tournament",
+    "type": "3-Person Team",
+    "senpo": "Ikeda Ryo",
+    "jiho": "",
+    "chuken": "Ueda Ken",
+    "fukusho": "",
+    "taisho": "Oda Jun",
+    "status": "Checked"
+   },
+   {
+    "team": "Team Hilo",
+    "division": "Team Tournament",
+    "id": "team:08adf2ebca77c32e2557053a1ddb2471",
+    "teamDivisionId": "Team Tournament",
+    "type": "3-Person Team",
+    "senpo": "Kubo Sho",
+    "jiho": "",
+    "chuken": "Kudo Dai",
+    "fukusho": "",
+    "taisho": "Kimura Ren",
+    "status": "Checked"
+   },
+   {
+    "team": "Team Kona",
+    "division": "Team Tournament",
+    "id": "team:f5ea58e2d76b5c289c2ed15d8fd04570",
+    "teamDivisionId": "Team Tournament",
+    "type": "3-Person Team",
+    "senpo": "Sano Kai",
+    "jiho": "",
+    "chuken": "Seki Yu",
+    "fukusho": "",
+    "taisho": "Sugi Tomo",
+    "status": "Checked"
+   },
+   {
+    "team": "Team Lihue",
+    "division": "Team Tournament",
+    "id": "team:e9087ac3815398af3995b465fc7ece3e",
+    "teamDivisionId": "Team Tournament",
+    "type": "3-Person Team",
+    "senpo": "Tani Gen",
+    "jiho": "",
+    "chuken": "Toda Rei",
+    "fukusho": "",
+    "taisho": "Tsuji Hiro",
+    "status": "Checked"
+   }
+  ],
+  "exhibitions": [],
+  "awards": [],
+  "pools": {
+   "Mens Individual": [
+    {
+     "label": "A",
+     "size": 4,
+     "players": [
+      {
+       "name": "Baba Jiro",
+       "dojo": "Dojo B",
+       "division": "Mens Individual",
+       "seed": "",
+       "status": "Checked",
+       "poolSlot": "A",
+       "poolSlotIndex": 0
+      },
+      {
+       "name": "Hara Hachiro",
+       "dojo": "Dojo B",
+       "division": "Mens Individual",
+       "seed": "",
+       "status": "Checked",
+       "poolSlot": "B",
+       "poolSlotIndex": 1
+      },
+      {
+       "name": "Doi Shiro",
+       "dojo": "Dojo A",
+       "division": "Mens Individual",
+       "seed": "",
+       "status": "Checked",
+       "poolSlot": "C",
+       "poolSlotIndex": 2
+      },
+      {
+       "name": "Fujii Rokuro",
+       "dojo": "Dojo C",
+       "division": "Mens Individual",
+       "seed": "",
+       "status": "Checked",
+       "poolSlot": "D",
+       "poolSlotIndex": 3
+      }
+     ]
+    },
+    {
+     "label": "B",
+     "size": 3,
+     "players": [
+      {
+       "name": "Endo Goro",
+       "dojo": "Dojo B",
+       "division": "Mens Individual",
+       "seed": "",
+       "status": "Checked",
+       "poolSlot": "A",
+       "poolSlotIndex": 0
+      },
+      {
+       "name": "Abe Taro",
+       "dojo": "Dojo A",
+       "division": "Mens Individual",
+       "seed": "",
+       "status": "Checked",
+       "poolSlot": "B",
+       "poolSlotIndex": 1
+      },
+      {
+       "name": "Chiba Saburo",
+       "dojo": "Dojo C",
+       "division": "Mens Individual",
+       "seed": "",
+       "status": "Checked",
+       "poolSlot": "C",
+       "poolSlotIndex": 2
+      }
+     ]
+    }
+   ],
+   "Womens Individual": [],
+   "Team Tournament": []
+  },
+  "teamPools": {
+   "Team Tournament": []
+  },
+  "allMatches": {
+   "Mens Individual": [
+    {
+     "division": "Mens Individual",
+     "pool": "A",
+     "white": "Baba Jiro",
+     "red": "Hara Hachiro",
+     "wdojo": "Dojo B",
+     "rdojo": "Dojo B",
+     "whitePoolSlot": "A",
+     "redPoolSlot": "B",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "individual",
+     "origin": "TEMPLATE",
+     "court": "A",
+     "poolOrder": 0,
+     "poolTemplateOrder": 0
+    },
+    {
+     "division": "Mens Individual",
+     "pool": "A",
+     "white": "Doi Shiro",
+     "red": "Fujii Rokuro",
+     "wdojo": "Dojo A",
+     "rdojo": "Dojo C",
+     "whitePoolSlot": "C",
+     "redPoolSlot": "D",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "individual",
+     "origin": "TEMPLATE",
+     "court": "A",
+     "poolOrder": 0,
+     "poolTemplateOrder": 1
+    },
+    {
+     "division": "Mens Individual",
+     "pool": "A",
+     "white": "Doi Shiro",
+     "red": "Baba Jiro",
+     "wdojo": "Dojo A",
+     "rdojo": "Dojo B",
+     "whitePoolSlot": "C",
+     "redPoolSlot": "A",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "individual",
+     "origin": "TEMPLATE",
+     "court": "A",
+     "poolOrder": 0,
+     "poolTemplateOrder": 2
+    },
+    {
+     "division": "Mens Individual",
+     "pool": "A",
+     "white": "Hara Hachiro",
+     "red": "Fujii Rokuro",
+     "wdojo": "Dojo B",
+     "rdojo": "Dojo C",
+     "whitePoolSlot": "B",
+     "redPoolSlot": "D",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "individual",
+     "origin": "TEMPLATE",
+     "court": "A",
+     "poolOrder": 0,
+     "poolTemplateOrder": 3
+    },
+    {
+     "division": "Mens Individual",
+     "pool": "A",
+     "white": "Hara Hachiro",
+     "red": "Doi Shiro",
+     "wdojo": "Dojo B",
+     "rdojo": "Dojo A",
+     "whitePoolSlot": "B",
+     "redPoolSlot": "C",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "individual",
+     "origin": "TEMPLATE",
+     "court": "A",
+     "poolOrder": 0,
+     "poolTemplateOrder": 4
+    },
+    {
+     "division": "Mens Individual",
+     "pool": "A",
+     "white": "Fujii Rokuro",
+     "red": "Baba Jiro",
+     "wdojo": "Dojo C",
+     "rdojo": "Dojo B",
+     "whitePoolSlot": "D",
+     "redPoolSlot": "A",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "individual",
+     "origin": "TEMPLATE",
+     "court": "A",
+     "poolOrder": 0,
+     "poolTemplateOrder": 5
+    },
+    {
+     "division": "Mens Individual",
+     "pool": "B",
+     "white": "Endo Goro",
+     "red": "Abe Taro",
+     "wdojo": "Dojo B",
+     "rdojo": "Dojo A",
+     "whitePoolSlot": "A",
+     "redPoolSlot": "B",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "individual",
+     "origin": "TEMPLATE",
+     "court": "A",
+     "poolOrder": 1,
+     "poolTemplateOrder": 0
+    },
+    {
+     "division": "Mens Individual",
+     "pool": "B",
+     "white": "Chiba Saburo",
+     "red": "Abe Taro",
+     "wdojo": "Dojo C",
+     "rdojo": "Dojo A",
+     "whitePoolSlot": "C",
+     "redPoolSlot": "B",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "individual",
+     "origin": "TEMPLATE",
+     "court": "A",
+     "poolOrder": 1,
+     "poolTemplateOrder": 1
+    },
+    {
+     "division": "Mens Individual",
+     "pool": "B",
+     "white": "Chiba Saburo",
+     "red": "Endo Goro",
+     "wdojo": "Dojo C",
+     "rdojo": "Dojo B",
+     "whitePoolSlot": "C",
+     "redPoolSlot": "A",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "individual",
+     "origin": "TEMPLATE",
+     "court": "A",
+     "poolOrder": 1,
+     "poolTemplateOrder": 2
+    },
+    {
+     "division": "Mens Individual",
+     "pool": "Championship",
+     "white": "",
+     "red": "",
+     "wdojo": "",
+     "rdojo": "",
+     "position": "Semifinal",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "individual",
+     "championship": true,
+     "templateNode": true,
+     "origin": "TEMPLATE",
+     "ready": false,
+     "champNodeId": "C-Semifinal-0",
+     "bracketSlot": 0,
+     "court": "A",
+     "seedRed": "A1",
+     "seedWhite": "B2"
+    },
+    {
+     "division": "Mens Individual",
+     "pool": "Championship",
+     "white": "",
+     "red": "",
+     "wdojo": "",
+     "rdojo": "",
+     "position": "Semifinal",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "individual",
+     "championship": true,
+     "templateNode": true,
+     "origin": "TEMPLATE",
+     "ready": false,
+     "champNodeId": "C-Semifinal-1",
+     "bracketSlot": 1,
+     "court": "A",
+     "seedRed": "B1",
+     "seedWhite": "A2"
+    },
+    {
+     "division": "Mens Individual",
+     "pool": "Championship",
+     "white": "",
+     "red": "",
+     "wdojo": "",
+     "rdojo": "",
+     "position": "Final",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "individual",
+     "championship": true,
+     "templateNode": true,
+     "origin": "TEMPLATE",
+     "ready": false,
+     "champNodeId": "C-Final-0",
+     "bracketSlot": 0,
+     "court": "A",
+     "seedRed": null,
+     "seedWhite": null
+    }
+   ],
+   "Womens Individual": [
+    {
+     "division": "Womens Individual",
+     "pool": "Championship",
+     "white": "Ono Mei",
+     "red": "Ito Hana",
+     "wdojo": "Dojo D",
+     "rdojo": "Dojo C",
+     "position": "Quarterfinal",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "individual",
+     "championship": true,
+     "singleElim": true,
+     "templateNode": true,
+     "origin": "TEMPLATE",
+     "ready": true,
+     "elimNodeId": "QF1",
+     "court": "B",
+     "bracketSlot": 0
+    },
+    {
+     "division": "Womens Individual",
+     "pool": "Championship",
+     "white": "Sato Emi",
+     "red": "Kato Yui",
+     "wdojo": "Dojo E",
+     "rdojo": "Dojo D",
+     "position": "Quarterfinal",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "individual",
+     "championship": true,
+     "singleElim": true,
+     "templateNode": true,
+     "origin": "TEMPLATE",
+     "ready": true,
+     "elimNodeId": "QF2",
+     "court": "B",
+     "bracketSlot": 1
+    },
+    {
+     "division": "Womens Individual",
+     "pool": "Championship",
+     "white": "Noda Rin",
+     "red": "Mori Aya",
+     "wdojo": "Dojo C",
+     "rdojo": "Dojo E",
+     "position": "Quarterfinal",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "individual",
+     "championship": true,
+     "singleElim": true,
+     "templateNode": true,
+     "origin": "TEMPLATE",
+     "ready": true,
+     "elimNodeId": "QF3",
+     "court": "B",
+     "bracketSlot": 2
+    },
+    {
+     "division": "Womens Individual",
+     "pool": "Championship",
+     "white": "",
+     "red": "",
+     "wdojo": "",
+     "rdojo": "",
+     "position": "Semifinal",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "individual",
+     "championship": true,
+     "singleElim": true,
+     "templateNode": true,
+     "origin": "TEMPLATE",
+     "ready": false,
+     "elimNodeId": "SF1",
+     "court": "B",
+     "bracketSlot": 0
+    },
+    {
+     "division": "Womens Individual",
+     "pool": "Championship",
+     "white": "",
+     "red": "",
+     "wdojo": "",
+     "rdojo": "",
+     "position": "Semifinal",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "individual",
+     "championship": true,
+     "singleElim": true,
+     "templateNode": true,
+     "origin": "TEMPLATE",
+     "ready": false,
+     "elimNodeId": "SF2",
+     "court": "B",
+     "bracketSlot": 1
+    },
+    {
+     "division": "Womens Individual",
+     "pool": "Championship",
+     "white": "",
+     "red": "",
+     "wdojo": "",
+     "rdojo": "",
+     "position": "Final",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "individual",
+     "championship": true,
+     "singleElim": true,
+     "templateNode": true,
+     "origin": "TEMPLATE",
+     "ready": false,
+     "elimNodeId": "F",
+     "court": "B",
+     "bracketSlot": 0
+    }
+   ],
+   "Team Tournament": [
+    {
+     "division": "Team Tournament",
+     "pool": "Semifinal",
+     "white": "Kubo Sho",
+     "red": "Ikeda Ryo",
+     "wdojo": "Team Hilo",
+     "rdojo": "Team Aiea",
+     "teamWhite": "Team Hilo",
+     "teamRed": "Team Aiea",
+     "position": "Senpo",
+     "teamPair": "node-SF1",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "teamPosition",
+     "origin": "TEMPLATE",
+     "court": "A",
+     "teamNodeId": "SF1",
+     "bracketSlot": 0
+    },
+    {
+     "division": "Team Tournament",
+     "pool": "Semifinal",
+     "white": "Kudo Dai",
+     "red": "Ueda Ken",
+     "wdojo": "Team Hilo",
+     "rdojo": "Team Aiea",
+     "teamWhite": "Team Hilo",
+     "teamRed": "Team Aiea",
+     "position": "Chuken",
+     "teamPair": "node-SF1",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "teamPosition",
+     "origin": "TEMPLATE",
+     "court": "A",
+     "teamNodeId": "SF1",
+     "bracketSlot": 0
+    },
+    {
+     "division": "Team Tournament",
+     "pool": "Semifinal",
+     "white": "Kimura Ren",
+     "red": "Oda Jun",
+     "wdojo": "Team Hilo",
+     "rdojo": "Team Aiea",
+     "teamWhite": "Team Hilo",
+     "teamRed": "Team Aiea",
+     "position": "Taisho",
+     "teamPair": "node-SF1",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "teamPosition",
+     "origin": "TEMPLATE",
+     "court": "A",
+     "teamNodeId": "SF1",
+     "bracketSlot": 0
+    },
+    {
+     "division": "Team Tournament",
+     "pool": "Semifinal",
+     "white": "Tani Gen",
+     "red": "Sano Kai",
+     "wdojo": "Team Lihue",
+     "rdojo": "Team Kona",
+     "teamWhite": "Team Lihue",
+     "teamRed": "Team Kona",
+     "position": "Senpo",
+     "teamPair": "node-SF2",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "teamPosition",
+     "origin": "TEMPLATE",
+     "court": "B",
+     "teamNodeId": "SF2",
+     "bracketSlot": 1
+    },
+    {
+     "division": "Team Tournament",
+     "pool": "Semifinal",
+     "white": "Toda Rei",
+     "red": "Seki Yu",
+     "wdojo": "Team Lihue",
+     "rdojo": "Team Kona",
+     "teamWhite": "Team Lihue",
+     "teamRed": "Team Kona",
+     "position": "Chuken",
+     "teamPair": "node-SF2",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "teamPosition",
+     "origin": "TEMPLATE",
+     "court": "B",
+     "teamNodeId": "SF2",
+     "bracketSlot": 1
+    },
+    {
+     "division": "Team Tournament",
+     "pool": "Semifinal",
+     "white": "Tsuji Hiro",
+     "red": "Sugi Tomo",
+     "wdojo": "Team Lihue",
+     "rdojo": "Team Kona",
+     "teamWhite": "Team Lihue",
+     "teamRed": "Team Kona",
+     "position": "Taisho",
+     "teamPair": "node-SF2",
+     "done": false,
+     "wp": [],
+     "rp": [],
+     "type": "teamPosition",
+     "origin": "TEMPLATE",
+     "court": "B",
+     "teamNodeId": "SF2",
+     "bracketSlot": 1
+    }
+   ]
+  },
+  "currentByDivision": {
+   "Mens Individual": 0,
+   "Womens Individual": 0,
+   "Team Tournament": 0
+  },
+  "courtState": {
+   "A": {
+    "division": "Mens Individual",
+    "index": 0
+   },
+   "B": {
+    "division": "Womens Individual",
+    "index": 0
+   }
+  },
+  "matches": [
+   {
+    "division": "Mens Individual",
+    "pool": "A",
+    "white": "Baba Jiro",
+    "red": "Hara Hachiro",
+    "wdojo": "Dojo B",
+    "rdojo": "Dojo B",
+    "whitePoolSlot": "A",
+    "redPoolSlot": "B",
+    "done": false,
+    "wp": [],
+    "rp": [],
+    "type": "individual",
+    "origin": "TEMPLATE",
+    "court": "A",
+    "poolOrder": 0,
+    "poolTemplateOrder": 0
+   },
+   {
+    "division": "Mens Individual",
+    "pool": "A",
+    "white": "Doi Shiro",
+    "red": "Fujii Rokuro",
+    "wdojo": "Dojo A",
+    "rdojo": "Dojo C",
+    "whitePoolSlot": "C",
+    "redPoolSlot": "D",
+    "done": false,
+    "wp": [],
+    "rp": [],
+    "type": "individual",
+    "origin": "TEMPLATE",
+    "court": "A",
+    "poolOrder": 0,
+    "poolTemplateOrder": 1
+   },
+   {
+    "division": "Mens Individual",
+    "pool": "A",
+    "white": "Doi Shiro",
+    "red": "Baba Jiro",
+    "wdojo": "Dojo A",
+    "rdojo": "Dojo B",
+    "whitePoolSlot": "C",
+    "redPoolSlot": "A",
+    "done": false,
+    "wp": [],
+    "rp": [],
+    "type": "individual",
+    "origin": "TEMPLATE",
+    "court": "A",
+    "poolOrder": 0,
+    "poolTemplateOrder": 2
+   },
+   {
+    "division": "Mens Individual",
+    "pool": "A",
+    "white": "Hara Hachiro",
+    "red": "Fujii Rokuro",
+    "wdojo": "Dojo B",
+    "rdojo": "Dojo C",
+    "whitePoolSlot": "B",
+    "redPoolSlot": "D",
+    "done": false,
+    "wp": [],
+    "rp": [],
+    "type": "individual",
+    "origin": "TEMPLATE",
+    "court": "A",
+    "poolOrder": 0,
+    "poolTemplateOrder": 3
+   },
+   {
+    "division": "Mens Individual",
+    "pool": "A",
+    "white": "Hara Hachiro",
+    "red": "Doi Shiro",
+    "wdojo": "Dojo B",
+    "rdojo": "Dojo A",
+    "whitePoolSlot": "B",
+    "redPoolSlot": "C",
+    "done": false,
+    "wp": [],
+    "rp": [],
+    "type": "individual",
+    "origin": "TEMPLATE",
+    "court": "A",
+    "poolOrder": 0,
+    "poolTemplateOrder": 4
+   },
+   {
+    "division": "Mens Individual",
+    "pool": "A",
+    "white": "Fujii Rokuro",
+    "red": "Baba Jiro",
+    "wdojo": "Dojo C",
+    "rdojo": "Dojo B",
+    "whitePoolSlot": "D",
+    "redPoolSlot": "A",
+    "done": false,
+    "wp": [],
+    "rp": [],
+    "type": "individual",
+    "origin": "TEMPLATE",
+    "court": "A",
+    "poolOrder": 0,
+    "poolTemplateOrder": 5
+   },
+   {
+    "division": "Mens Individual",
+    "pool": "B",
+    "white": "Endo Goro",
+    "red": "Abe Taro",
+    "wdojo": "Dojo B",
+    "rdojo": "Dojo A",
+    "whitePoolSlot": "A",
+    "redPoolSlot": "B",
+    "done": false,
+    "wp": [],
+    "rp": [],
+    "type": "individual",
+    "origin": "TEMPLATE",
+    "court": "A",
+    "poolOrder": 1,
+    "poolTemplateOrder": 0
+   },
+   {
+    "division": "Mens Individual",
+    "pool": "B",
+    "white": "Chiba Saburo",
+    "red": "Abe Taro",
+    "wdojo": "Dojo C",
+    "rdojo": "Dojo A",
+    "whitePoolSlot": "C",
+    "redPoolSlot": "B",
+    "done": false,
+    "wp": [],
+    "rp": [],
+    "type": "individual",
+    "origin": "TEMPLATE",
+    "court": "A",
+    "poolOrder": 1,
+    "poolTemplateOrder": 1
+   },
+   {
+    "division": "Mens Individual",
+    "pool": "B",
+    "white": "Chiba Saburo",
+    "red": "Endo Goro",
+    "wdojo": "Dojo C",
+    "rdojo": "Dojo B",
+    "whitePoolSlot": "C",
+    "redPoolSlot": "A",
+    "done": false,
+    "wp": [],
+    "rp": [],
+    "type": "individual",
+    "origin": "TEMPLATE",
+    "court": "A",
+    "poolOrder": 1,
+    "poolTemplateOrder": 2
+   },
+   {
+    "division": "Mens Individual",
+    "pool": "Championship",
+    "white": "",
+    "red": "",
+    "wdojo": "",
+    "rdojo": "",
+    "position": "Semifinal",
+    "done": false,
+    "wp": [],
+    "rp": [],
+    "type": "individual",
+    "championship": true,
+    "templateNode": true,
+    "origin": "TEMPLATE",
+    "ready": false,
+    "champNodeId": "C-Semifinal-0",
+    "bracketSlot": 0,
+    "court": "A",
+    "seedRed": "A1",
+    "seedWhite": "B2"
+   },
+   {
+    "division": "Mens Individual",
+    "pool": "Championship",
+    "white": "",
+    "red": "",
+    "wdojo": "",
+    "rdojo": "",
+    "position": "Semifinal",
+    "done": false,
+    "wp": [],
+    "rp": [],
+    "type": "individual",
+    "championship": true,
+    "templateNode": true,
+    "origin": "TEMPLATE",
+    "ready": false,
+    "champNodeId": "C-Semifinal-1",
+    "bracketSlot": 1,
+    "court": "A",
+    "seedRed": "B1",
+    "seedWhite": "A2"
+   },
+   {
+    "division": "Mens Individual",
+    "pool": "Championship",
+    "white": "",
+    "red": "",
+    "wdojo": "",
+    "rdojo": "",
+    "position": "Final",
+    "done": false,
+    "wp": [],
+    "rp": [],
+    "type": "individual",
+    "championship": true,
+    "templateNode": true,
+    "origin": "TEMPLATE",
+    "ready": false,
+    "champNodeId": "C-Final-0",
+    "bracketSlot": 0,
+    "court": "A",
+    "seedRed": null,
+    "seedWhite": null
+   }
+  ],
+  "current": 0,
+  "score": {
+   "W": [],
+   "R": [],
+   "WT": 0,
+   "RT": 0
+  },
+  "currentDivision": "Mens Individual",
+  "poolViewDivision": "Mens Individual",
+  "currentCourt": "A",
+  "publicCourt": "A",
+  "courtActiveDivision": {
+   "A": "Mens Individual",
+   "B": "Womens Individual"
+  },
+  "regMode": "pools",
+  "teamAwardMode": "top2",
+  "generated": true,
+  "teamElimTeams": {
+   "Team Tournament": [
+    {
+     "team": "Team Aiea",
+     "division": "Team Tournament",
+     "id": "team:b210da1aae37f5869575daae57339861",
+     "teamDivisionId": "Team Tournament",
+     "type": "3-Person Team",
+     "senpo": "Ikeda Ryo",
+     "jiho": "",
+     "chuken": "Ueda Ken",
+     "fukusho": "",
+     "taisho": "Oda Jun",
+     "status": "Checked"
+    },
+    {
+     "team": "Team Hilo",
+     "division": "Team Tournament",
+     "id": "team:08adf2ebca77c32e2557053a1ddb2471",
+     "teamDivisionId": "Team Tournament",
+     "type": "3-Person Team",
+     "senpo": "Kubo Sho",
+     "jiho": "",
+     "chuken": "Kudo Dai",
+     "fukusho": "",
+     "taisho": "Kimura Ren",
+     "status": "Checked"
+    },
+    {
+     "team": "Team Kona",
+     "division": "Team Tournament",
+     "id": "team:f5ea58e2d76b5c289c2ed15d8fd04570",
+     "teamDivisionId": "Team Tournament",
+     "type": "3-Person Team",
+     "senpo": "Sano Kai",
+     "jiho": "",
+     "chuken": "Seki Yu",
+     "fukusho": "",
+     "taisho": "Sugi Tomo",
+     "status": "Checked"
+    },
+    {
+     "team": "Team Lihue",
+     "division": "Team Tournament",
+     "id": "team:e9087ac3815398af3995b465fc7ece3e",
+     "teamDivisionId": "Team Tournament",
+     "type": "3-Person Team",
+     "senpo": "Tani Gen",
+     "jiho": "",
+     "chuken": "Toda Rei",
+     "fukusho": "",
+     "taisho": "Tsuji Hiro",
+     "status": "Checked"
+    }
+   ]
+  },
+  "managementRevision": 1,
+  "courtActionHistory": {
+   "A": [],
+   "B": []
+  },
+  "courtRedoHistory": {
+   "A": [],
+   "B": []
+  },
+  "teamDivisions": [
+   {
+    "id": "Team Tournament",
+    "name": "Team Tournament",
+    "teamFormat": "3-Person Team",
+    "teamTournamentFormat": "Single Elimination",
+    "court": "Both",
+    "awardMode": "top2",
+    "order": 0
+   }
+  ],
+  "singleElimComps": {
+   "Womens Individual": [
+    {
+     "name": "Ito Hana",
+     "dojo": "Dojo C",
+     "division": "Womens Individual",
+     "seed": "",
+     "status": "Checked"
+    },
+    {
+     "name": "Ono Mei",
+     "dojo": "Dojo D",
+     "division": "Womens Individual",
+     "seed": "",
+     "status": "Checked"
+    },
+    {
+     "name": "Kato Yui",
+     "dojo": "Dojo D",
+     "division": "Womens Individual",
+     "seed": "",
+     "status": "Checked"
+    },
+    {
+     "name": "Sato Emi",
+     "dojo": "Dojo E",
+     "division": "Womens Individual",
+     "seed": "",
+     "status": "Checked"
+    },
+    {
+     "name": "Mori Aya",
+     "dojo": "Dojo E",
+     "division": "Womens Individual",
+     "seed": "",
+     "status": "Checked"
+    },
+    {
+     "name": "Noda Rin",
+     "dojo": "Dojo C",
+     "division": "Womens Individual",
+     "seed": "",
+     "status": "Checked"
+    }
+   ]
+  },
+  "byeWinners": {},
+  "teamBracketState": {},
+  "history": [],
+  "contextMode": "pool"
+ }
+}

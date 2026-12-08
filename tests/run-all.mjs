@@ -31,10 +31,10 @@ const shardSpec = shardIdx >= 0 ? args[shardIdx + 1] : process.env.KSM_TEST_SHAR
 const filters = args.filter((a, i) => !a.startsWith('-') && !(shardIdx >= 0 && i === shardIdx + 1));
 // A test is killed after 180 s (catches a hang quickly). The golden-* snapshot tests play whole
 // tournaments step by step on several screens and run next to the other browser tests, so under
-// load they need longer: 420 s. KSM_TEST_TIMEOUT_MS / KSM_GOLDEN_TIMEOUT_MS override either.
+// load they need longer: 420 s (as do the e2e replays of real days, about two minutes each on an idle machine). KSM_TEST_TIMEOUT_MS / KSM_GOLDEN_TIMEOUT_MS override either.
 const TIMEOUT_MS = Number(process.env.KSM_TEST_TIMEOUT_MS || 180000);
 const GOLDEN_TIMEOUT_MS = Number(process.env.KSM_GOLDEN_TIMEOUT_MS || 420000);
-const timeoutFor = file => (file.startsWith('golden-') ? GOLDEN_TIMEOUT_MS : TIMEOUT_MS);
+const timeoutFor = file => (file.startsWith('golden-') || file.startsWith('e2e-replay') ? GOLDEN_TIMEOUT_MS : TIMEOUT_MS);
 
 const venvPython = path.join(root, '.venv', 'bin', 'python');
 const python = process.env.KSM_PYTHON || (fs.existsSync(venvPython) ? venvPython : 'python3');
@@ -118,7 +118,7 @@ async function runPool(list, concurrency) {
 
 const nodeFiles = files.filter(f => f.endsWith('.mjs'));
 // Start the slowest browser tests first so they overlap with the many short ones.
-const SLOW = ['golden-engine', 'golden-court', 'edit-conflicts', 'court-actions', 'e2e-full', 'sync-saving', 'tv-display', 'sync-remote', 'e2e-two', 'reload-restore', 'roles-access'];
+const SLOW = ['golden-engine', 'golden-court', 'edit-conflicts', 'court-actions', 'e2e-full', 'e2e-replay', 'sync-saving', 'tv-display', 'sync-remote', 'e2e-two', 'reload-restore', 'roles-access'];
 const slowRank = f => { const i = SLOW.findIndex(s => f.startsWith(s)); return i < 0 ? SLOW.length : i; };
 const pyFiles = files.filter(f => f.endsWith('.py')).sort((a, b) => slowRank(a) - slowRank(b));
 const results = [...await runPool(nodeFiles, 8), ...await runPool(pyFiles, PY_JOBS)];

@@ -1,0 +1,2086 @@
+{
+ "schemaVersion": "1.2",
+ "tournamentId": "7c5b3d89-dcc5-4eb1-8169-1614f92f65cb",
+ "engineVersion": "3.12.9",
+ "revision": 34,
+ "createdAt": "2026-12-07T23:23:28.205Z",
+ "updatedAt": "2026-12-07T23:23:49.444Z",
+ "payload": {
+  "schemaVersion": "1.1",
+  "engineVersion": "3.12.9",
+  "templateVersion": "2026.1",
+  "savedAt": "2026-12-07T23:23:49.433Z",
+  "setup": {
+   "tName": "Synthetic Two Courts",
+   "tHost": "",
+   "tDate": "",
+   "tLocation": "",
+   "tCourts": "2",
+   "teamEnabled": "Enabled",
+   "teamFormat": "3-Person Team",
+   "teamTournamentFormat": "Single Elimination",
+   "teamCourt": "Both",
+   "teamAwardMode": "top2",
+   "exhibitionEnabled": "Disabled",
+   "court1Refs": "",
+   "court2Refs": "",
+   "court1RedSide": "right",
+   "court2RedSide": "right",
+   "timeRegular": "3:00",
+   "timeQuarterfinal": "",
+   "timeSemifinal": "",
+   "timeFinal": "",
+   "timeEncho": "3:00",
+   "court1TimerSound": "whistle01",
+   "court2TimerSound": "whistle02",
+   "court1TimerEnabled": "On",
+   "court2TimerEnabled": "On",
+   "court1TvRedSide": "right",
+   "court2TvRedSide": "right"
+  },
+  "state": {
+   "brackets": {
+    "Mens Individual": [
+     [
+      "A1",
+      "B2"
+     ],
+     [
+      "B1",
+      "A2"
+     ]
+    ]
+   },
+   "championshipNodes": {
+    "Mens Individual": [
+     {
+      "id": "C-Semifinal-0",
+      "round": "Semifinal",
+      "slot": 0,
+      "left": {
+       "seed": "A1"
+      },
+      "right": {
+       "seed": "B2"
+      },
+      "court": "A"
+     },
+     {
+      "id": "C-Semifinal-1",
+      "round": "Semifinal",
+      "slot": 1,
+      "left": {
+       "seed": "B1"
+      },
+      "right": {
+       "seed": "A2"
+      },
+      "court": "A"
+     },
+     {
+      "id": "C-Final-0",
+      "round": "Final",
+      "slot": 0,
+      "left": {
+       "ref": "C-Semifinal-0"
+      },
+      "right": {
+       "ref": "C-Semifinal-1"
+      },
+      "court": "A"
+     }
+    ]
+   },
+   "teamBracketNodes": {
+    "Team Tournament": [
+     {
+      "id": "SF1",
+      "round": "Semifinal",
+      "court": "A",
+      "left": {
+       "team": 1
+      },
+      "right": {
+       "team": 2
+      },
+      "slot": 0,
+      "winner": "Team Hilo"
+     },
+     {
+      "id": "SF2",
+      "round": "Semifinal",
+      "court": "B",
+      "left": {
+       "team": 3
+      },
+      "right": {
+       "team": 4
+      },
+      "slot": 1,
+      "winner": "Team Lihue"
+     },
+     {
+      "id": "F",
+      "round": "Final",
+      "court": "A",
+      "left": {
+       "ref": "SF1"
+      },
+      "right": {
+       "ref": "SF2"
+      },
+      "slot": 0,
+      "winner": "Team Lihue"
+     }
+    ]
+   },
+   "singleElimNodes": {
+    "Womens Individual": [
+     {
+      "id": "QF1",
+      "round": "Quarterfinal",
+      "court": "A",
+      "left": {
+       "team": 1
+      },
+      "right": {
+       "team": 2
+      },
+      "slot": 0,
+      "winner": {
+       "name": "Ito Hana",
+       "dojo": "Dojo C"
+      }
+     },
+     {
+      "id": "QF2",
+      "round": "Quarterfinal",
+      "court": "A",
+      "left": {
+       "team": 3
+      },
+      "right": {
+       "team": 4
+      },
+      "slot": 1,
+      "winner": {
+       "name": "Kato Yui",
+       "dojo": "Dojo D"
+      }
+     },
+     {
+      "id": "QF3",
+      "round": "Quarterfinal",
+      "court": "B",
+      "left": {
+       "team": 5
+      },
+      "right": {
+       "team": 6
+      },
+      "slot": 2,
+      "winner": {
+       "name": "Mori Aya",
+       "dojo": "Dojo E"
+      }
+     },
+     {
+      "id": "SF1",
+      "round": "Semifinal",
+      "court": "A",
+      "left": {
+       "ref": "QF1"
+      },
+      "right": {
+       "ref": "QF2"
+      },
+      "slot": 0,
+      "winner": {
+       "name": "Ito Hana",
+       "dojo": "Dojo C"
+      }
+     },
+     {
+      "id": "SF2",
+      "round": "Semifinal",
+      "court": "B",
+      "left": {
+       "ref": "QF3"
+      },
+      "right": null,
+      "slot": 1,
+      "winner": {
+       "name": "Mori Aya",
+       "dojo": "Dojo E"
+      }
+     },
+     {
+      "id": "F",
+      "round": "Final",
+      "court": "A",
+      "left": {
+       "ref": "SF1"
+      },
+      "right": {
+       "ref": "SF2"
+      },
+      "slot": 0,
+      "winner": {
+       "name": "Ito Hana",
+       "dojo": "Dojo C"
+      }
+     }
+    ]
+   },
+   "divisions": [
+    "Mens Individual",
+    "Womens Individual"
+   ],
+   "divisionTypes": {
+    "Yonenbu (11 years and under)": "Round Robin",
+    "Shonenbu (12–14 years old)": "Round Robin",
+    "Seinenbu (15+ years without dan)": "Round Robin",
+    "Women’s Open": "Round Robin",
+    "Yudansha 1–3 Dan": "Round Robin",
+    "Yudansha 4 Dan+": "Round Robin",
+    "Masters Open (50+ years old)": "Round Robin",
+    "Mens Individual": "Round Robin",
+    "Womens Individual": "Single Elimination"
+   },
+   "divisionCourts": {
+    "Yonenbu (11 years and under)": "A",
+    "Shonenbu (12–14 years old)": "A",
+    "Seinenbu (15+ years without dan)": "A",
+    "Women’s Open": "B",
+    "Yudansha 1–3 Dan": "A",
+    "Yudansha 4 Dan+": "B",
+    "Masters Open (50+ years old)": "B",
+    "Team Tournament": "Both",
+    "Mens Individual": "A",
+    "Womens Individual": "B"
+   },
+   "competitors": [
+    {
+     "name": "Abe Taro",
+     "dojo": "Dojo A",
+     "division": "Mens Individual",
+     "seed": "",
+     "status": "Checked"
+    },
+    {
+     "name": "Baba Jiro",
+     "dojo": "Dojo B",
+     "division": "Mens Individual",
+     "seed": "",
+     "status": "Checked"
+    },
+    {
+     "name": "Chiba Saburo",
+     "dojo": "Dojo C",
+     "division": "Mens Individual",
+     "seed": "",
+     "status": "Checked"
+    },
+    {
+     "name": "Doi Shiro",
+     "dojo": "Dojo A",
+     "division": "Mens Individual",
+     "seed": "",
+     "status": "Checked"
+    },
+    {
+     "name": "Endo Goro",
+     "dojo": "Dojo B",
+     "division": "Mens Individual",
+     "seed": "",
+     "status": "Checked"
+    },
+    {
+     "name": "Fujii Rokuro",
+     "dojo": "Dojo C",
+     "division": "Mens Individual",
+     "seed": "",
+     "status": "Checked"
+    },
+    {
+     "name": "Goto Shichiro",
+     "dojo": "Dojo A",
+     "division": "Mens Individual",
+     "seed": "",
+     "status": "NoShow"
+    },
+    {
+     "name": "Hara Hachiro",
+     "dojo": "Dojo B",
+     "division": "Mens Individual",
+     "seed": "",
+     "status": "Checked"
+    },
+    {
+     "name": "Ito Hana",
+     "dojo": "Dojo C",
+     "division": "Womens Individual",
+     "seed": "",
+     "status": "Checked"
+    },
+    {
+     "name": "Kato Yui",
+     "dojo": "Dojo D",
+     "division": "Womens Individual",
+     "seed": "",
+     "status": "Checked"
+    },
+    {
+     "name": "Mori Aya",
+     "dojo": "Dojo E",
+     "division": "Womens Individual",
+     "seed": "",
+     "status": "Checked"
+    },
+    {
+     "name": "Noda Rin",
+     "dojo": "Dojo C",
+     "division": "Womens Individual",
+     "seed": "",
+     "status": "Checked"
+    },
+    {
+     "name": "Ono Mei",
+     "dojo": "Dojo D",
+     "division": "Womens Individual",
+     "seed": "",
+     "status": "Checked"
+    },
+    {
+     "name": "Sato Emi",
+     "dojo": "Dojo E",
+     "division": "Womens Individual",
+     "seed": "",
+     "status": "Checked"
+    }
+   ],
+   "teams": [
+    {
+     "team": "Team Aiea",
+     "division": "Team Tournament",
+     "id": "team:b210da1aae37f5869575daae57339861",
+     "teamDivisionId": "Team Tournament",
+     "type": "3-Person Team",
+     "senpo": "Ikeda Ryo",
+     "jiho": "",
+     "chuken": "Ueda Ken",
+     "fukusho": "",
+     "taisho": "Oda Jun",
+     "status": "Checked"
+    },
+    {
+     "team": "Team Hilo",
+     "division": "Team Tournament",
+     "id": "team:08adf2ebca77c32e2557053a1ddb2471",
+     "teamDivisionId": "Team Tournament",
+     "type": "3-Person Team",
+     "senpo": "Kubo Sho",
+     "jiho": "",
+     "chuken": "Kudo Dai",
+     "fukusho": "",
+     "taisho": "Kimura Ren",
+     "status": "Checked"
+    },
+    {
+     "team": "Team Kona",
+     "division": "Team Tournament",
+     "id": "team:f5ea58e2d76b5c289c2ed15d8fd04570",
+     "teamDivisionId": "Team Tournament",
+     "type": "3-Person Team",
+     "senpo": "Sano Kai",
+     "jiho": "",
+     "chuken": "Seki Yu",
+     "fukusho": "",
+     "taisho": "Sugi Tomo",
+     "status": "Checked"
+    },
+    {
+     "team": "Team Lihue",
+     "division": "Team Tournament",
+     "id": "team:e9087ac3815398af3995b465fc7ece3e",
+     "teamDivisionId": "Team Tournament",
+     "type": "3-Person Team",
+     "senpo": "Tani Gen",
+     "jiho": "",
+     "chuken": "Toda Rei",
+     "fukusho": "",
+     "taisho": "Tsuji Hiro",
+     "status": "Checked"
+    }
+   ],
+   "exhibitions": [],
+   "awards": [],
+   "pools": {
+    "Mens Individual": [
+     {
+      "label": "A",
+      "size": 4,
+      "players": [
+       {
+        "name": "Baba Jiro",
+        "dojo": "Dojo B",
+        "division": "Mens Individual",
+        "seed": "",
+        "status": "Checked",
+        "poolSlot": "A",
+        "poolSlotIndex": 0
+       },
+       {
+        "name": "Hara Hachiro",
+        "dojo": "Dojo B",
+        "division": "Mens Individual",
+        "seed": "",
+        "status": "Checked",
+        "poolSlot": "B",
+        "poolSlotIndex": 1
+       },
+       {
+        "name": "Doi Shiro",
+        "dojo": "Dojo A",
+        "division": "Mens Individual",
+        "seed": "",
+        "status": "Checked",
+        "poolSlot": "C",
+        "poolSlotIndex": 2
+       },
+       {
+        "name": "Fujii Rokuro",
+        "dojo": "Dojo C",
+        "division": "Mens Individual",
+        "seed": "",
+        "status": "Checked",
+        "poolSlot": "D",
+        "poolSlotIndex": 3
+       }
+      ]
+     },
+     {
+      "label": "B",
+      "size": 3,
+      "players": [
+       {
+        "name": "Endo Goro",
+        "dojo": "Dojo B",
+        "division": "Mens Individual",
+        "seed": "",
+        "status": "Checked",
+        "poolSlot": "A",
+        "poolSlotIndex": 0
+       },
+       {
+        "name": "Abe Taro",
+        "dojo": "Dojo A",
+        "division": "Mens Individual",
+        "seed": "",
+        "status": "Checked",
+        "poolSlot": "B",
+        "poolSlotIndex": 1
+       },
+       {
+        "name": "Chiba Saburo",
+        "dojo": "Dojo C",
+        "division": "Mens Individual",
+        "seed": "",
+        "status": "Checked",
+        "poolSlot": "C",
+        "poolSlotIndex": 2
+       }
+      ]
+     }
+    ],
+    "Womens Individual": [],
+    "Team Tournament": []
+   },
+   "teamPools": {
+    "Team Tournament": []
+   },
+   "allMatches": {
+    "Mens Individual": [
+     {
+      "division": "Mens Individual",
+      "pool": "A",
+      "white": "Baba Jiro",
+      "red": "Hara Hachiro",
+      "wdojo": "Dojo B",
+      "rdojo": "Dojo B",
+      "whitePoolSlot": "A",
+      "redPoolSlot": "B",
+      "done": true,
+      "wp": [
+       "K"
+      ],
+      "rp": [],
+      "type": "individual",
+      "origin": "TEMPLATE",
+      "court": "A",
+      "poolOrder": 0,
+      "poolTemplateOrder": 0,
+      "wt": 0,
+      "rt": 0,
+      "completedResult": {
+       "winner": "Baba Jiro",
+       "wp": [
+        "K"
+       ],
+       "rp": [],
+       "wt": 0,
+       "rt": 0,
+       "recordedAt": "2026-12-07T23:23:37.753Z"
+      }
+     },
+     {
+      "division": "Mens Individual",
+      "pool": "A",
+      "white": "Doi Shiro",
+      "red": "Fujii Rokuro",
+      "wdojo": "Dojo A",
+      "rdojo": "Dojo C",
+      "whitePoolSlot": "C",
+      "redPoolSlot": "D",
+      "done": true,
+      "wp": [
+       "K"
+      ],
+      "rp": [],
+      "type": "individual",
+      "origin": "TEMPLATE",
+      "court": "A",
+      "poolOrder": 0,
+      "poolTemplateOrder": 1,
+      "wt": 0,
+      "rt": 0,
+      "completedResult": {
+       "winner": "Doi Shiro",
+       "wp": [
+        "K"
+       ],
+       "rp": [],
+       "wt": 0,
+       "rt": 0,
+       "recordedAt": "2026-12-07T23:23:38.257Z"
+      }
+     },
+     {
+      "division": "Mens Individual",
+      "pool": "A",
+      "white": "Doi Shiro",
+      "red": "Baba Jiro",
+      "wdojo": "Dojo A",
+      "rdojo": "Dojo B",
+      "whitePoolSlot": "C",
+      "redPoolSlot": "A",
+      "done": true,
+      "wp": [],
+      "rp": [
+       "K"
+      ],
+      "type": "individual",
+      "origin": "TEMPLATE",
+      "court": "A",
+      "poolOrder": 0,
+      "poolTemplateOrder": 2,
+      "wt": 0,
+      "rt": 0,
+      "completedResult": {
+       "winner": "Baba Jiro",
+       "wp": [],
+       "rp": [
+        "K"
+       ],
+       "wt": 0,
+       "rt": 0,
+       "recordedAt": "2026-12-07T23:23:38.813Z"
+      }
+     },
+     {
+      "division": "Mens Individual",
+      "pool": "A",
+      "white": "Hara Hachiro",
+      "red": "Fujii Rokuro",
+      "wdojo": "Dojo B",
+      "rdojo": "Dojo C",
+      "whitePoolSlot": "B",
+      "redPoolSlot": "D",
+      "done": true,
+      "wp": [],
+      "rp": [
+       "K"
+      ],
+      "type": "individual",
+      "origin": "TEMPLATE",
+      "court": "A",
+      "poolOrder": 0,
+      "poolTemplateOrder": 3,
+      "wt": 0,
+      "rt": 0,
+      "completedResult": {
+       "winner": "Fujii Rokuro",
+       "wp": [],
+       "rp": [
+        "K"
+       ],
+       "wt": 0,
+       "rt": 0,
+       "recordedAt": "2026-12-07T23:23:40.022Z"
+      }
+     },
+     {
+      "division": "Mens Individual",
+      "pool": "A",
+      "white": "Hara Hachiro",
+      "red": "Doi Shiro",
+      "wdojo": "Dojo B",
+      "rdojo": "Dojo A",
+      "whitePoolSlot": "B",
+      "redPoolSlot": "C",
+      "done": true,
+      "wp": [],
+      "rp": [
+       "K"
+      ],
+      "type": "individual",
+      "origin": "TEMPLATE",
+      "court": "A",
+      "poolOrder": 0,
+      "poolTemplateOrder": 4,
+      "wt": 0,
+      "rt": 0,
+      "completedResult": {
+       "winner": "Doi Shiro",
+       "wp": [],
+       "rp": [
+        "K"
+       ],
+       "wt": 0,
+       "rt": 0,
+       "recordedAt": "2026-12-07T23:23:40.556Z"
+      }
+     },
+     {
+      "division": "Mens Individual",
+      "pool": "A",
+      "white": "Fujii Rokuro",
+      "red": "Baba Jiro",
+      "wdojo": "Dojo C",
+      "rdojo": "Dojo B",
+      "whitePoolSlot": "D",
+      "redPoolSlot": "A",
+      "done": true,
+      "wp": [],
+      "rp": [
+       "K"
+      ],
+      "type": "individual",
+      "origin": "TEMPLATE",
+      "court": "A",
+      "poolOrder": 0,
+      "poolTemplateOrder": 5,
+      "wt": 0,
+      "rt": 0,
+      "completedResult": {
+       "winner": "Baba Jiro",
+       "wp": [],
+       "rp": [
+        "K"
+       ],
+       "wt": 0,
+       "rt": 0,
+       "recordedAt": "2026-12-07T23:23:41.808Z"
+      }
+     },
+     {
+      "division": "Mens Individual",
+      "pool": "B",
+      "white": "Endo Goro",
+      "red": "Abe Taro",
+      "wdojo": "Dojo B",
+      "rdojo": "Dojo A",
+      "whitePoolSlot": "A",
+      "redPoolSlot": "B",
+      "done": true,
+      "wp": [],
+      "rp": [
+       "K"
+      ],
+      "type": "individual",
+      "origin": "TEMPLATE",
+      "court": "A",
+      "poolOrder": 1,
+      "poolTemplateOrder": 0,
+      "wt": 0,
+      "rt": 0,
+      "completedResult": {
+       "winner": "Abe Taro",
+       "wp": [],
+       "rp": [
+        "K"
+       ],
+       "wt": 0,
+       "rt": 0,
+       "recordedAt": "2026-12-07T23:23:42.139Z"
+      }
+     },
+     {
+      "division": "Mens Individual",
+      "pool": "B",
+      "white": "Chiba Saburo",
+      "red": "Abe Taro",
+      "wdojo": "Dojo C",
+      "rdojo": "Dojo A",
+      "whitePoolSlot": "C",
+      "redPoolSlot": "B",
+      "done": true,
+      "wp": [],
+      "rp": [
+       "K"
+      ],
+      "type": "individual",
+      "origin": "TEMPLATE",
+      "court": "A",
+      "poolOrder": 1,
+      "poolTemplateOrder": 1,
+      "wt": 0,
+      "rt": 0,
+      "completedResult": {
+       "winner": "Abe Taro",
+       "wp": [],
+       "rp": [
+        "K"
+       ],
+       "wt": 0,
+       "rt": 0,
+       "recordedAt": "2026-12-07T23:23:42.592Z"
+      }
+     },
+     {
+      "division": "Mens Individual",
+      "pool": "B",
+      "white": "Chiba Saburo",
+      "red": "Endo Goro",
+      "wdojo": "Dojo C",
+      "rdojo": "Dojo B",
+      "whitePoolSlot": "C",
+      "redPoolSlot": "A",
+      "done": true,
+      "wp": [
+       "K"
+      ],
+      "rp": [],
+      "type": "individual",
+      "origin": "TEMPLATE",
+      "court": "A",
+      "poolOrder": 1,
+      "poolTemplateOrder": 2,
+      "wt": 0,
+      "rt": 0,
+      "completedResult": {
+       "winner": "Chiba Saburo",
+       "wp": [
+        "K"
+       ],
+       "rp": [],
+       "wt": 0,
+       "rt": 0,
+       "recordedAt": "2026-12-07T23:23:43.168Z"
+      }
+     },
+     {
+      "division": "Mens Individual",
+      "pool": "Championship",
+      "white": "Chiba Saburo",
+      "red": "Baba Jiro",
+      "wdojo": "Dojo C",
+      "rdojo": "Dojo B",
+      "position": "Semifinal",
+      "done": true,
+      "wp": [],
+      "rp": [
+       "M"
+      ],
+      "type": "individual",
+      "championship": true,
+      "templateNode": true,
+      "origin": "TEMPLATE",
+      "ready": true,
+      "champNodeId": "C-Semifinal-0",
+      "bracketSlot": 0,
+      "court": "A",
+      "seedRed": "A1",
+      "seedWhite": "B2",
+      "wt": 0,
+      "rt": 0,
+      "completedResult": {
+       "winner": "Baba Jiro",
+       "wp": [],
+       "rp": [
+        "M"
+       ],
+       "wt": 0,
+       "rt": 0,
+       "recordedAt": "2026-12-07T23:23:43.747Z"
+      }
+     },
+     {
+      "division": "Mens Individual",
+      "pool": "Championship",
+      "white": "Doi Shiro",
+      "red": "Abe Taro",
+      "wdojo": "Dojo A",
+      "rdojo": "Dojo A",
+      "position": "Semifinal",
+      "done": true,
+      "wp": [],
+      "rp": [
+       "H",
+       "M",
+       "T"
+      ],
+      "type": "individual",
+      "championship": true,
+      "templateNode": true,
+      "origin": "TEMPLATE",
+      "ready": true,
+      "champNodeId": "C-Semifinal-1",
+      "bracketSlot": 1,
+      "court": "A",
+      "seedRed": "B1",
+      "seedWhite": "A2",
+      "wt": 2,
+      "rt": 0,
+      "completedResult": {
+       "winner": "Abe Taro",
+       "wp": [],
+       "rp": [
+        "H",
+        "M",
+        "T"
+       ],
+       "wt": 2,
+       "rt": 0,
+       "recordedAt": "2026-12-07T23:23:44.245Z"
+      }
+     },
+     {
+      "division": "Mens Individual",
+      "pool": "Championship",
+      "white": "Abe Taro",
+      "red": "Baba Jiro",
+      "wdojo": "Dojo A",
+      "rdojo": "Dojo B",
+      "position": "Final",
+      "done": true,
+      "wp": [
+       "M",
+       "D"
+      ],
+      "rp": [
+       "K"
+      ],
+      "type": "individual",
+      "championship": true,
+      "templateNode": true,
+      "origin": "TEMPLATE",
+      "ready": true,
+      "champNodeId": "C-Final-0",
+      "bracketSlot": 0,
+      "court": "A",
+      "seedRed": null,
+      "seedWhite": null,
+      "wt": 0,
+      "rt": 0,
+      "completedResult": {
+       "winner": "Abe Taro",
+       "wp": [
+        "M",
+        "D"
+       ],
+       "rp": [
+        "K"
+       ],
+       "wt": 0,
+       "rt": 0,
+       "recordedAt": "2026-12-07T23:23:44.477Z"
+      }
+     }
+    ],
+    "Womens Individual": [
+     {
+      "division": "Womens Individual",
+      "pool": "Championship",
+      "white": "Ono Mei",
+      "red": "Ito Hana",
+      "wdojo": "Dojo D",
+      "rdojo": "Dojo C",
+      "position": "Quarterfinal",
+      "done": true,
+      "wp": [],
+      "rp": [
+       "K"
+      ],
+      "type": "individual",
+      "championship": true,
+      "singleElim": true,
+      "templateNode": true,
+      "origin": "TEMPLATE",
+      "ready": true,
+      "elimNodeId": "QF1",
+      "court": "B",
+      "bracketSlot": 0,
+      "wt": 0,
+      "rt": 0,
+      "completedResult": {
+       "winner": "Ito Hana",
+       "wp": [],
+       "rp": [
+        "K"
+       ],
+       "wt": 0,
+       "rt": 0,
+       "recordedAt": "2026-12-07T23:23:37.967Z"
+      }
+     },
+     {
+      "division": "Womens Individual",
+      "pool": "Championship",
+      "white": "Sato Emi",
+      "red": "Kato Yui",
+      "wdojo": "Dojo E",
+      "rdojo": "Dojo D",
+      "position": "Quarterfinal",
+      "done": true,
+      "wp": [],
+      "rp": [
+       "K"
+      ],
+      "type": "individual",
+      "championship": true,
+      "singleElim": true,
+      "templateNode": true,
+      "origin": "TEMPLATE",
+      "ready": true,
+      "elimNodeId": "QF2",
+      "court": "B",
+      "bracketSlot": 1,
+      "wt": 0,
+      "rt": 0,
+      "completedResult": {
+       "winner": "Kato Yui",
+       "wp": [],
+       "rp": [
+        "K"
+       ],
+       "wt": 0,
+       "rt": 0,
+       "recordedAt": "2026-12-07T23:23:38.564Z"
+      }
+     },
+     {
+      "division": "Womens Individual",
+      "pool": "Championship",
+      "white": "Noda Rin",
+      "red": "Mori Aya",
+      "wdojo": "Dojo C",
+      "rdojo": "Dojo E",
+      "position": "Quarterfinal",
+      "done": true,
+      "wp": [],
+      "rp": [
+       "M"
+      ],
+      "type": "individual",
+      "championship": true,
+      "singleElim": true,
+      "templateNode": true,
+      "origin": "TEMPLATE",
+      "ready": true,
+      "elimNodeId": "QF3",
+      "court": "B",
+      "bracketSlot": 2,
+      "wt": 0,
+      "rt": 0,
+      "completedResult": {
+       "winner": "Mori Aya",
+       "wp": [],
+       "rp": [
+        "M"
+       ],
+       "wt": 0,
+       "rt": 0,
+       "recordedAt": "2026-12-07T23:23:38.922Z"
+      }
+     },
+     {
+      "division": "Womens Individual",
+      "pool": "Championship",
+      "white": "Kato Yui",
+      "red": "Ito Hana",
+      "wdojo": "Dojo D",
+      "rdojo": "Dojo C",
+      "position": "Semifinal",
+      "done": true,
+      "wp": [],
+      "rp": [
+       "M"
+      ],
+      "type": "individual",
+      "championship": true,
+      "singleElim": true,
+      "templateNode": true,
+      "origin": "TEMPLATE",
+      "ready": true,
+      "elimNodeId": "SF1",
+      "court": "B",
+      "bracketSlot": 0,
+      "wt": 0,
+      "rt": 0,
+      "completedResult": {
+       "winner": "Ito Hana",
+       "wp": [],
+       "rp": [
+        "M"
+       ],
+       "wt": 0,
+       "rt": 0,
+       "recordedAt": "2026-12-07T23:23:40.288Z"
+      }
+     },
+     {
+      "division": "Womens Individual",
+      "pool": "Championship",
+      "white": "",
+      "red": "",
+      "wdojo": "",
+      "rdojo": "",
+      "position": "Semifinal",
+      "done": false,
+      "wp": [],
+      "rp": [],
+      "type": "individual",
+      "championship": true,
+      "singleElim": true,
+      "templateNode": true,
+      "origin": "TEMPLATE",
+      "ready": false,
+      "elimNodeId": "SF2",
+      "court": "B",
+      "bracketSlot": 1
+     },
+     {
+      "division": "Womens Individual",
+      "pool": "Championship",
+      "white": "Mori Aya",
+      "red": "Ito Hana",
+      "wdojo": "Dojo E",
+      "rdojo": "Dojo C",
+      "position": "Final",
+      "done": true,
+      "wp": [
+       "K"
+      ],
+      "rp": [
+       "M",
+       "D"
+      ],
+      "type": "individual",
+      "championship": true,
+      "singleElim": true,
+      "templateNode": true,
+      "origin": "TEMPLATE",
+      "ready": true,
+      "elimNodeId": "F",
+      "court": "B",
+      "bracketSlot": 0,
+      "wt": 0,
+      "rt": 0,
+      "completedResult": {
+       "winner": "Ito Hana",
+       "wp": [
+        "K"
+       ],
+       "rp": [
+        "M",
+        "D"
+       ],
+       "wt": 0,
+       "rt": 0,
+       "recordedAt": "2026-12-07T23:23:40.838Z"
+      }
+     }
+    ],
+    "Team Tournament": [
+     {
+      "division": "Team Tournament",
+      "pool": "Semifinal",
+      "white": "Kubo Sho",
+      "red": "Ikeda Ryo",
+      "wdojo": "Team Hilo",
+      "rdojo": "Team Aiea",
+      "teamWhite": "Team Hilo",
+      "teamRed": "Team Aiea",
+      "position": "Senpo",
+      "teamPair": "node-SF1",
+      "done": true,
+      "wp": [],
+      "rp": [
+       "F",
+       "F"
+      ],
+      "type": "teamPosition",
+      "origin": "TEMPLATE",
+      "court": "A",
+      "teamNodeId": "SF1",
+      "bracketSlot": 0,
+      "wt": 0,
+      "rt": 0,
+      "completedResult": {
+       "winner": "Ikeda Ryo",
+       "wp": [],
+       "rp": [
+        "F",
+        "F"
+       ],
+       "wt": 0,
+       "rt": 0,
+       "recordedAt": "2026-12-07T23:23:44.785Z"
+      }
+     },
+     {
+      "division": "Team Tournament",
+      "pool": "Semifinal",
+      "white": "Kudo Dai",
+      "red": "Ueda Ken",
+      "wdojo": "Team Hilo",
+      "rdojo": "Team Aiea",
+      "teamWhite": "Team Hilo",
+      "teamRed": "Team Aiea",
+      "position": "Chuken",
+      "teamPair": "node-SF1",
+      "done": true,
+      "wp": [
+       "M"
+      ],
+      "rp": [
+       "K"
+      ],
+      "type": "teamPosition",
+      "origin": "TEMPLATE",
+      "court": "A",
+      "teamNodeId": "SF1",
+      "bracketSlot": 0,
+      "wt": 0,
+      "rt": 0,
+      "completedResult": {
+       "winner": "Hikiwake",
+       "wp": [
+        "M"
+       ],
+       "rp": [
+        "K"
+       ],
+       "wt": 0,
+       "rt": 0,
+       "recordedAt": "2026-12-07T23:23:45.063Z"
+      }
+     },
+     {
+      "division": "Team Tournament",
+      "pool": "Semifinal",
+      "white": "Kimura Ren",
+      "red": "Oda Jun",
+      "wdojo": "Team Hilo",
+      "rdojo": "Team Aiea",
+      "teamWhite": "Team Hilo",
+      "teamRed": "Team Aiea",
+      "position": "Taisho",
+      "teamPair": "node-SF1",
+      "done": true,
+      "wp": [
+       "D",
+       "K"
+      ],
+      "rp": [],
+      "type": "teamPosition",
+      "origin": "TEMPLATE",
+      "court": "A",
+      "teamNodeId": "SF1",
+      "bracketSlot": 0,
+      "wt": 0,
+      "rt": 0,
+      "completedResult": {
+       "winner": "Kimura Ren",
+       "wp": [
+        "D",
+        "K"
+       ],
+       "rp": [],
+       "wt": 0,
+       "rt": 0,
+       "recordedAt": "2026-12-07T23:23:45.201Z"
+      }
+     },
+     {
+      "division": "Team Tournament",
+      "pool": "Semifinal",
+      "white": "Team Hilo Representative",
+      "red": "Team Aiea Representative",
+      "wdojo": "Team Hilo",
+      "rdojo": "Team Aiea",
+      "teamWhite": "Team Hilo",
+      "teamRed": "Team Aiea",
+      "position": "Team Playoff",
+      "teamPair": "node-SF1",
+      "done": true,
+      "wp": [
+       "D",
+       "K"
+      ],
+      "rp": [],
+      "tiebreak": true,
+      "type": "teamPlayoff",
+      "court": "A",
+      "teamNodeId": "SF1",
+      "bracketSlot": 0,
+      "parentTeamMatch": true,
+      "origin": "TIEBREAK",
+      "dynamicType": "TEAM_3_PERSON_REPRESENTATIVE",
+      "wt": 0,
+      "rt": 0,
+      "completedResult": {
+       "winner": "Team Hilo Representative",
+       "wp": [
+        "D",
+        "K"
+       ],
+       "rp": [],
+       "wt": 0,
+       "rt": 0,
+       "recordedAt": "2026-12-07T23:23:45.473Z"
+      }
+     },
+     {
+      "division": "Team Tournament",
+      "pool": "Semifinal",
+      "white": "Tani Gen",
+      "red": "Sano Kai",
+      "wdojo": "Team Lihue",
+      "rdojo": "Team Kona",
+      "teamWhite": "Team Lihue",
+      "teamRed": "Team Kona",
+      "position": "Senpo",
+      "teamPair": "node-SF2",
+      "done": true,
+      "wp": [
+       "D"
+      ],
+      "rp": [],
+      "type": "teamPosition",
+      "origin": "TEMPLATE",
+      "court": "B",
+      "teamNodeId": "SF2",
+      "bracketSlot": 1,
+      "wt": 0,
+      "rt": 0,
+      "completedResult": {
+       "winner": "Tani Gen",
+       "wp": [
+        "D"
+       ],
+       "rp": [],
+       "wt": 0,
+       "rt": 0,
+       "recordedAt": "2026-12-07T23:23:42.219Z"
+      }
+     },
+     {
+      "division": "Team Tournament",
+      "pool": "Semifinal",
+      "white": "Toda Rei",
+      "red": "Seki Yu",
+      "wdojo": "Team Lihue",
+      "rdojo": "Team Kona",
+      "teamWhite": "Team Lihue",
+      "teamRed": "Team Kona",
+      "position": "Chuken",
+      "teamPair": "node-SF2",
+      "done": true,
+      "wp": [],
+      "rp": [
+       "D"
+      ],
+      "type": "teamPosition",
+      "origin": "TEMPLATE",
+      "court": "B",
+      "teamNodeId": "SF2",
+      "bracketSlot": 1,
+      "wt": 0,
+      "rt": 0,
+      "completedResult": {
+       "winner": "Seki Yu",
+       "wp": [],
+       "rp": [
+        "D"
+       ],
+       "wt": 0,
+       "rt": 0,
+       "recordedAt": "2026-12-07T23:23:42.904Z"
+      }
+     },
+     {
+      "division": "Team Tournament",
+      "pool": "Semifinal",
+      "white": "Tsuji Hiro",
+      "red": "Sugi Tomo",
+      "wdojo": "Team Lihue",
+      "rdojo": "Team Kona",
+      "teamWhite": "Team Lihue",
+      "teamRed": "Team Kona",
+      "position": "Taisho",
+      "teamPair": "node-SF2",
+      "done": true,
+      "wp": [
+       "M"
+      ],
+      "rp": [
+       "M"
+      ],
+      "type": "teamPosition",
+      "origin": "TEMPLATE",
+      "court": "B",
+      "teamNodeId": "SF2",
+      "bracketSlot": 1,
+      "wt": 0,
+      "rt": 0,
+      "completedResult": {
+       "winner": "Hikiwake",
+       "wp": [
+        "M"
+       ],
+       "rp": [
+        "M"
+       ],
+       "wt": 0,
+       "rt": 0,
+       "recordedAt": "2026-12-07T23:23:43.481Z"
+      }
+     },
+     {
+      "division": "Team Tournament",
+      "pool": "Semifinal",
+      "white": "Team Lihue Representative",
+      "red": "Team Kona Representative",
+      "wdojo": "Team Lihue",
+      "rdojo": "Team Kona",
+      "teamWhite": "Team Lihue",
+      "teamRed": "Team Kona",
+      "position": "Team Playoff",
+      "teamPair": "node-SF2",
+      "done": true,
+      "wp": [
+       "M"
+      ],
+      "rp": [],
+      "tiebreak": true,
+      "type": "teamPlayoff",
+      "court": "B",
+      "teamNodeId": "SF2",
+      "bracketSlot": 1,
+      "parentTeamMatch": true,
+      "origin": "TIEBREAK",
+      "dynamicType": "TEAM_3_PERSON_REPRESENTATIVE",
+      "wt": 0,
+      "rt": 0,
+      "completedResult": {
+       "winner": "Team Lihue Representative",
+       "wp": [
+        "M"
+       ],
+       "rp": [],
+       "wt": 0,
+       "rt": 0,
+       "recordedAt": "2026-12-07T23:23:43.826Z"
+      }
+     },
+     {
+      "division": "Team Tournament",
+      "pool": "Final",
+      "white": "Tani Gen",
+      "red": "Kubo Sho",
+      "wdojo": "Team Lihue",
+      "rdojo": "Team Hilo",
+      "teamWhite": "Team Lihue",
+      "teamRed": "Team Hilo",
+      "position": "Senpo",
+      "teamPair": "node-F",
+      "done": true,
+      "wp": [
+       "D",
+       "K"
+      ],
+      "rp": [],
+      "type": "teamPosition",
+      "origin": "TEMPLATE",
+      "court": "A",
+      "teamNodeId": "F",
+      "bracketSlot": 0,
+      "wt": 0,
+      "rt": 0,
+      "completedResult": {
+       "winner": "Tani Gen",
+       "wp": [
+        "D",
+        "K"
+       ],
+       "rp": [],
+       "wt": 0,
+       "rt": 0,
+       "recordedAt": "2026-12-07T23:23:45.739Z"
+      }
+     },
+     {
+      "division": "Team Tournament",
+      "pool": "Final",
+      "white": "Toda Rei",
+      "red": "Kudo Dai",
+      "wdojo": "Team Lihue",
+      "rdojo": "Team Hilo",
+      "teamWhite": "Team Lihue",
+      "teamRed": "Team Hilo",
+      "position": "Chuken",
+      "teamPair": "node-F",
+      "done": true,
+      "wp": [
+       "M"
+      ],
+      "rp": [
+       "K"
+      ],
+      "type": "teamPosition",
+      "origin": "TEMPLATE",
+      "court": "A",
+      "teamNodeId": "F",
+      "bracketSlot": 0,
+      "wt": 0,
+      "rt": 0,
+      "completedResult": {
+       "winner": "Hikiwake",
+       "wp": [
+        "M"
+       ],
+       "rp": [
+        "K"
+       ],
+       "wt": 0,
+       "rt": 0,
+       "recordedAt": "2026-12-07T23:23:45.979Z"
+      }
+     },
+     {
+      "division": "Team Tournament",
+      "pool": "Final",
+      "white": "Tsuji Hiro",
+      "red": "Kimura Ren",
+      "wdojo": "Team Lihue",
+      "rdojo": "Team Hilo",
+      "teamWhite": "Team Lihue",
+      "teamRed": "Team Hilo",
+      "position": "Taisho",
+      "teamPair": "node-F",
+      "done": true,
+      "wp": [
+       "D",
+       "K"
+      ],
+      "rp": [],
+      "type": "teamPosition",
+      "origin": "TEMPLATE",
+      "court": "A",
+      "teamNodeId": "F",
+      "bracketSlot": 0,
+      "wt": 0,
+      "rt": 0,
+      "completedResult": {
+       "winner": "Tsuji Hiro",
+       "wp": [
+        "D",
+        "K"
+       ],
+       "rp": [],
+       "wt": 0,
+       "rt": 0,
+       "recordedAt": "2026-12-07T23:23:46.198Z"
+      }
+     }
+    ]
+   },
+   "currentByDivision": {
+    "Mens Individual": 12,
+    "Womens Individual": 6,
+    "Team Tournament": 11
+   },
+   "courtState": {
+    "A": {
+     "division": "Team Tournament",
+     "index": 11
+    },
+    "B": {
+     "division": "Team Tournament",
+     "index": 11
+    }
+   },
+   "matches": [
+    {
+     "division": "Team Tournament",
+     "pool": "Semifinal",
+     "white": "Kubo Sho",
+     "red": "Ikeda Ryo",
+     "wdojo": "Team Hilo",
+     "rdojo": "Team Aiea",
+     "teamWhite": "Team Hilo",
+     "teamRed": "Team Aiea",
+     "position": "Senpo",
+     "teamPair": "node-SF1",
+     "done": true,
+     "wp": [],
+     "rp": [
+      "F",
+      "F"
+     ],
+     "type": "teamPosition",
+     "origin": "TEMPLATE",
+     "court": "A",
+     "teamNodeId": "SF1",
+     "bracketSlot": 0,
+     "wt": 0,
+     "rt": 0,
+     "completedResult": {
+      "winner": "Ikeda Ryo",
+      "wp": [],
+      "rp": [
+       "F",
+       "F"
+      ],
+      "wt": 0,
+      "rt": 0,
+      "recordedAt": "2026-12-07T23:23:44.785Z"
+     }
+    },
+    {
+     "division": "Team Tournament",
+     "pool": "Semifinal",
+     "white": "Kudo Dai",
+     "red": "Ueda Ken",
+     "wdojo": "Team Hilo",
+     "rdojo": "Team Aiea",
+     "teamWhite": "Team Hilo",
+     "teamRed": "Team Aiea",
+     "position": "Chuken",
+     "teamPair": "node-SF1",
+     "done": true,
+     "wp": [
+      "M"
+     ],
+     "rp": [
+      "K"
+     ],
+     "type": "teamPosition",
+     "origin": "TEMPLATE",
+     "court": "A",
+     "teamNodeId": "SF1",
+     "bracketSlot": 0,
+     "wt": 0,
+     "rt": 0,
+     "completedResult": {
+      "winner": "Hikiwake",
+      "wp": [
+       "M"
+      ],
+      "rp": [
+       "K"
+      ],
+      "wt": 0,
+      "rt": 0,
+      "recordedAt": "2026-12-07T23:23:45.063Z"
+     }
+    },
+    {
+     "division": "Team Tournament",
+     "pool": "Semifinal",
+     "white": "Kimura Ren",
+     "red": "Oda Jun",
+     "wdojo": "Team Hilo",
+     "rdojo": "Team Aiea",
+     "teamWhite": "Team Hilo",
+     "teamRed": "Team Aiea",
+     "position": "Taisho",
+     "teamPair": "node-SF1",
+     "done": true,
+     "wp": [
+      "D",
+      "K"
+     ],
+     "rp": [],
+     "type": "teamPosition",
+     "origin": "TEMPLATE",
+     "court": "A",
+     "teamNodeId": "SF1",
+     "bracketSlot": 0,
+     "wt": 0,
+     "rt": 0,
+     "completedResult": {
+      "winner": "Kimura Ren",
+      "wp": [
+       "D",
+       "K"
+      ],
+      "rp": [],
+      "wt": 0,
+      "rt": 0,
+      "recordedAt": "2026-12-07T23:23:45.201Z"
+     }
+    },
+    {
+     "division": "Team Tournament",
+     "pool": "Semifinal",
+     "white": "Team Hilo Representative",
+     "red": "Team Aiea Representative",
+     "wdojo": "Team Hilo",
+     "rdojo": "Team Aiea",
+     "teamWhite": "Team Hilo",
+     "teamRed": "Team Aiea",
+     "position": "Team Playoff",
+     "teamPair": "node-SF1",
+     "done": true,
+     "wp": [
+      "D",
+      "K"
+     ],
+     "rp": [],
+     "tiebreak": true,
+     "type": "teamPlayoff",
+     "court": "A",
+     "teamNodeId": "SF1",
+     "bracketSlot": 0,
+     "parentTeamMatch": true,
+     "origin": "TIEBREAK",
+     "dynamicType": "TEAM_3_PERSON_REPRESENTATIVE",
+     "wt": 0,
+     "rt": 0,
+     "completedResult": {
+      "winner": "Team Hilo Representative",
+      "wp": [
+       "D",
+       "K"
+      ],
+      "rp": [],
+      "wt": 0,
+      "rt": 0,
+      "recordedAt": "2026-12-07T23:23:45.473Z"
+     }
+    },
+    {
+     "division": "Team Tournament",
+     "pool": "Semifinal",
+     "white": "Tani Gen",
+     "red": "Sano Kai",
+     "wdojo": "Team Lihue",
+     "rdojo": "Team Kona",
+     "teamWhite": "Team Lihue",
+     "teamRed": "Team Kona",
+     "position": "Senpo",
+     "teamPair": "node-SF2",
+     "done": true,
+     "wp": [
+      "D"
+     ],
+     "rp": [],
+     "type": "teamPosition",
+     "origin": "TEMPLATE",
+     "court": "B",
+     "teamNodeId": "SF2",
+     "bracketSlot": 1,
+     "wt": 0,
+     "rt": 0,
+     "completedResult": {
+      "winner": "Tani Gen",
+      "wp": [
+       "D"
+      ],
+      "rp": [],
+      "wt": 0,
+      "rt": 0,
+      "recordedAt": "2026-12-07T23:23:42.219Z"
+     }
+    },
+    {
+     "division": "Team Tournament",
+     "pool": "Semifinal",
+     "white": "Toda Rei",
+     "red": "Seki Yu",
+     "wdojo": "Team Lihue",
+     "rdojo": "Team Kona",
+     "teamWhite": "Team Lihue",
+     "teamRed": "Team Kona",
+     "position": "Chuken",
+     "teamPair": "node-SF2",
+     "done": true,
+     "wp": [],
+     "rp": [
+      "D"
+     ],
+     "type": "teamPosition",
+     "origin": "TEMPLATE",
+     "court": "B",
+     "teamNodeId": "SF2",
+     "bracketSlot": 1,
+     "wt": 0,
+     "rt": 0,
+     "completedResult": {
+      "winner": "Seki Yu",
+      "wp": [],
+      "rp": [
+       "D"
+      ],
+      "wt": 0,
+      "rt": 0,
+      "recordedAt": "2026-12-07T23:23:42.904Z"
+     }
+    },
+    {
+     "division": "Team Tournament",
+     "pool": "Semifinal",
+     "white": "Tsuji Hiro",
+     "red": "Sugi Tomo",
+     "wdojo": "Team Lihue",
+     "rdojo": "Team Kona",
+     "teamWhite": "Team Lihue",
+     "teamRed": "Team Kona",
+     "position": "Taisho",
+     "teamPair": "node-SF2",
+     "done": true,
+     "wp": [
+      "M"
+     ],
+     "rp": [
+      "M"
+     ],
+     "type": "teamPosition",
+     "origin": "TEMPLATE",
+     "court": "B",
+     "teamNodeId": "SF2",
+     "bracketSlot": 1,
+     "wt": 0,
+     "rt": 0,
+     "completedResult": {
+      "winner": "Hikiwake",
+      "wp": [
+       "M"
+      ],
+      "rp": [
+       "M"
+      ],
+      "wt": 0,
+      "rt": 0,
+      "recordedAt": "2026-12-07T23:23:43.481Z"
+     }
+    },
+    {
+     "division": "Team Tournament",
+     "pool": "Semifinal",
+     "white": "Team Lihue Representative",
+     "red": "Team Kona Representative",
+     "wdojo": "Team Lihue",
+     "rdojo": "Team Kona",
+     "teamWhite": "Team Lihue",
+     "teamRed": "Team Kona",
+     "position": "Team Playoff",
+     "teamPair": "node-SF2",
+     "done": true,
+     "wp": [
+      "M"
+     ],
+     "rp": [],
+     "tiebreak": true,
+     "type": "teamPlayoff",
+     "court": "B",
+     "teamNodeId": "SF2",
+     "bracketSlot": 1,
+     "parentTeamMatch": true,
+     "origin": "TIEBREAK",
+     "dynamicType": "TEAM_3_PERSON_REPRESENTATIVE",
+     "wt": 0,
+     "rt": 0,
+     "completedResult": {
+      "winner": "Team Lihue Representative",
+      "wp": [
+       "M"
+      ],
+      "rp": [],
+      "wt": 0,
+      "rt": 0,
+      "recordedAt": "2026-12-07T23:23:43.826Z"
+     }
+    },
+    {
+     "division": "Team Tournament",
+     "pool": "Final",
+     "white": "Tani Gen",
+     "red": "Kubo Sho",
+     "wdojo": "Team Lihue",
+     "rdojo": "Team Hilo",
+     "teamWhite": "Team Lihue",
+     "teamRed": "Team Hilo",
+     "position": "Senpo",
+     "teamPair": "node-F",
+     "done": true,
+     "wp": [
+      "D",
+      "K"
+     ],
+     "rp": [],
+     "type": "teamPosition",
+     "origin": "TEMPLATE",
+     "court": "A",
+     "teamNodeId": "F",
+     "bracketSlot": 0,
+     "wt": 0,
+     "rt": 0,
+     "completedResult": {
+      "winner": "Tani Gen",
+      "wp": [
+       "D",
+       "K"
+      ],
+      "rp": [],
+      "wt": 0,
+      "rt": 0,
+      "recordedAt": "2026-12-07T23:23:45.739Z"
+     }
+    },
+    {
+     "division": "Team Tournament",
+     "pool": "Final",
+     "white": "Toda Rei",
+     "red": "Kudo Dai",
+     "wdojo": "Team Lihue",
+     "rdojo": "Team Hilo",
+     "teamWhite": "Team Lihue",
+     "teamRed": "Team Hilo",
+     "position": "Chuken",
+     "teamPair": "node-F",
+     "done": true,
+     "wp": [
+      "M"
+     ],
+     "rp": [
+      "K"
+     ],
+     "type": "teamPosition",
+     "origin": "TEMPLATE",
+     "court": "A",
+     "teamNodeId": "F",
+     "bracketSlot": 0,
+     "wt": 0,
+     "rt": 0,
+     "completedResult": {
+      "winner": "Hikiwake",
+      "wp": [
+       "M"
+      ],
+      "rp": [
+       "K"
+      ],
+      "wt": 0,
+      "rt": 0,
+      "recordedAt": "2026-12-07T23:23:45.979Z"
+     }
+    },
+    {
+     "division": "Team Tournament",
+     "pool": "Final",
+     "white": "Tsuji Hiro",
+     "red": "Kimura Ren",
+     "wdojo": "Team Lihue",
+     "rdojo": "Team Hilo",
+     "teamWhite": "Team Lihue",
+     "teamRed": "Team Hilo",
+     "position": "Taisho",
+     "teamPair": "node-F",
+     "done": true,
+     "wp": [
+      "D",
+      "K"
+     ],
+     "rp": [],
+     "type": "teamPosition",
+     "origin": "TEMPLATE",
+     "court": "A",
+     "teamNodeId": "F",
+     "bracketSlot": 0,
+     "wt": 0,
+     "rt": 0,
+     "completedResult": {
+      "winner": "Tsuji Hiro",
+      "wp": [
+       "D",
+       "K"
+      ],
+      "rp": [],
+      "wt": 0,
+      "rt": 0,
+      "recordedAt": "2026-12-07T23:23:46.198Z"
+     }
+    }
+   ],
+   "current": 11,
+   "score": {
+    "W": [],
+    "R": [],
+    "WT": 0,
+    "RT": 0
+   },
+   "currentDivision": "Team Tournament",
+   "poolViewDivision": "Mens Individual",
+   "currentCourt": "A",
+   "publicCourt": "A",
+   "courtActiveDivision": {
+    "A": "Team Tournament",
+    "B": "Team Tournament"
+   },
+   "regMode": "individual",
+   "teamAwardMode": "top2",
+   "generated": true,
+   "teamElimTeams": {
+    "Team Tournament": [
+     {
+      "team": "Team Aiea",
+      "division": "Team Tournament",
+      "id": "team:b210da1aae37f5869575daae57339861",
+      "teamDivisionId": "Team Tournament",
+      "type": "3-Person Team",
+      "senpo": "Ikeda Ryo",
+      "jiho": "",
+      "chuken": "Ueda Ken",
+      "fukusho": "",
+      "taisho": "Oda Jun",
+      "status": "Checked"
+     },
+     {
+      "team": "Team Hilo",
+      "division": "Team Tournament",
+      "id": "team:08adf2ebca77c32e2557053a1ddb2471",
+      "teamDivisionId": "Team Tournament",
+      "type": "3-Person Team",
+      "senpo": "Kubo Sho",
+      "jiho": "",
+      "chuken": "Kudo Dai",
+      "fukusho": "",
+      "taisho": "Kimura Ren",
+      "status": "Checked"
+     },
+     {
+      "team": "Team Kona",
+      "division": "Team Tournament",
+      "id": "team:f5ea58e2d76b5c289c2ed15d8fd04570",
+      "teamDivisionId": "Team Tournament",
+      "type": "3-Person Team",
+      "senpo": "Sano Kai",
+      "jiho": "",
+      "chuken": "Seki Yu",
+      "fukusho": "",
+      "taisho": "Sugi Tomo",
+      "status": "Checked"
+     },
+     {
+      "team": "Team Lihue",
+      "division": "Team Tournament",
+      "id": "team:e9087ac3815398af3995b465fc7ece3e",
+      "teamDivisionId": "Team Tournament",
+      "type": "3-Person Team",
+      "senpo": "Tani Gen",
+      "jiho": "",
+      "chuken": "Toda Rei",
+      "fukusho": "",
+      "taisho": "Tsuji Hiro",
+      "status": "Checked"
+     }
+    ]
+   },
+   "managementRevision": 1,
+   "courtActionHistory": {
+    "A": [],
+    "B": []
+   },
+   "courtRedoHistory": {
+    "A": [],
+    "B": []
+   },
+   "teamDivisions": [
+    {
+     "id": "Team Tournament",
+     "name": "Team Tournament",
+     "teamFormat": "3-Person Team",
+     "teamTournamentFormat": "Single Elimination",
+     "court": "Both",
+     "awardMode": "top2",
+     "order": 0
+    }
+   ],
+   "singleElimComps": {
+    "Womens Individual": [
+     {
+      "name": "Ito Hana",
+      "dojo": "Dojo C",
+      "division": "Womens Individual",
+      "seed": "",
+      "status": "Checked"
+     },
+     {
+      "name": "Ono Mei",
+      "dojo": "Dojo D",
+      "division": "Womens Individual",
+      "seed": "",
+      "status": "Checked"
+     },
+     {
+      "name": "Kato Yui",
+      "dojo": "Dojo D",
+      "division": "Womens Individual",
+      "seed": "",
+      "status": "Checked"
+     },
+     {
+      "name": "Sato Emi",
+      "dojo": "Dojo E",
+      "division": "Womens Individual",
+      "seed": "",
+      "status": "Checked"
+     },
+     {
+      "name": "Mori Aya",
+      "dojo": "Dojo E",
+      "division": "Womens Individual",
+      "seed": "",
+      "status": "Checked"
+     },
+     {
+      "name": "Noda Rin",
+      "dojo": "Dojo C",
+      "division": "Womens Individual",
+      "seed": "",
+      "status": "Checked"
+     }
+    ]
+   },
+   "byeWinners": {},
+   "teamBracketState": {},
+   "history": [],
+   "contextMode": "pool"
+  }
+ },
+ "slug": "synthetic-two-courts-2026"
+}
