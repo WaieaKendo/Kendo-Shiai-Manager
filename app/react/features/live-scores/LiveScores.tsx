@@ -10,6 +10,9 @@
 // are the court screen's components.
 import { TieFlashBanner } from '../tie-flash/TieFlash.tsx';
 import { useSyncExternalStore } from 'react';
+import { useStoreSelector } from '../../../store/react.ts';
+import type { RootState } from '../../../store/store.ts';
+import { mapQuery, preferredMapLink } from '../../../engine/venue.ts';
 import { DivisionCompletePanel } from '../../shared/ui/CourtComplete.tsx';
 import { ContextPanel } from '../../shared/ui/CourtContext.tsx';
 import {
@@ -121,6 +124,21 @@ function CourtCard({ card }: { card: LiveCourtView }) {
   );
 }
 
+const selectLocation = (s: RootState): string | undefined => s.tournament.settings.tLocation;
+
+/** The tournament's place (Setup's Location) with a "Map" link (#84); nothing when Location is empty. */
+function LocationLine() {
+  const location = mapQuery(useStoreSelector(selectLocation));
+  const href = preferredMapLink(location, navigator.userAgent, navigator.platform);
+  if (!href) return null;
+  return (
+    <p className="live-location" data-testid="live-location">
+      <span data-testid="live-location-text">{location}</span>
+      {' '}<a href={href} target="_blank" rel="noopener noreferrer" aria-label={`Map for ${location}`} data-testid="live-location-map">Map</a>
+    </p>
+  );
+}
+
 /** The contents of #publicLive. */
 export function LiveScores() {
   const view = liveScoresView(useSyncExternalStore(subscribe, snapshot, snapshot));
@@ -130,7 +148,7 @@ export function LiveScores() {
     case 'courts':
       return (
         <>
-          <div className="live-scores-heading"><div className="setup-panel-eyebrow">{LIVE_SCORES_HEADING.eyebrow}</div><h1>{LIVE_SCORES_HEADING.title}</h1></div>
+          <div className="live-scores-heading"><div className="setup-panel-eyebrow">{LIVE_SCORES_HEADING.eyebrow}</div><h1>{LIVE_SCORES_HEADING.title}</h1><LocationLine /></div>
           <div className="live-courts-grid">{view.courts.map(c => <CourtCard key={c.testId} card={c} />)}</div>
         </>
       );

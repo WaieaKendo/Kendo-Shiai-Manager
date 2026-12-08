@@ -105,6 +105,7 @@
  "react-unit-test.mjs": 3,
  "realtime-sync-test.mjs": 0,
  "refresh-keeps-staff-test.py": 12,
+ "regenerate-keeps-other-court-test.py": 12,
  "registration-confirm-generated-test.py": 2,
  "registration-filter-test.py": 2,
  "registration-focus-conflict-test.py": 11,

@@ -18,6 +18,8 @@ export {
   normalizeCourt, historyValuesEqual, historyEntryIdentity,
   cloneJson, mergeHistoryEntries, stampHistoryPatchMatchIdentity, nextReadyIndexInState,
 } from './sync-helpers.ts';
+export { mapQuery, mapLinks, isApplePlatform, preferredMapLink } from './venue.ts';
+export type { MapLinks } from './venue.ts';
 export { esc, jsArg, printSheet, printNameBlock } from './html-text.ts';
 export {
   bracketPairsFromSeeds, poolRowsStillTied, indivNodeHasMatch, canonicalSingleElimMatch, pointsFor,

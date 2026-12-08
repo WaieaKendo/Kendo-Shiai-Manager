@@ -1,6 +1,6 @@
 /* KSM v3.15.8 — landscape full-screen TV display and upcoming matches */
 .live-scores-overview{max-width:1320px;margin:0 auto;padding:12px 0 22px}
-.live-scores-heading{max-width:1320px;margin:0 auto 14px;padding:14px 18px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 8px 22px rgba(29,35,42,.06)}.live-scores-heading h1{margin:2px 0 0;font-size:clamp(24px,3vw,34px)}
+.live-scores-heading{max-width:1320px;margin:0 auto 14px;padding:14px 18px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 8px 22px rgba(29,35,42,.06)}.live-scores-heading h1{margin:2px 0 0;font-size:clamp(24px,3vw,34px)}.live-location{margin:6px 0 0;color:var(--muted);font-size:14px;overflow-wrap:anywhere}.live-location a{display:inline-block;padding:4px 2px;color:var(--ink);font-weight:700;text-decoration:underline}
 .live-courts-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .live-court-card{min-width:0;background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 8px 22px rgba(29,35,42,.06);display:grid;gap:12px}
 .live-court-head{text-align:center;border-bottom:1px solid var(--line);padding-bottom:10px}.live-court-head h2{font-size:clamp(22px,3vw,30px);margin:0}.live-court-head span{display:block;color:var(--muted);font-size:12px;font-weight:800;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
