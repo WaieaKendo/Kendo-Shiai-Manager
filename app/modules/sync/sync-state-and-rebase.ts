@@ -192,6 +192,8 @@ function applyPatchToStateObject(targetState?,patch?){
   if(missing)delete target[key];else target[key]=cloneJson(value);
   return true;
 }
+// The match fields a played bout writes (points, finish, result): see resolveRebasePatch().
+const MATCH_RESULT_FIELDS=new Set(['done','wp','rp','wt','rt','completedResult']);
 function resolveRebasePatch(localState?,rebasedState?,patch?){
   const path=patch?.path||[];
   if(path[0]!=='allMatches'||typeof path[2]!=='number')return patch;
@@ -231,6 +233,13 @@ function resolveRebasePatch(localState?,rebasedState?,patch?){
   if(KSMEngine.isGrandChampionId(div)){
     const other=remoteArr[remoteIndex],clash=(a,b)=>!!a&&!!b&&a!==b;
     if(clash(localMatch.white,other?.white)||clash(localMatch.red,other?.red)){ksmNoteGrandChampionPatchDropped(div);return null}
+  }
+  // #215: a score or a finish recorded here is not put on a match whose side the server copy has since
+  // emptied (another device undid back through the bracket): it would come back `done` with an empty side
+  // and a winner of "". The fields that make a result; the players themselves are never held back.
+  if(path.length>3&&MATCH_RESULT_FIELDS.has(path[3])){
+    const other=remoteArr[remoteIndex],emptied=(a,b)=>!!a&&!b;
+    if(emptied(localMatch.white,other?.white)||emptied(localMatch.red,other?.red))return null;
   }
   return {...patch,path:[path[0],div,remoteIndex,...path.slice(3)]};
 }
