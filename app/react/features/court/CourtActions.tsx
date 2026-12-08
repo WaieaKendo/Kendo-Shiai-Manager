@@ -103,7 +103,7 @@ export function CourtActions({ icons = DEFAULT_COURT_ACTION_ICONS }: { icons?: C
   return (
     <>
       {view.claim && (
-        <div className="match-claim-banner" data-testid="match-claim" role="status" style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', padding: '10px 14px', borderRadius: '10px', background: 'var(--ksm-warning-bg, #fff4d6)', color: 'var(--ksm-warning-text, #5a3d00)', border: '1px solid var(--ksm-warning-border, #e0b84c)' }}>
+        <div className="match-claim-banner" data-testid="match-claim" role="status">
           <strong>Being scored on {view.claim.holder}</strong>
           <span>You can watch it, but not score it from here.</span>
           <button type="button" className="action-btn" onClick={() => w().takeOverMatch?.()} data-testid="match-claim-take-over">Take over</button>

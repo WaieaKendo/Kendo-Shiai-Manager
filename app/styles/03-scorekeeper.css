@@ -1051,3 +1051,6 @@
 }
 
 
+
+/* One active scorer per match (#215): shown on a court screen while another device holds the match on it. */
+.match-claim-banner{grid-column:1 / -1;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px;border-radius:10px;background:var(--ksm-gold-soft);color:var(--ksm-ink);border:1px solid var(--ksm-line-strong)}
