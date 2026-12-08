@@ -30,7 +30,7 @@ export function eligibleTeams(div:string):Team[]{
  */
 export function teamBracketPlaces(div:string):(Team|null|undefined)[]{
   const stored=selectTeamElimTeams(getState())?.[div];
-  return stored?.length?KSMEngine.currentTeamPlaces(stored as Team[],selectTeams(getState())||[]):eligibleTeams(div);
+  return stored?.length?KSMEngine.currentTeamPlaces(stored as Team[],(selectTeams(getState())||[]).filter(t=>(t.teamDivisionId||'Team Tournament')===div)):eligibleTeams(div);
 }
 /**
  * Pool sizes for n entrants (frozen template library). Delegates to app/engine/pools.ts.

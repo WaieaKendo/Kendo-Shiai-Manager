@@ -134,10 +134,10 @@ export function prepareTeamDrawUpdate(div:string){
   pendingTeamUpdate=null;const plan=teamUpdatePlan(div);if(!plan)return null;
   const {kept,bracket}=plan,names=(xs:string[])=>xs.join(', ');
   const changes:string[]=[];
-  if(kept.removed.length)changes.push(bracket?`${names(kept.removed)}: the place stays empty (a bye); nobody else moves.`:`${names(kept.removed)}: their unplayed bouts are removed; every other pairing keeps its number.`);
+  if(kept.removed.length)changes.push(bracket?`${names(kept.removed)}: the place is released (a bye, unless a new team takes it); nobody else moves.`:`${names(kept.removed)}: their unplayed bouts are removed; every other pairing keeps its number.`);
   kept.added.forEach(n=>{
     const at=kept.places.findIndex(t=>t&&t.team===n);
-    changes.push(bracket?`${n} ${at<stored(div).length?'takes the empty place':'is placed'} ${at+1}; nobody else moves.`:`${n} is added with new bouts; the other bouts are not changed.`);
+    changes.push(bracket?`${n} ${at<stored(div).length?'takes the empty place':'is added as place'} ${at+1}; every other team keeps its place number${at<stored(div).length?'':' (the bracket may change shape)'}.`:`${n} is added with new bouts; the other bouts are not changed.`);
   });
   pendingTeamUpdate={division:div,sig:JSON.stringify(kept.places.map(t=>t&&t.team))};
   return {added:kept.added,removed:kept.removed,options:[

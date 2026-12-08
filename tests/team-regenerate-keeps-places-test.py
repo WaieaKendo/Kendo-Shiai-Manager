@@ -90,7 +90,7 @@ def main():
         remove_team(a, 'Team B')
         options = open_update(a, 'Team Tournament')
         assert [o['label'] for o in options] == ['Update (recommended)', 'Draw again'] and options[0]['checked'], options
-        assert any('Team B' in c and 'empty' in c for c in options[0]['changes']), options[0]
+        assert any('Team B' in c and 'bye' in c for c in options[0]['changes']), options[0]
         apply(a)
         assert places(a, se) == ['Team A', None, 'Team C', 'Team D', 'Team E', 'Team F'], places(a, se)
         qf2 = [m for m in state(a, f'KSMTest.app.state.allMatches["{se}"]') if m.get('teamNodeId') == 'QF2']
@@ -101,7 +101,7 @@ def main():
         a.register_team('Team G', {'senpo': 'TG1', 'chuken': 'TG2', 'taisho': 'TG3'})
         assert state(a, 'KSMTest.app.state.teams.slice(-1)[0].teamDivisionId') == se
         options = open_update(a, 'Team Tournament')
-        assert any('Team G' in c and 'place 2' in c for c in options[0]['changes']), options[0]
+        assert any('Team G' in c and 'place 2' in c or 'empty place 2' in c for c in options[0]['changes']), options[0]
         apply(a)
         assert places(a, se) == ['Team A', 'Team G', 'Team C', 'Team D', 'Team E', 'Team F'], places(a, se)
 

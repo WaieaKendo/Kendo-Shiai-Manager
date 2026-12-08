@@ -150,7 +150,8 @@ function findNextForCourt(state: State, view: DivisionView, court: Court, prefer
 function teamSideLabel(state: State, side: BracketSource | null | undefined, division: string): string {
   if (!side) return 'TBD';
   if (side.team) {
-    const team = (state.teams || []).filter(t => t.status !== 'NoShow' && t.team)[side.team - 1];
+    const drawn = state.teamElimTeams?.[division];
+    const team = (drawn?.length ? drawn : (state.teams || []).filter(t => t.status !== 'NoShow' && t.team))[side.team - 1];
     return team?.team ? team.team : `Team ${side.team}`;
   }
   if (side.ref) {

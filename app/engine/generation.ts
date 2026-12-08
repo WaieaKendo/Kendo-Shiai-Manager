@@ -78,7 +78,7 @@ export function generateDivision(input: GenerationInput): DivisionPlan | null {
     // A kept draw (a regenerate): the teams stay in their drawn places, so removing or adding one cannot move the others
     // (a bracket's places, a round robin's pair ids). Past the template limit the places start again.
     const kept = input.keepTeams?.some(Boolean) ? keepTeamPlaces(input.keepTeams, eligible, fmt === 'Single Elimination') : null;
-    const teams: (TeamRow | null)[] = kept && kept.places.length <= 32 ? kept.places : eligible;
+    const teams: (TeamRow | null)[] = kept && (kept.places.length <= 32 || fmt !== 'Single Elimination') ? kept.places : eligible;
     let pools: BuiltPool<PoolPlayer>[], teamPools: BuiltPool<PoolPlayer>[];
     if (fmt === 'Round Robin') { pools = [{ label: 'A', size: teams.filter(Boolean).length, players: teams.filter((t): t is TeamRow => !!t).map(t => ({ name: t.team, dojo: '', team: true as const })) }]; teamPools = pools; }
     else { pools = []; teamPools = []; }
