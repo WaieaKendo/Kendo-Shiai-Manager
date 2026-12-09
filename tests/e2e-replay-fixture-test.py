@@ -11,7 +11,10 @@ For each fixture in tests/fixtures/replay/*.json (made by `npm run fixture`, doc
     each played match's points, hansoku and winner; no unplayed match left with names; the Results
     placements and awards.
 
-Not covered (phase 2, #184): real timing, undos, edits made mid-day, the real interleaving of the courts.
+A fixture may list `edits`: a roster edit made in Registration right after a given play (`afterKey`), as the real day's
+substitute was (#216); every court has it before play goes on, and the later bouts must show the new member.
+
+Not covered (phase 2, #184): real timing, undos, other mid-day edits, the real interleaving of the courts.
 
     .venv/bin/python tests/e2e-replay-fixture-test.py                  every fixture
     .venv/bin/python tests/e2e-replay-fixture-test.py path/to/x.json   one fixture
@@ -29,7 +32,7 @@ import time
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
-from ksm_app import KsmApp, fetch_record, put_record, app_path
+from ksm_app import KsmApp, fetch_record, put_record, app_path, sel
 from ksm_browser import launch_chromium, watch_mode
 from ksm_server import local_worker
 
@@ -121,6 +124,22 @@ class Scorekeeper:
                 app.switch_division(want)
                 return True
         return False  # waiting for the other court or for sync
+
+
+def apply_roster_edit(director, courts, edit):
+    """A roster edit made mid-day in Registration (#216 substitute, #184): the team's `field` becomes `to`, then every
+    court device has it before it plays on (a bout made after this must show the new member)."""
+    state = lambda app: app.page.evaluate('KSMTest.app.state.teams.map(t => [t.team, t.%s])' % edit['field'])
+    director.nav('registration')
+    director.click('reg-tab-team')
+    index = [t for t in state(director)].index([edit['team'], edit['from']])  # a team name can repeat across team divisions: the old member names the row
+    field = director.page.locator(sel('team-card')).nth(index).locator(sel(f'team-member-{edit["field"]}'))
+    field.fill(edit['to'])
+    field.press('Tab')
+    assert [edit['team'], edit['to']] in state(director), 'the edit did not reach the director'
+    director.wait_idle()
+    for app in courts:
+        app.wait_for(lambda app=app: [edit['team'], edit['to']] in state(app), timeout=60, message=f'{app.name} has the roster edit')
 
 
 def division_labels(fixture):
@@ -234,7 +253,11 @@ def play_fixture(path, record_placements=False, report_path=None, source_path=No
         # --- Both courts play, interleaved ------------------------------------------------------------
         idle_since = None
         try:
+            edits = list(fixture.get('edits', []))
             while not all(k.done for k in keepers.values()):
+                for edit in [e for e in edits if any(p['key'] == e['afterKey'] for p in log)]:
+                    edits.remove(edit)
+                    apply_roster_edit(director, [k.app for k in keepers.values()], edit)
                 progressed = [k.step() for k in keepers.values()]
                 if any(progressed):
                     idle_since = None

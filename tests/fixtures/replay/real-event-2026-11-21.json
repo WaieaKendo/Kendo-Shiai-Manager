@@ -1722,7 +1722,7 @@
      "type": "Kachinuki",
      "senpo": "Player 72",
      "jiho": "",
-     "chuken": "Player 32",
+     "chuken": "Player 36",
      "fukusho": "",
      "taisho": "Player 68",
      "status": "Registered"
@@ -8853,9 +8853,9 @@
     "court": "A"
    },
    {
-    "key": "team:f3254bbc9758fb7c4956ff1acff27a18|Quarterfinal|Kachinuki|node-QF2|Player 36|Player 69|",
+    "key": "team:f3254bbc9758fb7c4956ff1acff27a18|Quarterfinal|Kachinuki|node-QF2|Player 32|Player 69|",
     "division": "team:f3254bbc9758fb7c4956ff1acff27a18",
-    "white": "Player 36",
+    "white": "Player 32",
     "red": "Player 69",
     "pool": "Quarterfinal",
     "position": "Kachinuki",
@@ -8869,14 +8869,14 @@
     "rp": [],
     "wt": 0,
     "rt": 0,
-    "winner": "Player 36",
+    "winner": "Player 32",
     "at": "2026-11-22T01:29:51.393Z",
     "court": "A"
    },
    {
-    "key": "team:f3254bbc9758fb7c4956ff1acff27a18|Quarterfinal|Kachinuki|node-QF2|Player 36|Player 59|",
+    "key": "team:f3254bbc9758fb7c4956ff1acff27a18|Quarterfinal|Kachinuki|node-QF2|Player 32|Player 59|",
     "division": "team:f3254bbc9758fb7c4956ff1acff27a18",
-    "white": "Player 36",
+    "white": "Player 32",
     "red": "Player 59",
     "pool": "Quarterfinal",
     "position": "Kachinuki",
@@ -8890,7 +8890,7 @@
     "rp": [],
     "wt": 0,
     "rt": 0,
-    "winner": "Player 36",
+    "winner": "Player 32",
     "at": "2026-11-22T01:30:59.660Z",
     "court": "A"
    },
@@ -8918,9 +8918,9 @@
     "court": "A"
    },
    {
-    "key": "team:f3254bbc9758fb7c4956ff1acff27a18|Semifinal|Kachinuki|node-SF1|Player 36|Player 62|",
+    "key": "team:f3254bbc9758fb7c4956ff1acff27a18|Semifinal|Kachinuki|node-SF1|Player 32|Player 62|",
     "division": "team:f3254bbc9758fb7c4956ff1acff27a18",
-    "white": "Player 36",
+    "white": "Player 32",
     "red": "Player 62",
     "pool": "Semifinal",
     "position": "Kachinuki",
@@ -8934,14 +8934,14 @@
     "rp": [],
     "wt": 0,
     "rt": 0,
-    "winner": "Player 36",
+    "winner": "Player 32",
     "at": "2026-11-22T01:37:27.175Z",
     "court": "A"
    },
    {
-    "key": "team:f3254bbc9758fb7c4956ff1acff27a18|Semifinal|Kachinuki|node-SF1|Player 36|Player 75|",
+    "key": "team:f3254bbc9758fb7c4956ff1acff27a18|Semifinal|Kachinuki|node-SF1|Player 32|Player 75|",
     "division": "team:f3254bbc9758fb7c4956ff1acff27a18",
-    "white": "Player 36",
+    "white": "Player 32",
     "red": "Player 75",
     "pool": "Semifinal",
     "position": "Kachinuki",
@@ -8954,14 +8954,14 @@
     "rp": [],
     "wt": 0,
     "rt": 0,
-    "winner": "Player 36",
+    "winner": "Player 32",
     "at": "2026-11-22T01:41:29.144Z",
     "court": "A"
    },
    {
-    "key": "team:f3254bbc9758fb7c4956ff1acff27a18|Semifinal|Kachinuki|node-SF1|Player 36|Player 54|",
+    "key": "team:f3254bbc9758fb7c4956ff1acff27a18|Semifinal|Kachinuki|node-SF1|Player 32|Player 54|",
     "division": "team:f3254bbc9758fb7c4956ff1acff27a18",
-    "white": "Player 36",
+    "white": "Player 32",
     "red": "Player 54",
     "pool": "Semifinal",
     "position": "Kachinuki",
@@ -8977,7 +8977,7 @@
     ],
     "wt": 0,
     "rt": 0,
-    "winner": "Player 36",
+    "winner": "Player 32",
     "at": "2026-11-22T01:44:09.063Z",
     "court": "A"
    },
@@ -9002,10 +9002,10 @@
     "court": "A"
    },
    {
-    "key": "team:f3254bbc9758fb7c4956ff1acff27a18|Final|Kachinuki|node-F|Player 44|Player 36|",
+    "key": "team:f3254bbc9758fb7c4956ff1acff27a18|Final|Kachinuki|node-F|Player 44|Player 32|",
     "division": "team:f3254bbc9758fb7c4956ff1acff27a18",
     "white": "Player 44",
-    "red": "Player 36",
+    "red": "Player 32",
     "pool": "Final",
     "position": "Kachinuki",
     "teamPair": "node-F",
@@ -9018,15 +9018,15 @@
     ],
     "wt": 0,
     "rt": 0,
-    "winner": "Player 36",
+    "winner": "Player 32",
     "at": "2026-11-22T02:06:49.149Z",
     "court": "A"
    },
    {
-    "key": "team:f3254bbc9758fb7c4956ff1acff27a18|Final|Kachinuki|node-F|Player 81|Player 36|",
+    "key": "team:f3254bbc9758fb7c4956ff1acff27a18|Final|Kachinuki|node-F|Player 81|Player 32|",
     "division": "team:f3254bbc9758fb7c4956ff1acff27a18",
     "white": "Player 81",
-    "red": "Player 36",
+    "red": "Player 32",
     "pool": "Final",
     "position": "Kachinuki",
     "teamPair": "node-F",
@@ -12705,9 +12705,9 @@
     "winner": "Player 69"
    },
    {
-    "key": "team:f3254bbc9758fb7c4956ff1acff27a18|Quarterfinal|Kachinuki|node-QF2|Player 36|Player 69|",
+    "key": "team:f3254bbc9758fb7c4956ff1acff27a18|Quarterfinal|Kachinuki|node-QF2|Player 32|Player 69|",
     "division": "team:f3254bbc9758fb7c4956ff1acff27a18",
-    "white": "Player 36",
+    "white": "Player 32",
     "red": "Player 69",
     "wp": [
      "D",
@@ -12716,12 +12716,12 @@
     "rp": [],
     "wt": 0,
     "rt": 0,
-    "winner": "Player 36"
+    "winner": "Player 32"
    },
    {
-    "key": "team:f3254bbc9758fb7c4956ff1acff27a18|Quarterfinal|Kachinuki|node-QF2|Player 36|Player 59|",
+    "key": "team:f3254bbc9758fb7c4956ff1acff27a18|Quarterfinal|Kachinuki|node-QF2|Player 32|Player 59|",
     "division": "team:f3254bbc9758fb7c4956ff1acff27a18",
-    "white": "Player 36",
+    "white": "Player 32",
     "red": "Player 59",
     "wp": [
      "M",
@@ -12730,7 +12730,7 @@
     "rp": [],
     "wt": 0,
     "rt": 0,
-    "winner": "Player 36"
+    "winner": "Player 32"
    },
    {
     "key": "team:f3254bbc9758fb7c4956ff1acff27a18|Semifinal|Kachinuki|node-SF1|Player 72|Player 62|",
@@ -12749,9 +12749,9 @@
     "winner": "Player 62"
    },
    {
-    "key": "team:f3254bbc9758fb7c4956ff1acff27a18|Semifinal|Kachinuki|node-SF1|Player 36|Player 62|",
+    "key": "team:f3254bbc9758fb7c4956ff1acff27a18|Semifinal|Kachinuki|node-SF1|Player 32|Player 62|",
     "division": "team:f3254bbc9758fb7c4956ff1acff27a18",
-    "white": "Player 36",
+    "white": "Player 32",
     "red": "Player 62",
     "wp": [
      "K",
@@ -12760,12 +12760,12 @@
     "rp": [],
     "wt": 0,
     "rt": 0,
-    "winner": "Player 36"
+    "winner": "Player 32"
    },
    {
-    "key": "team:f3254bbc9758fb7c4956ff1acff27a18|Semifinal|Kachinuki|node-SF1|Player 36|Player 75|",
+    "key": "team:f3254bbc9758fb7c4956ff1acff27a18|Semifinal|Kachinuki|node-SF1|Player 32|Player 75|",
     "division": "team:f3254bbc9758fb7c4956ff1acff27a18",
-    "white": "Player 36",
+    "white": "Player 32",
     "red": "Player 75",
     "wp": [
      "M"
@@ -12773,12 +12773,12 @@
     "rp": [],
     "wt": 0,
     "rt": 0,
-    "winner": "Player 36"
+    "winner": "Player 32"
    },
    {
-    "key": "team:f3254bbc9758fb7c4956ff1acff27a18|Semifinal|Kachinuki|node-SF1|Player 36|Player 54|",
+    "key": "team:f3254bbc9758fb7c4956ff1acff27a18|Semifinal|Kachinuki|node-SF1|Player 32|Player 54|",
     "division": "team:f3254bbc9758fb7c4956ff1acff27a18",
-    "white": "Player 36",
+    "white": "Player 32",
     "red": "Player 54",
     "wp": [
      "D",
@@ -12789,7 +12789,7 @@
     ],
     "wt": 0,
     "rt": 0,
-    "winner": "Player 36"
+    "winner": "Player 32"
    },
    {
     "key": "team:f3254bbc9758fb7c4956ff1acff27a18|Final|Kachinuki|node-F|Player 44|Player 72|",
@@ -12805,10 +12805,10 @@
     "winner": "Player 44"
    },
    {
-    "key": "team:f3254bbc9758fb7c4956ff1acff27a18|Final|Kachinuki|node-F|Player 44|Player 36|",
+    "key": "team:f3254bbc9758fb7c4956ff1acff27a18|Final|Kachinuki|node-F|Player 44|Player 32|",
     "division": "team:f3254bbc9758fb7c4956ff1acff27a18",
     "white": "Player 44",
-    "red": "Player 36",
+    "red": "Player 32",
     "wp": [],
     "rp": [
      "D",
@@ -12816,13 +12816,13 @@
     ],
     "wt": 0,
     "rt": 0,
-    "winner": "Player 36"
+    "winner": "Player 32"
    },
    {
-    "key": "team:f3254bbc9758fb7c4956ff1acff27a18|Final|Kachinuki|node-F|Player 81|Player 36|",
+    "key": "team:f3254bbc9758fb7c4956ff1acff27a18|Final|Kachinuki|node-F|Player 81|Player 32|",
     "division": "team:f3254bbc9758fb7c4956ff1acff27a18",
     "white": "Player 81",
-    "red": "Player 36",
+    "red": "Player 32",
     "wp": [],
     "rp": [],
     "wt": 0,
@@ -14298,5 +14298,15 @@
     "dojo": ""
    }
   ]
- }
+ },
+ "edits": [
+  {
+   "afterKey": "team:f3254bbc9758fb7c4956ff1acff27a18|Play-in|Kachinuki|node-P3|Player 22|Player 72|",
+   "team": "Team 06",
+   "field": "chuken",
+   "to": "Player 32",
+   "note": "a substitute named in Registration between the play-in and QF2 (#216, #184)",
+   "from": "Player 36"
+  }
+ ]
 }
