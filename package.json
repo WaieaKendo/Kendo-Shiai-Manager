@@ -57,6 +57,7 @@
     "test:v31720": "node tests/v31720-pool-local-tiebreak-order-test.mjs",
     "release": "node scripts/release.mjs",
     "backup": "node scripts/backup-tournaments.mjs",
+    "backup:verify": "node scripts/verify-backup.mjs",
     "fixture": "node scripts/backup-to-fixture.mjs",
     "deploy:dev": "vite build && wrangler deploy --env dev",
     "deploy:production": "vite build && wrangler deploy --env=\"\"",
