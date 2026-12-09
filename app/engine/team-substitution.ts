@@ -67,7 +67,9 @@ export function planTeamSubstitution(matches: readonly SubstitutionBout[], team:
         const name = lineup[slot]!, next = change.to || placeholder(team, position);
         if ((change.from !== undefined && name !== change.from) || name === next) continue;
         // Members who already fought (before the current index) keep their place in the lineup.
-        const reason: KeptReason | null = slot < current ? 'done' : (slot === current && started(b) ? 'started' : (options.claimed?.(b) ? 'claimed' : null));
+        // A finished bout is never rewritten, whatever the slot (a chained bout keeps its own copy of the lineup);
+        // in a bout still on, members who already fought keep their place and the one on now is kept once it has points.
+        const reason: KeptReason | null = b.done || slot < current ? 'done' : (slot === current && started(b) ? 'started' : (options.claimed?.(b) ? 'claimed' : null));
         if (reason) { kept.push({ index, name, opponent, reason }); note(position, opponent, false, name); continue; }
         lineup[slot] = next; changedAny = true; note(position, opponent, true, name);
       }

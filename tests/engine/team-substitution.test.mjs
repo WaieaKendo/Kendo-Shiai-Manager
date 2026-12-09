@@ -56,6 +56,8 @@ test('per match: only that pairing changes, whatever name is in the bout', () =>
   const plan = planTeamSubstitution(matches, 'Team 1', [sub('chuken', 'Table Sub')], { pair });
   assert.equal(plan.edits.length, 1);
   assert.equal(matches[plan.edits[0].index].teamPair, pair);
+  assert.equal(applySubstitution(matches, plan)[plan.edits[0].index].white, 'Table Sub');
+  assert.equal(applySubstitution(matches, plan).filter(m => m.white === 'Table Sub').length, 1, 'the team\'s other pairing is untouched');
 });
 
 test('a swap applies together: two members trade positions', () => {
@@ -64,6 +66,10 @@ test('a swap applies together: two members trade positions', () => {
   const next = applySubstitution(matches, plan);
   const a = next.find(m => m.position === 'Senpo' && m.teamWhite === 'Team 1'), b = next.find(m => m.position === 'Taisho' && m.teamWhite === 'Team 1');
   assert.equal(a.white, 'T1'); assert.equal(b.white, 'S1');
+  const red = buildTeamMatches('D', [team(1), team(2)], { teamFormat: '5-Person Team', teamTournamentFormat: 'Round Robin' }).matches;
+  const swapped = applySubstitution(red, planTeamSubstitution(red, 'Team 2', [sub('senpo', 'T2', 'S2'), sub('taisho', 'S2', 'T2')]));
+  assert.equal(swapped.find(m => m.position === 'Senpo').red, 'T2');
+  assert.equal(swapped.find(m => m.position === 'Taisho').red, 'S2', 'the red side swaps too');
 });
 
 test('no one named: the bout shows the placeholder, and a second plan changes nothing (idempotent)', () => {
@@ -88,7 +94,29 @@ test('kachinuki: members from the current one on change; those who fought keep t
   const late = planTeamSubstitution(mid, 'Team 1', [sub('senpo', 'Late Senpo', 'S1'), sub('taisho', 'Late Taisho', 'T1')]);
   const after = applySubstitution(mid, late);
   assert.deepEqual(after[k].lineupW, ['S1', 'C1', 'Late Taisho']);
-  assert.deepEqual(late.kept.map(x => x.reason), ['done', ...late.kept.slice(1).map(x => x.reason)]);
+  assert.deepEqual(late.kept.map(x => [x.name, x.reason]), [['S1', 'done']]);
+  assert.equal(late.edits.length, 2, 'this pairing (Taisho only) and the team\'s other, unstarted pairing (both)');
+});
+
+test('kachinuki: a finished bout of the chain keeps its own lineup copy; the live bout follows the roster', () => {
+  const matches = rr('Kachinuki', 2);
+  const first = matches.findIndex(m => m.teamWhite === 'Team 1');
+  const finished = { ...matches[first], lineupW: [...matches[first].lineupW], lineupR: [...matches[first].lineupR], done: true, wp: ['M'], rp: [], wIndex: 0, rIndex: 0 };
+  const live = { ...finished, lineupW: [...finished.lineupW], lineupR: [...finished.lineupR], done: false, wp: [], rp: [], wIndex: 0, rIndex: 1 };
+  const plan = planTeamSubstitution([finished, live], 'Team 1', [sub('taisho', 'Late T', 'T1')]);
+  const next = applySubstitution([finished, live], plan);
+  assert.deepEqual(next[0].lineupW, ['S1', 'C1', 'T1'], 'the finished bout is untouched');
+  assert.deepEqual(next[1].lineupW, ['S1', 'C1', 'Late T']);
+  assert.deepEqual(plan.kept.map(k => [k.index, k.reason]), [[0, 'done']]);
+  assert.equal(plan.edits.length, 1);
+});
+
+test('kachinuki: the red side changes too, and a claimed bout is kept', () => {
+  const matches = rr('Kachinuki', 2);
+  const k = matches.findIndex(m => m.teamRed === 'Team 2');
+  const plan = planTeamSubstitution(matches, 'Team 2', [sub('chuken', 'Red Sub', 'C2')]);
+  assert.deepEqual(applySubstitution(matches, plan)[k].lineupR, ['S2', 'Red Sub', 'T2']);
+  assert.equal(planTeamSubstitution(matches, 'Team 2', [sub('chuken', 'Red Sub', 'C2')], { claimed: () => true }).kept[0].reason, 'claimed');
 });
 
 test('representative playoffs and other teams are not touched', () => {
