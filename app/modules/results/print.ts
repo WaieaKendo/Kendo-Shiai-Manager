@@ -27,19 +27,20 @@ export function ksmPrintRenderer(payload){
   const redOnLeftForCourt=court=>setup[court==='B'?'court2RedSide':'court1RedSide']==='left';
   const isTeamRoundRobinDivision=div=>isTeamDivision(div)&&!(state.teamBracketNodes?.[div]||[]).length&&matches(div).some(m=>m.teamPair&&['teamPosition','teamPlayoff','kachinuki'].includes(m.type));
   const divisionComplete=div=>{const ms=matches(div).filter(KSMEngine.isValidMatchObject);return ms.some(m=>m.championship&&m.position==='Final'&&m.done)||((isTeamDivision(div)||isPoolOnlyDivision(div))&&ms.length&&ms.every(m=>m.done))};
+  const bracketPlaces=div=>{const s=state.teamElimTeams?.[div];return s?.length?s:eligibleTeams(div)};// the drawn places, not registration order (#216)
   const teamStandings=div=>KSMEngine.teamStandings(matches(div),eligibleTeams(div),KSMEngine.teamRoundRobinCountedPlaces(ksmTeamSettings(div).teamAwardMode));
   const teamPairIds=div=>KSMEngine.teamPairIds(matches(div));
   const teamPairSummary=(div,pair)=>KSMEngine.teamPairSummary(matches(div),pair);
   const teamRoundRobinPairResolved=(div,pair)=>KSMEngine.teamRoundRobinPairResolved(matches(div),pair);
   const teamWinner=(div,pair)=>KSMEngine.teamWinner(matches(div),pair);
-  const teamSideLabel=(side,div)=>{if(!side)return 'TBD';if(side.team)return eligibleTeams(div)[side.team-1]?.team||'Team '+side.team;if(side.ref)return (state.teamBracketNodes?.[div]||[]).find(n=>n.id===side.ref)?.winner||'Winner '+side.ref;return 'TBD'};
+  const teamSideLabel=(side,div)=>{if(!side)return 'TBD';if(side.team)return bracketPlaces(div)[side.team-1]?.team||'Team '+side.team;if(side.ref)return (state.teamBracketNodes?.[div]||[]).find(n=>n.id===side.ref)?.winner||'Winner '+side.ref;return 'TBD'};
   const resultPlacements=div=>{
     if(!divisionComplete(div))return [];
     if(!isTeamDivision(div)){
       const placements=KSMEngine.individualPlacements(matches(div),isPoolOnlyDivision(div)?()=>KSMEngine.poolStandings(state.pools[div][0],matches(div),requiredSeedPlaces(div)[state.pools[div][0].label]||2):null);
       return ksmGrandChampion(div)?KSMEngine.grandChampionPlacements(placements,ksmGrandChampion(div).awardMode,KSMEngine.grandChampionWithdrawn(ksmGrandChampion(div))):placements;
     }
-    const p=isTeamRoundRobinDivision(div)?KSMEngine.teamRoundRobinPlacements(true,matches(div),eligibleTeams(div),KSMEngine.teamRoundRobinCountedPlaces(ksmTeamSettings(div).teamAwardMode)):KSMEngine.teamFinalPlacements(state.teamBracketNodes?.[div]||[],eligibleTeams(div));
+    const p=isTeamRoundRobinDivision(div)?KSMEngine.teamRoundRobinPlacements(true,matches(div),eligibleTeams(div),KSMEngine.teamRoundRobinCountedPlaces(ksmTeamSettings(div).teamAwardMode)):KSMEngine.teamFinalPlacements(state.teamBracketNodes?.[div]||[],bracketPlaces(div));
     if(!p)return [];
     const tied=new Set(p.undecided||[]),named=(place,name)=>tied.has(place)?KSM_TEAM_PLACE_TIED:name,mode=ksmTeamSettings(div).teamAwardMode||'top2';
     const rows=[{place:'1st',name:named(1,p.first)}];

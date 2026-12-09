@@ -5,7 +5,7 @@ import {ksmUpdateMatch} from '../court/match-writes.ts';
 import {renderScore} from '../court/scorekeeper-screen.ts';
 import {championshipLabels} from '../engine/engine-championship.ts';
 import {matchBelongsToCourt} from '../engine/engine-generation.ts';
-import {eligibleTeams,isTeamDivision} from '../engine/engine-pools.ts';
+import {isTeamDivision,teamBracketPlaces} from '../engine/engine-pools.ts';
 import {isTeamRoundRobinDivision,teamRoundRobinPlacements} from '../engine/engine-standings-and-tiebreaks.ts';
 import {esc} from '../html-text.ts';
 import {ksmTeamSettings} from '../registration/team-divisions.ts';
@@ -23,11 +23,11 @@ export function isPoolOnlyDivision(div?){
 }
 
 function teamNodeSideName(side?,div?){
-  return KSMEngine.teamNodeSideName(side,eligibleTeams(div),selectTeamBracketNodes(getState())?.[div]||[]);
+  return KSMEngine.teamNodeSideName(side,teamBracketPlaces(div),selectTeamBracketNodes(getState())?.[div]||[]);
 }
 export function teamFinalPlacements(div?){
   if(isTeamRoundRobinDivision(div))return teamRoundRobinPlacements(div);
-  return KSMEngine.teamFinalPlacements(selectTeamBracketNodes(getState())?.[div]||[],eligibleTeams(div));
+  return KSMEngine.teamFinalPlacements(selectTeamBracketNodes(getState())?.[div]||[],teamBracketPlaces(div));
 }
 
 export function exportCSV(){let rows=[['Name','Dojo','Division','Seed','Status'],...selectCompetitors(getState()).map(c=>[c.name,c.dojo,c.division,c.seed,c.status])];let csv=rows.map(r=>r.map(x=>`"${String(x||'').replace(/"/g,'""')}"`).join(',')).join('\n');let blob=new Blob([csv],{type:'text/csv'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ksm-registration.csv';a.click();URL.revokeObjectURL(url)}

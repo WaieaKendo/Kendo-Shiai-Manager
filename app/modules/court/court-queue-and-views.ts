@@ -2,7 +2,7 @@ import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectCompetitors,selectCourtActiveDivision,selectCourtState,selectCurrentDivision,selectCurrentIndex,selectScore,selectTeamBracketNodes,selectTeams} from '../selectors.ts';
 import {findNextForCourt,isCourtScorekeeper,isTeamMatch,setCourtPointer,sortTeamMatches} from './court-match-order.ts';
 import {eliminationFinalDone,matchBelongsToCourt} from '../engine/engine-generation.ts';
-import {eligibleTeams} from '../engine/engine-pools.ts';
+import {teamBracketPlaces} from '../engine/engine-pools.ts';
 import {esc,jsArg} from '../html-text.ts';
 import * as KSMEngine from '../../engine/index.ts';
 export function teamSideLabel(side,div){
@@ -10,7 +10,7 @@ export function teamSideLabel(side,div){
   // Direct team references must resolve to the registered team name everywhere,
   // including deeper placeholder queue rows. Do not wait until the match becomes active.
   if(side.team){
-    let t=eligibleTeams(div)[side.team-1];
+    let t=teamBracketPlaces(div)[side.team-1];
     return (t&&t.team)?t.team:'Team '+side.team;
   }
   if(side.ref){

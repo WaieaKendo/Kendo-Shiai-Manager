@@ -11,7 +11,7 @@ import {ksmDeleteDivisionMatches,ksmSetAllMatches,ksmSetDivisionMatches} from '.
 import {renderScore} from '../court/scorekeeper-screen.ts';
 import {renderContext,syncIndividualSingleElim} from '../court/split-court-templates.ts';
 import {syncChampionshipTemplate} from './engine-championship.ts';
-import {buildPoolMatches} from './engine-pools.ts';
+import {buildPoolMatches,eligibleTeams,teamBracketPlaces} from './engine-pools.ts';
 import {buildIndividualSingleElimMatches} from './engine-single-elim.ts';
 import {teamBracketNodesForCount} from './engine-team-bracket.ts';
 import {syncTeamBracket} from './engine-team-matches.ts';
@@ -39,10 +39,12 @@ import * as KSMEngine from '../../engine/index.ts';
  * from the store (the championship template's seeds, the division court) follow. `how.fresh`: the division's old entries are removed in the same action (Regenerate Single
  * Division); `how.lists`: more of the slice set with it when the division was drawn (the regenerate's managementRevision).
  */
-export function generateDivisionState(div:string,how:{type?:import('./structure-store.ts').DrawAction,fresh?:boolean,pools?:readonly import('../../engine/pools.ts').BuiltPool<any>[],places?:{places:readonly any[],courts:Record<string,string>},lists?:import('../../store/index.ts').DrawLists}={}){return holdNotifications(()=>{
+export function generateDivisionState(div:string,how:{type?:import('./structure-store.ts').DrawAction,fresh?:boolean,redraw?:boolean,pools?:readonly import('../../engine/pools.ts').BuiltPool<any>[],places?:{places:readonly any[],courts:Record<string,string>},lists?:import('../../store/index.ts').DrawLists}={}){return holdNotifications(()=>{
   // One notification for the division's bouts and its draw (#15 PR 13c-2: the bouts are their own dispatches before it).
   const settings=ksmTeamSettings(div);
-  const plan=KSMEngine.generateDivision({division:div,teamDivisionId:ksmTeamDivision(div)?.id,competitors:ksmGrandChampion(div)?ksmGrandChampionCompetitors(div):selectCompetitors(getState()),teams:selectTeams(getState()),exhibitions:selectExhibitions(getState()),divisionType:ksmGrandChampion(div)?KSMEngine.grandChampionFormat(ksmGrandChampion(div)):selectDivisionTypes(getState())[div],courtMode:selectDivisionCourts(getState())[div],settings,bracketNodesForCount:teamBracketNodesForCount,keepOrder:!!ksmGrandChampion(div),keepPools:how.pools,keepPlaces:how.places});
+  const plan=KSMEngine.generateDivision({division:div,teamDivisionId:ksmTeamDivision(div)?.id,competitors:ksmGrandChampion(div)?ksmGrandChampionCompetitors(div):selectCompetitors(getState()),teams:selectTeams(getState()),exhibitions:selectExhibitions(getState()),divisionType:ksmGrandChampion(div)?KSMEngine.grandChampionFormat(ksmGrandChampion(div)):selectDivisionTypes(getState())[div],courtMode:selectDivisionCourts(getState())[div],settings,bracketNodesForCount:teamBracketNodesForCount,keepOrder:!!ksmGrandChampion(div),keepPools:how.pools,keepPlaces:how.places,
+    // A team division's regenerate keeps the drawn places (#216): deleting or adding a team cannot shift the others; `redraw` starts from registration order.
+    keepTeams:!how.redraw?selectTeamElimTeams(getState())?.[div]:undefined});
   if(!plan)return false;
   // The division's queue position (currentByDivision, #15 PR 13a) starts at 0 with its draw, in the same action.
   const draw=(entries:Record<string,unknown>,drawn=true)=>ksmSetDraw(how.type||'divisionGenerated',{...ksmDrawWith(div,{...entries,currentByDivision:0},how.fresh?[...KSM_DRAW_KEYS,'currentByDivision']:[]),...(drawn?how.lists:{})});
@@ -112,6 +114,7 @@ function planUpdateFor(div:string){
   return KSMEngine.planDrawUpdate(pools as any,eligible) as {changed:boolean,added:string[],removed:string[],options:PendingOption[]};
 }
 export function prepareDrawUpdate(div:string){
+  if(ksmTeamDivision(div)&&!ksmGrandChampion(div))return prepareTeamDrawUpdate(div);
   if(ksmTeamDivision(div)||ksmGrandChampion(div)||div===KSMEngine.EXHIBITION_DIVISION||div===KSMEngine.TEAM_DIVISION)return null;
   pendingDrawUpdate=null;
   const plan=planUpdateFor(div);if(!plan)return null;
@@ -120,6 +123,7 @@ export function prepareDrawUpdate(div:string){
   return {added:plan.added,removed:plan.removed,options:plan.options.map(o=>({id:o.id,label:o.label,changes:o.changes,recommended:!!o.recommended,warning:o.warning||''}))};
 }
 export function applyDrawUpdate(div:string,id:string){
+  if(ksmTeamDivision(div))return applyTeamDrawUpdate(div,id);
   const o=pendingDrawUpdate?.division===div?pendingDrawUpdate.options.find(x=>x.id===id):null;pendingDrawUpdate=null;
   // The plan was made when the dialog opened: plan again now and apply only if it is the same (people may have changed meanwhile).
   const now=o&&prepareDrawUpdate(div),again=now&&pendingDrawUpdate!.options.find(x=>x.id===id);pendingDrawUpdate=null;
@@ -128,7 +132,41 @@ export function applyDrawUpdate(div:string,id:string){
   // Apply the plan just made (its rows are the current registration rows), not the one from when the dialog opened.
   regenerateSingleDivision(div,again.pools||undefined,again.places?{places:again.places,courts:again.courts||{}}:undefined);
 }
-export function regenerateSingleDivision(div?,keepPools?:readonly import('../../engine/pools.ts').BuiltPool<any>[],keepPlaces?:{places:readonly any[],courts:Record<string,string>}){
+// A team division's Regenerate (#216): the teams keep their drawn places, so a team deleted or added in Registration moves nobody
+// (a bracket's places, a round robin's pair ids). The preview lists who is added and who is removed; Draw again starts from
+// registration order. Nothing was drawn, or nobody changed: the plain confirm (it keeps the places too).
+let pendingTeamUpdate:{division:string,sig:string}|null=null;
+function teamUpdatePlan(div:string){
+  const stored=selectTeamElimTeams(getState())?.[div];if(!stored?.some(Boolean))return null;
+  const bracket=(selectTeamBracketNodes(getState())?.[div]||[]).length>0||!(selectTeamPools(getState())?.[div]?.length);
+  const kept=KSMEngine.keepTeamPlaces(stored as any,eligibleTeams(div),bracket);
+  return kept.added.length||kept.removed.length?{kept,bracket}:null;
+}
+export function prepareTeamDrawUpdate(div:string){
+  pendingTeamUpdate=null;const plan=teamUpdatePlan(div);if(!plan)return null;
+  const {kept,bracket}=plan,names=(xs:string[])=>xs.join(', ');
+  const changes:string[]=[];
+  if(kept.removed.length)changes.push(bracket?`${names(kept.removed)}: the place is released (a bye, unless a new team takes it); nobody else moves.`:`${names(kept.removed)}: their unplayed bouts are removed; every other pairing keeps its number.`);
+  kept.added.forEach(n=>{
+    const at=kept.places.findIndex(t=>t&&t.team===n);
+    changes.push(bracket?`${n} ${at<stored(div).length?'takes the empty place':'is added as place'} ${at+1}; every other team keeps its place number${at<stored(div).length?'':' (the bracket may change shape)'}.`:`${n} is added with new bouts; the other bouts are not changed.`);
+  });
+  pendingTeamUpdate={division:div,sig:JSON.stringify(kept.places.map(t=>t&&t.team))};
+  return {added:kept.added,removed:kept.removed,options:[
+    {id:'keep',label:'Update (recommended)',changes,recommended:true,warning:''},
+    {id:'redraw',label:'Draw again',changes:['Every team is placed again from the registration order.'],recommended:false,warning:'Places and pairings may change for every team.'},
+  ]};
+}
+function stored(div:string){return (selectTeamElimTeams(getState())?.[div]||[]) as (Team|null)[]}
+export function applyTeamDrawUpdate(div:string,id:string){
+  const was=pendingTeamUpdate;pendingTeamUpdate=null;
+  if(!was||was.division!==div||(id!=='keep'&&id!=='redraw')){closeManagementModal('regenerateModal');return}
+  // The plan was made when the dialog opened: apply only if it is still the same (teams may have changed meanwhile).
+  const plan=teamUpdatePlan(div);
+  if(id==='keep'&&(!plan||JSON.stringify(plan.kept.places.map(t=>t&&t.team))!==was.sig)){closeManagementModal('regenerateModal');alert('Teams changed since this preview was made. Open Regenerate again to see the current changes.');return}
+  regenerateSingleDivision(div,undefined,undefined,id==='redraw');
+}
+export function regenerateSingleDivision(div?,keepPools?:readonly import('../../engine/pools.ts').BuiltPool<any>[],keepPlaces?:{places:readonly any[],courts:Record<string,string>},redraw?:boolean){
   if(!['ready','new'].includes(divisionRegenerationStatus(div))){alert('This division cannot be regenerated after matches have started.');return}
   let validation=validateTournament({division:div});if(!validation.valid){closeManagementModal('regenerateModal');showValidationDialog(validation,()=>{});return}
   let snapshot=JSON.parse(JSON.stringify({pools:selectPools(getState())[div],teamPools:selectTeamPools(getState())[div],allMatches:selectAllMatches(getState())[div],teamBracketNodes:selectTeamBracketNodes(getState())[div],singleElimNodes:selectSingleElimNodes(getState())[div],singleElimComps:selectSingleElimComps(getState())?.[div],teamElimTeams:selectTeamElimTeams(getState())?.[div],brackets:selectBrackets(getState())[div],championshipNodes:selectChampionshipNodes(getState())?.[div],byeWinners:selectByeWinners(getState())?.[div],currentByDivision:selectCurrentByDivision(getState())[div]}));
@@ -141,7 +179,7 @@ export function regenerateSingleDivision(div?,keepPools?:readonly import('../../
   holdNotifications(()=>{try{
     // The bracket nodes and `teamElimTeams` go with the rest of the draw: removed and drawn again in the one action.
     ksmDeleteDivisionMatches(div);
-    if(!generateDivisionState(div,{type:'divisionRegenerated',fresh:true,pools:keepPools,places:keepPlaces,lists:{managementRevision:ksmNextManagementRevision()}}))throw new Error('No eligible entrants remain in this division.');
+    if(!generateDivisionState(div,{type:'divisionRegenerated',fresh:true,redraw,pools:keepPools,places:keepPlaces,lists:{managementRevision:ksmNextManagementRevision()}}))throw new Error('No eligible entrants remain in this division.');
     initCourtStatesAfterRegenerate(div);bumped=true;renderAll();scheduleAutoSave();ksmRegenerateDone(div);
   }catch(err){
     ksmSetDivisionMatches(div,snapshot.allMatches);
@@ -177,7 +215,7 @@ export function applyWholeTeamNoShow(div?,teamName?){return holdNotifications(()
   if(!structuralNoShowAllowed(div))return false;
   let nodes=selectTeamBracketNodes(getState())?.[div]||[];
   if(nodes.length){
-    let teams=selectTeamElimTeams(getState())?.[div]||[];let idx=teams.findIndex(t=>t&&t.team===teamName);if(idx<0)return false;
+    let teams=selectTeamElimTeams(getState())?.[div]?.length?teamBracketPlaces(div):[];let idx=teams.findIndex(t=>t&&t.team===teamName);if(idx<0)return false;
     // The team's place is empty (null) and the bracket starts again: new lists and nodes, in one action with the bump.
     const nextTeams=teams.map((t,i)=>i===idx?null:t),draft={teamBracketNodes:nodes.map(n=>({...n,winner:null}))};
     ksmSetDivisionMatches(div,[]);syncTeamBracket(div,selectAllMatches(getState())[div],nextTeams,draft);

@@ -78,7 +78,8 @@ def main():
         a.page.evaluate('KSMTest.openRegenerate()')
         option = a.page.locator(sel('regenerate-option')).filter(has_text='Late Teams')
         option.locator(sel('regenerate-option-radio')).check()
-        a.click('regenerate-continue'); a.click('regenerate-confirm')
+        # A team joined a drawn division: Regenerate previews the Update (#216: every drawn team keeps its place), then draws.
+        a.click('regenerate-continue'); a.click('draw-update-confirm')
         a.page.wait_for_selector('text=successfully regenerated.')
         a.page.keyboard.press('Escape')
         assert sorted(set(teams_in(new))) == ['Late X', 'Late Y', 'Late Z', 'Walk-in'], teams_in(new)
