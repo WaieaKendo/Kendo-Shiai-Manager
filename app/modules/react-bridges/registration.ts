@@ -9,6 +9,7 @@ import {ksmAssignTeamDivision,ksmDivisionName,ksmTeamDivisions} from '../registr
 import {renderTournamentStatus} from '../registration/validation.ts';
 import {isReadOnlySession} from '../session/staff-session-and-library.ts';
 import {showKsmToast} from '../sync/cloud-realtime-save-and-load.ts';
+import {ksmFollowRosterEdit,ksmIsTeamPosition,ksmRosterEditNotice} from '../registration/team-substitute.ts';
 import {ksmAddPeople,ksmCurrentPerson,ksmCyclePersonStatus,ksmRemovePerson,ksmUpdatePerson} from '../registration/people-store.ts';
 // ==========================================================
 // React Registration, parts 1 and 2 (app/react/features/registration/, roadmap M.13, #136 step 2)
@@ -300,7 +301,10 @@ export function ksmSetTeamField(card?,key?,value?){
   if(index<0){ksmEditDropped(ksmCurrentPerson(ksmRegistrationEntries.get(card)).team||'a team','team list');return}
   if(selectTeams(getState())[index]!==ksmCurrentPerson(ksmRegistrationEntries?.get(card)))ksmTeamsStale=true;
   if(key==='teamDivisionId'){ksmAssignTeamDivision(selectTeams(getState())[index],value);return}
+  const row=selectTeams(getState())[index],before=String(row?.[key]??'');
   ksmUpdatePerson('team',index,{[key]:value});
+  // A member change also reaches this team's bouts that have not started (#216).
+  if(ksmIsTeamPosition(key)&&row){const after=String(value??''),result=ksmFollowRosterEdit(selectTeams(getState())[index]||row,key,before,after);ksmRosterEditNotice(row,key,after,result)}
 }
 export function ksmRemoveTeam(i?){
   // Owner decision 18 (#29): × on a team of the generated team division asks first.

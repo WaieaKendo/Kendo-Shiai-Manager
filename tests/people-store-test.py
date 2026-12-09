@@ -16,7 +16,9 @@ Checked (one offline page, strict store: a write the conversion missed, a row ed
      `tournamentPayload().state` has the JSON the code before PR 10 saved (EXPECTED_FILE, recorded by running this file
      with `--dump` on next/4.1 at b4d6897, whose test API was given only this PR's `KSMTest.app` Registration entries,
      which call the same window functions; random ids, times and the tab id are replaced by marks; keys other than the
-     people's and the divisions' are kept as a hash). The order of the top-level keys may differ after a load
+     people's and the divisions' are kept as a hash). #216 PR 4b changed one thing on purpose: a team member edited after the draw
+     now also renames that member in the team's unstarted bouts, so `allMatches` / `matches` (and the court history that
+     follows from the first team round) differ from the "edits after the draw" step on; nothing else was re-recorded. The order of the top-level keys may differ after a load
      (docs/STORE.md section 3 item 5 (3)); the order inside each value, rows included, may not.
   2. The team court: `divisionCourts['Team Tournament']` equals the Setup field after every step.
   3. A row is named by its index, resolved from the row the island showed right before the dispatch: an edit through a
