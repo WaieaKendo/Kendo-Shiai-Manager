@@ -479,3 +479,31 @@ test('start-up with no earlier request computes nothing and a later signal does'
   win.dispatchEvent({ type: 'ksm:court-queue' });
   assert.deepEqual(win.ksmCourtQueueInput, { kind: 'empty', upNext: { division: 'Women', matches: [{ white: 'W', red: 'R' }] } });
 });
+
+// ksmTeamResults() (react-bridges/court.ts) as it is, with its helpers stubbed: a team node reads DONE
+// only once the team match is decided (#219), not as soon as one of its bouts is done.
+test('ksmTeamResults: a team node is DONE only once decided; until then bouts done or NOW', () => {
+  const start = classic.indexOf('export function ksmTeamResults(');
+  assert.ok(start >= 0, 'ksmTeamResults is missing from react-bridges/court.ts');
+  const source = classic.slice(start, classic.indexOf('\n}\n', start) + 3).replace(/^export /, '');
+  const bout = (position, done) => ({ teamNodeId: 'n1', teamPair: 'p1', teamWhite: 'Alpha', teamRed: 'Bravo', type: 'teamPosition', position, done });
+  const run = ({ matches, winner = null, decidedBy = null, currentDivision = 'Other', current = 0 }) => {
+    const ctx = {
+      getState: () => ({}), selectTeamBracketNodes: () => ({ T: [{ id: 'n1', round: 'Final', left: null, right: null, winner }] }),
+      selectAllMatches: () => ({ T: matches }), selectCurrentDivision: () => currentDivision, selectCurrentIndex: () => current,
+      isTeamRoundRobinDivision: () => false, teamSideLabel: () => 'TBD', ksmText: s => s,
+      teamPairSummary: () => ({ wWins: 1, wPts: 2, rWins: 0, rPts: 0 }), teamWinner: () => decidedBy,
+      ksmAlignedRow: (_m, o) => ({ status: o.status }), ksmPlaceholderRow: (w, r, status) => ({ status }),
+    };
+    vm.runInNewContext(`${source}\nresult = ksmTeamResults('T');`, ctx);
+    return ctx.result.rounds[0].rows[0].status;
+  };
+  const partial = [bout('Senpo', true), bout('Jiho', true), bout('Chuken', false), bout('Fukusho', false), bout('Taisho', false)];
+  assert.equal(run({ matches: partial }), '2/5', 'some bouts done, no winner: progress, not DONE');
+  assert.equal(run({ matches: partial, currentDivision: 'T', current: 2 }), 'NOW', "the court's current bout is one of its bouts");
+  assert.equal(run({ matches: partial, winner: 'Alpha' }), 'DONE', 'the node has a winner');
+  const all = partial.map(m => ({ ...m, done: true }));
+  assert.equal(run({ matches: all }), '5/5', 'all bouts done but tied (a representative bout to come) is not DONE');
+  assert.equal(run({ matches: all, decidedBy: 'Alpha' }), 'DONE', 'all bouts done and decided');
+  assert.equal(run({ matches: partial.map(m => ({ ...m, done: false })) }), 'awaiting', 'no bout done: unchanged placeholder');
+});

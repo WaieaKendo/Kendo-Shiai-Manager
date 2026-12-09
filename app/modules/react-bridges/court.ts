@@ -252,12 +252,19 @@ export function ksmTeamResults(div?){
   const nodes=selectTeamBracketNodes(getState())?.[div]||[];
   if(!nodes.length)return {kind:'results-empty',text:'No team bracket is available.'};
   const all=selectAllMatches(getState())?.[div]||[];
+  // This device's current bout (the shown division's list is indexed by the current index), if this division is shown.
+  const current=div===selectCurrentDivision(getState())?all[selectCurrentIndex(getState())]:null;
   return {kind:'team-bracket',rounds:[...new Set(nodes.map(node=>node.round))].map(round=>({round:ksmText(round),rows:nodes.filter(node=>node.round===round).map(node=>{
     const matches=all.filter(match=>match.teamNodeId===node.id),completed=matches.filter(match=>match.done),first=matches[0];
     const white=first?.teamWhite||teamSideLabel(node.right,div),red=first?.teamRed||teamSideLabel(node.left,div);
     if(completed.length){
       const summary=teamPairSummary(div,first.teamPair);
-      return ksmAlignedRow(null,{white,red,wp:[String(summary.wWins),String(summary.wPts)],rp:[String(summary.rWins),String(summary.rPts)],status:'DONE',compact:true});
+      // DONE only once the team match is decided (#219): the node has a winner, or every bout (a
+      // representative bout included) is done and the bouts name a winner. Until then, the bouts done
+      // so far ("2/5"), or NOW while one of its bouts is this court's current bout.
+      const decided=!!node.winner||(completed.length===matches.length&&!!teamWinner(div,first.teamPair));
+      const status=decided?'DONE':(current&&!current.done&&matches.includes(current)?'NOW':`${completed.length}/${matches.length}`);
+      return ksmAlignedRow(null,{white,red,wp:[String(summary.wWins),String(summary.wPts)],rp:[String(summary.rWins),String(summary.rPts)],status,current:status==='NOW',compact:true});
     }
     return ksmPlaceholderRow(white,red,node.winner?'DONE':'awaiting',true);
   })}))};
