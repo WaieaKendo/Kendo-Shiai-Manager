@@ -221,3 +221,24 @@ test('review fixes: a vacated place that is refilled, and a bye past a play-in',
   const p9 = ent(9), r = planBracketUpdate(state(p9), p9.filter(x => x.name !== 'P09'));
   assert.match(lines(r), /P08 .*a bye past the Play-in/);
 });
+
+// PR 2: generateDivision() draws a division from a plan's places and courts (the Regenerate dialog's Update).
+import { generateDivision } from '../../app/engine/generation.ts';
+
+test('generateDivision keepPlaces draws exactly the given places and courts (null = bye)', () => {
+  const places = ent(5), plan = planBracketUpdate(state(places), [...places, newbie('New')]), k = keep(plan);
+  const input = {
+    division: 'D', competitors: [], divisionType: 'Single Elimination', courtMode: 'split', settings: {},
+    bracketNodesForCount: teamBracketNodesForCount, keepPlaces: { places: k.places, courts: k.courts },
+  };
+  const out = generateDivision({ ...input, competitors: k.places.map(p => ({ ...p, division: 'D', status: 'Checked' })) });
+  assert.equal(out.kind, 'singleElim');
+  assert.deepEqual(names(out.singleElimComps), names(k.places));
+  assert.equal(out.matches.length, teamBracketNodesForCount(6).length);
+  for (const m of out.matches) assert.equal(m.court, k.courts[m.elimNodeId], m.elimNodeId);
+  for (const n of out.singleElimNodes) assert.equal(n.court, k.courts[n.id], n.id);
+  // an empty place stays empty
+  const holes = [...places.slice(0, 2), null, ...places.slice(3)];
+  const o2 = generateDivision({ ...input, competitors: places.map(p => ({ ...p, division: 'D', status: 'Checked' })), keepPlaces: { places: holes, courts: {} } });
+  assert.deepEqual(names(o2.singleElimComps), names(holes));
+});

@@ -172,6 +172,7 @@
  "undo-division-complete-test.py": 5,
  "undo-per-match-test.py": 5,
  "undo-rebase-test.mjs": 1,
+ "update-bracket-preview-test.py": 8,
  "update-draw-preview-test.py": 8,
  "v31510-tv-layout-undo-stabilization-test.mjs": 0,
  "v31511-tv-context-stabilization-test.mjs": 0,
