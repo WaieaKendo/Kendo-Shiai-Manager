@@ -5,7 +5,7 @@ import type { AlignedRowView, BracketMatchInput } from './rows-model.ts';
 import type { BracketCardView } from './context-model.ts';
 
 export function AlignedRow({ row }: { row: AlignedRowView }) {
-  return (
+  const line = (
     <div className={row.className}>
       <div className="match-name white" data-testid={row.current ? 'current-bout-white-name' : undefined}>{row.white}</div>
       {row.whitePoints.map((p, i) => <div key={i} className={p.className}>{p.text}</div>)}
@@ -14,6 +14,8 @@ export function AlignedRow({ row }: { row: AlignedRowView }) {
       <div className="match-name red" data-testid={row.current ? 'current-bout-red-name' : undefined}>{row.red}</div>
     </div>
   );
+  // #215: a staff-only marker under a finished bracket match that cannot be right.
+  return row.warning ? <>{line}<div className="bracket-health-marker" role="note" data-testid="bracket-health-marker"><span aria-hidden="true">⚠</span> {row.warning}</div></> : line;
 }
 
 export function BracketMatch({ row }: { row: BracketMatchInput }) {

@@ -7,7 +7,7 @@
 // and theme tokens; the white/red name columns keep the legacy side classes.
 import { useLayoutEffect, type MouseEvent, useRef, useSyncExternalStore } from 'react';
 import {
-  DIVISION_PROGRESS_LABEL, EMPTY_OVERVIEW, NO_MATCH_TEXT, OVERALL_PROGRESS_LABEL, OVERVIEW_KICKER,
+  BRACKET_PROBLEMS_HELP, BRACKET_PROBLEMS_TITLE, DIVISION_PROGRESS_LABEL, EMPTY_OVERVIEW, NO_MATCH_TEXT, OVERALL_PROGRESS_LABEL, OVERVIEW_KICKER,
   overviewView, type OverviewCourtView, type OverviewInput, type OverviewMatchRowView,
 } from './overview-model.ts';
 import { OVERVIEW_EVENT } from './publish.ts';
@@ -112,6 +112,13 @@ export function Overview() {
         </div>
         <div id="directorOverallRemaining" className="director-remaining">{view.remaining}</div>
       </section>
+      {view.bracketProblems.length > 0 && (
+        <section className="bracket-health-banner" role="alert" data-testid="bracket-health-banner">
+          <h2>{BRACKET_PROBLEMS_TITLE}</h2>
+          <p className="sub">{BRACKET_PROBLEMS_HELP}</p>
+          <ul>{view.bracketProblems.map((line, i) => <li key={i} data-testid="bracket-health-problem">{line}</li>)}</ul>
+        </section>
+      )}
       <div id="directorCourtGrid" className="director-court-grid" data-testid="overview-courts">
         {view.courts.map(court => <CourtCard key={court.title} court={court} />)}
       </div>

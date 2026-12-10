@@ -22,6 +22,8 @@ export interface AlignedRowInput {
   /** The match on the court: highlighted, with the current-bout name test IDs. */
   current: boolean;
   compact: boolean;
+  /** #215: staff only; why this finished bracket match cannot be right (drawn as a marker under the row). */
+  warning?: string;
 }
 
 /** placeholderMatchHtml(red, white, status): a bracket match whose sides are not known yet. */
@@ -55,6 +57,7 @@ export interface AlignedRowView {
   statusClass: string;
   status: string;
   current: boolean;
+  warning?: string;
 }
 
 export function alignedRow(values: Partial<Omit<AlignedRowInput, 'kind'>>): AlignedRowInput {
@@ -84,5 +87,6 @@ export function alignedRowView(row: AlignedRowInput): AlignedRowView {
     statusClass: `match-status ${low.includes('done') ? 'done' : low.includes('await') ? 'awaiting' : ''}`,
     status: status || 'vs',
     current: row.current,
+    ...(row.warning ? { warning: row.warning } : {}),
   };
 }

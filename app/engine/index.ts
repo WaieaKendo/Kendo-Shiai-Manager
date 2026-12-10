@@ -104,5 +104,5 @@ export type {
 } from './grand-champion.ts';
 
 export { finishedMatchSummary } from './finished-matches.ts';
-export { findBracketProblems } from './bracket-health.ts';
-export type { BracketProblem, HealthMatch, HealthNode } from './bracket-health.ts';
+export { findAllBracketProblems, findBracketProblems } from './bracket-health.ts';
+export type { BracketNodeSets, BracketProblem, HealthMatch, HealthNode } from './bracket-health.ts';

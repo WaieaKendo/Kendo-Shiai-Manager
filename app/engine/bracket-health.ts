@@ -60,3 +60,23 @@ export function findBracketProblems(division: string, matches: readonly HealthMa
   }
   return problems;
 }
+
+/** Every division's bracket nodes, by division: individual single elimination, championship, team brackets. */
+export interface BracketNodeSets {
+  singleElimNodes?: Record<string, readonly HealthNode[] | null | undefined> | null;
+  championshipNodes?: Record<string, readonly HealthNode[] | null | undefined> | null;
+  teamBracketNodes?: Record<string, readonly HealthNode[] | null | undefined> | null;
+}
+
+/**
+ * findBracketProblems() over every division of the tournament, in the order of `allMatches`. A division has one kind of
+ * bracket (single elimination, championship after pools, or a team bracket); the first it has nodes for is checked.
+ */
+export function findAllBracketProblems(allMatches: Record<string, readonly HealthMatch[] | null | undefined> | null | undefined, sets: BracketNodeSets): BracketProblem[] {
+  const out: BracketProblem[] = [];
+  for (const division of Object.keys(allMatches || {})) {
+    const nodes = [sets.singleElimNodes, sets.championshipNodes, sets.teamBracketNodes].map(s => s?.[division]).find(n => Array.isArray(n) && n.length);
+    out.push(...findBracketProblems(division, allMatches![division] || [], nodes));
+  }
+  return out;
+}

@@ -20,12 +20,12 @@ test('legacy texts: the static markup and the templates', () => {
 
 test('nothing published yet: the static markup (no bar width, no court cards)', () => {
   assert.deepEqual(overviewView(EMPTY_OVERVIEW),
-    { tournamentName: 'Kendo Tournament', count: '0 / 0 Matches', remaining: '0 Remaining', barWidth: null, courts: [] });
+    { tournamentName: 'Kendo Tournament', count: '0 / 0 Matches', remaining: '0 Remaining', barWidth: null, courts: [], bracketProblems: [] });
 });
 
 test('overviewView: fixed totals, the bar rounded to a whole percent', () => {
   const view = overviewView({ kind: 'overview', tournamentName: 'Aiea <Taikai>', overall: { completed: 1, total: 6, remaining: 5, variable: false }, courts: [] });
-  assert.deepEqual(view, { tournamentName: 'Aiea <Taikai>', count: '1 / 6 Matches', remaining: '5 Remaining', barWidth: '17%', courts: [] });
+  assert.deepEqual(view, { tournamentName: 'Aiea <Taikai>', count: '1 / 6 Matches', remaining: '5 Remaining', barWidth: '17%', courts: [], bracketProblems: [] });
 });
 
 test('overviewView: no matches at all is 0 / 0 with a 0% bar', () => {
@@ -85,4 +85,9 @@ test('#193: a live match replaces the Current row; an idle or finished court kee
   const idle = overviewCourtView(court({ live: { court: 'A', kind: 'idle' } }));
   assert.deepEqual(idle.rows.map(r => r.label), ['Current', 'On Deck', 'Following']);
   assert.equal(overviewCourtView(court()).live, undefined);
+});
+
+test('#215: the view carries the staff-only bracket problems', () => {
+  const view = overviewView({ kind: 'overview', tournamentName: 'T', overall: { completed: 0, total: 0, remaining: 0, variable: false }, courts: [], bracketProblems: ['Open: Final is finished but its red side is empty.'] });
+  assert.deepEqual(view.bracketProblems, ['Open: Final is finished but its red side is empty.']);
 });

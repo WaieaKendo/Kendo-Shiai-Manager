@@ -77,6 +77,8 @@ export interface LegacyGlobals {
   /** 30-setup-header-and-director.js. */
   tournamentSummary: () => LegacyTournamentSummary;
   courtSummaryFor: (court: string) => LegacyCourtSummary;
+  /** #215: the bracket problems for staff sessions ([] for read-only ones). */
+  staffBracketProblems: () => Array<{ division: string; nodeId: string; text: string }>;
   /** 27-results-screen.js: a completed division's places (the engine's rule); [] while it is running. */
   resultPlacements: (div: string) => Array<{ place: string; name: string; tier: string }>;
   /** 13-engine-standings-and-tiebreaks.js. */

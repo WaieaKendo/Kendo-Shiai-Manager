@@ -60,6 +60,7 @@ import {buildTV3ViewModel,renderTvDisplay} from './modules/results/tv-display.ts
 import {KSM_STAFF_TOURNAMENT,KSM_V316_STAFF_SESSION,canCloudWrite,createNewTournament,initializeCloudRoleFromUrl,installRoleBanner,isReadOnlySession,ksmAccountSetRole,ksmKeepStaffOutbox,ksmRouteLoading,openTournamentAccess,openTournamentFromHome,performCloudSave,promptNewStaffPassword,rememberTournament,sessionKey,setKsmRouteLoading,showHomePage,spectatorLink,v316StaffPassword} from './modules/session/staff-session-and-library.ts';
 import {KSM_DETACHED_DRAFT_KEY,initEmptySetup,initEmptyState,initTournamentSwitcher,ksmEmptySetup,ksmEmptyState,ksmRefreshTournamentChip,ksmResetTournament,ksmShowLibrary,ksmStartupHasCache,ksmStartupLoadFailed,ksmTournamentTransition,setKsmStartupHasCache,setKsmTournamentTransition} from './modules/session/tournament-switcher.ts';
 import {ksmDangerRegenerate,ksmSyncDangerZone} from './modules/setup/danger-zone.ts';
+import {staffBracketProblems} from './modules/engine/bracket-problems.ts';
 import {courtSummaryFor,directorDivisionProgress,directorSingleElimTotal,initDirectorRefresh,ksmDirectorRefreshTimer,renderDirector,setDirectorRefreshTimer,tournamentSummary} from './modules/setup/director-progress.ts';
 import {addCustomDivision,initSetupHeader,renderDivisionSetup,saveSetup,setDivisionCourt,setDivisionFormat,setSetDivisionCourt,syncSetupHeader,toggleDivision} from './modules/setup/division-setup.ts';
 import {ksmReplaceDivisions} from './modules/setup/divisions-store.ts';
@@ -307,6 +308,8 @@ Object.assign(window, {
   // app/modules/results/results-screen.js
   addResultAward, closeResultsBracket, openResultsBracket, removeResultAward, renderResultsDashboard, resultPlacements,
   // app/modules/setup/director-progress.js
+  // app/modules/engine/bracket-problems.ts
+  staffBracketProblems,
   courtSummaryFor, directorDivisionProgress, directorSingleElimTotal, renderDirector, tournamentSummary,
   // app/modules/results/live-scores.js
   poolDisplayComplete,
