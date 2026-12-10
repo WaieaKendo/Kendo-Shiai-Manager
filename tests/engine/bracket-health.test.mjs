@@ -30,8 +30,12 @@ test('a finished match whose feeder is not finished', () => {
   assert.match(found[0].text, /Final is finished but Semifinal 1 \(which feeds it\) is not\./);
 });
 
-test('a feeder with no match is a bye, not a problem', () => {
+test('a bye is not a problem: no match, or the match single elimination makes for every node (unfinished, no names)', () => {
   assert.deepEqual(findBracketProblems('D', [m('SF2'), m('F')], nodes), []);
+  const bye = m('SF1', { done: false, white: '', red: '', ready: false });
+  assert.deepEqual(findBracketProblems('D', [bye, m('SF2'), m('F')], nodes), [], 'the real shape of a bye node');
+  assert.deepEqual(findBracketProblems('D', [m('SF1', { done: false, white: 'A', red: '' }), m('SF2'), m('F')], nodes), [], 'a node waiting for one side is not open either');
+  assert.equal(findBracketProblems('D', [m('SF1', { done: false }), m('SF2'), m('F')], nodes).length, 1, 'both sides named and unfinished is open');
 });
 
 test('championship and team brackets: their node fields and team names', () => {

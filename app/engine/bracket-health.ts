@@ -36,6 +36,10 @@ export function findBracketProblems(division: string, matches: readonly HealthMa
     if (id) byNode.set(id, [...(byNode.get(id) || []), { m, index }]);
   });
   const finished = (id: string): boolean => (byNode.get(id) || []).every(x => !!x.m.done);
+  // A bracket creates a match for every node, so a bye node's match exists but is never played: unfinished, with no
+  // names (or not yet ready). Only a feeder match that has both sides and is not finished is really open.
+  const bothSides = (m: HealthMatch): boolean => !!(text(m.teamNodeId) ? text(m.teamWhite) && text(m.teamRed) : text(m.white) && text(m.red));
+  const open = (id: string): boolean => (byNode.get(id) || []).some(x => !x.m.done && bothSides(x.m));
   for (const node of nodes) {
     const own = byNode.get(node.id) || [];
     if (!own.length || !finished(node.id)) continue;
@@ -49,7 +53,7 @@ export function findBracketProblems(division: string, matches: readonly HealthMa
     }
     for (const side of [node.left, node.right]) {
       const ref = side?.ref;
-      if (!ref || !byNode.has(ref) || finished(ref)) continue;
+      if (!ref || !byNode.has(ref) || !open(ref)) continue;
       const feeder = nodes.find(n => n.id === ref);
       problems.push({ division, nodeId: node.id, kind: 'feeder-open', index: first.index, text: `${division}: ${name} is finished but ${feeder ? label(byNode.get(ref)![0]!.m, feeder) : ref} (which feeds it) is not.` });
     }
