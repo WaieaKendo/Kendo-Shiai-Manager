@@ -24,6 +24,8 @@ export interface AlignedRowInput {
   compact: boolean;
   /** #215: staff only; why this finished bracket match cannot be right (drawn as a marker under the row). */
   warning?: string;
+  /** #215: staff only; the bracket match this row can reopen (a finished individual bracket match). */
+  reopen?: { div: string; nodeId: string };
 }
 
 /** placeholderMatchHtml(red, white, status): a bracket match whose sides are not known yet. */
@@ -58,6 +60,8 @@ export interface AlignedRowView {
   status: string;
   current: boolean;
   warning?: string;
+  /** #215: staff only; the bracket match this row can reopen (a finished individual bracket match). */
+  reopen?: { div: string; nodeId: string };
 }
 
 export function alignedRow(values: Partial<Omit<AlignedRowInput, 'kind'>>): AlignedRowInput {
@@ -88,5 +92,6 @@ export function alignedRowView(row: AlignedRowInput): AlignedRowView {
     status: status || 'vs',
     current: row.current,
     ...(row.warning ? { warning: row.warning } : {}),
+    ...(row.reopen ? { reopen: row.reopen } : {}),
   };
 }

@@ -36,7 +36,7 @@ def main():
           entrants: Array.from({length: 4}, (_, i) => ({name: `S ${i + 1}`, dojo: `D ${i}`, seed: '', status: 'Checked'}))}])""")
         page.evaluate("() => KSMTest.prepareCourt('A')")
         check(page.evaluate("() => Object.isFrozen(KSMTest.app.KSMCommands) && Object.keys(KSMTest.app.KSMCommands).sort().join()") ==
-              'chooseScoringCourt,finishMatch,followLiveCourt,giveHansoku,redoAction,scorePoint,undoAction', 'registry')
+              'chooseScoringCourt,finishMatch,followLiveCourt,giveHansoku,redoAction,reopenBracketMatch,scorePoint,undoAction', 'registry')
         hist = "() => KSMTest.app.state.courtActionHistory.A.length"
         score = "() => JSON.stringify(KSMTest.app.state.score)"
         done = "() => KSMTest.app.state.allMatches[KSMTest.app.state.currentDivision].filter(m => m.done).length"

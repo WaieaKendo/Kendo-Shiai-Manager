@@ -14,8 +14,20 @@ export function AlignedRow({ row }: { row: AlignedRowView }) {
       <div className="match-name red" data-testid={row.current ? 'current-bout-red-name' : undefined}>{row.red}</div>
     </div>
   );
-  // #215: a staff-only marker under a finished bracket match that cannot be right.
-  return row.warning ? <>{line}<div className="bracket-health-marker" role="note" data-testid="bracket-health-marker"><span aria-hidden="true">⚠</span> {row.warning}</div></> : line;
+  // #215: a staff-only marker under a finished bracket match that cannot be right, and the admin's Reopen action.
+  if (!row.warning && !row.reopen) return line;
+  return <>{line}
+    {row.warning && <div className="bracket-health-marker" role="note" data-testid="bracket-health-marker"><span aria-hidden="true">⚠</span> {row.warning}</div>}
+    {row.reopen && <button type="button" className="bracket-reopen" data-testid="bracket-reopen" onClick={() => reopenMatch(row.reopen!.div, row.reopen!.nodeId)}>Reopen this match</button>}
+  </>;
+}
+
+/** The reopen command (app/modules/commands/bracket.ts) through window.KSMCommands: asks first, naming every match it reopens. */
+function reopenMatch(div: string, nodeId: string) {
+  const commands = (window as unknown as { KSMCommands?: { reopenBracketMatch(d: string, n: string, ask: (summary: string) => boolean): { ok: boolean; reason?: string } } }).KSMCommands;
+  if (!commands) return;
+  const result = commands.reopenBracketMatch(div, nodeId, summary => window.confirm(summary));
+  if (!result.ok && result.reason !== 'cancelled') window.alert('This match cannot be reopened.');
 }
 
 export function BracketMatch({ row }: { row: BracketMatchInput }) {
