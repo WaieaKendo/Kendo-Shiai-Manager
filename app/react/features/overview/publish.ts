@@ -56,7 +56,9 @@ export function ksmOverviewCourt(c: string): OverviewCourtInput {
 export function ksmOverviewInputData(): OverviewInput {
   const t = legacy('tournamentSummary')();
   const tournamentName = setupSetting('tName') || 'Kendo Tournament';
-  return { kind: 'overview', tournamentName: String(tournamentName), overall: ksmOverviewProgress(t), courts: ['A', 'B'].map(ksmOverviewCourt) };
+  // #215: only for staff (staffBracketProblems() is [] for spectators); the key is absent when there is nothing to say.
+  const problems = legacy('staffBracketProblems')().map(p => String(legacy('ksmText')(p.text)));
+  return { kind: 'overview', tournamentName: String(tournamentName), overall: ksmOverviewProgress(t), courts: ['A', 'B'].map(ksmOverviewCourt), ...(problems.length ? { bracketProblems: problems } : {}) };
 }
 
 function refresh(): void {

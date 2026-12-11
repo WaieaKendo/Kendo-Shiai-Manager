@@ -493,7 +493,7 @@ test('ksmTeamResults: a team node is DONE only once decided; until then bouts do
       selectAllMatches: () => ({ T: matches }), selectCurrentDivision: () => currentDivision, selectCurrentIndex: () => current,
       isTeamRoundRobinDivision: () => false, teamSideLabel: () => 'TBD', ksmText: s => s,
       teamPairSummary: () => ({ wWins: 1, wPts: 2, rWins: 0, rPts: 0 }), teamWinner: () => decidedBy,
-      ksmAlignedRow: (_m, o) => ({ status: o.status }), ksmPlaceholderRow: (w, r, status) => ({ status }),
+      ksmAlignedRow: (_m, o) => ({ status: o.status }), ksmPlaceholderRow: (w, r, status) => ({ status }), bracketProblemTextFor: () => '',
     };
     vm.runInNewContext(`${source}\nresult = ksmTeamResults('T');`, ctx);
     return ctx.result.rounds[0].rows[0].status;

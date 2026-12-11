@@ -4,10 +4,12 @@ import { ksmOverviewInputData, ksmOverviewMatch, startOverviewInput } from '../.
 import { fakeSettingsStore } from './settings-store-fake.mjs';
 
 // A fake `window` with the legacy functions publish.ts reads through shared/legacy.ts.
-function fakeWindow({ courts = {}, summary, name, tournamentId } = {}) {
+function fakeWindow({ courts = {}, summary, name, tournamentId, problems = [] } = {}) {
   const listeners = new Map();
   const win = {
     ksmText: s => String(s || ''),
+    // #215: the bracket problems for staff ([] for a read-only session).
+    staffBracketProblems: () => problems,
     ksmDivisionName: id => (id === 'open' ? 'Open Division' : id),
     tournamentSummary: () => summary ?? { completed: 0, total: 0, remaining: 0, variable: false },
     courtSummaryFor: c => courts[c] ?? { court: c, division: null, round: '', completed: 0, total: 0, remaining: 0, variable: false, current: null, onDeck: null, following: null },
@@ -92,4 +94,11 @@ test('startOverviewInput: computes on each ksm:overview event, and on start only
   win.ksmOverviewRequested = true;
   startOverviewInput();
   assert.equal(win.ksmOverviewInput.kind, 'overview', 'a signal before the module ran: computed on start');
+});
+
+test('#215: staff bracket problems reach the input as plain lines; none leaves the key out', () => {
+  fakeWindow({ problems: [{ division: 'Open', nodeId: 'F', text: 'Open: Final is finished but its red side is empty.' }] });
+  assert.deepEqual(ksmOverviewInputData().bracketProblems, ['Open: Final is finished but its red side is empty.']);
+  fakeWindow();
+  assert.equal('bracketProblems' in ksmOverviewInputData(), false);
 });

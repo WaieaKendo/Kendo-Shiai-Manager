@@ -410,6 +410,7 @@ window.KSMTest = {
     renderReg: (...a) => renderReg(...a),
     renderResultsDashboard: (...a) => renderResultsDashboard(...a),
     openResultsBracket: (...a) => openResultsBracket(...a),
+    closeResultsBracket: (...a) => closeResultsBracket(...a),
     renderTeams: (...a) => renderTeams(...a),
     renderExhibitions: (...a) => renderExhibitions(...a),
     renderTournamentStatus: (...a) => renderTournamentStatus(...a),

@@ -50,3 +50,21 @@ test('championship and team brackets: their node fields and team names', () => {
 test('tie-break bouts and junk entries are ignored', () => {
   assert.deepEqual(findBracketProblems('D', [m('F', { tiebreak: true, red: '' }), null, 'x'], nodes), []);
 });
+
+test('findAllBracketProblems checks every division with its own kind of bracket', async () => {
+  const { findAllBracketProblems } = await import('../../app/engine/bracket-health.ts');
+  const teamNodes = [{ id: 'T1', round: 'Final', left: { team: 1 }, right: { team: 2 } }];
+  const allMatches = {
+    Single: [m('SF1'), m('SF2'), m('F', { red: '' })],
+    Champ: [{ champNodeId: 'C1', position: 'Final', white: 'A', red: 'B', done: true }],
+    Team: [{ teamNodeId: 'T1', position: 'Final', teamWhite: 'X', teamRed: '', done: true }],
+    Pools: [{ pool: 'A', white: 'A', red: 'B', done: true }],
+  };
+  const found = findAllBracketProblems(allMatches, {
+    singleElimNodes: { Single: nodes },
+    championshipNodes: { Champ: [{ id: 'C1', round: 'Final', left: { team: 1 }, right: { team: 2 } }] },
+    teamBracketNodes: { Team: teamNodes },
+  });
+  assert.deepEqual(found.map(p => [p.division, p.nodeId, p.kind]), [['Single', 'F', 'empty-side'], ['Team', 'T1', 'empty-side']]);
+  assert.deepEqual(findAllBracketProblems(null, {}), []);
+});

@@ -59,6 +59,8 @@ export type OverviewInput =
     tournamentName: string;
     overall: OverviewProgressInput;
     courts: OverviewCourtInput[];
+    /** #215: finished bracket matches that cannot be right (plain-English lines), for staff only; absent when none. */
+    bracketProblems?: string[];
   };
 
 // ------------------------------------------------------------------------------- view
@@ -71,6 +73,9 @@ export const OVERALL_PROGRESS_LABEL = 'Overall Progress';
 export const DIVISION_PROGRESS_LABEL = 'Division Progress';
 export const DEFAULT_TOURNAMENT_NAME = 'Kendo Tournament';
 export const NO_MATCH_TEXT = 'No match scheduled';
+/** #215: the staff-only bracket warning. */
+export const BRACKET_PROBLEMS_TITLE = 'Check the bracket';
+export const BRACKET_PROBLEMS_HELP = 'A finished match does not add up. Open Brackets, find the match marked with a warning, and check its result before the next round is played.';
 
 export interface OverviewMatchRowView {
   label: 'Current' | 'On Deck' | 'Following';
@@ -104,6 +109,8 @@ export interface OverviewView {
   /** The overall bar's width (set as style.width), or null before anything was drawn (no style). */
   barWidth: string | null;
   courts: OverviewCourtView[];
+  /** #215: the staff-only warning lines (none: no warning). */
+  bracketProblems: string[];
 }
 
 const percent = (completed: number, total: number | null): number => (total ? Math.round((completed / total) * 100) : 0);
@@ -131,7 +138,7 @@ export function overviewCourtView(x: OverviewCourtInput): OverviewCourtView {
 
 export function overviewView(input: OverviewInput): OverviewView {
   if (input.kind === 'empty') {
-    return { tournamentName: DEFAULT_TOURNAMENT_NAME, count: '0 / 0 Matches', remaining: '0 Remaining', barWidth: null, courts: [] };
+    return { tournamentName: DEFAULT_TOURNAMENT_NAME, count: '0 / 0 Matches', remaining: '0 Remaining', barWidth: null, courts: [], bracketProblems: [] };
   }
   const t = input.overall;
   return {
@@ -141,5 +148,6 @@ export function overviewView(input: OverviewInput): OverviewView {
     remaining: t.variable ? 'Kachinuki totals vary by result' : `${t.remaining} Remaining`,
     barWidth: `${percent(t.completed, t.total)}%`,
     courts: input.courts.map(overviewCourtView),
+    bracketProblems: input.bracketProblems || [],
   };
 }
