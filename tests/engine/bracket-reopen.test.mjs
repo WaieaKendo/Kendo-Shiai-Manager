@@ -24,7 +24,7 @@ test('reopening the Final resets only the Final', () => {
   assert.deepEqual(planReopen(all(), nodes, 'F').steps.map(s => s.nodeId), ['F']);
 });
 
-test('later rounds that are not finished are not listed, but their node still counts as fed', () => {
+test('later rounds that are not finished and not started are not listed, but their node still counts as fed', () => {
   const list = all(); list[4].done = false;
   const plan = planReopen(list, nodes, 'QF1');
   assert.deepEqual(plan.steps.map(s => s.nodeId), ['QF1', 'SF1']);
@@ -48,5 +48,20 @@ test('championship matches (champNodeId) are planned the same way', () => {
 
 test('the reset values: a result is cleared, completedResult is removed, nothing new is added', () => {
   assert.deepEqual({ ...REOPEN_SET }, { done: false, winner: '', wp: [], rp: [], wt: 0, rt: 0 });
-  assert.deepEqual([...REOPEN_REMOVE], ['completedResult']);
+  assert.deepEqual([...REOPEN_REMOVE], ['completedResult', 'scoredBy']);
+});
+
+test('a later match already being scored is reset with the rest and marked in progress', () => {
+  const list = all(); list[4].done = false; list[4].wp = ['M'];
+  const plan = planReopen(list, nodes, 'QF1');
+  assert.deepEqual(plan.steps.map(s => [s.nodeId, s.inProgress]), [['QF1', false], ['SF1', false], ['F', true]]);
+  const claimed = all(); claimed[4].done = false; claimed[4].scoredBy = { clientId: 'x', at: 1 };
+  assert.equal(planReopen(claimed, nodes, 'QF1').steps.at(-1).inProgress, true);
+});
+
+test('a bye node (no match) is in nodeIds but not in the steps', () => {
+  const byeNodes = [{ id: 'R1', round: 'Round 1', left: { team: 1 }, right: null }, ...nodes.slice(1)];
+  const list = all().slice(1);
+  const plan = planReopen(list, byeNodes.map(n => n.id === 'SF1' ? { ...n, left: { ref: 'R1' } } : n), 'SF2');
+  assert.deepEqual(plan.steps.map(s => s.nodeId), ['SF2', 'F']);
 });

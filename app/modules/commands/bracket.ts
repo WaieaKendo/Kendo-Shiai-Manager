@@ -1,12 +1,14 @@
 // Reopen a finished bracket match (#215, "edit result"): resets that match and the later rounds it feeds (app/engine/
 // bracket-reopen.ts), then lets the bracket fill again from the matches that are still finished. Directors, owners and
-// admins only: a scorekeeper cannot, because it can undo a round that was already announced. Individual single
+// staff and scorekeepers (owner decision on #215); never a spectator. Individual single
 // elimination and championship brackets; a team bracket match is refused for now.
 import {getState,holdNotifications} from '../../store/index.ts';
-import {selectAllMatches,selectChampionshipNodes,selectSingleElimComps,selectSingleElimNodes} from '../selectors.ts';
+import {selectTournamentField,selectAllMatches,selectChampionshipNodes,selectSingleElimComps,selectSingleElimNodes} from '../selectors.ts';
 import {planReopen,REOPEN_REMOVE,REOPEN_SET} from '../../engine/index.ts';
 import type {ReopenPlan} from '../../engine/index.ts';
 import {ksmSessionRole,criticalAutoSave} from '../sync/cloud-session-and-autosave.ts';
+import {claimHeldByOther,claimsApply,newClaim} from '../court/match-claim.ts';
+import {ksmSetCourtHistories} from '../court/court-history-store.ts';
 import {ksmUpdateMatches} from '../court/match-writes.ts';
 import {ksmAdvanceBracket,ksmNodesWithWinners} from '../engine/structure-store.ts';
 import {syncChampionshipTemplate} from '../engine/engine-championship.ts';
@@ -16,9 +18,9 @@ import {renderAll} from '../court/court-context-and-pool-editing.ts';
 import {OK,refuse} from './result.ts';
 import type {CommandResult} from './result.ts';
 
-const ADMIN_ROLES=['local','admin','director','staff'];
-/** Who may reopen: the same sessions that may edit a team playoff's representative; never a scorekeeper or a spectator. */
-export const canReopenRole=()=>ADMIN_ROLES.includes(ksmSessionRole);
+const REOPEN_ROLES=['local','admin','director','staff','scorekeeper'];
+/** Who may reopen (owner decision on #215: a scorekeeper may edit a finished result); never a spectator. */
+export const canReopenRole=()=>REOPEN_ROLES.includes(ksmSessionRole);
 
 type Kind='singleElim'|'championship';
 function planFor(div:string,nodeId:string):{plan:ReopenPlan,kind:Kind}|null{
@@ -37,8 +39,23 @@ export function canReopenMatch(div:string,nodeId:string|undefined):boolean{
 function reopenSummary(div:string,nodeId:string):string{
   const found=planFor(div,nodeId);
   if(!found)return '';
-  const list=found.plan.steps.map(x=>`• ${x.label}: ${x.white||'TBD'} vs ${x.red||'TBD'}`).join('\n');
-  return `Reopen ${found.plan.steps.length===1?'this match':`these ${found.plan.steps.length} matches`}? Their results are cleared and they must be scored again.\n\n${list}`;
+  const list=found.plan.steps.map(x=>`• ${x.label}: ${x.white||'TBD'} vs ${x.red||'TBD'}${x.inProgress?' (being scored: its points are cleared)':''}`).join('\n');
+  return `EDIT A FINISHED RESULT\n\nReopen ${found.plan.steps.length===1?'this match':`these ${found.plan.steps.length} matches`}? Their results are cleared, they must be scored again, and Undo cannot bring them back.\n\n${list}`;
+}
+// Undo and Redo of a score on a reopened match would land on a result that no longer exists (a Redo of "Finish" would bring
+// back the old winner): the parts of both courts' history that touch those matches go, the rest stays. Same shape as the
+// grand champion's draw clearing (registration/grand-champion.ts).
+function forgetHistoryOf(div:string,indexes:number[]){
+  const out:any={};
+  for(const key of ['courtActionHistory','courtRedoHistory'] as const)for(const c of ['A','B']){
+    const stack=(selectTournamentField(getState(),key as any) as any)?.[c];if(!Array.isArray(stack))continue;
+    const hit=(p:any)=>p?.path?.[0]==='allMatches'&&p.path[1]===div&&indexes.includes(Number(p.path[2]));
+    const next=stack.map((a:any)=>a&&Array.isArray(a.patches)&&(a.patches.some(hit)||a.matchOps?.[div])
+      ?{...a,patches:a.patches.filter((p:any)=>!hit(p)),...(a.matchOps?.[div]?{matchOps:Object.fromEntries(Object.entries(a.matchOps).filter(([d])=>d!==div))}:{})}:a)
+      .filter((a:any)=>!a||!Array.isArray(a.patches)||a.patches.length||Object.keys(a.matchOps||{}).length);
+    if(next.length!==stack.length||next.some((a:any,i:number)=>a!==stack[i]))(out[key]||={...(selectTournamentField(getState(),key as any) as any)})[c]=next;
+  }
+  ksmSetCourtHistories('historyForgotten',out);
 }
 /**
  * Reopen the finished match of a bracket node and the later rounds it feeds. `ask` (the caller's confirmation) gets the
@@ -48,10 +65,15 @@ export function reopenBracketMatch(div:string,nodeId:string,ask?:(summary:string
   if(!canReopenRole())return refuse('not-allowed');
   const found=planFor(div,nodeId);
   if(!found)return refuse('nothing-to-do');
+  // A later match another device is scoring right now keeps its scorer: reopening waits until that device lets go.
+  const live=(selectAllMatches(getState())?.[div]||[]) as any[];
+  if(found.plan.steps.some(x=>claimHeldByOther(live[x.index])))return refuse('held-by-other');
   if(ask&&!ask(reopenSummary(div,nodeId)))return refuse('cancelled');
   const {plan,kind}=found;
   holdNotifications(()=>{
-    ksmUpdateMatches(div,plan.steps.map(x=>({index:x.index,set:{...REOPEN_SET,wp:[],rp:[]},remove:[...REOPEN_REMOVE]})));
+    // The reopened match is the editor's while it is open (one scorer per match); later rounds are only reset.
+    ksmUpdateMatches(div,plan.steps.map((x,i)=>({index:x.index,set:{...REOPEN_SET,wp:[],rp:[],...(i===0&&claimsApply()?{scoredBy:newClaim()}:{})},remove:[...REOPEN_REMOVE].filter(k=>!(i===0&&claimsApply()&&k==='scoredBy'))})));
+    forgetHistoryOf(div,plan.steps.map(x=>x.index));
     if(kind==='singleElim'){
       // The nodes remember each winner; clear the reopened ones, then the sync fills sides and winners again.
       const nodes=(selectSingleElimNodes(getState())?.[div]||[]) as any[];

@@ -18,7 +18,7 @@ export function AlignedRow({ row }: { row: AlignedRowView }) {
   if (!row.warning && !row.reopen) return line;
   return <>{line}
     {row.warning && <div className="bracket-health-marker" role="note" data-testid="bracket-health-marker"><span aria-hidden="true">⚠</span> {row.warning}</div>}
-    {row.reopen && <button type="button" className="bracket-reopen" data-testid="bracket-reopen" onClick={() => reopenMatch(row.reopen!.div, row.reopen!.nodeId)}>Reopen this match</button>}
+    {row.reopen && <button type="button" className="danger bracket-reopen" data-testid="bracket-reopen" onClick={() => reopenMatch(row.reopen!.div, row.reopen!.nodeId)}>Reopen this match</button>}
   </>;
 }
 
@@ -27,7 +27,8 @@ function reopenMatch(div: string, nodeId: string) {
   const commands = (window as unknown as { KSMCommands?: { reopenBracketMatch(d: string, n: string, ask: (summary: string) => boolean): { ok: boolean; reason?: string } } }).KSMCommands;
   if (!commands) return;
   const result = commands.reopenBracketMatch(div, nodeId, summary => window.confirm(summary));
-  if (!result.ok && result.reason !== 'cancelled') window.alert('This match cannot be reopened.');
+  if (!result.ok && result.reason === 'held-by-other') window.alert('Another device is scoring a later match of this bracket. Ask them to finish or let go of it first, then try again.');
+  else if (!result.ok && result.reason !== 'cancelled') window.alert('This match cannot be reopened.');
 }
 
 export function BracketMatch({ row }: { row: BracketMatchInput }) {

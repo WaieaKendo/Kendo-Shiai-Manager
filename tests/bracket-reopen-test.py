@@ -3,7 +3,8 @@
   1. Semifinal 1 and the Final are finished. Reopening Semifinal 1 asks first (naming both matches), then clears them, the
      Final goes back to "waiting for Semifinal 1", and the other semifinal and its winner are untouched.
   2. Cancelling the question changes nothing.
-  3. A scorekeeper and a spectator get no Reopen button; an unfinished match has none either.
+  3. A scorekeeper gets the Reopen button (owner decision); a spectator does not; an unfinished match has none either.
+  4. A later match already being scored (points on it) is reset too, and named in the question.
 """
 from playwright.sync_api import sync_playwright
 from ksm_browser import launch_chromium, load_app
@@ -37,7 +38,9 @@ def fixture():
 def show(page, role='staff'):
     matches, nodes = fixture()
     page.evaluate("""([matches, nodes, comps, role]) => {
-      KSMTest.app.setSessionRole(role === 'scorekeeper' ? 'scorekeeper' : role);
+      KSMTest.app.setSessionRole(role);
+      // The role setter maps every role but staff to spectator; a scorekeeper session sets the role itself.
+      if (role === 'scorekeeper') KSMTest.app.ksmSessionRole = 'scorekeeper';
       KSMTest.app.setAllMatches({Sword: matches});
       KSMTest.app.setDraw({singleElimNodes: {Sword: nodes}, singleElimComps: {Sword: comps}});
       KSMTest.app.setDivisionLists({divisions: ['Sword'], divisionCourts: {Sword: 'A'}});
@@ -103,11 +106,27 @@ def main():
         assert 'C' in names[3:5] and 'B' in names[3:5], names
 
         # Roles that cannot reopen get no button.
-        for role in ('scorekeeper', 'spectator'):
-            show(page, role)
-            open_bracket(page)
-            assert page.locator('[data-testid="bracket-reopen"]').count() == 0, role
-            close_bracket(page)
+        show(page, 'scorekeeper')
+        open_bracket(page)
+        got = page.locator('[data-testid="bracket-reopen"]').count()
+        assert got == 3, (got, page.evaluate("KSMTest.allMatches().Sword.map(m => [m.elimNodeId, m.done])"))
+        close_bracket(page)
+        show(page, 'spectator')
+        open_bracket(page)
+        assert page.locator('[data-testid="bracket-reopen"]').count() == 0
+        close_bracket(page)
+
+        # A later match that is being scored (a point, not finished) is reset with the reopened one.
+        show(page, 'staff')
+        page.evaluate("KSMTest.app.updateMatch('Sword', 2, {done: false, winner: '', wp: ['M'], rp: [], wt: 1, rt: 0}, ['completedResult'])")
+        open_bracket(page)
+        page.once('dialog', answer(True))
+        page.locator('[data-testid="bracket-reopen"]').nth(0).click()
+        page.wait_for_function("KSMTest.allMatches().Sword[0].done === false")
+        assert 'being scored' in dialogs[-1], dialogs[-1]
+        final = KSM_FINAL = page.evaluate("(() => { const m = KSMTest.allMatches().Sword[2]; return [m.wp.length, m.wt, !!m.scoredBy]; })()")
+        assert final == [0, 0, False], final
+        close_bracket(page)
         show(page, 'staff')
         page.evaluate("KSMTest.app.updateMatch('Sword', 2, {done: false})")
         open_bracket(page)
