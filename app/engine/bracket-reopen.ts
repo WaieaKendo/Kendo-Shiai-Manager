@@ -1,6 +1,7 @@
 // Reopen a finished bracket match (#215, "edit result"): the director put a wrong result in, or the match was finished by
 // mistake. Reopening resets that match and every later round it feeds, so the bracket can be played on from there. Nothing
 // new is saved: the fields below are only reset on matches that already exist. Pure; applying the plan is the caller's job.
+import { matchSyncIdentity } from './integrity.ts';
 import type { HealthMatch, HealthNode } from './bracket-health.ts';
 
 /** The fields a finished match gets back to "not played yet". `completedResult` is removed, not set. */
@@ -60,4 +61,31 @@ export function planReopen(matches: readonly (HealthMatch & { type?: unknown })[
     steps.push({ index, nodeId: id, label: text(m.position) || node.round || id, white: text(m.white), red: text(m.red), inProgress });
   }
   return { steps, nodeIds: set };
+}
+
+/**
+ * One court's Undo or Redo list without the parts that touch the reopened matches (`ids`: their matchSyncIdentity, `indexes`:
+ * their places in the division's list). Undo of a score on a reopened match would land on a result that no longer exists
+ * (a Redo of "Finish" would bring back the old winner). A patch is theirs by the match's identity, or by its index when it
+ * carries none. An entry's matchOps for the division keeps its inserts and removes of other matches and only loses the
+ * field patches of the reopened ones; an insert or remove of a reopened match itself drops the division's matchOps from
+ * that entry. An entry left with nothing is dropped. Returns `stack` itself when nothing changes.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function forgetReopenedHistory(stack: any[], div: string, ids: readonly string[], indexes: readonly number[]): any[] {
+  /* eslint-disable @typescript-eslint/no-explicit-any */
+  const mine = (p: any) => p?.path?.[0] === 'allMatches' && p.path[1] === div && (p.matchIdentity ? ids.includes(p.matchIdentity) : indexes.includes(Number(p.path[2])));
+  const touches = (op: any) => [...(op?.remove || []), ...(op?.insert || []).map((i: any) => matchSyncIdentity(i?.match))].some((id: string) => ids.includes(id));
+  const emptyOp = (op: any) => !op || !((op.insert || []).length || (op.remove || []).length || (op.patches || []).length);
+  const next = stack.map((a: any) => {
+    if (!a || !Array.isArray(a.patches)) return a;
+    const op = a.matchOps?.[div];
+    if (!a.patches.some(mine) && !(op && (touches(op) || (op.patches || []).some(mine)))) return a;
+    const { [div]: _gone, ...otherOps } = a.matchOps || {};
+    const kept = op && !touches(op) ? { ...op, patches: (op.patches || []).filter((p: any) => !mine(p)) } : null;
+    const ops = kept && !emptyOp(kept) ? { ...otherOps, [div]: kept } : otherOps;
+    const { matchOps: _old, ...rest } = a;
+    return { ...rest, patches: a.patches.filter((p: any) => !mine(p)), ...(Object.keys(ops).length ? { matchOps: ops } : {}) };
+  }).filter((a: any) => !a || !Array.isArray(a.patches) || a.patches.length || Object.keys(a.matchOps || {}).length);
+  return next.length !== stack.length || next.some((a: any, i: number) => a !== stack[i]) ? next : stack;
 }

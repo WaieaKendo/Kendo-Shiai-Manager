@@ -1,7 +1,7 @@
 // app/engine/bracket-reopen.ts (#215, "edit result"): what reopening a finished bracket match resets.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { planReopen, REOPEN_REMOVE, REOPEN_SET } from '../../app/engine/bracket-reopen.ts';
+import { forgetReopenedHistory, planReopen, REOPEN_REMOVE, REOPEN_SET } from '../../app/engine/bracket-reopen.ts';
 
 const nodes = [
   { id: 'QF1', round: 'Quarterfinal', left: { team: 1 }, right: { team: 2 } },
@@ -64,4 +64,29 @@ test('a bye node (no match) is in nodeIds but not in the steps', () => {
   const list = all().slice(1);
   const plan = planReopen(list, byeNodes.map(n => n.id === 'SF1' ? { ...n, left: { ref: 'R1' } } : n), 'SF2');
   assert.deepEqual(plan.steps.map(s => s.nodeId), ['SF2', 'F']);
+});
+
+test('history: only the reopened matches\' patches go; other matches, other divisions and an unrelated insert stay', () => {
+  const patch = (div, i, id) => ({ path: ['allMatches', div, i, 'rp'], matchIdentity: id });
+  const tiebreak = { division: 'Sword', type: 'individual', elimNodeId: 'TB', white: 'A', red: 'B' };
+  const stack = [
+    { label: 'Score', patches: [patch('Sword', 0, 'elim:Sword:SF1'), patch('Sword', 1, 'elim:Sword:SF2')] },
+    { label: 'Finish', patches: [patch('Sword', 2, 'elim:Sword:F')] },
+    { label: 'Other division', patches: [patch('Bow', 0, 'elim:Bow:SF1')] },
+    { label: 'Tiebreak', patches: [], matchOps: { Sword: { remove: [], insert: [{ after: null, match: tiebreak }], patches: [patch('Sword', 0, 'elim:Sword:SF1'), patch('Sword', 1, 'elim:Sword:SF2')] } } },
+    { label: 'Removed F', patches: [], matchOps: { Sword: { remove: ['elim:Sword:F'], insert: [], restore: [], patches: [] } } },
+    { label: 'No identity', patches: [{ path: ['allMatches', 'Sword', 0, 'wp'] }, { path: ['allMatches', 'Sword', 5, 'wp'] }] },
+  ];
+  const out = forgetReopenedHistory(stack, 'Sword', ['elim:Sword:SF1', 'elim:Sword:F'], [0, 2]);
+  assert.deepEqual(out.map(a => a.label), ['Score', 'Other division', 'Tiebreak', 'No identity']);
+  assert.deepEqual(out[0].patches.map(p => p.matchIdentity), ['elim:Sword:SF2']);
+  assert.equal(out[1], stack[2]);
+  assert.equal(out[2].matchOps.Sword.insert.length, 1);
+  assert.deepEqual(out[2].matchOps.Sword.patches.map(p => p.matchIdentity), ['elim:Sword:SF2']);
+  assert.deepEqual(out[3].patches.map(p => p.path[2]), [5]);
+});
+
+test('history: nothing to forget returns the same list', () => {
+  const stack = [{ label: 'x', patches: [{ path: ['allMatches', 'Sword', 1, 'rp'], matchIdentity: 'elim:Sword:SF2' }] }];
+  assert.equal(forgetReopenedHistory(stack, 'Sword', ['elim:Sword:SF1'], [0]), stack);
 });
