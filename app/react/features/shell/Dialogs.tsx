@@ -107,8 +107,8 @@ function LineupBody({ white, red }: { white: LineupSideInput; red: LineupSideInp
       const list = side.positions.filter(p => (values[code][p.position] ?? '').trim() !== p.name).map(p => ({ position: p.position, to: (values[code][p.position] ?? '').trim() }));
       if (list.length) changes[code] = list;
     }
-    w.closeLineupDialog?.();
-    if (Object.keys(changes).length) w.applyLineup?.(changes);
+    // Keep the dialog (and the edits) open when the lineup is refused; the refusal shows a toast.
+    if (!Object.keys(changes).length || w.applyLineup?.(changes) !== false) w.closeLineupDialog?.();
   };
   return (
     <>

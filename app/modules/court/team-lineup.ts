@@ -81,9 +81,13 @@ function sideInfo(p:NonNullable<ReturnType<typeof currentPairing>>,side:Side){
 export function openLineupDialog(){
   if(!lineupAvailable())return;
   const p=currentPairing()!;
+  openedFor={div:p.div,pair:p.pair};
   ksmSetLineupOpen(true,{white:sideInfo(p,'W'),red:sideInfo(p,'R')});
 }
-export function closeLineupDialog(){ksmSetLineupOpen(false)}
+/** The pairing the open dialog was filled from: a save after the court moved on must not land on another pairing. */
+let openedFor:{div:string,pair:string}|null=null;
+export function closeLineupDialog(){openedFor=null;ksmSetLineupOpen(false)}
+function refuseLineup(message:string){updateSaveStatus(message);showKsmToast(message,3000,true);return false}
 
 /**
  * Change the current pairing's lineup: `changes.W` / `changes.R` (`to` empty = no one named). One court action, so Undo
@@ -91,11 +95,9 @@ export function closeLineupDialog(){ksmSetLineupOpen(false)}
  */
 export function applyLineup(changes:{W?:{position:TeamPosition,to:string}[],R?:{position:TeamPosition,to:string}[]}={}){
   const p=currentPairing();
-  if(p?.holder){
-    const message=`Being scored on ${p.holder.name}. Take over to score it here.`;
-    updateSaveStatus(message);showKsmToast(message,3000,true);return false;
-  }
-  if(!p||!lineupAvailable())return false;
+  if(p?.holder)return refuseLineup(`Being scored on ${p.holder.name}. Take over to score it here.`);
+  if(openedFor&&(!p||openedFor.div!==p.div||openedFor.pair!==p.pair))return refuseLineup('Lineup not changed: the court moved on to another match.');
+  if(!p||!lineupAvailable())return refuseLineup('Lineup not changed: the match has started.');
   const sides=(['W','R'] as Side[]).filter(s=>changes[s]?.length);
   if(!sides.length)return false;
   const label=`Lineup: ${sides.map(s=>(s==='W'?p.m.teamWhite:p.m.teamRed)||(s==='W'?'White':'Red')).join(', ')}`;

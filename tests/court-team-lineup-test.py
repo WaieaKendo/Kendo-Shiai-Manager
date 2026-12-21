@@ -104,6 +104,23 @@ def main():
         a.page.wait_for_selector(sel('lineup-dialog'), state='hidden')
         assert names(a, div, pair) == swapped, 'Cancel changed the lineup'
 
+        # 3b. a save refused because the match started while the dialog was open keeps the dialog and the edits
+        open_lineup(a)
+        a.page.fill(sel('lineup-input-W-chuken'), 'Late Change')
+        a.page.evaluate(f"document.querySelector('[data-testid=\"point-white-M\"]').click()")
+        a.wait_for(lambda: next(m for m in bouts(a, div) if m['teamPair'] == pair and m['position'] == 'Senpo').get('wp') == ['M'],
+                   message='the point is scored behind the dialog')
+        a.click('lineup-save')
+        a.page.wait_for_timeout(300)
+        assert visible(a, 'lineup-dialog'), 'a refused save closed the dialog'
+        assert a.page.input_value(sel('lineup-input-W-chuken')) == 'Late Change', 'a refused save lost the edits'
+        assert names(a, div, pair) == swapped, 'a lineup was applied after the match started'
+        a.click('lineup-cancel')
+        a.page.wait_for_selector(sel('lineup-dialog'), state='hidden')
+        a.click('undo')
+        a.wait_for(lambda: not next(m for m in bouts(a, div) if m['teamPair'] == pair and m['position'] == 'Senpo').get('wp'),
+                   message='Undo takes the point back')
+
         # 4. a later roster edit leaves the pairing's lineup alone
         a.save_now(); a.wait_idle()
         card = [t['team'] for t in a.page.evaluate('KSMTest.app.state.teams')].index(white)
