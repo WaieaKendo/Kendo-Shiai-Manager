@@ -378,6 +378,7 @@ window.KSMTest = {
     get compactCourtActionEntry() { return compactCourtActionEntry; }, set compactCourtActionEntry(v) { compactCourtActionEntry = v; },
     pinCourtLocally: (...a) => pinCourtLocally(...a),
     point: (...a) => point(...a),
+    applyLineup: (...a) => applyLineup(...a),
     get poolFinished() { return poolFinished; }, set poolFinished(v) { poolFinished = v; },
     poolMatchPairs: (...a) => poolMatchPairs(...a),
     get poolPositionsResolved() { return poolPositionsResolved; }, set poolPositionsResolved(v) { poolPositionsResolved = v; },
