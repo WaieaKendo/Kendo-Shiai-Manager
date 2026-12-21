@@ -26,6 +26,8 @@ interface CourtWindow {
   openFusenDialog?: () => void;
   nextMatch?: () => void;
   takeOverMatch?: () => void;
+  openLineupDialog?: () => void;
+  awardLineupFusen?: () => void;
 }
 
 const courtWindow = (): CourtWindow => window as unknown as CourtWindow;
@@ -121,6 +123,16 @@ export function CourtActions({ icons = DEFAULT_COURT_ACTION_ICONS }: { icons?: C
         <span className="action-symbol flag-symbol" aria-hidden="true">{icons.fusen}</span>
         <span>{fusen.label}</span>
       </button>
+      {view.lineup && (
+        <button type="button" className="action-btn lineup-action" onClick={() => w().openLineupDialog?.()} data-testid="court-lineup">
+          <span>Lineup</span>
+        </button>
+      )}
+      {view.lineupFusen && (
+        <button type="button" className="action-btn fusen-action lineup-fusen-action" onClick={() => w().awardLineupFusen?.()} data-testid="lineup-fusen">
+          <span>Award fusen to {view.lineupFusen.opponent}</span>
+        </button>
+      )}
       <button className="primary next-match-btn action-btn" onClick={() => w().nextMatch?.()} disabled={next.disabled || held} data-testid="next-match">
         <span className="action-symbol next-symbol" aria-hidden="true">{icons.next}</span>
         <span>

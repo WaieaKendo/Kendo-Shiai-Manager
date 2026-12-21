@@ -180,6 +180,7 @@ let ksmValidationConfirm:any;
 export function ksmShellDialogsState(){
   if(!ksmShellDialogs)ksmShellDialogs={
     fusen:{open:false},
+    lineup:{open:false},
     validation:{open:false,key:0,title:'Tournament Validation',content:null},
     regenerate:{open:false,key:0,title:'Regenerate Division',content:null},
     cloud:null,
@@ -196,6 +197,8 @@ function ksmNextDialogKey(){ksmShellDialogKey=(ksmShellDialogKey||0)+1;return ks
 // openFusenDialog() / closeFusenDialog() (22).
 // #38: the dialog asks who won: it also gets the bout's fighters and the court's Red side.
 export function ksmSetFusenOpen(open?,info?){ksmPublishDialogs('fusen',{open:!!open,...(open&&info?info:{})})}
+// openLineupDialog() / closeLineupDialog() (app/modules/court/team-lineup.ts, #216): the pairing's two teams; a new key per open.
+export function ksmSetLineupOpen(open?,info?){ksmPublishDialogs('lineup',{open:!!open,...(open&&info?{...info,key:ksmNextDialogKey()}:{})})}
 // closeManagementModal(id) (03): the generation check or Regenerate hidden; whether it was one of
 // them.
 export function ksmCloseShellDialog(id?){

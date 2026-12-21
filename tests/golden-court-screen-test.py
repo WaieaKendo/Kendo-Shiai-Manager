@@ -223,8 +223,9 @@ def court_module_missing(browser, errors):
     expected = {
         'updateScoreTournamentName': {'header': 1}, 'updateUndoButton': {'actions': 1}, 'renderQueue': {'queue': 1},
         'renderContext': {'context': 1}, 'setCourtCompletePresentation': {'complete': 1}, 'renderDivisions': {'header': 1},
-        # The renderScore() wrapper (32-): the complete signal, then the match display (header twice: tournament name, match line; scoreboard) and both panels.
-        'renderScore': {'complete': 1, 'header': 2, 'scoreboard': 1, 'queue': 1, 'context': 1},
+        # The renderScore() wrapper (32-): the complete signal, then the match display (header twice: tournament name, match line; scoreboard) and both panels,
+        # then the action row (#216: the Lineup button and its one-tap fusen follow the match on the screen).
+        'renderScore': {'complete': 1, 'header': 2, 'scoreboard': 1, 'queue': 1, 'context': 1, 'actions': 1},
     }
     assert {name: seen for name, seen in counts} == expected, f'the court signals without the module: {counts}'
     assert page.evaluate('''() => window.ksmCourtScoreboardRequested && 'match' in window.ksmCourtScoreboardRequested

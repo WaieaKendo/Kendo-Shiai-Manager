@@ -75,6 +75,7 @@ test('nothing published yet: the static markup', () => {
   assert.equal(STATUS_TITLE, 'Open Cloud Diagnostics');
   assert.deepEqual(EMPTY_DIALOGS, {
     fusen: { open: false },
+    lineup: { open: false },
     validation: { open: false, key: 0, title: 'Tournament Validation', content: null },
     regenerate: { open: false, key: 0, title: 'Regenerate Division', content: null },
     cloud: null,

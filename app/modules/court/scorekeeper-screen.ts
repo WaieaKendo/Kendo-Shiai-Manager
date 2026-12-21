@@ -1,7 +1,8 @@
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectMatches} from '../selectors.ts';
 import {applyCourtState,findNextForCourt,individualMatchReady} from './court-match-order.ts';
-import {fusen,matchRequiresWinner} from './court-scoring-and-history.ts';
+import {fusen,matchRequiresWinner,updateUndoButton} from './court-scoring-and-history.ts';
+import {closeLineupDialog} from './team-lineup.ts';
 import {renderContext,renderQueue,setCourtCompletePresentation} from './split-court-templates.ts';
 import {matchBelongsToCourt} from '../engine/engine-generation.ts';
 import {ksmSignalCourtHeader,ksmSignalCourtScoreboard} from '../react-bridges/court.ts';
@@ -36,7 +37,7 @@ export function confirmFusen(side?){
   fusen(side==='W'?'R':'W');
 }
 document.addEventListener('keydown',function(e){
-  if(e.key==='Escape')closeFusenDialog();
+  if(e.key==='Escape'){closeFusenDialog();closeLineupDialog();}
 });
 
 
@@ -73,6 +74,8 @@ function renderScoreForMatch(){
   ksmSignalCourtHeader({matchLine:meta.line,divisionTitle:m?meta.division:(selectCurrentDivision(getState())||'—'),requiresWinner:m?!!matchRequiresWinner(m):null,redLeft:redOnLeftForCourt(selectCurrentCourt(getState()))});
   ksmSignalCourtScoreboard(m);
   renderQueue();renderPublic();renderContext();
+  // #216: the Lineup button and the one-tap fusen follow the match on the screen (published with Undo/Redo).
+  updateUndoButton();
 }
 export function renderScore(){
   const div=selectCurrentDivision(getState());

@@ -21,12 +21,12 @@ test('scoreButtons: every test ID once across both panels', () => {
 });
 
 test('STATIC_ACTIONS: the static markup (Undo enabled, Redo disabled)', () => {
-  assert.deepEqual(courtActionsView(STATIC_ACTIONS), { undo: { disabled: false, label: 'Undo' }, redo: { disabled: true, label: 'Redo' }, claim: null });
+  assert.deepEqual(courtActionsView(STATIC_ACTIONS), { undo: { disabled: false, label: 'Undo' }, redo: { disabled: true, label: 'Redo' }, claim: null, lineup: false, lineupFusen: null });
 });
 
 test('courtActionsView: shows what updateUndoButton() published', () => {
   const input = { undo: { disabled: true, label: 'Undo' }, redo: { disabled: false, label: 'Redo' } };
-  assert.deepEqual(courtActionsView(input), { ...input, claim: null });
+  assert.deepEqual(courtActionsView(input), { ...input, claim: null, lineup: false, lineupFusen: null });
   const view = courtActionsView(input);
   view.undo.disabled = false;
   assert.equal(input.undo.disabled, true, 'does not share the published object');
@@ -53,4 +53,14 @@ test('fusenButtonView: "Fusen-sho", disabled while the court has no match (owner
   assert.equal(FUSEN_LABEL, 'Fusen-sho');
   assert.deepEqual(fusenButtonView(true), { disabled: false, label: 'Fusen-sho' });
   assert.deepEqual(fusenButtonView(false), { disabled: true, label: 'Fusen-sho' });
+});
+
+test('courtActionsView: the court Lineup button and its one-tap fusen (#216), both off while another device holds the match', () => {
+  const base = { undo: { disabled: false, label: 'Undo' }, redo: { disabled: true, label: 'Redo' } };
+  const view = courtActionsView({ ...base, lineup: true, lineupFusen: { side: 'W', opponent: 'T2' } });
+  assert.equal(view.lineup, true);
+  assert.deepEqual(view.lineupFusen, { side: 'W', opponent: 'T2' });
+  const held = courtActionsView({ ...base, lineup: true, lineupFusen: { side: 'W', opponent: 'T2' }, claim: { holder: 'X' } });
+  assert.equal(held.lineup, false);
+  assert.equal(held.lineupFusen, null);
 });

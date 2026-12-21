@@ -23,6 +23,7 @@ import {cloudSession,updateSaveStatus} from '../sync/cloud-session-and-autosave.
 import {KSM_LOCAL_VIEW_STATE_KEYS,cloneJson,courtMatchOpsWrites,historyEntryIdentity,matchHasSyncIdentity,matchSyncIdentity} from '../sync/sync-state-and-rebase.ts';
 import {KSM_TAB_ID} from '../sync/two-tabs.ts';
 import {claimHeldByOther,claimNeedsWrite,claimsApply,isScoringLabel,newClaim} from './match-claim.ts';
+import {lineupAvailable,lineupFusenOffer} from './team-lineup.ts';
 import * as KSMEngine from '../../engine/index.ts';
 export function loadScoreFromMatch(m?){
   if(!m || m.done){ksmSetScore(ksmEmptyScore());return;}
@@ -210,7 +211,7 @@ export function updateUndoButton(){
   // The React action row (35-react-court.js) draws the buttons: signal whether Undo/Redo may
   // be pressed (the labels stay plain "Undo"/"Redo").
   ensureCourtHistory();const court=currentHistoryCourt(),undoStack=selectCourtActionHistory(getState())[court],redoStack=selectCourtRedoHistory(getState())[court];
-  ksmSignalCourtActions({undo:{disabled:!undoStack.length||undoStopsAtFinishedMatch(undoStack[undoStack.length-1],redoStack),label:'Undo'},redo:{disabled:!redoStack.length,label:'Redo'},claim:claimForScreen()});
+  ksmSignalCourtActions({undo:{disabled:!undoStack.length||undoStopsAtFinishedMatch(undoStack[undoStack.length-1],redoStack),label:'Undo'},redo:{disabled:!redoStack.length,label:'Redo'},claim:claimForScreen(),lineup:lineupAvailable(),lineupFusen:lineupFusenOffer()});
 }
 /**
  * #215 (owner decision 2026-12-07): Undo is per match. A Next Match may be taken back (the scorekeeper's mis-tap) and then the

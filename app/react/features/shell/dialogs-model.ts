@@ -267,6 +267,41 @@ export const CLOUD_TEXTS = {
   loadNew: 'Load as new tournament',
 } as const;
 
+// ------------------------------------------------------------------------------ Lineup (#216)
+
+/** One team of the pairing in the court Lineup dialog (openLineupDialog(), app/modules/court/team-lineup.ts). */
+export interface LineupSideInput {
+  team: string;
+  /** The team's registered members (listed first, then any typed name). */
+  members: string[];
+  /** Names on another team's roster in the division -> that team (a warning, not a block). */
+  others: Record<string, string>;
+  /** The pairing's positions and who is named now ('' = no one named). */
+  positions: { position: string; label: string; name: string }[];
+}
+export interface LineupInput {
+  open: boolean;
+  key?: number;
+  white?: LineupSideInput;
+  red?: LineupSideInput;
+}
+
+export const LINEUP_TEXTS = {
+  title: 'Lineup',
+  sub: 'Who fights in this match only. The roster in Registration is not changed.',
+  noOne: 'no one named',
+  save: 'Save lineup',
+  cancel: 'Cancel',
+} as const;
+
+/** The warning for a name on another team's roster ('' when there is none). */
+export function lineupWarning(side: LineupSideInput, name: string): string {
+  const n = name.trim();
+  if (!n || side.members.includes(n)) return '';
+  const team = side.others[n];
+  return team ? `${n} is on ${team}'s roster.` : '';
+}
+
 // ------------------------------------------------------------------------------ all
 
 /** The window event legacy dispatches when it asks for the dialogs (app/js/44-react-shell.js). */
@@ -274,6 +309,7 @@ export const DIALOGS_EVENT = 'ksm:shell-dialogs';
 
 export interface DialogsInput {
   fusen: FusenInput;
+  lineup?: LineupInput;
   validation: ValidationInput;
   regenerate: RegenerateInput;
   /** The cloud modal, or null when there is none. */
@@ -283,6 +319,7 @@ export interface DialogsInput {
 /** Nothing published yet: the static markup (every dialog hidden, empty bodies, no cloud modal). */
 export const EMPTY_DIALOGS: DialogsInput = {
   fusen: { open: false },
+  lineup: { open: false },
   validation: { open: false, key: 0, title: VALIDATION_TEXTS.failed, content: null },
   regenerate: { open: false, key: 0, title: REGENERATE_TEXTS.title, content: null },
   cloud: null,

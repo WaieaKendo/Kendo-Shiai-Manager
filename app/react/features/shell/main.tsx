@@ -9,7 +9,7 @@
 // module the header says "Menus and dialogs could not load"). The brand, the spectator banner (a
 // <body>-level element before the header, see 44-) and the toast stay legacy.
 import { mountIsland } from '../../shared/lib/island.tsx';
-import { CloudModal, FusenDialog, RegenerateDialog, ValidationDialog } from './Dialogs.tsx';
+import { CloudModal, FusenDialog, LineupDialog, RegenerateDialog, ValidationDialog } from './Dialogs.tsx';
 import { Nav, StatusRow, TournamentChip } from './Shell.tsx';
 import { shellWindow, withoutPointingListeners } from './shell-dom.ts';
 import { RegenerateWarning } from './RegenerateWarning.tsx';
@@ -26,6 +26,14 @@ nav.id = 'tournamentNavigation';
 const heading = find('#tournamentHeading');
 const status = find('header.ksm-topbar .cloud-status-wrap');
 const fusen = find('#score #fusenDialog');
+// The court Lineup dialog (#216) has no static markup: its root is made here, next to #fusenDialog.
+const lineup = document.createElement('div');
+lineup.id = 'lineupDialog';
+lineup.className = 'ksm-modal hidden';
+lineup.setAttribute('role', 'dialog');
+lineup.setAttribute('aria-modal', 'true');
+lineup.setAttribute('aria-labelledby', 'lineupTitle');
+fusen.after(lineup);
 const validation = find('#validationModal');
 const regenerate = find('#regenerateModal');
 
@@ -39,6 +47,7 @@ withoutPointingListeners(nav, () => mountIsland(nav, <Nav />));
 withoutPointingListeners(heading, () => mountIsland(heading, <TournamentChip />));
 withoutPointingListeners(status, () => mountIsland(status, <StatusRow />));
 mountIsland(fusen, <FusenDialog root={fusen} />);
+mountIsland(lineup, <LineupDialog root={lineup} />);
 mountIsland(validation, <ValidationDialog root={validation} />);
 mountIsland(regenerate, <RegenerateDialog root={regenerate} />);
 // The cloud modal is a portal into <body>; its root is an element outside the page.

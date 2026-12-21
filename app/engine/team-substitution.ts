@@ -13,6 +13,8 @@ export interface SubstitutionBout {
   type?: string; white?: string; red?: string; teamWhite?: string; teamRed?: string; position?: string; teamPair?: string;
   done?: boolean; wp?: unknown[]; rp?: unknown[]; lineupW?: string[]; lineupR?: string[]; wIndex?: number; rIndex?: number;
   tiebreak?: boolean; roundRobinTiebreak?: boolean;
+  /** Set by the court Lineup action (a per-match plan): a later roster change leaves this bout as the table set it. */
+  lineupSet?: boolean;
 }
 export interface SubstitutionOptions {
   /** Per match: only the bouts of this pairing (`teamPair`). Omitted: every bout of the team in the division. */
@@ -20,7 +22,8 @@ export interface SubstitutionOptions {
   /** A bout another device is scoring right now (a fresh `scoredBy` claim). */
   claimed?: (bout: SubstitutionBout) => boolean;
 }
-export type KeptReason = 'done' | 'started' | 'claimed';
+/** `lineup`: the bout's lineup was set at the court (`lineupSet`), so a roster change does not reach it. */
+export type KeptReason = 'done' | 'started' | 'claimed' | 'lineup';
 export interface SubstitutionPlan {
   /** Field changes by index into `matches`. */
   edits: { index: number; patch: Record<string, unknown>; opponent: string }[];
@@ -37,6 +40,11 @@ function placeholder(team: string, position: TeamPosition): string { return `${t
 
 function started(b: SubstitutionBout): boolean { return !!b.done || !!(b.wp && b.wp.length) || !!(b.rp && b.rp.length); }
 
+/** Whether a position's name means no one is named: empty, or the "<team> <Position>" placeholder. */
+export function isNoOneNamed(name: string | undefined | null, team: string, position: TeamPosition): boolean {
+  return !name || name === placeholder(team, position);
+}
+
 /**
  * What changes if `team`'s members change as `changes` say (several changes apply together, so a swap works). The planner
  * is idempotent: applying its edits and planning again gives no edits.
@@ -50,6 +58,9 @@ export function planTeamSubstitution(matches: readonly SubstitutionBout[], team:
     if (changed) t.changed.push(opponent); else t.kept++;
     touched.set(position, t);
   };
+  // A per-match plan (the court Lineup action) marks what it changes; a roster change keeps what a lineup marked.
+  const perMatch = options.pair !== undefined;
+  const lineupKept = (b: SubstitutionBout, change: SubstitutionChange) => change.from !== undefined && !!b.lineupSet;
   matches.forEach((b, index) => {
     if (b.tiebreak || b.roundRobinTiebreak || b.type === 'teamPlayoff') return;
     if (options.pair !== undefined && b.teamPair !== options.pair) return;
@@ -65,7 +76,12 @@ export function planTeamSubstitution(matches: readonly SubstitutionBout[], team:
         const slot = KACHINUKI_SLOTS.indexOf(position);
         if (slot < 0 || slot >= lineup.length) continue;
         const name = lineup[slot]!, next = change.to || placeholder(team, position);
-        if ((change.from !== undefined && name !== change.from) || name === next) continue;
+        if (name === next) continue;
+        if (lineupKept(b, change)) {
+          const reason: KeptReason = b.done || slot < current ? 'done' : (slot === current && started(b) ? 'started' : 'lineup');
+          kept.push({ index, name, opponent, reason }); note(position, opponent, false, name); continue;
+        }
+        if (change.from !== undefined && name !== change.from) continue;
         // Members who already fought (before the current index) keep their place in the lineup.
         // A finished bout is never rewritten, whatever the slot (a chained bout keeps its own copy of the lineup);
         // in a bout still on, members who already fought keep their place and the one on now is kept once it has points.
@@ -74,7 +90,7 @@ export function planTeamSubstitution(matches: readonly SubstitutionBout[], team:
         lineup[slot] = next; changedAny = true; note(position, opponent, true, name);
       }
       if (changedAny) {
-        const patch: Record<string, unknown> = { [white ? 'lineupW' : 'lineupR']: lineup, [sideKey]: lineup[current] };
+        const patch: Record<string, unknown> = { [white ? 'lineupW' : 'lineupR']: lineup, [sideKey]: lineup[current], ...(perMatch ? { lineupSet: true } : {}) };
         edits.push({ index, patch, opponent });
       }
       return;
@@ -84,10 +100,15 @@ export function planTeamSubstitution(matches: readonly SubstitutionBout[], team:
     const change = position && byPosition.get(position);
     if (!position || !change) return;
     const name = (white ? b.white : b.red) || '', next = change.to || placeholder(team, position);
-    if ((change.from !== undefined && name !== change.from) || name === next) return;
+    if (name === next) return;
+    if (lineupKept(b, change)) {
+      const reason: KeptReason = b.done ? 'done' : started(b) ? 'started' : 'lineup';
+      kept.push({ index, name, opponent, reason }); note(position, opponent, false, name); return;
+    }
+    if (change.from !== undefined && name !== change.from) return;
     const reason: KeptReason | null = b.done ? 'done' : started(b) ? 'started' : options.claimed?.(b) ? 'claimed' : null;
     if (reason) { kept.push({ index, name, opponent, reason }); note(position, opponent, false, name); return; }
-    edits.push({ index, patch: { [sideKey]: next }, opponent }); note(position, opponent, true, name);
+    edits.push({ index, patch: { [sideKey]: next, ...(perMatch ? { lineupSet: true } : {}) }, opponent }); note(position, opponent, true, name);
   });
   const sentences: string[] = [];
   for (const [position, t] of touched) {
