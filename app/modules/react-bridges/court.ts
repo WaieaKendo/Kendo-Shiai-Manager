@@ -6,6 +6,9 @@ import {activeScoreArrays,isScoringMatch,teamSideLabel} from '../court/court-que
 import {champMatchBySlot,championshipLabels,expectedRoundCount,firstRoundName,nextRoundFromName,previousRoundName,roundSequenceFromFirst,seedNameForLabel,sourceLabelForRound} from '../engine/engine-championship.ts';
 import {matchBelongsToCourt} from '../engine/engine-generation.ts';
 import {bracketProblemTextFor} from '../engine/bracket-problems.ts';
+import {canReopenMatch} from '../commands/bracket.ts';
+/** #215: the bracket node a row can reopen, or undefined (not staff, not finished, not an individual bracket). */
+const reopenFor=(div:string,nodeId?:string)=>nodeId&&canReopenMatch(div,nodeId)?{div,nodeId}:undefined;
 import {divisionCourtMode,isTeamDivision} from '../engine/engine-pools.ts';
 import {winnerOf} from '../engine/engine-result-integrity.ts';
 import {sideLabelGeneric,specificMatchSideLabel} from '../engine/engine-single-elim.ts';
@@ -157,7 +160,7 @@ export function ksmAlignedRow(match?,options:any={}){
   const rp=options.rp ?? match?.rp ?? [];
   const status=options.status ?? (match?.done?'DONE':'vs');
   const slots=points=>[...(points||[])].slice(0,2).map(v=>v?String(v):'');
-  return {kind:'aligned',white:ksmText(white),red:ksmText(red),wp:slots(wp),rp:slots(rp),status:ksmText(status),current:!!options.current,compact:!!options.compact,...(options.warning?{warning:ksmText(options.warning)}:{})};
+  return {kind:'aligned',white:ksmText(white),red:ksmText(red),wp:slots(wp),rp:slots(rp),status:ksmText(status),current:!!options.current,compact:!!options.compact,...(options.warning?{warning:ksmText(options.warning)}:{}),...(options.reopen?{reopen:options.reopen}:{})};
 }
 // alignedPlaceholderRowHtml() (28-, removed).
 export function ksmPlaceholderRow(white?,red?,status='awaiting',compact=false){return ksmAlignedRow(null,{white,red,wp:[],rp:[],status,compact})}
@@ -189,7 +192,7 @@ export function ksmSingleElimRoundCard(div?,round?){
   if(!nodes.length)return null;
   return {round:ksmText(round),rows:nodes.map(node=>{
     const match=(selectAllMatches(getState())?.[div]||[]).find(item=>item.singleElim&&item.elimNodeId===node.id);
-    if(match)return ksmAlignedRow(match,{status:match.done?'DONE':'vs',compact:true,warning:bracketProblemTextFor(div,node.id)});
+    if(match)return ksmAlignedRow(match,{status:match.done?'DONE':'vs',compact:true,warning:bracketProblemTextFor(div,node.id),reopen:reopenFor(div,node.id)});
     return ksmPlaceholderRow(sideLabelGeneric(node.right,div),sideLabelGeneric(node.left,div),(!node.left||!node.right)?'BYE':'awaiting',true);
   })};
 }
@@ -227,7 +230,7 @@ export function ksmBracket(div?){
       const rows=[];
       for(let index=0;index<expected;index++){
         const match=champMatchBySlot(div,round,index);
-        if(match)rows.push(ksmAlignedRow(match,{status:match.done?'DONE':'vs',compact:true,warning:bracketProblemTextFor(div,match.champNodeId)}));
+        if(match)rows.push(ksmAlignedRow(match,{status:match.done?'DONE':'vs',compact:true,warning:bracketProblemTextFor(div,match.champNodeId),reopen:reopenFor(div,match.champNodeId)}));
         else if(round===first)rows.push(ksmSeedPlaceholderRow(div,labels[index]||[]));
         else{
           const previous=previousRoundName(round);

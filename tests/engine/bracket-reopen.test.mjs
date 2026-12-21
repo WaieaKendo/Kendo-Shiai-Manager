@@ -1,0 +1,92 @@
+// app/engine/bracket-reopen.ts (#215, "edit result"): what reopening a finished bracket match resets.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { forgetReopenedHistory, planReopen, REOPEN_REMOVE, REOPEN_SET } from '../../app/engine/bracket-reopen.ts';
+
+const nodes = [
+  { id: 'QF1', round: 'Quarterfinal', left: { team: 1 }, right: { team: 2 } },
+  { id: 'QF2', round: 'Quarterfinal', left: { team: 3 }, right: { team: 4 } },
+  { id: 'SF1', round: 'Semifinal', left: { ref: 'QF1' }, right: { ref: 'QF2' } },
+  { id: 'SF2', round: 'Semifinal', left: { team: 5 }, right: { team: 6 } },
+  { id: 'F', round: 'Final', left: { ref: 'SF1' }, right: { ref: 'SF2' } },
+];
+const m = (id, over = {}) => ({ elimNodeId: id, position: id, white: 'A', red: 'B', done: true, ...over });
+const all = () => nodes.map(n => m(n.id));
+
+test('reopening a first-round match resets it and every later round it feeds, not the other side of the bracket', () => {
+  const plan = planReopen(all(), nodes, 'QF1');
+  assert.deepEqual(plan.steps.map(s => s.nodeId), ['QF1', 'SF1', 'F']);
+  assert.deepEqual(plan.nodeIds, ['QF1', 'SF1', 'F']);
+  assert.deepEqual(plan.steps.map(s => s.index), [0, 2, 4]);
+});
+
+test('reopening the Final resets only the Final', () => {
+  assert.deepEqual(planReopen(all(), nodes, 'F').steps.map(s => s.nodeId), ['F']);
+});
+
+test('later rounds that are not finished and not started are not listed, but their node still counts as fed', () => {
+  const list = all(); list[4].done = false;
+  const plan = planReopen(list, nodes, 'QF1');
+  assert.deepEqual(plan.steps.map(s => s.nodeId), ['QF1', 'SF1']);
+  assert.deepEqual(plan.nodeIds, ['QF1', 'SF1', 'F']);
+});
+
+test('nothing to reopen: unfinished, unknown, no match, team match, tiebreak only, no nodes', () => {
+  const list = all(); list[0].done = false;
+  assert.equal(planReopen(list, nodes, 'QF1'), null);
+  assert.equal(planReopen(all(), nodes, 'ZZ'), null);
+  assert.equal(planReopen([], nodes, 'F'), null);
+  assert.equal(planReopen(all().map(x => ({ ...x, teamNodeId: x.elimNodeId })), nodes, 'F'), null);
+  assert.equal(planReopen(all().map(x => ({ ...x, tiebreak: true })), nodes, 'F'), null);
+  assert.equal(planReopen(all(), null, 'F'), null);
+});
+
+test('championship matches (champNodeId) are planned the same way', () => {
+  const list = nodes.map(n => ({ champNodeId: n.id, white: 'A', red: 'B', done: true }));
+  assert.deepEqual(planReopen(list, nodes, 'SF2').steps.map(s => s.nodeId), ['SF2', 'F']);
+});
+
+test('the reset values: a result is cleared, completedResult is removed, nothing new is added', () => {
+  assert.deepEqual({ ...REOPEN_SET }, { done: false, winner: '', wp: [], rp: [], wt: 0, rt: 0 });
+  assert.deepEqual([...REOPEN_REMOVE], ['completedResult', 'scoredBy']);
+});
+
+test('a later match already being scored is reset with the rest and marked in progress', () => {
+  const list = all(); list[4].done = false; list[4].wp = ['M'];
+  const plan = planReopen(list, nodes, 'QF1');
+  assert.deepEqual(plan.steps.map(s => [s.nodeId, s.inProgress]), [['QF1', false], ['SF1', false], ['F', true]]);
+  const claimed = all(); claimed[4].done = false; claimed[4].scoredBy = { clientId: 'x', at: 1 };
+  assert.equal(planReopen(claimed, nodes, 'QF1').steps.at(-1).inProgress, true);
+});
+
+test('a bye node (no match) is in nodeIds but not in the steps', () => {
+  const byeNodes = [{ id: 'R1', round: 'Round 1', left: { team: 1 }, right: null }, ...nodes.slice(1)];
+  const list = all().slice(1);
+  const plan = planReopen(list, byeNodes.map(n => n.id === 'SF1' ? { ...n, left: { ref: 'R1' } } : n), 'SF2');
+  assert.deepEqual(plan.steps.map(s => s.nodeId), ['SF2', 'F']);
+});
+
+test('history: only the reopened matches\' patches go; other matches, other divisions and an unrelated insert stay', () => {
+  const patch = (div, i, id) => ({ path: ['allMatches', div, i, 'rp'], matchIdentity: id });
+  const tiebreak = { division: 'Sword', type: 'individual', elimNodeId: 'TB', white: 'A', red: 'B' };
+  const stack = [
+    { label: 'Score', patches: [patch('Sword', 0, 'elim:Sword:SF1'), patch('Sword', 1, 'elim:Sword:SF2')] },
+    { label: 'Finish', patches: [patch('Sword', 2, 'elim:Sword:F')] },
+    { label: 'Other division', patches: [patch('Bow', 0, 'elim:Bow:SF1')] },
+    { label: 'Tiebreak', patches: [], matchOps: { Sword: { remove: [], insert: [{ after: null, match: tiebreak }], patches: [patch('Sword', 0, 'elim:Sword:SF1'), patch('Sword', 1, 'elim:Sword:SF2')] } } },
+    { label: 'Removed F', patches: [], matchOps: { Sword: { remove: ['elim:Sword:F'], insert: [], restore: [], patches: [] } } },
+    { label: 'No identity', patches: [{ path: ['allMatches', 'Sword', 0, 'wp'] }, { path: ['allMatches', 'Sword', 5, 'wp'] }] },
+  ];
+  const out = forgetReopenedHistory(stack, 'Sword', ['elim:Sword:SF1', 'elim:Sword:F'], [0, 2]);
+  assert.deepEqual(out.map(a => a.label), ['Score', 'Other division', 'Tiebreak', 'No identity']);
+  assert.deepEqual(out[0].patches.map(p => p.matchIdentity), ['elim:Sword:SF2']);
+  assert.equal(out[1], stack[2]);
+  assert.equal(out[2].matchOps.Sword.insert.length, 1);
+  assert.deepEqual(out[2].matchOps.Sword.patches.map(p => p.matchIdentity), ['elim:Sword:SF2']);
+  assert.deepEqual(out[3].patches.map(p => p.path[2]), [5]);
+});
+
+test('history: nothing to forget returns the same list', () => {
+  const stack = [{ label: 'x', patches: [{ path: ['allMatches', 'Sword', 1, 'rp'], matchIdentity: 'elim:Sword:SF2' }] }];
+  assert.equal(forgetReopenedHistory(stack, 'Sword', ['elim:Sword:SF1'], [0]), stack);
+});
