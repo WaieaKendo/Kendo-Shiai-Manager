@@ -39,3 +39,22 @@ CI enforces this: the `version rules` job in `.github/workflows/test.yml`
 newer than `main`, and a PR into `develop` in its rc phase that does not move rc.N to rc.N+1 (or to
 the final version). It is part of the required `test` check. PRs that change only `docs/` or `.md`
 files skip that workflow, so CI cannot catch a missing bump there: bump anyway.
+
+## Roadmap
+
+`ROADMAP.md` at the repo root is the order of work. It is the roadmap file for the `workflow`
+skills, so do not create a `roadmap` issue. An issue's own PR moves its line to "Done" (or notes
+what is left), so no separate PR is needed. `docs/ROADMAP.md` holds design notes and history.
+
+## Changes the owner can see or try
+
+Before pushing a UI or behavior change, let the owner test it locally: put the branch in the main
+checkout, build, and wait for their answer (their server is `localhost:8787`). If the main
+checkout has uncommitted work, ask before switching its branch. A cloud session cannot do this:
+say in the PR that the local test is still to be done.
+
+## Pull requests
+
+- Assign `jpnkicker14`.
+- The title says what the PR does, without "(n/4)".
+- Start the body with a `> **TL;DR:**` line, then what changed, how to review and what to check by hand.

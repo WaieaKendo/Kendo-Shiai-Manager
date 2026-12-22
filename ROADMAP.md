@@ -1,0 +1,52 @@
+# Roadmap
+
+The order of work. Details live in each issue. Earlier plans, design notes and history are in
+[`docs/ROADMAP.md`](docs/ROADMAP.md).
+
+## Goal
+
+Release 4.1.0 before the spring tournament.
+
+## In progress
+
+- [ ] #261 Automatic backups and restore points (#288: nightly off-site copy; then admin-only Export/Import)
+
+## Next, in order
+
+1. #91 Rename the production Worker. Needs a backup first.
+2. #200 Place team events in a court's division order (part 2)
+3. #217 Show the court in the bracket dialog
+4. #212 Show the current match in the court queue
+5. #13 Pending slots ("Winner of X") and a court that belongs to a match, not a division
+6. #210 Grand champion: show it early and start ready bouts. Needs #13.
+7. #208 Grand champion split across both courts. Needs #13.
+8. #119 Center court for finals. Needs #13.
+9. #218 Bracket tree view (one layout shared with #217 and #63)
+10. #184 Replay a real tournament day
+11. #214 Instant TV updates from a court tab
+12. #211 Team match time
+
+## 4.1.0, not yet ordered
+
+- #9 Login and security
+- #15 Store, commands and stable IDs
+- #41 Stream overlay UI pass
+- #118 Match a paper draw
+
+## Not yet scheduled
+
+- #287 A competitor is lost when two devices add one at the same moment
+- #285 Redo of an undone lineup change can overwrite another device's lineup
+- #134 Switch on Auth0 in production
+
+## Not now
+
+- 4.2.0 issues: see the `4.2.0` milestone.
+
+## Done
+
+- [x] #182 Replay real days as end-to-end tests
+- [x] #215 Two devices on one court (merge guard, per-match Undo, one scorer per match, bracket checks)
+- [x] #213 Regenerate keeps slots and leaves the other court alone
+- [x] #216 Team substitutes
+- [x] #219 A team bracket match is done only once it is decided
