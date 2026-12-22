@@ -108,6 +108,42 @@ copies outside the repository: the Mac's own backup disk and an encrypted person
 (owner-only access). The token is a credential: never save it in a file; it expires on its own, and
 signing out ends it.
 
+### Nightly off-site backup and restore drill
+
+`.github/workflows/backup.yml` (#261) runs every night (and by hand: Actions -> "Nightly off-site
+backup" -> Run workflow). It runs `npm run backup` against production, then `npm run backup:verify`,
+encrypts the folder with [age](https://age-encryption.org) to a public key and keeps only the
+encrypted `ksm-backup.tar.gz.age` as a run artifact for 90 days. Nothing unencrypted leaves the
+runner, which is why this is the one copy allowed on GitHub. To reach private tournaments it uses a
+read-only backup secret: with a matching `x-ksm-backup-secret` header the Worker lets a request read
+the library and each tournament record (private ones included), and nothing else (no saves,
+restores, deletes, restore points, access or accounts lists).
+
+**Setup (once).**
+
+1. Make a key pair on your own machine: `age-keygen -o key.txt`. Keep `key.txt` (the private key)
+   off GitHub, with the other backup copies; it prints the public key (`age1...`).
+2. Make a long random secret (`openssl rand -hex 32`) and set it on the production Worker:
+   `npx wrangler secret put KSM_BACKUP_SECRET --env=""`. Empty or unset, the header grants nothing.
+3. In GitHub, Settings -> Secrets and variables -> Actions: the secret `KSM_BACKUP_SECRET` (the same
+   value), the variable `KSM_BACKUP_AGE_RECIPIENT` (the `age1...` public key) and the variable
+   `PRODUCTION_URL` (already set for the Deploy workflow).
+
+To change the secret, put a new value in both places. To stop the nightly copy reading private
+tournaments, delete the Worker secret (`npx wrangler secret delete KSM_BACKUP_SECRET --env=""`).
+
+**Restore drill (before a risky step, and now and then).** Download the artifact from the run's
+page (or `gh run download <run id>`), then:
+
+```bash
+age -d -i key.txt ksm-backup.tar.gz.age | tar -xzf - -C backups/
+npm run backup:verify -- backups/ksm-backups/<folder>
+```
+
+Then continue with step 3 above (`--restore` to a local server or the dev site). The nightly copy
+does **not** include the accounts list: that needs an admin's Auth0 token, so take a manual backup
+(step 1 with `KSM_BACKUP_TOKEN`) when you need it.
+
 ## Production checks
 
 - `/api/health` returns `ok: true` and version `3.14.0`.

@@ -186,7 +186,7 @@ The sites are meant to live at **tournament.hawaiikendofederation.org** (product
 
 - The two sites' `workers.dev` addresses are GitHub **repository variables** `DEV_URL` and `PRODUCTION_URL` (Settings → Secrets and variables → Actions → Variables), used by the deploy workflow's health checks; they are not written in the repository.
 
-- Worker secrets (e.g. `KSM_RESET_KEY`, which enables the destructive `/api/admin/reset`, see RESET-CLOUD-DATA.md) belong to one Worker and are not in `wrangler.jsonc`; deploys keep them. Dev has none unless someone sets them with `npx wrangler secret put <NAME> --env dev`. Check that production does not hold a reset key it no longer needs: `npx wrangler secret list --env=""`.
+- Worker secrets (e.g. `KSM_RESET_KEY`, which enables the destructive `/api/admin/reset`, see RESET-CLOUD-DATA.md, and `KSM_BACKUP_SECRET`, the read-only key of the nightly off-site backup, see CLOUD_OPERATIONS.md) belong to one Worker and are not in `wrangler.jsonc`; deploys keep them. Dev has none unless someone sets them with `npx wrangler secret put <NAME> --env dev`. Check that production does not hold a reset key it no longer needs: `npx wrangler secret list --env=""`.
 - Dry runs (no upload, no login needed): `npm run deploy:production -- --dry-run`, `npm run deploy:dev -- --dry-run`.
 - `tests/deploy-config-test.mjs` guards the rules above (separate dev Worker and binding, production unchanged, no deploy from pull requests, production only from `main`, a deploy only of the branch's current head, no running deploy cancelled, each pass-through bound to its own site's Worker).
 

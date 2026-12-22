@@ -4,6 +4,8 @@
 //
 //   npm run backup -- <base URL> [--out <dir>]
 //   KSM_BACKUP_TOKEN=<admin sign-in token> npm run backup -- <base URL>   (also saves people.json)
+//   KSM_BACKUP_SECRET=<read-only backup secret> npm run backup -- <base URL>   (private tournaments
+//     too, without a sign-in: the nightly off-site backup, .github/workflows/backup.yml; #261)
 //
 // Only GET requests: /api/health, /api/tournaments (the library), /api/tournaments/<id> for each
 // one and, only when KSM_BACKUP_TOKEN is set, /api/people (admin only). Writes
@@ -28,20 +30,22 @@ const flag = name => { const i = args.indexOf(name); return i >= 0 ? args.splice
 const outRoot = flag('--out') || 'backups';
 const base = args.find(a => !a.startsWith('-'))?.replace(/\/+$/, '');
 const token = (process.env.KSM_BACKUP_TOKEN || '').trim();
+const backupSecret = (process.env.KSM_BACKUP_SECRET || '').trim();
 if (!base || !/^https?:\/\/[^/@]+$/.test(base)) {
   console.error('usage: npm run backup -- <base URL, e.g. https://host.workers.dev> [--out <dir>]');
   process.exit(1);
 }
 
 const isLocal = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(base);
-if (token && !base.startsWith('https://') && !isLocal) {
-  console.error('refusing to send KSM_BACKUP_TOKEN over plain http to a non-local server');
+if ((token || backupSecret) && !base.startsWith('https://') && !isLocal) {
+  console.error(`refusing to send ${token ? 'KSM_BACKUP_TOKEN' : 'KSM_BACKUP_SECRET'} over plain http to a non-local server`);
   process.exit(1);
 }
 
 // secret: the response body can hold people's emails, so an error names the status only.
 async function getJson(pathname, { secret = false } = {}) {
-  const headers = { accept: 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) };
+  const headers = { accept: 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}),
+    ...(backupSecret ? { 'x-ksm-backup-secret': backupSecret } : {}) };
   const response = await fetch(base + pathname, { method: 'GET', headers, redirect: 'error' });
   const text = await response.text();
   if (!response.ok) throw new Error(`GET ${pathname}: HTTP ${response.status}${secret ? '' : ' ' + text.slice(0, 200)}`);

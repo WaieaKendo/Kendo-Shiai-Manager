@@ -26,6 +26,20 @@ function json(body, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(body), { status, headers: { ...JSON_HEADERS, ...extraHeaders } });
 }
 async function sha256Hex(value) { const data = new TextEncoder().encode(String(value || '')); const digest = await crypto.subtle.digest('SHA-256', data); return [...new Uint8Array(digest)].map(v => v.toString(16).padStart(2, '0')).join(''); }
+// #261: the read-only backup secret (Worker secret KSM_BACKUP_SECRET, header x-ksm-backup-secret)
+// lets the nightly off-site backup GET the library and each record, private ones included, and
+// nothing else. Unset, empty or spaces grants nothing. Both sides are hashed to 32 bytes and compared
+// with an XOR loop, so the time taken says nothing about the secret.
+async function backupSecretOk(env, request) {
+  const want = String(env.KSM_BACKUP_SECRET || '').trim();
+  const given = request.headers.get('x-ksm-backup-secret') || '';
+  if (!want || !given) return false;
+  const digest = async value => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)));
+  const [a, b] = await Promise.all([digest(want), digest(given)]);
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
 // Staff password hash (issue #9): PBKDF2-SHA256 with a random 16-byte salt per tournament, stored
 // as "pbkdf2-sha256$<iterations>$<salt base64>$<hash base64>". 20,000 iterations (about 2 ms) keep a
 // login well inside the Workers Free plan's 10 ms CPU budget; 100,000 is the most Workers' WebCrypto
@@ -570,7 +584,7 @@ export class TournamentState {
     }
 
     if (request.method === 'GET' && url.pathname === '/snapshot') {
-      const privateDenied = await this.readAccess(request);
+      const privateDenied = (await backupSecretOk(this.env, request)) ? null : await this.readAccess(request);
       if (privateDenied) return privateDenied;
       const record = publicRecord(await this.state.storage.get('record'));
       return record ? json({ ...record, ...(auth0Enabled(this.env) ? { isPublic: await this.isPublic() } : {}) }, 200, libraryEntryHeader(record)) : json({ error: 'Tournament not found' }, 404);
@@ -1096,9 +1110,10 @@ export default {
         // One central access lookup for the whole library, irrespective of size.
         if (identity) resolved = await resolveAccess(env, identity);
       }
+      const backupReader = request.method === 'GET' && await backupSecretOk(env, request);
       const listed = rows.flatMap(row => {
         const canManage = resolved.role === 'admin' || ['owner','director'].includes(resolved.tournamentRoles[row.id]);
-        return canManage || row.isPublic === true ? [{...row,isPublic:row.isPublic === true,canManage,role:resolved.role==='admin'?'admin':resolved.tournamentRoles[row.id]||'spectator'}] : [];
+        return canManage || row.isPublic === true || backupReader ? [{...row,isPublic:row.isPublic === true,canManage,role:resolved.role==='admin'?'admin':resolved.tournamentRoles[row.id]||'spectator'}] : [];
       });
       listed.sort((a,b) => Number(b.canManage)-Number(a.canManage));
       return json(listed,200,invalid ? {'x-ksm-auth':'invalid'} : {});
@@ -1151,7 +1166,8 @@ export default {
       const ids = Array.isArray(body.ids) ? body.ids.filter(id => /^[0-9a-f-]+$/i.test(id)).slice(0,100) : [];
       await Promise.all(ids.map(async id => {
         const stub = env.TOURNAMENTS.get(env.TOURNAMENTS.idFromName(id));
-        const response = await stub.fetch(new Request('https://durable-object/snapshot', { headers: request.headers }));
+        const headers = new Headers(request.headers); headers.delete('x-ksm-backup-secret'); // read-only: no library refresh
+        const response = await stub.fetch(new Request('https://durable-object/snapshot', { headers }));
         if (response.ok) await updateLibrary(response);
       }));
       return visibleLibrary();
