@@ -5,10 +5,12 @@
 // - storage 'checkpoint:<id>' holds a record (before-generate: the record the save replaces;
 //   division-start / division-finish: the saved record), and 'checkpoints' is the index
 //   [{ id, kind, division, revision, takenAt, finishedMatches }];
-// - at most 12 points: the newest before-generate and the last division-finish of each division
-//   are always kept, the oldest of the others go first;
+// - retention: the newest before-generate and the last division-finish of each division are always
+//   kept (even past 12); the others go oldest first down to 12 in all, but the 3 newest stay;
 // - #129's 24 h regenerate point ('restorePoint') is listed with them (kind before-generate, one
-//   entry, not a second copy) and keeps its Undo behaviour (tests/restore-point-test.mjs);
+//   entry, not a second copy) and keeps its Undo behaviour (tests/restore-point-test.mjs); when it
+//   is replaced, undone or expires it stays a stored before-generate point under its id;
+// - a restore by id first keeps the record it overwrites (kind before-restore);
 // - GET /api/tournaments/<id>/checkpoints ({ checkpoints: [...] }) needs write access (staff session,
 //   Auth0 director/admin); spectators get 403;
 // - POST /restore-point { revision, restorePointId: <checkpoint id> } writes it back as revision + 1
@@ -250,10 +252,13 @@ await withApi({}, async api => {
     assert.equal((await put(u, current, tourney(), { restorePoint: 'regenerate', restorePointId: 'regen-x' })).status, 200);
     const clk = { now: Date.now() + DAY + 1000 };
     api.durableObject(u.id).now = () => clk.now;
-    listed = (await body(await list(u))).checkpoints;
+    // (The staff session token expired with it: the password is the key here.)
+    const late = await list(u, staff(PASSWORD));
+    assert.equal(late.status, 200, JSON.stringify(await body(late.clone())));
+    listed = (await body(late)).checkpoints;
     assert.equal(listed.filter(p => p.id === 'regen-x').length, 1, 'the expired regenerate point was lost');
     assert.equal(await api.storage(u.id).get('restorePoint'), undefined);
-    const back = await restore(u, current + 1, 'regen-x');
+    const back = await restore(u, current + 1, 'regen-x', staff(PASSWORD));
     assert.equal(back.status, 200, JSON.stringify(await body(back.clone())));
     assert.deepEqual((await body(back)).payload, played);
   });
