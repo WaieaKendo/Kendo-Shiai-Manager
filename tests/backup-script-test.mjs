@@ -21,11 +21,14 @@ const records = {
 };
 let library = [{ id: A, name: 'AHKC', updatedAt: records[A].updatedAt }, { id: B, name: 'Practice', updatedAt: records[B].updatedAt }];
 const requests = [];
+const secretHeaders = []; // #261: the x-ksm-backup-secret header of each request ('' when absent)
+const FAKE_SECRET = 'fake-backup-secret-not-a-real-one';
 const FAKE_TOKEN = 'fake-test-token-not-a-secret';
 const people = { users: [{ userId: 'u1', email: 'fake.person@example.test', roles: ['admin'], tournamentAccess: [] }], invites: [{ email: 'invited@example.test', scope: 'global', role: 'creator' }] };
 const posted = [];
 const server = http.createServer(async (req, res) => {
   requests.push(`${req.method} ${req.url}`);
+  secretHeaders.push(req.headers['x-ksm-backup-secret'] ?? '');
   const send = (status, body) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)); };
   if (req.method === 'POST' && req.url === '/api/tournaments') {
     let text = ''; for await (const chunk of req) text += chunk;
@@ -51,7 +54,7 @@ const run = (script, ...args) => new Promise(resolve => {
   let env = {};
   const at = args.indexOf('--token-from-env');
   if (at >= 0) { env = args[at + 1]; args = args.slice(0, at); }
-  const child = spawn(process.execPath, [path.join(root, 'scripts', script), ...args], { cwd: root, env: { ...process.env, KSM_BACKUP_TOKEN: '', ...env } });
+  const child = spawn(process.execPath, [path.join(root, 'scripts', script), ...args], { cwd: root, env: { ...process.env, KSM_BACKUP_TOKEN: '', KSM_BACKUP_SECRET: '', ...env } });
   let out = '';
   child.stdout.on('data', d => { out += d; }); child.stderr.on('data', d => { out += d; });
   child.on('close', code => resolve({ code, out }));
@@ -110,6 +113,23 @@ try {
   check(off.code === 0 && /sign-in \(Auth0\) is off/.test(off.out), 'a server with sign-in off (404 on /api/people) is not a failure: it has no accounts list');
   const plain = await run('backup-tournaments.mjs', 'http://example.invalid', '--out', out, '--token-from-env', { KSM_BACKUP_TOKEN: FAKE_TOKEN });
   check(plain.code === 1 && /plain http/.test(plain.out), 'a token is never sent over plain http to a non-local server');
+
+  // #261 part 3: the read-only backup secret (KSM_BACKUP_SECRET) goes in an x-ksm-backup-secret
+  // header on every GET when set, never otherwise, and is never printed or written.
+  check(getsOnly > 0 && secretHeaders.slice(0, getsOnly).every(h => h === ''), 'without KSM_BACKUP_SECRET no x-ksm-backup-secret header is sent');
+  const before = requests.length, dirsBefore = new Set(fs.readdirSync(out));
+  const withSecret = await run('backup-tournaments.mjs', base, '--out', out, '--token-from-env', { KSM_BACKUP_SECRET: FAKE_SECRET });
+  const secretRequests = requests.slice(before), sent = secretHeaders.slice(before);
+  check(withSecret.code === 0 && secretRequests.length > 0 && secretRequests.every(r => r.startsWith('GET ')) && sent.every(h => h === FAKE_SECRET),
+    `with KSM_BACKUP_SECRET every request is a GET carrying x-ksm-backup-secret (${sent.filter(h => h === FAKE_SECRET).length}/${sent.length})`);
+  check(secretRequests.includes('GET /api/tournaments') && secretRequests.includes(`GET /api/tournaments/${A}`), 'with the secret the library and each tournament are read');
+  const secretDir = fs.readdirSync(out).filter(d => !dirsBefore.has(d)).map(d => path.join(out, d))[0];
+  const written = secretDir ? fs.readdirSync(secretDir).map(f => fs.readFileSync(path.join(secretDir, f), 'utf8')).join('\n') : '';
+  check(!withSecret.out.includes(FAKE_SECRET) && written.length > 0 && !written.includes(FAKE_SECRET), 'the secret is never printed nor written to any backup file (manifest included)');
+  const secretPlain = await run('backup-tournaments.mjs', 'http://example.invalid', '--out', out, '--token-from-env', { KSM_BACKUP_SECRET: FAKE_SECRET });
+  check(secretPlain.code === 1 && /plain http/.test(secretPlain.out) && !secretPlain.out.includes(FAKE_SECRET), 'the secret is never sent over plain http to a non-local server');
+  const rejected = await run('backup-tournaments.mjs', base, '--out', out, '--token-from-env', { KSM_BACKUP_SECRET: FAKE_SECRET, KSM_BACKUP_TOKEN: 'wrong-fake-token' });
+  check(!rejected.out.includes(FAKE_SECRET), 'a failing run (rejected accounts token) does not print the secret either');
 
   // Verify + restore check.
   const verified = await run('verify-backup.mjs', fullDir);
