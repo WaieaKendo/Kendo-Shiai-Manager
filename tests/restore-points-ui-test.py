@@ -240,6 +240,30 @@ def main():
         assert 'Remote entry' in names, f'the other device\'s save was replaced: {names}'
         assert flushed['payload']['setup'].get('tLocation') == 'Late venue', f"this device's change was not saved: {flushed['payload']['setup']}"
 
+        # ---- this device's own saves only (one already in flight, one more change queued behind it) never
+        # refuse the restore: nothing of another device came in
+        director.wait_idle()
+        own_start = fetch_record(base, tid)
+        open_advanced(director)
+        wait_rows(director, [e['id'] for e in checkpoints(base, tid)], 'the list before the own-saves restore')
+        restores_sent = len(sent)
+        director.expected.clear()
+        director.expect_dialog('Restore ', accept=True)
+        director.seen_dialogs.clear()
+        director.page.evaluate("""id => {
+          KSMTest.app.ksmSetSetting('tLocation', 'Own venue 1');
+          KSMTest.saveNow('director edit 1');
+          KSMTest.app.ksmSetSetting('tHost', 'Own host 2');
+          document.querySelector(`[data-testid="setup-restore-points"] [data-testid="restore-point"][data-id="${id}"] [data-testid="restore-point-restore"]`).click();
+        }""", target['id'])
+        director.wait_for_dialogs()
+        # page.wait_for_timeout lets Playwright deliver the page's request and dialog events while polling
+        director.wait_for(lambda: director.page.wait_for_timeout(200) or len(sent) == restores_sent + 1, timeout=20,
+                          message="the restore after this device's own saves")
+        director.wait_for(lambda: (fetch_record(base, tid).get('restored') or {}).get('revision', 0) > own_start['revision'],
+                          timeout=20, message='the restore after own saves')
+        assert not [d for d in director.seen_dialogs if d.startswith('The tournament changed')], director.seen_dialogs
+
         # ---- a list restore of the live #129 regenerate point keeps a "Before a restore" point too
         record = fetch_record(base, tid)
         regenerated = json.loads(json.dumps(record['payload']))
