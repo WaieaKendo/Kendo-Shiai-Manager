@@ -1,5 +1,5 @@
 import {cloudHeaders} from '../auth/auth0-access.ts';
-import {applyRemoteCloudRecord,flushCloudOutbox,ksmAnnounceTournamentGone,ksmCloudTimer,ksmSaveTimer,saveTournamentToCloudWithReason,setKsmCloudTimer,setKsmSaveTimer,showKsmToast} from './cloud-realtime-save-and-load.ts';
+import {applyRemoteCloudRecord,flushCloudOutbox,ksmAnnounceTournamentGone,ksmCloudTimer,ksmRemoteChangeCount,ksmSaveTimer,saveTournamentToCloudWithReason,setKsmCloudTimer,setKsmSaveTimer,showKsmToast} from './cloud-realtime-save-and-load.ts';
 import {cloudSession,readOutbox} from './cloud-session-and-autosave.ts';
 import {localChangesPending} from './sync-state-and-rebase.ts';
 import {ksmApplyRestoredRecord,ksmRefreshRestorePoint,ksmRestoreTime,ksmUndoRegenerateOffered} from './undo-regenerate.ts';
@@ -62,21 +62,24 @@ async function ksmRestoreFromPoint(point:RestorePoint){
   const now=KSMEngine.finishedMatchSummary(selectAllMatches(getState())).total;
   if(!confirm(`Restore "${label}" (${ksmRestoreTime(point.takenAt)}, ${restorePointMatches(point.finishedMatches)})? The tournament goes back to how it was then. Everything done since (${restorePointMatches(now)} now) is replaced on every device. The tournament as it is now is kept as a "Before a restore" point.`))return;
   ksmRestorePointsBusy=true;ksmRenderRestorePoints();
-  const changed=()=>alert('The tournament changed on another device since you pressed Restore. Nothing was restored. Check the tournament and the list, then restore again.');
+  const changed=()=>{if(id===cloudSession.tournamentId)alert('The tournament changed on another device since you pressed Restore. Nothing was restored. Check the tournament and the list, then restore again.')};
   try{
-    // This device's own unsaved work is sent first (the server copy is what the restore replaces). Each
-    // own save moves the revision by one; a step that moves it further means another device's save came
-    // in (a 409 and rebase, or a live update applied meanwhile), so the restore is refused. Kept simple:
-    // a remote update applied during a step that made no save of this device's own is not told apart.
-    const step=async(save:()=>Promise<unknown>)=>{const before=Number(cloudSession.revision||0);if(before!==revision)return false;await save();const after=Number(cloudSession.revision||0);if(after>before+1)return false;revision=after;return true};
+    // This device's own unsaved work is sent first (the server copy is what the restore replaces). Any save
+    // of another device seen from the click on (a live update, or a rebase of our save onto theirs) refuses
+    // the restore; a remote save not seen yet is refused by the server's revision check (409).
+    const remoteAtClick=ksmRemoteChangeCount;
+    const remoteMoved=()=>ksmRemoteChangeCount!==remoteAtClick||id!==cloudSession.tournamentId;
+    if(Number(cloudSession.revision||0)!==revision){changed();return}
     if(localChangesPending()){
       clearTimeout(ksmSaveTimer);setKsmSaveTimer(null);clearTimeout(ksmCloudTimer);setKsmCloudTimer(null);
-      if(readOutbox()&&!(await step(()=>flushCloudOutbox()))){changed();return}
-      if(localChangesPending()&&!(await step(()=>saveTournamentToCloudWithReason('Before restore',true)))){changed();return}
+      if(readOutbox())await flushCloudOutbox();
+      if(remoteMoved()){changed();return}
+      if(localChangesPending())await saveTournamentToCloudWithReason('Before restore',true);
+      if(remoteMoved()){changed();return}
     }
     if(id!==cloudSession.tournamentId)return;
     if(localChangesPending()){alert('This device has changes that are not saved yet. Wait until they are saved, then try again.');return}
-    if(Number(cloudSession.revision||0)!==revision){changed();return}
+    revision=Number(cloudSession.revision||0);
     let response,parsed=null;
     try{response=await fetch(`/api/tournaments/${encodeURIComponent(id)}/restore-point`,{method:'POST',headers:cloudHeaders(),body:JSON.stringify(restorePointRequestBody(revision,point))})}
     catch(_){alert('Restore needs a connection. Nothing was changed.');return}

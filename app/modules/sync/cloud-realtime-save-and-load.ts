@@ -210,12 +210,16 @@ function applyDeferredRemoteRecord(){
   }
   const record=ksmDeferredRemoteRecord;ksmDeferredRemoteRecord=null;applyRemoteCloudRecord(record,true);
 }
+// #261: how many saves of other devices (or tabs) this tab has seen: a newer record from another writer, or a
+// save of ours answered by a rebase onto one. A restore refuses when it moved after the director pressed Restore.
+export let ksmRemoteChangeCount=0;
 export function applyRemoteCloudRecord(record?,allowWhileEditing=false,forceApply=false){
   const tvCourt=isTvSession()?tvAssignedCourt():normalizeCourt(cloudSession.court||selectPublicCourt(getState())||'A');
   const priorTvDivision=selectCourtActiveDivision(getState())?.[tvCourt]||selectCourtState(getState())?.[tvCourt]?.division||null;
   if(!record||record.tournamentId!==cloudSession.tournamentId){updateTvRealtimeDiagnostics({ignored:ksmTvRealtimeDiagnostics.ignored+1,lastReason:'Ignored wrong tournament'});return false}
   if(Number(record.revision||0)>=Number(cloudSession.revision||0))ksmCacheTournament(record);
   const incomingRevision=Number(record.revision||0);
+  if(incomingRevision>Number(cloudSession.revision||0)&&!(record.updatedBy?.clientId&&record.updatedBy.clientId===ksmWriterId()))ksmRemoteChangeCount++;
   // #129 part 3: an Undo regenerate this device has not seen. Its unsaved work (made on the regenerated
   // draw) is not kept on top of the restored tournament: it goes to the recovery file. A save already
   // on its way is answered 409 and handled the same way in its catch.
@@ -276,6 +280,7 @@ export async function saveTournamentToCloudWithReason(reason='Autosave',force=fa
     const savedRecord=await performCloudSave(payload,cloudSession.revision||0);
     ksmConfirmedMutationVersion=Math.max(ksmConfirmedMutationVersion,savingMutationVersion);
     if(savedRecord?.__ksmRebased){
+      ksmRemoteChangeCount++;
       let localPayload=savedRecord.payload;
       const newerLocalActions=ksmLocalMutationVersion!==savingMutationVersion;
       if(newerLocalActions){
