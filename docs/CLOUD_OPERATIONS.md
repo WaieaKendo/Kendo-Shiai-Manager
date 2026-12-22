@@ -43,7 +43,7 @@ tournament in the library, and of the accounts list when you give it an admin si
 | The library list | Yes |
 | The accounts / access list (people, roles, per-tournament grants, invites) | Yes, **only** with an admin token on a server where sign-in (Auth0) is on (`people.json`) |
 | Staff password hashes | **No.** No endpoint hands them out. A restored tournament gets a new staff password |
-| Restore points (the history inside each tournament) | No, only the current record |
+| Restore points (the history inside each tournament: up to 12 automatic points, #261, and the 24 h Undo regenerate point, #129) | No, only the current record. The points live in the tournament's Durable Object and go with it when it is deleted or reset |
 
 **1. Take a backup.** From the repository folder, with the URL of the server to copy:
 

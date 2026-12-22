@@ -5,6 +5,8 @@ import { printDocumentPage } from './app/print-documents.mjs';
 // time, Node reads it directly in the tests. Only .version is used (/api/health).
 import packageJson from './package.json' with { type: 'json' };
 import { isValidSlug, suggestSlug } from './app/slug-rules.mjs';
+// Wrangler (esbuild) bundles the .ts module; Node (>= 23.6, and the tests' --experimental-strip-types) strips its types.
+import { stageChanges } from './app/engine/checkpoints.ts';
 const APP_VERSION = packageJson.version;
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
 const VALID_ROLES = new Set(['spectator', 'staff']);
@@ -156,6 +158,30 @@ function finishedMatchCount(payload) {
   for (const matches of Object.values(allMatches)) if (Array.isArray(matches)) total += matches.filter(match => match?.done).length;
   return total;
 }
+// #261 automatic restore points: on every save the DO asks stageChanges (app/engine/checkpoints.ts)
+// whether it is a stage (before Generate, a division's first finished match, a division finished) and
+// keeps a copy of a record per stage under 'checkpoint:<id>', listed in 'checkpoints'
+// ([{ id, kind, division, revision, takenAt, finishedMatches }], oldest first). A regenerate's point
+// is #129's 'restorePoint' (listed from there, not copied). At most CHECKPOINT_LIMIT copies: the
+// newest before-generate and the last division-finish of each division are kept, the oldest of the
+// others go first. A copy over the storage value limit (JSON bytes) is skipped; the save never fails
+// for a point. Delete tournament and the admin reset remove them (deleteAll).
+const CHECKPOINT_LIMIT = 12;
+const STORAGE_VALUE_LIMIT = 2 * 1024 * 1024;
+const jsonBytes = value => new TextEncoder().encode(JSON.stringify(value)).length;
+function pruneCheckpoints(index, limit = CHECKPOINT_LIMIT) {
+  const kept = [...index], dropped = [];
+  while (kept.length > limit) {
+    const protectedIds = new Set();
+    const newest = kind => division => { for (let i = kept.length - 1; i >= 0; i--) if (kept[i].kind === kind && (kind !== 'division-finish' || kept[i].division === division)) return kept[i].id; };
+    protectedIds.add(newest('before-generate')());
+    for (const division of new Set(kept.filter(e => e.kind === 'division-finish').map(e => e.division))) protectedIds.add(newest('division-finish')(division));
+    const victim = kept.findIndex(e => !protectedIds.has(e.id));
+    if (victim < 0) break;
+    dropped.push(...kept.splice(victim, 1));
+  }
+  return { kept, dropped };
+}
 function tournamentGone(deletedAt, extra = {}) {
   return json({ error: 'Tournament deleted', code: 'tournament-deleted', deletedAt, ...extra }, 410);
 }
@@ -213,6 +239,41 @@ export class TournamentState {
     if (!point) return;
     if (point.expiresAt > this.now()) { await this.state.storage.setAlarm(point.expiresAt); return; }
     await this.state.storage.delete('restorePoint');
+  }
+  // #261: keeps one point per stage of this save (see CHECKPOINT_LIMIT). A regenerate's
+  // before-generate is #129's restorePoint, so it is not copied again.
+  async takeCheckpoints(existing, record, regenerate) {
+    const stages = stageChanges(existing.payload, record.payload, { regenerate }).filter(s => !(regenerate && s.kind === 'before-generate'));
+    if (!stages.length) return;
+    const storage = this.state.storage;
+    const index = [...((await storage.get('checkpoints')) || [])];
+    const takenAt = new Date(this.now()).toISOString();
+    const copies = {};
+    for (const stage of stages) {
+      const copy = stage.kind === 'before-generate' ? existing : record;
+      if (jsonBytes(copy) > STORAGE_VALUE_LIMIT) continue;
+      const id = crypto.randomUUID();
+      copies[`checkpoint:${id}`] = copy;
+      index.push({ id, kind: stage.kind, ...(stage.division ? { division: stage.division } : {}), revision: Number(copy.revision || 0), takenAt, finishedMatches: finishedMatchCount(copy.payload) });
+    }
+    if (!Object.keys(copies).length) return;
+    const { kept, dropped } = pruneCheckpoints(index);
+    const stale = [];
+    for (const { id } of dropped) { if (copies[`checkpoint:${id}`]) delete copies[`checkpoint:${id}`]; else stale.push(`checkpoint:${id}`); }
+    try {
+      await storage.put({ ...copies, checkpoints: kept });
+      for (const key of stale) await storage.delete(key);
+    } catch (err) {
+      console.warn('restore point skipped', String(err?.message || err).slice(0, 200));
+    }
+  }
+  // #261: the restore points a director may restore, newest first: the stage points and #129's live
+  // regenerate point.
+  async listCheckpoints() {
+    const list = [...((await this.state.storage.get('checkpoints')) || [])];
+    const point = await this.liveRestorePoint();
+    if (point) list.push({ id: point.id || '', kind: 'before-generate', regenerate: true, revision: Number(point.record?.revision || 0), takenAt: new Date(point.takenAt).toISOString(), expiresAt: new Date(point.expiresAt).toISOString(), finishedMatches: finishedMatchCount(point.record?.payload) });
+    return list.sort((a, b) => String(b.takenAt).localeCompare(String(a.takenAt)));
   }
   async verifyStaffPassword(password) {
     const stored = await this.staffPasswordHash();
@@ -523,6 +584,8 @@ export class TournamentState {
       } else {
         await this.state.storage.put('record', record);
       }
+      // #261: the stage points, written after the record so a refused copy never loses the save.
+      if (existing) await this.takeCheckpoints(existing, record, incoming.restorePoint === 'regenerate');
       const safe = publicRecord(record);
       await this.broadcast({ type: 'snapshot', record: safe });
       return json(safe, 200, libraryEntryHeader(record));
@@ -530,6 +593,12 @@ export class TournamentState {
 
     // #129 Undo regenerate: the restore point becomes a new revision (with the caller's current
     // revision, like a save), is deleted, and every device gets it as a snapshot.
+    if (request.method === 'GET' && url.pathname === '/checkpoints') {
+      const access = await this.restorePointAccess(request);
+      if (!access.ok) return denied(access);
+      return json({ checkpoints: await this.listCheckpoints() });
+    }
+
     if (request.method === 'POST' && url.pathname === '/restore-point') {
       const access = await this.restorePointAccess(request);
       if (!access.ok) return denied(access);
@@ -538,6 +607,32 @@ export class TournamentState {
       const existing = await this.state.storage.get('record');
       if (!existing) return json({ error: 'Tournament not found' }, 404);
       const stored = await this.state.storage.get('restorePoint');
+      // #261: a stage point by its id (it stays listed after the restore). Any other id is #129's.
+      const requestedId = typeof body.restorePointId === 'string' ? body.restorePointId : '';
+      const entry = requestedId && requestedId !== (stored?.id || '') ? ((await this.state.storage.get('checkpoints')) || []).find(e => e.id === requestedId) : null;
+      if (entry) {
+        const currentRevision = Number(existing.revision || 0);
+        if (Number(body.revision ?? -1) !== currentRevision) return json({ error: 'Revision conflict', record: publicRecord(existing) }, 409);
+        const copy = await this.state.storage.get(`checkpoint:${entry.id}`);
+        const payload = copy?.payload;
+        if (!payload || typeof payload !== 'object') return json({ error: 'The restore point is gone.', code: 'no-restore-point' }, 404);
+        const integrityError = validateTournamentPayload(payload);
+        if (integrityError) return json({ error: 'Invalid tournament state', integrityError }, 422);
+        const now = new Date(this.now()).toISOString();
+        const revision = currentRevision + 1;
+        const record = {
+          schemaVersion: '1.2', tournamentId: existing.tournamentId,
+          engineVersion: copy.engineVersion || payload.engineVersion || 'unknown',
+          revision, createdAt: existing.createdAt || now, updatedAt: now,
+          updatedBy: { role: access.role || 'staff', clientId: request.headers.get('x-ksm-client-id') || '', name: (request.headers.get('x-ksm-client-name') || '').slice(0, 80), court: (request.headers.get('x-ksm-court') || '').slice(0, 8) },
+          restored: { revision, at: now, fromRevision: Number(copy.revision || 0), takenAt: entry.takenAt, checkpoint: entry.id },
+          payload: sanitizePayload(payload)
+        };
+        await this.state.storage.put('record', record);
+        const safe = publicRecord(record);
+        await this.broadcast({ type: 'snapshot', record: safe });
+        return json(safe, 200, libraryEntryHeader(record));
+      }
       if (!stored) return json({ error: 'There is no regenerate to undo.', code: 'no-restore-point' }, 404);
       if (!(stored.expiresAt > this.now())) {
         await this.state.storage.delete('restorePoint');
@@ -996,7 +1091,7 @@ export default {
       return withSlug(response, id);
     }
 
-    const route = url.pathname.match(/^\/api\/tournaments\/([0-9a-f-]+)(?:\/(live|status|auth|slug|access|directors|visibility|restore-point))?$/i);
+    const route = url.pathname.match(/^\/api\/tournaments\/([0-9a-f-]+)(?:\/(live|status|auth|slug|access|directors|visibility|restore-point|checkpoints))?$/i);
     if (route) {
       const [, id, action] = route;
       const stub = env.TOURNAMENTS.get(env.TOURNAMENTS.idFromName(id));
@@ -1005,6 +1100,8 @@ export default {
         const target = new URL('https://durable-object/live'); target.search = url.search;
         return stub.fetch(new Request(target, { method: 'GET', headers: request.headers }));
       }
+      // #261: the restore-point list streams through unparsed (the CPU budget above).
+      if (action === 'checkpoints' && request.method === 'GET') return stub.fetch(new Request('https://durable-object/checkpoints', { headers: request.headers }));
       if (action === 'status' && request.method === 'GET') return stub.fetch(new Request('https://durable-object/status', { headers: request.headers }));
       if (action === 'restore-point' && request.method === 'POST') {
         const outdated = outdatedClient(request);
