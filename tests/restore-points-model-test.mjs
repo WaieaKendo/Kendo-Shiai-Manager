@@ -4,6 +4,7 @@
 // treats it as #129's Undo regenerate, which must keep working: tests/undo-regenerate-test.py).
 // - restorePointLabel(point): the plain label of a point;
 // - restorePointMatches(n): its finished-match count;
+// - restorePointTime(takenAt, now): its time; the date too unless it was made today;
 // - restorePointRequestBody(revision, point): the POST body (always checkpoint: true);
 // - restorePointOutcome(status, body): what the app does with the answer.
 // Run it with `node --experimental-strip-types tests/restore-points-model-test.mjs` (tests/run-all.mjs does).
@@ -11,7 +12,7 @@ import assert from 'node:assert/strict';
 
 let model = {};
 try { model = await import('../app/engine/restore-points.ts'); } catch (err) { console.log(`FAIL app/engine/restore-points.ts does not load: ${err.message}`); }
-const { restorePointLabel, restorePointMatches, restorePointRequestBody, restorePointOutcome } = model;
+const { restorePointLabel, restorePointMatches, restorePointTime, restorePointRequestBody, restorePointOutcome } = model;
 
 let passed = 0;
 function test(name, fn) {
@@ -38,6 +39,17 @@ test('the finished-match count reads as words', () => {
   assert.equal(restorePointMatches(1), '1 finished match');
   assert.equal(restorePointMatches(7), '7 finished matches');
   assert.equal(restorePointMatches(undefined), '0 finished matches');
+});
+
+test('the time names the date unless the point was made today', () => {
+  // Local times, so the test does not depend on the machine's time zone. Some ICU versions put a narrow space before PM.
+  const now = new Date(2026, 11, 22, 21, 0), at = (...d) => restorePointTime(new Date(...d).toISOString(), now, 'en-US').replace(/\s/g, ' ');
+  assert.equal(at(2026, 11, 22, 15, 5), '3:05 PM');
+  assert.equal(at(2026, 11, 21, 15, 5), 'Mon, Dec 21, 3:05 PM');
+  // The same weekday two weeks earlier is told apart; another year is named.
+  assert.equal(at(2026, 11, 7, 15, 5), 'Mon, Dec 7, 3:05 PM');
+  assert.equal(at(2025, 11, 22, 15, 5), 'Mon, Dec 22, 2025, 3:05 PM');
+  assert.equal(restorePointTime(undefined, now), 'Unknown time');
 });
 
 test('the restore request names the point and always sends checkpoint: true', () => {
