@@ -498,6 +498,60 @@ await withApi({}, async api => {
     await consistent(t);
   });
 
+  // Review of the Restore points list (#261 part 2).
+  await test("a list restore of #129's live point keeps the replaced record as a before-restore point", async () => {
+    const played = tourney({ divisions: { Open: { done: 2 } } });
+    const redrawn = tourney({ name: 'Redrawn' });
+    const t = await create();
+    await saveAll(t, [tourney(), played]);
+    await regenerate(t, 'live', redrawn);
+    const current = await revisionOf(t);
+    const res = await restore(t, current, 'live');
+    const restored = await body(res);
+    assert.equal(res.status, 200, JSON.stringify(restored));
+    assert.deepEqual(restored.payload, played);
+    assert.equal(restored.restored?.checkpoint, 'live', 'a list restore is named as one (other devices tell it from Undo regenerate)');
+    const saved = (await index(t)).filter(p => p.kind === 'before-restore');
+    assert.equal(saved.length, 1, (await index(t)).map(label).join(', '));
+    assert.equal(saved[0].revision, current);
+    assert.deepEqual((await api.storage(t.id).get(`checkpoint:${saved[0].id}`))?.payload, redrawn);
+    await consistent(t);
+    // Plain Undo regenerate (no flag) keeps no before-restore point, as before.
+    const u = await create();
+    await saveAll(u, [tourney(), played]);
+    await regenerate(u, 'live', redrawn);
+    assert.equal((await undo(u, await revisionOf(u), 'live')).status, 200);
+    assert.equal((await index(u)).filter(p => p.kind === 'before-restore').length, 0);
+  });
+
+  await test('a list restore whose before-restore copy cannot be written is 503 and writes nothing', async () => {
+    const played = tourney({ divisions: { Open: { done: 2 } } });
+    // The live #129 point.
+    const t = await create();
+    await saveAll(t, [tourney(), played]);
+    await regenerate(t, 'live');
+    const current = await revisionOf(t);
+    let restoreWrites = failCheckpointWrites(api.storage(t.id));
+    let res;
+    try { res = await restore(t, current, 'live'); } finally { restoreWrites(); }
+    assert.equal(res.status, 503);
+    assert.equal((await body(res)).code, 'restore-point-not-written');
+    assert.equal(await revisionOf(t), current, 'the restore was written without its before-restore point');
+    assert.equal((await api.storage(t.id).get('restorePoint'))?.id, 'live');
+    await consistent(t);
+    // A stored point (the entry path).
+    const u = await create();
+    const now = await saveAll(u, [tourney(), played]);
+    const start = (await index(u)).find(p => label(p) === 'division-start:Open');
+    restoreWrites = failCheckpointWrites(api.storage(u.id));
+    try { res = await restore(u, now, start.id); } finally { restoreWrites(); }
+    assert.equal(res.status, 503);
+    assert.equal((await body(res)).code, 'restore-point-not-written');
+    assert.equal(await revisionOf(u), now, 'the restore was written without its before-restore point');
+    assert.equal((await index(u)).filter(p => p.kind === 'before-restore').length, 0);
+    await consistent(u);
+  });
+
   await test('a retired regenerate point is not pruned as it is stored (its takenAt is old)', async () => {
     const divisions = Array.from({ length: 14 }, (_, d) => `D${d}`);
     const state = Object.fromEntries(divisions.map(d => [d, { done: 0, final: false }]));

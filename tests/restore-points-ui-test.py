@@ -10,7 +10,10 @@
     the restored tournament (not generated); a spectator open meanwhile follows it;
   * the list then shows a "Before a restore" point;
   * a stale revision (another device saved since the list loaded) is refused: the app says the tournament
-    changed and reloads the list; a 503 restore-point-not-written says try again. Neither changes the server.
+    changed and reloads the list; a 503 restore-point-not-written says try again. Neither changes the server;
+  * another device's save that reaches this device while Restore first saves this device's own change (the
+    pre-restore flush) refuses the restore too: the other device's work and this device's change stay;
+  * restoring #129's live regenerate point from the list keeps the replaced tournament as "Before a restore".
 """
 import json
 import urllib.request
@@ -199,6 +202,68 @@ def main():
         assert 'try again' in seen[1].lower(), seen
         director.page.unroute('**/restore-point')
         assert fetch_record(base, tid)['revision'] == after['revision']
+
+        # ---- another device's save reaches this device during the pre-restore flush of its own change:
+        # the restore is refused (its revision moved by more than this device's own save), nothing restored
+        director.wait_idle()
+        flush_start = fetch_record(base, tid)
+        remote_saved = []
+
+        def other_device_saves_first(route):
+            if route.request.method == 'PUT' and not remote_saved:
+                record = fetch_record(base, tid)
+                payload = record['payload']
+                payload['setup']['notes'] = 'saved by another device during the flush'
+                remote_saved.append(put_record(base, tid, payload, record['revision'], client_id='other-director', name='Other director'))
+            route.continue_()
+        director.page.route(f'**/api/tournaments/{tid}', other_device_saves_first)
+        restores_sent = len(sent)
+        director.expected.clear()
+        director.expect_dialog('Restore ', accept=True)
+        director.expect_dialog('The tournament changed', accept=True)
+        director.seen_dialogs.clear()
+        # A change of this device, still unsaved when Restore is clicked (same task: no autosave in between).
+        director.page.evaluate("""id => {
+          KSMTest.app.setPeople({competitors: [...KSMTest.app.state.competitors, {name: 'Late entry', dojo: 'Late Dojo', division: 'Kids', seed: '', status: 'Checked'}]});
+          KSMTest.saveNow('director edit');
+          document.querySelector(`[data-testid="setup-restore-points"] [data-testid="restore-point"][data-id="${id}"] [data-testid="restore-point-restore"]`).click();
+        }""", target['id'])
+        seen = director.wait_for_dialogs(2, timeout=20)
+        assert seen[1].startswith('The tournament changed'), seen
+        director.page.unroute(f'**/api/tournaments/{tid}')
+        assert remote_saved, 'the other device did not save during the flush'
+        director.wait_idle()
+        flushed = fetch_record(base, tid)
+        assert len(sent) == restores_sent, f'a restore was sent after another device saved during the flush: {sent[restores_sent:]}'
+        assert not flushed.get('restored') or flushed['restored']['revision'] <= flush_start['revision'], flushed.get('restored')
+        assert flushed['payload']['setup'].get('notes') == 'saved by another device during the flush', 'the other device\'s save was replaced'
+        assert any(c['name'] == 'Late entry' for c in flushed['payload']['competitors']), 'this device\'s change was not saved'
+
+        # ---- a list restore of the live #129 regenerate point keeps a "Before a restore" point too
+        record = fetch_record(base, tid)
+        regenerated = json.loads(json.dumps(record['payload']))
+        regenerated['setup']['notes'] = 'regenerated'
+        req = urllib.request.Request(f'{base}/api/tournaments/{tid}', method='PUT', data=json.dumps({
+            'tournamentId': tid, 'revision': record['revision'], 'payload': regenerated, 'restorePoint': 'regenerate', 'restorePointId': 'regen-ui'}).encode(),
+            headers={'content-type': 'application/json', 'x-ksm-role': 'staff', 'x-ksm-session-key': staff_token(base, tid),
+                     'x-ksm-client-id': 'other-director', 'x-ksm-client-name': 'Other director', **CLIENT_SCHEMA})
+        with urllib.request.urlopen(req) as r:
+            regen_record = json.load(r)
+        director.wait_revision(regen_record['revision'])
+        server = checkpoints(base, tid)
+        assert any(e['id'] == 'regen-ui' for e in server), [e['id'] for e in server]
+        open_advanced(director)
+        wait_rows(director, [e['id'] for e in server], 'the list with the regenerate point')
+        befores = sum(e['kind'] == 'before-restore' for e in server)
+        director.expected.clear()
+        director.expect_dialog('Restore ', accept=True)
+        director.seen_dialogs.clear()
+        restore_button(director, 'regen-ui').click()
+        director.wait_for_dialogs()
+        director.wait_for(lambda: fetch_record(base, tid)['revision'] == regen_record['revision'] + 1, message='the regenerate point restored')
+        server = checkpoints(base, tid)
+        assert sum(e['kind'] == 'before-restore' for e in server) == befores + 1 and server[0]['kind'] == 'before-restore', [(e['kind'], e['revision']) for e in server]
+        assert server[0]['revision'] == regen_record['revision'], server[0]
 
         spectator.close()
         assert not problems, problems

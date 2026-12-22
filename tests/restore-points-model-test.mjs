@@ -57,6 +57,9 @@ test('the server answers map to what the app does', () => {
   assert.deepEqual(restorePointOutcome(503, { code: 'restore-point-not-written' }), { kind: 'retry' });
   assert.deepEqual(restorePointOutcome(403, { error: 'Write authorization required' }), { kind: 'denied' });
   assert.deepEqual(restorePointOutcome(410, { code: 'tournament-deleted' }), { kind: 'deleted' });
+  // Another 410 (a point past its 24 hours) is not a deleted tournament.
+  assert.equal(restorePointOutcome(410, { code: 'restore-point-expired', error: 'expired' }).kind, 'failed');
+  assert.equal(restorePointOutcome(410, null).kind, 'failed');
   assert.equal(restorePointOutcome(500, { error: 'boom' }).kind, 'failed');
   assert.equal(restorePointOutcome(500, null).kind, 'failed');
   // A 200 without a payload is not a restore.
