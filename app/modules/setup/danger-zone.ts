@@ -4,10 +4,11 @@ import {ksmCanDeleteTournament} from '../react-bridges/shell.ts';
 import {requestTournamentGeneration} from '../registration/validation.ts';
 import {isReadOnlySession} from '../session/staff-session-and-library.ts';
 import {ksmRefreshRestorePoint,ksmRenderUndoRegenerate} from '../sync/undo-regenerate.ts';
+import {ksmRefreshRestorePoints,ksmRenderRestorePoints} from '../sync/restore-points.ts';
 // #129: Setup → Advanced → Danger zone holds Regenerate Tournament (the toolbar drops it once the
 // tournament is drawn) and Delete tournament (also in Cloud Diagnostics). Both call the existing flows.
 export function ksmDangerRegenerate(){if(!selectGenerated(getState())||isReadOnlySession())return;requestTournamentGeneration()}
-// refresh: the Advanced section was opened (its ontoggle), so the server's restore point is asked again.
+// refresh: the Advanced section was opened (its ontoggle), so the server's restore points are asked again.
 export function ksmSyncDangerZone(refresh?:boolean){
   const regen=document.querySelector<HTMLButtonElement>('[data-testid="setup-regenerate-tournament"]'),del=document.querySelector<HTMLButtonElement>('[data-testid="setup-delete-tournament"]'),note=document.getElementById('setupDangerReason');
   if(!regen||!del||!note)return;
@@ -16,6 +17,6 @@ export function ksmSyncDangerZone(refresh?:boolean){
   if(!selectGenerated(getState()))reasons.push('Regenerate Tournament is available once the tournament has been generated.');
   if(!canDelete)reasons.push('Delete tournament is available to staff of a saved cloud tournament.');
   note.textContent=reasons.join(' ');note.hidden=!reasons.length;
-  ksmRenderUndoRegenerate();
-  if(refresh===true)ksmRefreshRestorePoint();
+  ksmRenderUndoRegenerate();ksmRenderRestorePoints();
+  if(refresh===true){ksmRefreshRestorePoint();ksmRefreshRestorePoints()}
 }

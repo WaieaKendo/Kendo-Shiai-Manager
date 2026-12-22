@@ -255,24 +255,25 @@ export class TournamentState {
   }
   // #261: #129's point leaves 'restorePoint' (expired, undone, or replaced by a newer regenerate) but
   // stays a before-generate stage point under its id. The copy and the caller's writes (put, and the
-  // keys in remove; by default 'restorePoint') go in one transaction. Returns false when nothing was
-  // written, so the point is still where it was.
-  async retirePoint(point, { replacedBy, put, remove = ['restorePoint'] } = {}) {
+  // keys in remove; by default 'restorePoint') go in one transaction, with any points in alsoKeep (a
+  // list restore's before-restore). Returns false when nothing was written, so the point is still where it was.
+  async retirePoint(point, { replacedBy, put, remove = ['restorePoint'], alsoKeep = [] } = {}) {
     const points = point?.record ? [{ kind: 'before-generate', id: point.id || crypto.randomUUID(), copy: point.record, takenAt: new Date(point.takenAt).toISOString(), extra: { regenerate: true, ...(replacedBy ? { replacedBy } : {}) } }] : [];
-    return this.addCheckpoints(points, { put, remove });
+    return this.addCheckpoints([...points, ...alsoKeep], { put, remove });
   }
   // #261: adds points ({ kind, division?, copy, id?, takenAt?, extra? }) to the index, prunes it
   // (see CHECKPOINT_LIMIT; never a point added here) and writes copies, index, stale-copy deletes and
   // the caller's put and remove in one transaction. Never throws: a point over the value limit is
-  // skipped; a failed write is logged, writes nothing and returns false (true otherwise).
+  // skipped (a point marked required: true then writes nothing and returns false); a failed write is
+  // logged, writes nothing and returns false (true otherwise).
   async addCheckpoints(points, { put = {}, remove = [] } = {}) {
     const storage = this.state.storage;
     try {
       const index = [...((await storage.get('checkpoints')) || [])];
       const now = new Date(this.now()).toISOString();
       const copies = {}, adding = new Set();
-      for (const { kind, division, copy, id: given, takenAt = now, extra = {} } of points) {
-        if (!copy || jsonBytes(copy) > STORAGE_VALUE_LIMIT) continue;
+      for (const { kind, division, copy, id: given, takenAt = now, extra = {}, required = false } of points) {
+        if (!copy || jsonBytes(copy) > STORAGE_VALUE_LIMIT) { if (required) return false; continue; }
         const revision = Number(copy.revision || 0);
         let id = given || crypto.randomUUID();
         const same = index.find(e => e.id === id);
@@ -695,9 +696,9 @@ export class TournamentState {
           restored: { revision, at: now, fromRevision: Number(copy.revision || 0), takenAt: entry.takenAt, checkpoint: entry.id },
           payload: sanitizePayload(payload)
         };
-        // #261: the record this overwrites is kept first, so the restore can itself be undone.
-        await this.addCheckpoints([{ kind: 'before-restore', copy: existing }]);
-        await this.state.storage.put('record', record);
+        // #261: the record this overwrites is kept with it (one transaction), so the restore can itself
+        // be undone; if that copy cannot be kept nothing is written and the director can try again.
+        if (!(await this.addCheckpoints([{ kind: 'before-restore', copy: existing, required: true }], { put: { record } }))) return json({ error: 'The current tournament could not be kept first. Nothing was restored. Try again.', code: 'restore-point-not-written' }, 503);
         const safe = publicRecord(record);
         await this.broadcast({ type: 'snapshot', record: safe });
         return json(safe, 200, libraryEntryHeader(record));
@@ -725,12 +726,15 @@ export class TournamentState {
         engineVersion: stored.record.engineVersion || payload.engineVersion || 'unknown',
         revision, createdAt: existing.createdAt || now, updatedAt: now,
         updatedBy: { role: access.role || 'staff', clientId: request.headers.get('x-ksm-client-id') || '', name: (request.headers.get('x-ksm-client-name') || '').slice(0, 80), court: (request.headers.get('x-ksm-court') || '').slice(0, 8) },
-        restored: { revision, at: now, fromRevision: Number(stored.record.revision || 0), takenAt: new Date(stored.takenAt).toISOString() },
+        restored: { revision, at: now, fromRevision: Number(stored.record.revision || 0), takenAt: new Date(stored.takenAt).toISOString(), ...(body.checkpoint === true ? { checkpoint: stored.id || '' } : {}) },
         payload: sanitizePayload(payload)
       };
       // #261: the undone regenerate's point stays a stage point, written with the record (and the
       // point removed) in one transaction; if that fails nothing is written and Undo can be tried again.
-      if (!(await this.retirePoint(stored, { put: { record } }))) return json({ error: 'The regenerate could not be undone. Try again.', code: 'restore-point-not-written' }, 503);
+      // A restore of this point from the list (checkpoint: true) also keeps the record it overwrites as
+      // a before-restore point in the same transaction (plain Undo regenerate keeps none).
+      const alsoKeep = body.checkpoint === true ? [{ kind: 'before-restore', copy: existing, required: true }] : [];
+      if (!(await this.retirePoint(stored, { put: { record }, alsoKeep }))) return json({ error: 'The regenerate could not be undone. Try again.', code: 'restore-point-not-written' }, 503);
       await this.state.storage.deleteAlarm();
       const safe = publicRecord(record);
       await this.broadcast({ type: 'snapshot', record: safe });
