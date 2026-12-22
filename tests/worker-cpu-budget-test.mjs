@@ -56,6 +56,10 @@ const env = {
         if (path.startsWith('/library/identity/')) return Response.json({ slug: 'budget-test-2026' });
         if (path === '/library') return Response.json({ ok: true });
         if (path === '/snapshot' || path === '/bootstrap') return recordResponse();
+        // #261: a restore answers with the restored record; the list answers with the index, sent at
+        // the record's size here so any parse of it shows.
+        if (path === '/restore-point' && request.method === 'POST') return recordResponse();
+        if (path === '/checkpoints' && request.method === 'GET') return new Response(recordBytes, { headers: { 'content-type': 'application/json' } });
         return Response.json({ error: 'unexpected ' + path }, { status: 500 });
       }
     })
@@ -65,7 +69,10 @@ const headers = { 'content-type': 'application/json', 'x-ksm-client-schema': '9'
 const routes = {
   'save (PUT)': () => new Request(`https://ksm.test/api/tournaments/${ID}`, { method: 'PUT', headers, body: putBodyBytes }),
   'load (GET)': () => new Request(`https://ksm.test/api/tournaments/${ID}`, { method: 'GET', headers }),
-  'create (POST)': () => new Request('https://ksm.test/api/tournaments', { method: 'POST', headers, body: putBodyBytes })
+  'create (POST)': () => new Request('https://ksm.test/api/tournaments', { method: 'POST', headers, body: putBodyBytes }),
+  // #261: the restore-point list and a restore by id pass through without parsing.
+  'restore points list (GET)': () => new Request(`https://ksm.test/api/tournaments/${ID}/checkpoints`, { method: 'GET', headers }),
+  'restore by id (POST)': () => new Request(`https://ksm.test/api/tournaments/${ID}/restore-point`, { method: 'POST', headers, body: JSON.stringify({ revision: 930, restorePointId: 'checkpoint-0000' }) })
 };
 
 const median = values => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];

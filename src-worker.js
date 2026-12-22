@@ -5,6 +5,8 @@ import { printDocumentPage } from './app/print-documents.mjs';
 // time, Node reads it directly in the tests. Only .version is used (/api/health).
 import packageJson from './package.json' with { type: 'json' };
 import { isValidSlug, suggestSlug } from './app/slug-rules.mjs';
+// Wrangler (esbuild) bundles the .ts module; Node (>= 23.6, and the tests' --experimental-strip-types) strips its types.
+import { stageChanges } from './app/engine/checkpoints.ts';
 const APP_VERSION = packageJson.version;
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
 const VALID_ROLES = new Set(['spectator', 'staff']);
@@ -146,6 +148,8 @@ function validateTournamentPayload(payload) {
 // /restore-point writes it back as a new revision, expiry is checked on every read and an alarm
 // deletes it. Delete tournament and the admin reset remove it with everything else (deleteAll).
 const RESTORE_POINT_TTL_MS = 24 * 60 * 60 * 1000;
+// #261: the alarm tries again this much later when the expired point could not be kept.
+const RESTORE_POINT_RETRY_MS = 60 * 1000;
 // The same count as the app's finished-match warning (app/engine/finished-matches.ts): every done
 // entry of allMatches (each team position or kachinuki bout once). tests/worker-api-test.mjs checks
 // that both agree.
@@ -155,6 +159,41 @@ function finishedMatchCount(payload) {
   let total = 0;
   for (const matches of Object.values(allMatches)) if (Array.isArray(matches)) total += matches.filter(match => match?.done).length;
   return total;
+}
+// #261 automatic restore points: on every save the DO asks stageChanges (app/engine/checkpoints.ts)
+// whether it is a stage (before Generate, a division's first finished match, a division finished) and
+// keeps a copy of a record per stage under 'checkpoint:<id>', listed in 'checkpoints'
+// ([{ id, kind, division, revision, takenAt, finishedMatches, regenerate?, replacedBy? }], oldest
+// first). A restore by id first keeps the record it overwrites (kind before-restore). A regenerate's
+// point is #129's 'restorePoint' while it is live (listed from there); when it leaves (a newer
+// regenerate replaces it, Undo, the 24 h expiry) it becomes a stored before-generate point under the
+// same id (retirePoint; a fresh id if a reused client id is already listed), in the same transaction
+// that removes or replaces it, so a failed write keeps it where it was. POST /restore-point with
+// checkpoint: true restores any listed point by id (the checkpoint list); without it only #129's live
+// point is undone, so a stale Undo regenerate never restores a retired one. Retention: the protected points (the newest before-generate, the last
+// division-finish of each division) are always kept, even past CHECKPOINT_LIMIT; the others go oldest
+// first until the total is at most CHECKPOINT_LIMIT, but the CHECKPOINT_KEEP_NEWEST newest of them
+// always stay, and so do the points being added (a retired #129 point keeps its own, older takenAt). A copy over the storage value limit
+// (JSON bytes) is skipped; the save never fails for a point. Delete tournament and the admin reset
+// remove them (deleteAll).
+const CHECKPOINT_LIMIT = 12;
+const CHECKPOINT_KEEP_NEWEST = 3;
+const STORAGE_VALUE_LIMIT = 2 * 1024 * 1024;
+const jsonBytes = value => new TextEncoder().encode(JSON.stringify(value)).length;
+function pruneCheckpoints(index, limit = CHECKPOINT_LIMIT, keepNewest = CHECKPOINT_KEEP_NEWEST, adding = new Set()) {
+  const protectedIds = new Set(), lastFinish = new Map();
+  let newestGenerate;
+  for (const e of index) {
+    if (e.kind === 'before-generate') newestGenerate = e.id;
+    if (e.kind === 'division-finish') lastFinish.set(e.division, e.id);
+  }
+  if (newestGenerate) protectedIds.add(newestGenerate);
+  for (const id of lastFinish.values()) protectedIds.add(id);
+  // The points being added count among the newest but are never dropped themselves.
+  const others = index.filter(e => !protectedIds.has(e.id));
+  const count = Math.max(0, Math.min(index.length - limit, others.length - keepNewest));
+  const dropIds = new Set(others.filter(e => !adding.has(e.id)).slice(0, count).map(e => e.id));
+  return { kept: index.filter(e => !dropIds.has(e.id)), dropped: index.filter(e => dropIds.has(e.id)) };
 }
 function tournamentGone(deletedAt, extra = {}) {
   return json({ error: 'Tournament deleted', code: 'tournament-deleted', deletedAt, ...extra }, 410);
@@ -190,12 +229,12 @@ export class TournamentState {
 
   async staffPasswordHash() { return (await this.state.storage.get('staffPasswordHash')) || ''; }
   now() { return Date.now(); }
-  // The live restore point, or null: an expired one is deleted when it is read.
+  // The live restore point, or null: an expired one is retired (kept as a stage point) when it is read.
   async liveRestorePoint() {
     const point = await this.state.storage.get('restorePoint');
     if (!point) return null;
     if (point.expiresAt > this.now()) return point;
-    await this.state.storage.delete('restorePoint');
+    await this.retirePoint(point);
     return null;
   }
   // Who may see and use the restore point: the write access a regenerate needs (an account with
@@ -206,13 +245,87 @@ export class TournamentState {
     if (role !== 'staff' && !(auth0Enabled(this.env) && bearerToken(request))) return { ok: false, status: 403, body: { error: 'Write authorization required' } };
     return this.writeAccess(request);
   }
-  // The Durable Object alarm (#129): deletes the restore point when it expires. A point replaced
-  // later moves the alarm; one still live (a clock skew) sets it again.
+  // The Durable Object alarm (#129): retires the restore point when it expires. A point replaced
+  // later moves the alarm; one still live (a clock skew) sets it again, and so does a failed retirement.
   async alarm() {
     const point = await this.state.storage.get('restorePoint');
     if (!point) return;
     if (point.expiresAt > this.now()) { await this.state.storage.setAlarm(point.expiresAt); return; }
-    await this.state.storage.delete('restorePoint');
+    if (!(await this.retirePoint(point))) await this.state.storage.setAlarm(this.now() + RESTORE_POINT_RETRY_MS);
+  }
+  // #261: #129's point leaves 'restorePoint' (expired, undone, or replaced by a newer regenerate) but
+  // stays a before-generate stage point under its id. The copy and the caller's writes (put, and the
+  // keys in remove; by default 'restorePoint') go in one transaction. Returns false when nothing was
+  // written, so the point is still where it was.
+  async retirePoint(point, { replacedBy, put, remove = ['restorePoint'] } = {}) {
+    const points = point?.record ? [{ kind: 'before-generate', id: point.id || crypto.randomUUID(), copy: point.record, takenAt: new Date(point.takenAt).toISOString(), extra: { regenerate: true, ...(replacedBy ? { replacedBy } : {}) } }] : [];
+    return this.addCheckpoints(points, { put, remove });
+  }
+  // #261: adds points ({ kind, division?, copy, id?, takenAt?, extra? }) to the index, prunes it
+  // (see CHECKPOINT_LIMIT; never a point added here) and writes copies, index, stale-copy deletes and
+  // the caller's put and remove in one transaction. Never throws: a point over the value limit is
+  // skipped; a failed write is logged, writes nothing and returns false (true otherwise).
+  async addCheckpoints(points, { put = {}, remove = [] } = {}) {
+    const storage = this.state.storage;
+    try {
+      const index = [...((await storage.get('checkpoints')) || [])];
+      const now = new Date(this.now()).toISOString();
+      const copies = {}, adding = new Set();
+      for (const { kind, division, copy, id: given, takenAt = now, extra = {} } of points) {
+        if (!copy || jsonBytes(copy) > STORAGE_VALUE_LIMIT) continue;
+        const revision = Number(copy.revision || 0);
+        let id = given || crypto.randomUUID();
+        const same = index.find(e => e.id === id);
+        // The same point again: kept once. Another under a reused id (a client's restorePointId): a fresh id.
+        if (same && same.takenAt === takenAt && same.revision === revision) continue;
+        if (same) { let n = 2; while (index.some(e => e.id === `${id}-${n}`)) n++; id = `${id}-${n}`; }
+        copies[`checkpoint:${id}`] = copy;
+        adding.add(id);
+        index.push({ id, kind, ...(division ? { division } : {}), revision, takenAt, finishedMatches: finishedMatchCount(copy.payload), ...extra });
+      }
+      if (!adding.size && !Object.keys(put).length && !remove.length) return true;
+      let kept = index;
+      const stale = [];
+      if (adding.size) {
+        // Oldest first by takenAt (a retired #129 point keeps its own time); the sort is stable.
+        index.sort((x, y) => String(x.takenAt).localeCompare(String(y.takenAt)));
+        const pruned = pruneCheckpoints(index, CHECKPOINT_LIMIT, CHECKPOINT_KEEP_NEWEST, adding);
+        kept = pruned.kept;
+        for (const { id } of pruned.dropped) stale.push(`checkpoint:${id}`);
+      }
+      const writes = { ...put, ...copies, ...(adding.size ? { checkpoints: kept } : {}) };
+      await storage.transaction(async tx => {
+        if (Object.keys(writes).length) await tx.put(writes);
+        for (const key of [...remove, ...stale]) await tx.delete(key);
+      });
+      return true;
+    } catch (err) {
+      console.warn('restore point not kept', String(err?.message || err).slice(0, 200));
+      return false;
+    }
+  }
+  // #261: keeps one point per stage of this save (see CHECKPOINT_LIMIT). A regenerate's
+  // before-generate is #129's restorePoint until it is retired, so it is not copied here.
+  // pointKept false: the regenerate's point could not be stored, so its before-generate is copied here.
+  async takeCheckpoints(existing, record, regenerate, pointKept = true) {
+    try {
+      const stages = stageChanges(existing.payload, record.payload, { regenerate }).filter(s => !(regenerate && pointKept && s.kind === 'before-generate'));
+      if (!stages.length) return;
+      await this.addCheckpoints(stages.map(stage => ({ kind: stage.kind, division: stage.division, copy: stage.kind === 'before-generate' ? existing : record })));
+    } catch (err) {
+      console.warn('restore point not kept', String(err?.message || err).slice(0, 200));
+    }
+  }
+  // #261: the restore points a director may restore, newest first: the stage points and #129's live
+  // regenerate point (once: a stored copy under the same id is not listed again).
+  async listCheckpoints() {
+    const point = await this.liveRestorePoint();  // first: an expired point is retired into the index
+    let list = [...((await this.state.storage.get('checkpoints')) || [])];
+    if (point) {
+      list = list.filter(e => e.id !== (point.id || ''));
+      list.push({ id: point.id || '', kind: 'before-generate', regenerate: true, revision: Number(point.record?.revision || 0), takenAt: new Date(point.takenAt).toISOString(), expiresAt: new Date(point.expiresAt).toISOString(), finishedMatches: finishedMatchCount(point.record?.payload) });
+    }
+    return list.sort((a, b) => String(b.takenAt).localeCompare(String(a.takenAt)));
   }
   async verifyStaffPassword(password) {
     const stored = await this.staffPasswordHash();
@@ -514,15 +627,21 @@ export class TournamentState {
       // The same regenerate sent again (a retry whose answer was lost) keeps the first point.
       const pointId = typeof incoming.restorePointId === 'string' ? incoming.restorePointId.slice(0, 80) : '';
       const previousPoint = incoming.restorePoint === 'regenerate' && existing ? await this.liveRestorePoint() : null;
+      let pointKept = true;
       if (incoming.restorePoint === 'regenerate' && existing && !(pointId && previousPoint?.id === pointId)) {
         const takenAt = this.now();
         // Every point has an id: Undo names the one it confirmed (POST /restore-point restorePointId).
         const restorePoint = { record: existing, takenAt, expiresAt: takenAt + RESTORE_POINT_TTL_MS, takenBy: record.updatedBy, id: pointId || crypto.randomUUID() };
-        await this.state.storage.put({ record, restorePoint });
-        await this.state.storage.setAlarm(restorePoint.expiresAt);
+        // #261: the point it replaces stays a stage point, written with the record and the new point.
+        // If that fails, the save still goes through and the older point stays #129's (nothing kept is lost).
+        if (!previousPoint) await this.state.storage.put({ record, restorePoint });
+        else if (!(await this.retirePoint(previousPoint, { replacedBy: restorePoint.id, put: { record, restorePoint }, remove: [] }))) { await this.state.storage.put('record', record); pointKept = false; }
+        if (pointKept) await this.state.storage.setAlarm(restorePoint.expiresAt);
       } else {
         await this.state.storage.put('record', record);
       }
+      // #261: the stage points, written after the record so a refused copy never loses the save.
+      if (existing) await this.takeCheckpoints(existing, record, incoming.restorePoint === 'regenerate', pointKept);
       const safe = publicRecord(record);
       await this.broadcast({ type: 'snapshot', record: safe });
       return json(safe, 200, libraryEntryHeader(record));
@@ -530,6 +649,12 @@ export class TournamentState {
 
     // #129 Undo regenerate: the restore point becomes a new revision (with the caller's current
     // revision, like a save), is deleted, and every device gets it as a snapshot.
+    if (request.method === 'GET' && url.pathname === '/checkpoints') {
+      const access = await this.restorePointAccess(request);
+      if (!access.ok) return denied(access);
+      return json({ checkpoints: await this.listCheckpoints() });
+    }
+
     if (request.method === 'POST' && url.pathname === '/restore-point') {
       const access = await this.restorePointAccess(request);
       if (!access.ok) return denied(access);
@@ -537,10 +662,49 @@ export class TournamentState {
       // Read after every non-storage await (the access check), as PUT does.
       const existing = await this.state.storage.get('record');
       if (!existing) return json({ error: 'Tournament not found' }, 404);
-      const stored = await this.state.storage.get('restorePoint');
+      let stored = await this.state.storage.get('restorePoint');
+      // #261: checkpoint: true is a restore chosen from the checkpoint list (GET /checkpoints): any
+      // listed point by its id (it stays listed after the restore), also an older regenerate point
+      // while a newer one is live (the director chose it); #129's live point is undone as below. The
+      // app's checkpoint list must send the flag. Without it this is Undo regenerate (#129): only the
+      // live point, with #129's answers, so a stale Undo never restores a retired regenerate point
+      // (it keeps its id) over later work.
+      let entry = null;
+      if (body.checkpoint === true) {
+        if (stored && !(stored.expiresAt > this.now()) && await this.retirePoint(stored)) stored = undefined;
+        const requestedId = typeof body.restorePointId === 'string' ? body.restorePointId : '';
+        const live = stored && stored.expiresAt > this.now() && requestedId === (stored.id || '');
+        if (!live) entry = requestedId ? ((await this.state.storage.get('checkpoints')) || []).find(e => e.id === requestedId) : null;
+        if (!live && !entry) return json({ error: 'The restore point is gone.', code: 'no-restore-point' }, 404);
+      }
+      if (entry) {
+        const currentRevision = Number(existing.revision || 0);
+        if (Number(body.revision ?? -1) !== currentRevision) return json({ error: 'Revision conflict', record: publicRecord(existing) }, 409);
+        const copy = await this.state.storage.get(`checkpoint:${entry.id}`);
+        const payload = copy?.payload;
+        if (!payload || typeof payload !== 'object') return json({ error: 'The restore point is gone.', code: 'no-restore-point' }, 404);
+        const integrityError = validateTournamentPayload(payload);
+        if (integrityError) return json({ error: 'Invalid tournament state', integrityError }, 422);
+        const now = new Date(this.now()).toISOString();
+        const revision = currentRevision + 1;
+        const record = {
+          schemaVersion: '1.2', tournamentId: existing.tournamentId,
+          engineVersion: copy.engineVersion || payload.engineVersion || 'unknown',
+          revision, createdAt: existing.createdAt || now, updatedAt: now,
+          updatedBy: { role: access.role || 'staff', clientId: request.headers.get('x-ksm-client-id') || '', name: (request.headers.get('x-ksm-client-name') || '').slice(0, 80), court: (request.headers.get('x-ksm-court') || '').slice(0, 8) },
+          restored: { revision, at: now, fromRevision: Number(copy.revision || 0), takenAt: entry.takenAt, checkpoint: entry.id },
+          payload: sanitizePayload(payload)
+        };
+        // #261: the record this overwrites is kept first, so the restore can itself be undone.
+        await this.addCheckpoints([{ kind: 'before-restore', copy: existing }]);
+        await this.state.storage.put('record', record);
+        const safe = publicRecord(record);
+        await this.broadcast({ type: 'snapshot', record: safe });
+        return json(safe, 200, libraryEntryHeader(record));
+      }
       if (!stored) return json({ error: 'There is no regenerate to undo.', code: 'no-restore-point' }, 404);
       if (!(stored.expiresAt > this.now())) {
-        await this.state.storage.delete('restorePoint');
+        await this.retirePoint(stored);
         return json({ error: 'The regenerate can no longer be undone (24 hours have passed).', code: 'restore-point-expired' }, 410);
       }
       // The point the director confirmed (its id from /status): a newer regenerate since then is not undone.
@@ -564,7 +728,9 @@ export class TournamentState {
         restored: { revision, at: now, fromRevision: Number(stored.record.revision || 0), takenAt: new Date(stored.takenAt).toISOString() },
         payload: sanitizePayload(payload)
       };
-      await this.state.storage.transaction(async tx => { await tx.put('record', record); await tx.delete('restorePoint'); });
+      // #261: the undone regenerate's point stays a stage point, written with the record (and the
+      // point removed) in one transaction; if that fails nothing is written and Undo can be tried again.
+      if (!(await this.retirePoint(stored, { put: { record } }))) return json({ error: 'The regenerate could not be undone. Try again.', code: 'restore-point-not-written' }, 503);
       await this.state.storage.deleteAlarm();
       const safe = publicRecord(record);
       await this.broadcast({ type: 'snapshot', record: safe });
@@ -996,7 +1162,7 @@ export default {
       return withSlug(response, id);
     }
 
-    const route = url.pathname.match(/^\/api\/tournaments\/([0-9a-f-]+)(?:\/(live|status|auth|slug|access|directors|visibility|restore-point))?$/i);
+    const route = url.pathname.match(/^\/api\/tournaments\/([0-9a-f-]+)(?:\/(live|status|auth|slug|access|directors|visibility|restore-point|checkpoints))?$/i);
     if (route) {
       const [, id, action] = route;
       const stub = env.TOURNAMENTS.get(env.TOURNAMENTS.idFromName(id));
@@ -1005,6 +1171,8 @@ export default {
         const target = new URL('https://durable-object/live'); target.search = url.search;
         return stub.fetch(new Request(target, { method: 'GET', headers: request.headers }));
       }
+      // #261: the restore-point list streams through unparsed (the CPU budget above).
+      if (action === 'checkpoints' && request.method === 'GET') return stub.fetch(new Request('https://durable-object/checkpoints', { headers: request.headers }));
       if (action === 'status' && request.method === 'GET') return stub.fetch(new Request('https://durable-object/status', { headers: request.headers }));
       if (action === 'restore-point' && request.method === 'POST') {
         const outdated = outdatedClient(request);
