@@ -7,6 +7,8 @@ same match, then:
   * can take the match over on purpose (a confirmation); then X sees the banner and cannot score, and Y can;
   * is not held back once the holder's claim has lapsed (no action for a few minutes);
   * after the holder finishes the match with Next Match finds the next match free: a claim ends with its match.
+  * (#216) on a team match, the court Lineup action holds the bout like scoring: once X has changed the lineup, Y has no
+    Lineup button, and a direct call is refused and changes nothing.
 The save conflict of two devices acting at once is covered by e2e-two-scorers-same-court-test.py (the rebase keeps the
 earlier claim and drops the later device's score).
 
@@ -111,9 +113,41 @@ def main():
             assert (m.get('scoredBy') or {}).get('clientId') == y.page.evaluate('KSMTest.app.cloudSession.clientId'), f'{who}: Y does not hold the match: {m.get("scoredBy")}'
             assert m.get('rp') == ['K'] and not m.get('wp'), f'{who}: X\'s point survived the conflict or Y\'s was lost: {m.get("wp")} {m.get("rp")}'
         assert banner(x) and not banner(y), 'after the conflict X should show who holds the match'
+        lineup_claim(browser, base, problems)
         assert not problems, f'page errors or failed requests: {problems}'
         browser.close()
     print('match claim: ok')
+
+
+def lineup_claim(browser, base, problems):
+    """#216: the Lineup action writes the claim like scoring; another device then cannot change the lineup."""
+    director = KsmApp.open_device(browser, base, 'Director L', problems, tournament_name='Lineup claim')
+    tid = director.create_tournament()
+    director.configure([{'team': True, 'name': 'Teams', 'format': '3-Person Team', 'tournament': 'Round Robin', 'court': 'A',
+                         'teams': [{'team': f'T{n}', 'senpo': f'T{n}S', 'chuken': f'T{n}C', 'taisho': f'T{n}T'} for n in (1, 2)]}])
+    director.save_now()
+    director.wait_idle()
+    div = director.page.evaluate('KSMTest.teamDivisions()')[0]['id']
+    x = KsmApp.open_device(browser, base, 'Lineup X', problems, app_path(tid, 'court', 'A'))
+    y = KsmApp.open_device(browser, base, 'Lineup Y', problems, app_path(tid, 'court', 'A'))
+    for d in (x, y):
+        d.wait_generated()
+        d.staff_login()
+        d.open_court('A')
+        d.page.wait_for_selector(sel('court-lineup'), state='visible', timeout=10000)
+    first = lambda d: d.all_matches()[div][0]
+    x.click('court-lineup')
+    x.page.fill(sel('lineup-input-W-senpo'), 'Table Senpo')
+    x.click('lineup-save')
+    x.wait_for(lambda: first(x)['white'] == 'Table Senpo', message='X changed the lineup')
+    assert first(x).get('scoredBy'), 'the Lineup action did not claim the bout'
+    x.wait_idle()
+    y.wait_revision(x.revision())
+    y.page.wait_for_selector(sel('court-lineup'), state='hidden', timeout=10000)
+    assert y.page.is_visible(sel('match-claim')), 'Y shows no banner after X changed the lineup'
+    y.page.evaluate("KSMTest.app.applyLineup({W: [{position: 'senpo', to: 'Y Senpo'}]})")
+    assert first(y)['white'] == 'Table Senpo', 'Y changed a lineup X holds'
+    assert 'Being scored on' in ''.join(y.page.evaluate('KSMTest.toasts()')), 'no notice that the match is held'
 
 
 if __name__ == '__main__':

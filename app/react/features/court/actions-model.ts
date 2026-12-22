@@ -51,6 +51,10 @@ export interface CourtActionsInput {
   redo: HistoryButtonInput;
   /** Set while another device holds the match: the banner, and every scoring control disabled. */
   claim?: MatchClaimInput | null;
+  /** #216: the court Lineup action is offered (a scoring device, a team match not started, held by no other device). */
+  lineup?: boolean;
+  /** #216: a side of the bout has no one named: one tap awards fusen to the opponent (team-position bouts). */
+  lineupFusen?: { side: Side; opponent: string } | null;
 }
 
 /** The static markup (app/index.html), before updateUndoButton() ran: Redo disabled. */
@@ -59,7 +63,7 @@ export const STATIC_ACTIONS: CourtActionsInput = {
   redo: { disabled: true, label: 'Redo' },
 };
 
-export type CourtActionsView = CourtActionsInput & { claim: MatchClaimInput | null };
+export type CourtActionsView = CourtActionsInput & { claim: MatchClaimInput | null; lineup: boolean; lineupFusen: { side: Side; opponent: string } | null };
 
 /**
  * Owner decision 4 (#29): the button shows "Fusen-sho" (display text only; the action, its stored
@@ -82,5 +86,8 @@ export function courtActionsView(input: CourtActionsInput): CourtActionsView {
   const button = (b: HistoryButtonInput): HistoryButtonInput => ({ disabled: Boolean(b.disabled), label: b.label });
   const claim = input.claim ? { holder: String(input.claim.holder || 'another device') } : null;
   // A match held by another device: nothing is pressed from here, so Undo, Redo, Fusen-sho and Next Match are off too.
-  return { undo: claim ? { ...button(input.undo), disabled: true } : button(input.undo), redo: claim ? { ...button(input.redo), disabled: true } : button(input.redo), claim };
+  return {
+    undo: claim ? { ...button(input.undo), disabled: true } : button(input.undo), redo: claim ? { ...button(input.redo), disabled: true } : button(input.redo), claim,
+    lineup: !claim && Boolean(input.lineup), lineupFusen: !claim && input.lineupFusen ? { side: input.lineupFusen.side, opponent: String(input.lineupFusen.opponent || '') } : null,
+  };
 }

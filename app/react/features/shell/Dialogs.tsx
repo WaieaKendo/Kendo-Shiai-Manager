@@ -24,7 +24,7 @@
 import { Fragment, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  CLOUD_TEXTS, DELETE_TEXTS, DIALOGS_EVENT, EMPTY_DIALOGS, FUSEN_TEXTS, REGENERATE_TEXTS, fusenSides, VALIDATION_TEXTS,
+  CLOUD_TEXTS, DELETE_TEXTS, DIALOGS_EVENT, EMPTY_DIALOGS, FUSEN_TEXTS, LINEUP_TEXTS, lineupWarning, type LineupSideInput, REGENERATE_TEXTS, fusenSides, VALIDATION_TEXTS,
   deleteDevicesText, deleteEnabled, deleteRequiredName, regenerateOptionClass, regenerateStatusText,
   type CloudBody, type DeleteBody, type CloudDetail, type DialogsInput, type HistoryCourtView, type HistoryEntryView,
   type RegenerateContent, type SnapshotAnalysisView, type ValidationContent,
@@ -66,6 +66,74 @@ export function FusenDialog({ root }: { root: Element }) {
       <div className="fusen-cancel-row">
         <button className="fusen-cancel" onClick={() => { w.closeFusenDialog?.(); }} data-testid="fusen-cancel">{FUSEN_TEXTS.cancel}</button>
       </div>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------------------ Lineup (#216)
+
+type LineupValues = Record<'W' | 'R', Record<string, string>>;
+const initialLineup = (side?: LineupSideInput) => Object.fromEntries((side?.positions || []).map(p => [p.position, p.name]));
+
+function LineupColumn({ code, side, values, set }: { code: 'W' | 'R'; side: LineupSideInput; values: Record<string, string>; set: (position: string, value: string) => void }) {
+  const listId = `lineup-members-${code}`;
+  return (
+    <div className={`lineup-side lineup-side-${code === 'W' ? 'white' : 'red'}`} data-testid={`lineup-side-${code}`}>
+      <h3>{side.team}</h3>
+      <datalist id={listId}>{side.members.map(n => <option key={n} value={n} />)}</datalist>
+      {side.positions.map(p => {
+        const value = values[p.position] ?? '';
+        const warning = lineupWarning(side, value);
+        return (
+          <label key={p.position} className="lineup-row">
+            <span className="lineup-position">{p.label}</span>
+            <input list={listId} value={value} placeholder={LINEUP_TEXTS.noOne} onChange={e => set(p.position, e.target.value)} data-testid={`lineup-input-${code}-${p.position}`} />
+            {!value.trim() && <span className="lineup-no-one sub">{LINEUP_TEXTS.noOne}</span>}
+            {warning && <span className="lineup-warning" role="status" data-testid={`lineup-warning-${code}-${p.position}`}>{warning}</span>}
+          </label>
+        );
+      })}
+    </div>
+  );
+}
+
+function LineupBody({ white, red }: { white: LineupSideInput; red: LineupSideInput }) {
+  const [values, setValues] = useState<LineupValues>(() => ({ W: initialLineup(white), R: initialLineup(red) }));
+  const w = shellWindow();
+  const set = (code: 'W' | 'R') => (position: string, value: string) => setValues(v => ({ ...v, [code]: { ...v[code], [position]: value } }));
+  const save = () => {
+    const changes: Record<string, { position: string; to: string }[]> = {};
+    for (const [code, side] of [['W', white], ['R', red]] as const) {
+      const list = side.positions.filter(p => (values[code][p.position] ?? '').trim() !== p.name).map(p => ({ position: p.position, to: (values[code][p.position] ?? '').trim() }));
+      if (list.length) changes[code] = list;
+    }
+    // Keep the dialog (and the edits) open when the lineup is refused; the refusal shows a toast.
+    if (!Object.keys(changes).length || w.applyLineup?.(changes) !== false) w.closeLineupDialog?.();
+  };
+  return (
+    <>
+      <div className="lineup-sides">
+        <LineupColumn code="W" side={white} values={values.W} set={set('W')} />
+        <LineupColumn code="R" side={red} values={values.R} set={set('R')} />
+      </div>
+      <div className="modal-actions" ref={rawStyle(ACTIONS_STYLE)}>
+        <button onClick={() => { w.closeLineupDialog?.(); }} data-testid="lineup-cancel">{LINEUP_TEXTS.cancel}</button>
+        <button className="primary" onClick={save} data-testid="lineup-save">{LINEUP_TEXTS.save}</button>
+      </div>
+    </>
+  );
+}
+
+/** The court Lineup dialog (#216): the pairing's two teams, a name per position (members first, then any name). */
+export function LineupDialog({ root }: { root: Element }) {
+  const { lineup } = useDialogs();
+  const open = Boolean(lineup?.open && lineup.white && lineup.red);
+  useShown(root, open);
+  return (
+    <div className="ksm-modal-card lineup-card" data-testid="lineup-dialog">
+      <h2 id="lineupTitle">{LINEUP_TEXTS.title}</h2>
+      <p className="sub">{LINEUP_TEXTS.sub}</p>
+      {open && <LineupBody key={lineup!.key} white={lineup!.white!} red={lineup!.red!} />}
     </div>
   );
 }

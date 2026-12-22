@@ -24,6 +24,8 @@ export interface ShellWindow {
   cloudDiagnostics?: () => unknown;
   confirmFusen?: (side: 'W' | 'R') => unknown;
   closeFusenDialog?: () => unknown;
+  applyLineup?: (changes: Record<string, { position: string; to: string }[]>) => unknown;
+  closeLineupDialog?: () => unknown;
   /** Owner decision 20: Developer Tools' test tools switch. */
   ksmToggleTestTools?: () => unknown;
   closeManagementModal?: (id: string) => unknown;

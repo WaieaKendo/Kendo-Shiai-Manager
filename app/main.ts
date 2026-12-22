@@ -22,6 +22,7 @@ import {KSMCommands} from './modules/commands/index.ts';
 import {hansoku,matchRequiresWinner,nextMatch,point,redo,takeOverMatch,undo,updateUndoButton} from './modules/court/court-scoring-and-history.ts';
 import {ksmMatchTimerInput,ksmNormalizeTimerSettings,ksmSaveTimerSettings,ksmSetCourtTimerEnabled,ksmSetCourtTimerSound} from './modules/court/match-timer.ts';
 import {closeFusenDialog,confirmFusen,openFusenDialog,renderScore,updateScoreTournamentName} from './modules/court/scorekeeper-screen.ts';
+import {applyLineup,awardLineupFusen,closeLineupDialog,openLineupDialog} from './modules/court/team-lineup.ts';
 import {contextDivisionForCourt,renderContext,renderQueue,setCourtCompletePresentation,syncIndividualSingleElim} from './modules/court/split-court-templates.ts';
 import {buildChampionshipTemplateMatches,champMatchBySlot,championshipLabels,championshipTemplateForTotal,enforceUniqueIndividualMatches,expectedRoundCount,firstRoundName,individualLogicalMatchKey,maybeAdvanceChampionship,maybeCreateChampionship,poolSeedResolution,previousRoundName,recomputeChampionshipAdvancement,requiredSeedPlaces,roundSequenceFromFirst,seedNameForLabel,sourceLabelForRound,syncChampionshipTemplate} from './modules/engine/engine-championship.ts';
 import {applyDrawUpdate,applyIndividualNoShow,applyWholeTeamNoShow,eliminationFinalDone,generateDivisionState,generatePools,matchBelongsToCourt,regenerateSingleDivision,renderPools,selectScorekeeperDivision,setActiveDivision} from './modules/engine/engine-generation.ts';
@@ -295,6 +296,8 @@ Object.assign(window, {
   tournamentFilePayload, triggerLoadRecoveryFile, triggerLoadTournament, tvLink,
   // app/modules/court/scorekeeper-screen.js (renderScore() is one final function)
   renderScore, closeFusenDialog, confirmFusen, openFusenDialog, updateScoreTournamentName,
+  // app/modules/court/team-lineup.ts (#216: the court Lineup action)
+  applyLineup, awardLineupFusen, closeLineupDialog, openLineupDialog,
   // app/modules/navigation.js (show() is one final function; it replaced the live accessor)
   show, chooseCourt, closeNavMenus, exportResultsAwards, exportTournamentBrackets, navigateTo, openRegistrationTab, regTab, renderProgress, toggleNavMenu,
   // app/modules/court/court-queue-and-context.js

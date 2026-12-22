@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildTeamMatches } from '../../app/engine/teams.ts';
-import { planTeamSubstitution, applySubstitution } from '../../app/engine/team-substitution.ts';
+import { planTeamSubstitution, applySubstitution, isNoOneNamed } from '../../app/engine/team-substitution.ts';
 
 const team = (n, extra = {}) => ({ id: `t${n}`, team: `Team ${n}`, senpo: `S${n}`, jiho: `J${n}`, chuken: `C${n}`, fukusho: `F${n}`, taisho: `T${n}`, ...extra });
 const rr = (fmt = '5-Person Team', n = 3) => buildTeamMatches('D', Array.from({ length: n }, (_, i) => team(i + 1)), { teamFormat: fmt, teamTournamentFormat: 'Round Robin' }).matches;
@@ -125,4 +125,57 @@ test('representative playoffs and other teams are not touched', () => {
   assert.equal(plan.edits.some(e => e.index === matches.length - 1), false);
   const other = planTeamSubstitution(rr(), 'Team 9', [sub('chuken', 'N')]);
   assert.deepEqual(other.edits, []);
+});
+
+// The court Lineup action (#216 PR A): a per-match lineup marks its bouts, and a later roster change leaves them alone.
+test('per match: the changed bouts are marked lineupSet; a roster change skips them with reason "lineup"', () => {
+  const matches = rr();
+  const pair = matches.find(m => m.teamWhite === 'Team 1' && m.teamRed === 'Team 2').teamPair;
+  const plan = planTeamSubstitution(matches, 'Team 1', [sub('senpo', 'Table Senpo')], { pair });
+  assert.equal(plan.edits.length, 1);
+  assert.equal(plan.edits[0].patch.lineupSet, true, 'a per-match patch marks the bout');
+  const next = applySubstitution(matches, plan);
+  const i = plan.edits[0].index;
+  // the roster now names Table Senpo as the senpo too, then changes again: the lineup bout keeps the table's choice
+  const roster = planTeamSubstitution(next, 'Team 1', [sub('senpo', 'Later', 'Table Senpo')]);
+  assert.equal(roster.edits.some(e => e.index === i), false, 'the lineup bout is not rewritten');
+  assert.deepEqual(roster.kept.filter(k => k.index === i).map(k => k.reason), ['lineup']);
+  const plain = planTeamSubstitution(next, 'Team 1', [sub('senpo', 'Roster Senpo', 'S1')]);
+  assert.equal(plain.edits.length, 1, 'the team\'s other pairing still follows the roster');
+  assert.equal(plain.edits[0].patch.lineupSet, undefined, 'a roster change does not mark bouts');
+  assert.deepEqual(plain.kept.map(k => [k.index, k.reason]), [[i, 'lineup']]);
+});
+
+test('per match: a swap within one pairing marks both bouts, and planning it again changes nothing (idempotent)', () => {
+  const matches = rr();
+  const pair = matches.find(m => m.teamWhite === 'Team 1' && m.teamRed === 'Team 2').teamPair;
+  const swap = [sub('senpo', 'T1'), sub('taisho', 'S1')];
+  const plan = planTeamSubstitution(matches, 'Team 1', swap, { pair });
+  const next = applySubstitution(matches, plan);
+  const inPair = next.filter(m => m.teamPair === pair);
+  assert.equal(inPair.find(m => m.position === 'Senpo').white, 'T1');
+  assert.equal(inPair.find(m => m.position === 'Taisho').white, 'S1');
+  assert.ok(inPair.filter(m => m.position === 'Senpo' || m.position === 'Taisho').every(m => m.lineupSet));
+  assert.equal(next.filter(m => m.teamPair !== pair && m.lineupSet).length, 0, 'other pairings are not marked');
+  assert.deepEqual(planTeamSubstitution(next, 'Team 1', swap, { pair }).edits, []);
+});
+
+test('per match, kachinuki: the lineup is marked and a roster change keeps it', () => {
+  const matches = rr('Kachinuki', 2);
+  const k = matches.findIndex(m => m.teamWhite === 'Team 1');
+  const plan = planTeamSubstitution(matches, 'Team 1', [sub('chuken', 'Table C')], { pair: matches[k].teamPair });
+  const next = applySubstitution(matches, plan);
+  assert.deepEqual(next[k].lineupW, ['S1', 'Table C', 'T1']);
+  assert.equal(next[k].lineupSet, true);
+  const roster = planTeamSubstitution(next, 'Team 1', [sub('taisho', 'Roster T', 'T1')]);
+  assert.deepEqual(roster.edits, []);
+  assert.deepEqual(roster.kept.map(x => [x.index, x.reason]), [[k, 'lineup']]);
+});
+
+test('isNoOneNamed: empty, or the "<team> <Position>" placeholder', () => {
+  assert.equal(isNoOneNamed('', 'Team 1', 'senpo'), true);
+  assert.equal(isNoOneNamed(undefined, 'Team 1', 'senpo'), true);
+  assert.equal(isNoOneNamed('Team 1 Senpo', 'Team 1', 'senpo'), true);
+  assert.equal(isNoOneNamed('Team 1 Taisho', 'Team 1', 'senpo'), false);
+  assert.equal(isNoOneNamed('S1', 'Team 1', 'senpo'), false);
 });
