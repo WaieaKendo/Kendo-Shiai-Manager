@@ -188,6 +188,27 @@ try {
   const loose = await run('verify-backup.mjs', fullDir);
   check(loose.code === 1 && /readable by other users/.test(loose.out), 'verify: flags files readable by other users');
 
+  // #261 second review: --counts-only (the nightly run's public log) names no tournament.
+  const badDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ksm-verify-'));
+  const hiddenId = 'HIDDENID0123456789';
+  fs.writeFileSync(path.join(badDir, 'manifest.json'), JSON.stringify({ count: 1, tournaments: [{ id: hiddenId, name: 'Hidden Cup', revision: 1, file: `${hiddenId}.json` }] }));
+  fs.writeFileSync(path.join(badDir, 'library.json'), JSON.stringify([{ id: hiddenId }]));
+  fs.writeFileSync(path.join(badDir, `${hiddenId}.json`), JSON.stringify({ tournamentId: hiddenId, revision: 1 }));
+  fs.chmodSync(badDir, 0o700); for (const f of fs.readdirSync(badDir)) fs.chmodSync(path.join(badDir, f), 0o600);
+  const named = await run('verify-backup.mjs', badDir);
+  check(named.code === 1 && named.out.includes(hiddenId), 'verify: without --counts-only a problem names its file');
+  const counted = await run('verify-backup.mjs', badDir, '--counts-only');
+  check(counted.code === 1 && !counted.out.includes(hiddenId) && !counted.out.includes('Hidden Cup') && /1 problem/.test(counted.out),
+    `verify --counts-only: fails with a count and no tournament id or name${counted.out.includes(hiddenId) ? ': ' + counted.out : ''}`);
+  fs.rmSync(badDir, { recursive: true, force: true });
+
+  // #261 second review: a secret that is not one printable header token is refused before any request,
+  // with a fixed message (a fetch error would print the value).
+  const requestsBeforeOdd = requests.length;
+  const odd = await run('backup-tournaments.mjs', base + '/', '--out', out, '--token-from-env', { KSM_BACKUP_SECRET: 'abc\ndef-ODDSECRETVALUE' });
+  check(odd.code === 1 && !odd.out.includes('ODDSECRETVALUE') && /KSM_BACKUP_SECRET/.test(odd.out) && requests.length === requestsBeforeOdd,
+    `backup: a secret with a line break is refused before any request, without printing it${odd.out.includes('ODDSECRETVALUE') ? ': ' + odd.out : ''}`);
+
   const healthy = await run('health-check.mjs', base, '--version', '9.8.7', '--attempts', '2', '--delay', '10');
   check(healthy.code === 0 && /healthy/.test(healthy.out), 'health check passes on the expected version');
   const stale = await run('health-check.mjs', base, '--version', '9.8.8', '--attempts', '2', '--delay', '10');

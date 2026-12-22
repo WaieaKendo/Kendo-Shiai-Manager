@@ -50,6 +50,12 @@ check(/\.age['"]?$/.test(pathLine) && !/[*|>]/.test(pathLine) && !/\n\s+path: [|
 check(/\n\s+retention-days: 90\b/.test(step), 'the artifact is kept 90 days (retention-days: 90)');
 check(!/actions\/cache@/.test(yml), 'no cache step (it would keep the unencrypted folder)');
 
+// #261 second review: a night where a tournament fails still keeps its encrypted copy (with the manifest
+// that names the failure), and the public log of the verify step holds counts only.
+const stepAt = index => index >= 0 ? yml.slice(yml.lastIndexOf('- name:', index) >= 0 ? yml.lastIndexOf('\n      - ', index) : index, index) : '';
+check(/if: \$\{\{ !cancelled\(\) \}\}/.test(stepAt(encrypt)) && /if: \$\{\{ !cancelled\(\) \}\}/.test(stepAt(upload)),
+  'encrypt and upload still run when the backup or check step failed (if: ${{ !cancelled() }}), the job stays red');
+check(/npm run backup:verify -- [^\n]*--counts-only/.test(yml), 'the verify step prints counts only (--counts-only): no tournament ids in the public log');
 // #261 review: `tar | age` must fail the step when tar fails (bash -eo pipefail, or set -o pipefail).
 const encryptStep = encrypt >= 0 ? yml.slice(yml.lastIndexOf('- name:', encrypt), encrypt) : '';
 check(/\ndefaults:\n\s+run:\n\s+shell: bash\s*\n/.test(yml) || /set -[a-z]*o pipefail|set -o pipefail/.test(encryptStep),
