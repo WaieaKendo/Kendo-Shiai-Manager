@@ -1,0 +1,190 @@
+// #216 PR B: the court Lineup action through a save conflict (HTTP 409 rebase).
+//
+// A Lineup is one court action (label "Lineup: <team>[, <team>]") that renames who fights in one team pairing before it
+// starts. When its save meets a newer server copy, replayPendingCourtHistory() replays it onto that copy. It must be
+// dropped as a whole (none of its patches applied) when, on the server copy, the pairing has moved on without this device:
+//   * any bout of the pairing has started (done, a point, or a kachinuki index past the first member);
+//   * another device gave the pairing a lineup (a bout `lineupSet` with names other than this entry's);
+//   * another device holds a bout of the pairing (a fresh `scoredBy` claim);
+// and the scorer is told ("Lineup not applied ..."). The same for an Undo or a Redo of a Lineup. Left alone:
+//   * a Lineup on a pairing the server copy has not touched (replayed as before);
+//   * a Next Match's white/red writes on a pairing that has started (a bracket feed is not a Lineup).
+// Runs the app's rebaseLocalPayloadOnRecord() in a vm on hand-made payloads, as undo-rebase-test.mjs does.
+import vm from 'node:vm';
+import { extractFunction, html, engine, matchWritesSource, withDependencies } from './lib/ksm-source.mjs';
+import { vmStore } from './lib/vm-store.mjs';
+
+let failed = false, count = 0;
+const check = (ok, name) => { count++; if (!ok) { console.log(`FAIL ${name}`); failed = true; } };
+const clone = v => JSON.parse(JSON.stringify(v));
+
+const constant = name => html.match(new RegExp(`const ${name}=[^\\n]*`))[0];
+const code = [engine, constant('KSM_LOCAL_VIEW_STATE_KEYS'), constant('KSM_UNDO_LOG_LIMIT'), constant('KSM_TAB_ID'),
+  ...['normalizeCourt', 'cloneJson', 'isValidMatchObject', 'matchSyncIdentity', 'legacyTiebreakSyncIdentity', 'matchHasSyncIdentity',
+    'individualMatchReady', 'matchBelongsToCourtInState', 'nextReadyIndexInState', 'preserveOwnedCourtRuntimeState', 'applyPatchToStateObject',
+    'resolveRebasePatch', 'mergeHistoryEntries', 'historyEntryIdentity', 'pendingLocalCourtActionsForRebase', 'ksmRebaseCutoff', 'ksmPendingMutationRevisions', 'undoLogEntryIdentity',
+    'pendingLocalUndoLogForRebase', 'replayPendingCourtHistory', 'replayCourtMatchOps', 'courtMatchOpsWrites', 'mergeCourtHistoryStacks', 'ksmTeamDivisionPayload', 'rebaseLocalPayloadOnRecord',
+    'ksmCarryGrandChampionDraws', 'ksmOwnHistoryEntry', 'ksmOtherRebaseCourts',
+    'isIndividualPoolTiebreakMatch', 'reindexPointersAfterMatchReorder', 'normalizeIndividualPoolTiebreakOrderInState', 'normalizeAllIndividualPoolTiebreakOrder'].map(n => extractFunction(html, n))].join('\n')
+  + ['KSM_UNCONFIRMED_MUTATIONS'].map(constant).join('\n')
+  + '\n' + matchWritesSource;
+const notices = [];
+const context = {
+  console,
+  cloudSession: { clientId: 'court-a', court: 'A', revision: 10 },
+  pinnedCourt: () => 'A',
+  sanitizeLoadedTournamentState() {}, repairCompletedMatchResults() {},
+  updateSaveStatus(message) { notices.push(String(message)); },
+  writeCloudDiagnosticsState(d) { notices.push(JSON.stringify(d || {})); return d; },
+  showKsmToast(message) { notices.push(String(message)); },
+  noteMergeConflicts() {}, replayStructuralEdit: () => false, mergeLocalEditsThreeWay: () => [],
+  rebaseDivisionRenamesForMerge: (rebased, local, base, server) => ({ local, base, server, refused: [], blocked: [] }), noteDivisionRenamesRefused() {},
+  noteStructuralEditBlockedByRename() {}, dropOrphanedDivisionStructure() {},
+};
+vmStore(context, { currentCourt: 'A' });
+vm.createContext(context);
+vm.runInContext(withDependencies(html, code, { exclude: Object.keys(context) }), context);
+
+const MISSING = { __ksmMissing: true };
+const DIV = 'Team Tournament', PAIR = 'Team 1|Team 2', PAIR2 = 'Team 3|Team 4';
+const POS = ['Senpo', 'Jiho', 'Chuken', 'Fukusho', 'Taisho'];
+const bout = (pair, position, white, red, extra = {}) => {
+  const [tw, tr] = pair.split('|');
+  return { division: DIV, pool: 'A', type: 'teamPosition', teamPair: pair, position, teamWhite: tw, teamRed: tr, wdojo: tw, rdojo: tr,
+    white, red, wp: [], rp: [], done: false, court: 'A', origin: 'TEMPLATE', ...extra };
+};
+// Pairing 1 (indexes 0-4) then pairing 2 (indexes 5-9): the names are "<pos>1"/"<pos>2" and "<pos>3"/"<pos>4".
+const matches = () => [...POS.map(p => bout(PAIR, p, `${p}1`, `${p}2`)), ...POS.map(p => bout(PAIR2, p, `${p}3`, `${p}4`))];
+const idOf = m => context.matchSyncIdentity(m);
+const t = n => `2026-12-20T10:00:0${n}.000Z`;
+const st = ({ list = matches(), done = [], undone = [], log = [] } = {}) => ({
+  allMatches: { [DIV]: list },
+  courtState: { A: { division: DIV, index: 0 }, B: { division: null, index: 0 } }, courtActiveDivision: { A: DIV },
+  courtActionHistory: { A: clone(done), B: [] }, courtRedoHistory: { A: clone(undone), B: [] }, courtUndoLog: { A: clone(log), B: [] },
+});
+// "Lineup: Team 1": White's Chuken and Fukusho of pairing 1 renamed (indexes 2 and 3), marked lineupSet.
+const LINEUP = { format: 'patch-v1', label: 'Lineup: Team 1', court: 'A', when: t(1), clientId: 'court-a', revision: 10, patches: [
+  { path: ['allMatches', DIV, 2, 'white'], before: 'Chuken1', after: 'New C', matchIdentity: idOf(bout(PAIR, 'Chuken')) },
+  { path: ['allMatches', DIV, 2, 'lineupSet'], before: MISSING, after: true, matchIdentity: idOf(bout(PAIR, 'Chuken')) },
+  { path: ['allMatches', DIV, 3, 'white'], before: 'Fukusho1', after: 'New F', matchIdentity: idOf(bout(PAIR, 'Fukusho')) },
+  { path: ['allMatches', DIV, 3, 'lineupSet'], before: MISSING, after: true, matchIdentity: idOf(bout(PAIR, 'Fukusho')) },
+] };
+const withLineup = (list = matches()) => { list[2] = { ...list[2], white: 'New C', lineupSet: true }; list[3] = { ...list[3], white: 'New F', lineupSet: true }; return list; };
+const logEntry = (kind, of, when) => ({ format: 'history-op-v1', kind, court: 'A', when, clientId: 'court-a', revision: 10,
+  target: [of.clientId, of.when, of.court, of.label].join('|'), label: of.label, patches: clone(of.patches) });
+const rebase = (local, server) => {
+  notices.length = 0;
+  return context.rebaseLocalPayloadOnRecord({ setup: {}, state: local }, { revision: 11, payload: { setup: {}, state: server } }, 10, null).state;
+};
+const pairing = s => s.allMatches[DIV].filter(m => m.teamPair === PAIR);
+const whites = s => pairing(s).map(m => m.white).join(',');
+const ORIGINAL = POS.map(p => `${p}1`).join(',');
+const LINED = 'Senpo1,Jiho1,New C,New F,Taisho1';
+const told = () => notices.some(n => /Lineup not applied/i.test(n));
+const freshClaim = () => ({ clientId: 'court-b-tablet', tabId: 'x', name: 'Court B tablet', at: Date.now() });
+
+// 0. Control: the server copy changed only the other pairing (a point there): the Lineup replays as before.
+{
+  const server = matches(); server[5].wp = ['M'];
+  const r = rebase(st({ list: withLineup(), done: [LINEUP] }), st({ list: server }));
+  check(whites(r) === LINED, `0: a Lineup on an untouched pairing is replayed (${whites(r)})`);
+  check(r.allMatches[DIV][2].lineupSet === true, '0: and marks the bouts lineupSet');
+  check(!told(), `0: no "Lineup not applied" notice (${notices.join(' | ')})`);
+}
+
+// 1. The pairing's Senpo got a point on another device meanwhile: the whole Lineup is dropped, the scorer told.
+{
+  const server = matches(); server[0].wp = ['M'];
+  const r = rebase(st({ list: withLineup(), done: [LINEUP] }), st({ list: server }));
+  check(whites(r) === ORIGINAL, `1: a started pairing keeps the server's names (${whites(r)})`);
+  check(!pairing(r).some(m => m.lineupSet), '1: no bout of it marked lineupSet');
+  check(JSON.stringify(r.allMatches[DIV][0].wp) === '["M"]', '1: the other device\'s point kept');
+  check(told(), `1: the scorer is told the Lineup was not applied (${notices.join(' | ')})`);
+}
+
+// 2. The pairing's Senpo was finished (done, no points: hikiwake) on another device.
+{
+  const server = matches(); server[0].done = true; server[0].completedResult = { winner: '', hikiwake: true };
+  const r = rebase(st({ list: withLineup(), done: [LINEUP] }), st({ list: server }));
+  check(whites(r) === ORIGINAL, `2: a pairing with a finished bout keeps the server's names (${whites(r)})`);
+  check(told(), '2: the scorer is told');
+}
+
+// 3. Another device set its own lineup on the pairing (Fukusho only): the whole entry is dropped, Chuken too.
+{
+  const server = matches(); server[3] = { ...server[3], white: 'Their F', lineupSet: true };
+  const r = rebase(st({ list: withLineup(), done: [LINEUP] }), st({ list: server }));
+  check(whites(r) === 'Senpo1,Jiho1,Chuken1,Their F,Taisho1', `3: the other device's lineup stays, none of this one is applied (${whites(r)})`);
+  check(!r.allMatches[DIV][2].lineupSet, '3: Chuken not marked lineupSet');
+  check(told(), '3: the scorer is told');
+}
+
+// 4. Another device holds a bout of the pairing (claimed Senpo, no point yet).
+{
+  const server = matches(); server[0].scoredBy = freshClaim();
+  const r = rebase(st({ list: withLineup(), done: [LINEUP] }), st({ list: server }));
+  check(whites(r) === ORIGINAL, `4: a pairing held by another device keeps the server's names (${whites(r)})`);
+  check(r.allMatches[DIV][0].scoredBy?.clientId === 'court-b-tablet', '4: the claim stays');
+  check(told(), '4: the scorer is told');
+}
+
+// 5. Kachinuki: the other device's bout moved on to White's second member (wIndex 1) on the server copy.
+{
+  const kBout = (extra = {}) => ({ division: DIV, pool: 'A', type: 'kachinuki', teamPair: PAIR, position: 'Kachinuki', teamWhite: 'Team 1', teamRed: 'Team 2',
+    wdojo: 'Team 1', rdojo: 'Team 2', lineupW: ['A1', 'B1', 'C1'], lineupR: ['A2', 'B2', 'C2'], wIndex: 0, rIndex: 0, white: 'A1', red: 'A2',
+    wp: [], rp: [], done: false, court: 'A', origin: 'TEMPLATE', ...extra });
+  const k0 = kBout();
+  const entry = { format: 'patch-v1', label: 'Lineup: Team 2', court: 'A', when: t(1), clientId: 'court-a', revision: 10, patches: [
+    { path: ['allMatches', DIV, 0, 'lineupR'], before: ['A2', 'B2', 'C2'], after: ['A2', 'B2', 'New C2'], matchIdentity: idOf(k0) },
+    { path: ['allMatches', DIV, 0, 'lineupSet'], before: MISSING, after: true, matchIdentity: idOf(k0) },
+  ] };
+  const local = [kBout({ lineupR: ['A2', 'B2', 'New C2'], lineupSet: true })];
+  // Another device: A1 beat A2 ... and the next bout of the pairing is on: wIndex 0 vs rIndex 1 (index > 0).
+  const server = [kBout({ done: true, wp: ['M', 'M'], completedResult: { winner: 'A1' } }), kBout({ rIndex: 1, red: 'B2' })];
+  const r = rebase(st({ list: local, done: [entry] }), st({ list: server }));
+  const bouts = r.allMatches[DIV];
+  check(bouts.length === 2, `5: no bout added or removed (${bouts.length})`);
+  check(bouts.every(m => JSON.stringify(m.lineupR) === '["A2","B2","C2"]' && !m.lineupSet), `5: a kachinuki pairing that moved on keeps the server's lineup (${JSON.stringify(bouts.map(m => m.lineupR))})`);
+  check(told(), '5: the scorer is told');
+}
+
+// 6. Undo of a saved Lineup, after another device started the pairing: the Undo is not replayed (the names stay).
+{
+  const server = withLineup(); server[0].wp = ['M'];
+  const r = rebase(st({ list: matches(), undone: [LINEUP], log: [logEntry('UNDO', LINEUP, t(2))] }), st({ list: server, done: [LINEUP] }));
+  check(whites(r) === LINED, `6: an Undo of a Lineup on a started pairing changes no name (${whites(r)})`);
+  check(r.allMatches[DIV][2].lineupSet === true, '6: the bouts stay lineupSet');
+  check(told(), '6: the scorer is told');
+}
+
+// 7. Redo of a Lineup whose Undo was saved, after another device started the pairing: not replayed.
+{
+  const undoSaved = logEntry('UNDO', LINEUP, t(2));
+  const server = matches(); server[0].rp = ['K'];
+  const r = rebase(st({ list: withLineup(), done: [LINEUP], log: [undoSaved, logEntry('REDO', LINEUP, t(3))] }), st({ list: server, undone: [LINEUP], log: [undoSaved] }));
+  check(whites(r) === ORIGINAL, `7: a Redo of a Lineup on a started pairing changes no name (${whites(r)})`);
+  check(told(), '7: the scorer is told');
+}
+
+// 8. Undo of a saved Lineup on a pairing nobody touched: replayed as before (control).
+{
+  const server = withLineup(); server[5].wp = ['M'];
+  const r = rebase(st({ list: matches(), undone: [LINEUP], log: [logEntry('UNDO', LINEUP, t(2))] }), st({ list: server, done: [LINEUP] }));
+  check(whites(r) === ORIGINAL, `8: an Undo of a Lineup on an untouched pairing is replayed (${whites(r)})`);
+  check(!told(), '8: no notice');
+}
+
+// 9. A Next Match feeding a bracket writes white/red on a pairing that has started: not a Lineup, replayed as before.
+{
+  const local = matches(); local[1].red = 'Fed Jiho';
+  const entry = { format: 'patch-v1', label: 'Next Match: Senpo1 vs Senpo2', court: 'A', when: t(1), clientId: 'court-a', revision: 10, patches: [
+    { path: ['allMatches', DIV, 1, 'red'], before: 'Jiho2', after: 'Fed Jiho', matchIdentity: idOf(bout(PAIR, 'Jiho')) },
+  ] };
+  const server = matches(); server[0].wp = ['M'];
+  const r = rebase(st({ list: local, done: [entry] }), st({ list: server }));
+  check(r.allMatches[DIV][1].red === 'Fed Jiho', `9: a Next Match's red write on a started pairing is replayed (${r.allMatches[DIV][1].red})`);
+  check(!told(), '9: no Lineup notice');
+}
+
+if (failed) process.exit(1);
+console.log(`PASS #216 Lineup sync guard: ${count} checks`);
