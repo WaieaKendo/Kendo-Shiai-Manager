@@ -1,5 +1,7 @@
 # KSM roadmap and task list
 
+The current order of work is in [`ROADMAP.md`](../ROADMAP.md). This file keeps design notes and history.
+
 ## How branches work
 
 - **`develop`** holds all finished, tested work. Every new task branches from `develop` and is merged back into it once `npm test` passes and it has been reviewed, so each new branch starts with everything done so far.
