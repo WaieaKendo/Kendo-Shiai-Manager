@@ -25,6 +25,17 @@ export function restorePointMatches(n?: number): string {
   return `${count} finished ${count === 1 ? 'match' : 'matches'}`;
 }
 
+// Points live as long as the tournament, so one not made today names its date (Undo regenerate's own point
+// lasts 24 hours and names only the weekday).
+export function restorePointTime(takenAt?: string, now: Date = new Date(), locale?: string): string {
+  const date = new Date(takenAt ?? '');
+  if (Number.isNaN(date.getTime())) return 'Unknown time';
+  const time = date.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
+  if (date.toDateString() === now.toDateString()) return time;
+  const year = date.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' as const };
+  return `${date.toLocaleDateString(locale, { weekday: 'short', month: 'short', day: 'numeric', ...year })}, ${time}`;
+}
+
 export function restorePointRequestBody(revision: unknown, point: RestorePoint) {
   return { revision: Number(revision || 0), restorePointId: String(point?.id ?? ''), checkpoint: true };
 }

@@ -56,7 +56,7 @@ export async function ksmRefreshRestorePoint(){
   return ksmRestorePoint;
 }
 function ksmLiveRestorePoint(){const point=ksmRestorePoint;return point&&point.tournamentId===cloudSession.tournamentId&&ksmUndoRegenerateOffered()&&Date.parse(point.expiresAt)>Date.now()?point:null}
-export function ksmRestoreTime(value?){const date=new Date(value),today=new Date();const time=date.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});return date.toDateString()===today.toDateString()?time:`${date.toLocaleDateString([], {weekday:'short'})} ${time}`}
+function ksmRestoreTime(value?){const date=new Date(value),today=new Date();const time=date.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});return date.toDateString()===today.toDateString()?time:`${date.toLocaleDateString([], {weekday:'short'})} ${time}`}
 function ksmMatchWord(n?){return `${n} finished ${n===1?'match':'matches'}`}
 // The button and its line are added only while there is something to undo (Setup goldens unchanged).
 export function ksmRenderUndoRegenerate(){

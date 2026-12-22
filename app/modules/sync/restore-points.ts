@@ -2,11 +2,11 @@ import {cloudHeaders} from '../auth/auth0-access.ts';
 import {applyRemoteCloudRecord,flushCloudOutbox,ksmAnnounceTournamentGone,ksmCloudTimer,ksmRemoteChangeCount,ksmSaveTimer,saveTournamentToCloudWithReason,setKsmCloudTimer,setKsmSaveTimer,showKsmToast} from './cloud-realtime-save-and-load.ts';
 import {cloudSession,readOutbox} from './cloud-session-and-autosave.ts';
 import {localChangesPending} from './sync-state-and-rebase.ts';
-import {ksmApplyRestoredRecord,ksmRefreshRestorePoint,ksmRestoreTime,ksmUndoRegenerateOffered} from './undo-regenerate.ts';
+import {ksmApplyRestoredRecord,ksmRefreshRestorePoint,ksmUndoRegenerateOffered} from './undo-regenerate.ts';
 import {getState} from '../../store/index.ts';
 import {selectAllMatches} from '../selectors.ts';
 import * as KSMEngine from '../../engine/index.ts';
-import {restorePointLabel,restorePointMatches,restorePointOutcome,restorePointRequestBody,type RestorePoint} from '../../engine/restore-points.ts';
+import {restorePointLabel,restorePointMatches,restorePointOutcome,restorePointRequestBody,restorePointTime,type RestorePoint} from '../../engine/restore-points.ts';
 // #261 part 2: Setup → Advanced → Danger zone → Restore points. The server's automatic restore points
 // (GET /checkpoints, newest first) for a director (the same sessions as Undo regenerate); Restore sends
 // POST /restore-point with checkpoint: true. The section is added only for those sessions once the list
@@ -42,10 +42,10 @@ export function ksmRenderRestorePoints(){
   note.textContent=(points.length?'The server keeps the tournament as it was at these moments. Restore brings one back on every device; the tournament it replaces is kept as a "Before a restore" point.':'No restore points yet: the server keeps one before Generate and when a division starts and finishes.')+(offline?' Restore needs a connection.':'');
   section.append(heading,note);
   for(const point of points){
-    const row=document.createElement('div');row.className='actions';row.dataset.testid='restore-point';row.dataset.id=String(point.id??'');row.dataset.kind=String(point.kind||'');
+    const row=document.createElement('div');row.className='setup-restore-point';row.dataset.testid='restore-point';row.dataset.id=String(point.id??'');row.dataset.kind=String(point.kind||'');
     const text=document.createElement('span');
     const label=document.createElement('strong');label.dataset.testid='restore-point-label';label.textContent=restorePointLabel(point);
-    const info=document.createElement('span');info.className='small';info.dataset.testid='restore-point-info';info.textContent=` ${ksmRestoreTime(point.takenAt)} · ${restorePointMatches(point.finishedMatches)}`;
+    const info=document.createElement('span');info.className='small';info.dataset.testid='restore-point-info';info.textContent=` ${restorePointTime(point.takenAt)} · ${restorePointMatches(point.finishedMatches)}`;
     text.append(label,info);
     const button=document.createElement('button');button.type='button';button.className='secondary danger';button.dataset.testid='restore-point-restore';button.textContent='Restore';
     button.disabled=offline||ksmRestorePointsBusy;button.addEventListener('click',()=>ksmRestoreFromPoint(point));
@@ -60,7 +60,7 @@ async function ksmRestoreFromPoint(point:RestorePoint){
   const id=cloudSession.tournamentId;
   let revision=Number(cloudSession.revision||0);
   const now=KSMEngine.finishedMatchSummary(selectAllMatches(getState())).total;
-  if(!confirm(`Restore "${label}" (${ksmRestoreTime(point.takenAt)}, ${restorePointMatches(point.finishedMatches)})? The tournament goes back to how it was then. Everything done since (${restorePointMatches(now)} now) is replaced on every device. The tournament as it is now is kept as a "Before a restore" point.`))return;
+  if(!confirm(`Restore "${label}" (${restorePointTime(point.takenAt)}, ${restorePointMatches(point.finishedMatches)})? The tournament goes back to how it was then. Everything done since (${restorePointMatches(now)} now) is replaced on every device. The tournament as it is now is kept as a "Before a restore" point.`))return;
   ksmRestorePointsBusy=true;ksmRenderRestorePoints();
   const changed=()=>{if(id===cloudSession.tournamentId)alert('The tournament changed on another device since you pressed Restore. Nothing was restored. Check the tournament and the list, then restore again.')};
   try{

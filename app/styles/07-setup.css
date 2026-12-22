@@ -336,6 +336,11 @@ body.ksm-spectator #setup-tournament-actions { display: none; }
 .setup-tournament-actions { display: grid; gap: 1rem; margin-top: 1.5rem; border-top: 1px solid var(--line); padding-top: 1rem; }
 .setup-tournament-actions h3 { margin: 0 0 .5rem; }
 .setup-tournament-actions .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.setup-restore-points { max-width: 40rem; margin-top: 1rem; }
+.setup-restore-points h4 { margin: 0 0 .25rem; }
+.setup-restore-point { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .5rem 0; border-top: 1px solid var(--line); }
+.setup-restore-point > span { min-width: 0; overflow-wrap: anywhere; }
+.setup-restore-point > button { flex: none; }
 .setup-tournament-actions summary { cursor: pointer; font-weight: 600; margin-bottom: .5rem; }
 .home-head > .actions { display: flex; gap: .5rem; flex-wrap: wrap; }
 .home-card-actions { display: flex; gap: .5rem; justify-content: center; flex-wrap: wrap; }
