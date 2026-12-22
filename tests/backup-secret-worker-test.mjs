@@ -30,8 +30,10 @@ try {
   };
   const reads = async (api, id, headers) => {
     const one = await api.call('GET', `/api/tournaments/${id}`, { headers });
-    const list = await (await api.call('GET', '/api/tournaments', { headers })).json();
-    return { status: one.status, body: await one.json().catch(() => ({})), listed: Array.isArray(list) && list.find(row => row.id === id) };
+    const listResponse = await api.call('GET', '/api/tournaments', { headers });
+    const list = await listResponse.json().catch(() => null);
+    return { status: one.status, body: await one.json().catch(() => ({})), listed: Array.isArray(list) && list.find(row => row.id === id),
+      listStatus: listResponse.status, listCode: list?.code, ack: listResponse.headers.get('x-ksm-backup-access') };
   };
 
   // With the secret set: the right header reads the private tournament and finds it in the library.
@@ -41,17 +43,23 @@ try {
   check(ok.status === 200 && ok.body.tournamentId === id && ok.body.payload?.setup?.tName === 'Private Cup', `the backup secret reads a private tournament (HTTP ${ok.status})`);
   check(Boolean(ok.listed), 'the backup secret lists the private tournament in the library (GET /api/tournaments)');
   check(ok.listed ? ok.listed.canManage !== true : true, 'the library row does not say the backup reader can manage it');
+  check(ok.ack === 'granted', `a matching secret is acknowledged on the library GET (x-ksm-backup-access: ${ok.ack})`);
 
-  // Wrong, near-miss and missing headers: refused as today.
-  for (const [label, headers] of [
-    ['a wrong header', backupHeaders('wrong-backup-secret-0123456789abcd')],
-    ['a header one character short', backupHeaders(SECRET.slice(0, -1))],
-    ['the secret plus a character', backupHeaders(SECRET + 'x')],
-    ['an empty header', backupHeaders('')],
-    ['no header', {}],
+  // Wrong, near-miss and missing headers: the record GET is refused as today (403). The library GET
+  // answers a header that was sent but does not match with 401 backup-secret-invalid (#261 review:
+  // so the nightly run fails instead of going green without the private tournaments); an empty or
+  // missing header gets the ordinary public library, without the acknowledgement.
+  for (const [label, headers, sent] of [
+    ['a wrong header', backupHeaders('wrong-backup-secret-0123456789abcd'), true],
+    ['a header one character short', backupHeaders(SECRET.slice(0, -1)), true],
+    ['the secret plus a character', backupHeaders(SECRET + 'x'), true],
+    ['an empty header', backupHeaders(''), false],
+    ['no header', {}, false],
   ]) {
     const r = await reads(api, id, headers);
     check(r.status === 403 && r.body.code === 'tournament-private' && !r.listed, `${label}: the private tournament is refused (403) and not listed`);
+    check(sent ? r.listStatus === 401 && r.listCode === 'backup-secret-invalid' && !r.ack : r.listStatus === 200 && !r.ack,
+      `${label}: the library GET answers ${sent ? '401 backup-secret-invalid' : '200 without the acknowledgement'} (HTTP ${r.listStatus} ${r.listCode || ''})`);
   }
   check((await api.call('GET', base, { headers: { authorization: `Bearer ${SECRET}` } })).status === 403, 'the secret as a Bearer token grants nothing');
 
@@ -87,6 +95,9 @@ try {
     for (const value of values) {
       const r = await reads(other.api, other.id, backupHeaders(value));
       check(r.status === 403 && !r.listed, `KSM_BACKUP_SECRET ${label}: header ${JSON.stringify(value)} grants nothing`);
+      const sent = value.trim() !== ''; // header values are trimmed, so '   ' arrives empty
+      check(sent ? r.listStatus === 401 && r.listCode === 'backup-secret-invalid' && !r.ack : r.listStatus === 200 && !r.ack,
+        `KSM_BACKUP_SECRET ${label}: header ${JSON.stringify(value)} on the library GET answers ${sent ? '401 backup-secret-invalid' : '200 without the acknowledgement'} (HTTP ${r.listStatus})`);
     }
   }
 

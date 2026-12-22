@@ -26,6 +26,8 @@ const FAKE_SECRET = 'fake-backup-secret-not-a-real-one';
 const FAKE_TOKEN = 'fake-test-token-not-a-secret';
 const people = { users: [{ userId: 'u1', email: 'fake.person@example.test', roles: ['admin'], tournamentAccess: [] }], invites: [{ email: 'invited@example.test', scope: 'global', role: 'creator' }] };
 const posted = [];
+let ackLibrary = true; // #261: the Worker acknowledges a matching backup secret on the library GET
+const LEAKY = '55555555-5555-4555-8555-555555555555'; // a record that fails with a body worth hiding
 const server = http.createServer(async (req, res) => {
   requests.push(`${req.method} ${req.url}`);
   secretHeaders.push(req.headers['x-ksm-backup-secret'] ?? '');
@@ -42,7 +44,13 @@ const server = http.createServer(async (req, res) => {
   if (req.url === '/api/people' && req.headers.authorization === 'Bearer fake-signin-off') return send(404, { error: 'Auth0 disabled' });
   if (req.url === '/api/people') return req.headers.authorization === `Bearer ${FAKE_TOKEN}` ? send(200, people) : send(401, { error: 'Sign in again.' });
   if (req.url === '/api/health') return send(200, { ok: true, version: '9.8.7' });
-  if (req.url === '/api/tournaments') return send(200, library);
+  const given = req.headers['x-ksm-backup-secret'];
+  if (req.url === '/api/tournaments' && given && given !== FAKE_SECRET) return send(401, { error: 'Backup secret not accepted', code: 'backup-secret-invalid' });
+  if (req.url === '/api/tournaments') {
+    if (given && ackLibrary) res.setHeader('x-ksm-backup-access', 'granted');
+    return send(200, library);
+  }
+  if (req.url === `/api/tournaments/${LEAKY}`) return send(500, { error: 'body detail Leaky Hidden Cup' });
   const id = req.url.match(/^\/api\/tournaments\/([0-9a-f-]+)$/)?.[1];
   if (id && records[id]) return send(200, records[id]);
   return send(404, { error: 'Tournament not found' });
@@ -128,6 +136,27 @@ try {
   check(!withSecret.out.includes(FAKE_SECRET) && written.length > 0 && !written.includes(FAKE_SECRET), 'the secret is never printed nor written to any backup file (manifest included)');
   const secretPlain = await run('backup-tournaments.mjs', 'http://example.invalid', '--out', out, '--token-from-env', { KSM_BACKUP_SECRET: FAKE_SECRET });
   check(secretPlain.code === 1 && /plain http/.test(secretPlain.out) && !secretPlain.out.includes(FAKE_SECRET), 'the secret is never sent over plain http to a non-local server');
+  // #261 review: Actions logs are public, so with the secret set nothing names or identifies a
+  // tournament (no names, ids or response bodies); the names stay in the (encrypted) manifest.
+  const leaks = text => [A, B, 'AHKC', 'Practice'].filter(v => text.includes(v));
+  check(leaks(withSecret.out).length === 0 && /2\/2 tournaments backed up/.test(withSecret.out),
+    `with the secret the output gives counts only, no tournament names or ids (${leaks(withSecret.out).join(', ') || 'none'})`);
+  check(/AHKC/.test(written) && /Practice/.test(written), 'the names are still in the manifest');
+  library = [...library, { id: LEAKY, name: 'Leaky Hidden Cup' }];
+  const failingRecord = await run('backup-tournaments.mjs', base, '--out', out, '--token-from-env', { KSM_BACKUP_SECRET: FAKE_SECRET });
+  library = library.filter(row => row.id !== LEAKY);
+  check(failingRecord.code === 1 && /1 failed|failed: 1|1 tournament.*failed/i.test(failingRecord.out)
+    && ![LEAKY, 'Leaky', 'Hidden', 'body detail', ...leaks(failingRecord.out)].some(v => failingRecord.out.includes(v)),
+  `with the secret a failing record fails the run without its id, name or response body in the output (${JSON.stringify(failingRecord.out.slice(0, 300))})`);
+  // A secret the Worker does not acknowledge (wrong, or the Worker has none): fail, do not go green.
+  const wrongSecret = await run('backup-tournaments.mjs', base, '--out', out, '--token-from-env', { KSM_BACKUP_SECRET: 'wrong-fake-backup-secret' });
+  check(wrongSecret.code === 1 && /backup secret/i.test(wrongSecret.out) && !wrongSecret.out.includes('wrong-fake-backup-secret') && !/AHKC|Practice/.test(wrongSecret.out),
+    `a backup secret the Worker refuses (401) fails the run with a clear message, without the secret (${JSON.stringify(wrongSecret.out.slice(0, 200))})`);
+  ackLibrary = false;
+  const unacked = await run('backup-tournaments.mjs', base, '--out', out, '--token-from-env', { KSM_BACKUP_SECRET: FAKE_SECRET });
+  ackLibrary = true;
+  check(unacked.code === 1 && /backup secret/i.test(unacked.out) && !unacked.out.includes(FAKE_SECRET),
+    `a library answer without x-ksm-backup-access: granted fails the run (private tournaments would be missing) (${JSON.stringify(unacked.out.slice(0, 200))})`);
   const rejected = await run('backup-tournaments.mjs', base, '--out', out, '--token-from-env', { KSM_BACKUP_SECRET: FAKE_SECRET, KSM_BACKUP_TOKEN: 'wrong-fake-token' });
   check(!rejected.out.includes(FAKE_SECRET), 'a failing run (rejected accounts token) does not print the secret either');
 

@@ -50,6 +50,11 @@ check(/\.age['"]?$/.test(pathLine) && !/[*|>]/.test(pathLine) && !/\n\s+path: [|
 check(/\n\s+retention-days: 90\b/.test(step), 'the artifact is kept 90 days (retention-days: 90)');
 check(!/actions\/cache@/.test(yml), 'no cache step (it would keep the unencrypted folder)');
 
+// #261 review: `tar | age` must fail the step when tar fails (bash -eo pipefail, or set -o pipefail).
+const encryptStep = encrypt >= 0 ? yml.slice(yml.lastIndexOf('- name:', encrypt), encrypt) : '';
+check(/\ndefaults:\n\s+run:\n\s+shell: bash\s*\n/.test(yml) || /set -[a-z]*o pipefail|set -o pipefail/.test(encryptStep),
+  'the encrypt pipe runs with pipefail (defaults: run: shell: bash, or set -o pipefail in the step)');
+
 // The backup credential: only from secrets.*, never inline; no token-looking literals.
 const secretUses = [...yml.matchAll(/KSM_BACKUP_SECRET:\s*([^\n]*)/g)].map(m => m[1].trim());
 check(secretUses.length > 0 && secretUses.every(v => v === '${{ secrets.KSM_BACKUP_SECRET }}'),
