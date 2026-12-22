@@ -123,9 +123,11 @@ export function ksmDropWorkBeforeRestore(record?,payload=tournamentPayload()){
   clearTimeout(ksmSaveTimer);setKsmSaveTimer(null);clearTimeout(ksmCloudTimer);setKsmCloudTimer(null);clearTimeout(ksmQueuedSaveRetryTimer);setKsmQueuedSaveRetryTimer(null);
   const pending=ksmCloudSavePending;setKsmCloudSavePending(null);pending?.resolvers.forEach(resolve=>resolve(false));setKsmConfirmedMutationVersion(Math.max(ksmConfirmedMutationVersion,ksmLocalMutationVersion));setKsmOutboxMutationVersion(0);
   ksmClearRestoreMark();
-  writeCloudDiagnosticsState({stage:'Local changes replaced by Undo regenerate',serverRevision:Number(record?.revision||0)});
-  if(kept)showKsmToast('Undo regenerate on another device replaced this device’s unsaved changes (kept in the recovery file).',6000,true);
-  else ksmOfferRecoveryDownload('Undo regenerate on another device replaced this device’s unsaved changes. This device is out of storage: download the recovery file to keep them.');
+  // #261: a restore from the Restore points list names its point (restored.checkpoint); Undo regenerate does not.
+  const what=record?.restored?.checkpoint!=null?'A restore':'Undo regenerate';
+  writeCloudDiagnosticsState({stage:`Local changes replaced by ${what==='A restore'?'a restore':'Undo regenerate'}`,serverRevision:Number(record?.revision||0)});
+  if(kept)showKsmToast(`${what} on another device replaced this device’s unsaved changes (kept in the recovery file).`,6000,true);
+  else ksmOfferRecoveryDownload(`${what} on another device replaced this device’s unsaved changes. This device is out of storage: download the recovery file to keep them.`);
 }
 // A download needs the director's tap (iPad Safari blocks one started by the app): a button in the toast.
 function ksmOfferRecoveryDownload(message?){

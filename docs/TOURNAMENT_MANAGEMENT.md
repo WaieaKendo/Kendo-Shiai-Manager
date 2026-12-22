@@ -80,7 +80,7 @@ For a cloud tournament the server keeps the tournament as it was just before the
 
 ### Restore points
 
-For a cloud tournament a director (the same sessions that see Undo regenerate) also sees **Restore points** in the Danger zone (#261): the server's automatic points (Before Generate, a division started, a division finished, Before a restore), newest first, each with its time and finished-match count. Restore asks first; the tournament it replaces is kept as a "Before a restore" point. If another device saved meanwhile, nothing is restored and the list reloads.
+For a cloud tournament a director (the same sessions that see Undo regenerate) also sees **Restore points** in the Danger zone (#261): the server's automatic points (Before Generate, a division started, a division finished, Before a restore), newest first, each with its time and finished-match count. Restore asks first (with the finished-match count of the point and of the tournament now); the tournament it replaces is kept as a "Before a restore" point (also when the point is the live Undo regenerate one), and if the server cannot keep that copy nothing is restored and the director is asked to try again. The restore replaces the tournament the director saw when pressing Restore: this device's own unsaved change is saved first, and if another device's save reaches the server before the restore (before or during that save), nothing is restored, the app says the tournament changed and the list reloads. Other devices that had unsaved work say "A restore on another device" replaced it (kept in the recovery file), as after Undo regenerate.
 
 ## Clear Registration, Clear Teams, Clear Exhibitions
 

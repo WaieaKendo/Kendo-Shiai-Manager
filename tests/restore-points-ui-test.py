@@ -213,7 +213,7 @@ def main():
             if route.request.method == 'PUT' and not remote_saved:
                 record = fetch_record(base, tid)
                 payload = record['payload']
-                payload['setup']['notes'] = 'saved by another device during the flush'
+                payload['state']['competitors'] = payload['state']['competitors'] + [{'name': 'Remote entry', 'dojo': 'Remote Dojo', 'division': 'Kids', 'seed': '', 'status': 'Checked'}]
                 remote_saved.append(put_record(base, tid, payload, record['revision'], client_id='other-director', name='Other director'))
             route.continue_()
         director.page.route(f'**/api/tournaments/{tid}', other_device_saves_first)
@@ -224,7 +224,7 @@ def main():
         director.seen_dialogs.clear()
         # A change of this device, still unsaved when Restore is clicked (same task: no autosave in between).
         director.page.evaluate("""id => {
-          KSMTest.app.setPeople({competitors: [...KSMTest.app.state.competitors, {name: 'Late entry', dojo: 'Late Dojo', division: 'Kids', seed: '', status: 'Checked'}]});
+          KSMTest.app.ksmSetSetting('tLocation', 'Late venue');
           KSMTest.saveNow('director edit');
           document.querySelector(`[data-testid="setup-restore-points"] [data-testid="restore-point"][data-id="${id}"] [data-testid="restore-point-restore"]`).click();
         }""", target['id'])
@@ -236,8 +236,9 @@ def main():
         flushed = fetch_record(base, tid)
         assert len(sent) == restores_sent, f'a restore was sent after another device saved during the flush: {sent[restores_sent:]}'
         assert not flushed.get('restored') or flushed['restored']['revision'] <= flush_start['revision'], flushed.get('restored')
-        assert flushed['payload']['setup'].get('notes') == 'saved by another device during the flush', 'the other device\'s save was replaced'
-        assert any(c['name'] == 'Late entry' for c in flushed['payload']['competitors']), 'this device\'s change was not saved'
+        names = [c['name'] for c in flushed['payload']['state']['competitors']]
+        assert 'Remote entry' in names, f'the other device\'s save was replaced: {names}'
+        assert flushed['payload']['setup'].get('tLocation') == 'Late venue', f"this device's change was not saved: {flushed['payload']['setup']}"
 
         # ---- a list restore of the live #129 regenerate point keeps a "Before a restore" point too
         record = fetch_record(base, tid)

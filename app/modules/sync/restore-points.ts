@@ -2,7 +2,10 @@ import {cloudHeaders} from '../auth/auth0-access.ts';
 import {applyRemoteCloudRecord,flushCloudOutbox,ksmAnnounceTournamentGone,ksmCloudTimer,ksmSaveTimer,saveTournamentToCloudWithReason,setKsmCloudTimer,setKsmSaveTimer,showKsmToast} from './cloud-realtime-save-and-load.ts';
 import {cloudSession,readOutbox} from './cloud-session-and-autosave.ts';
 import {localChangesPending} from './sync-state-and-rebase.ts';
-import {ksmApplyRestoredRecord,ksmRestoreTime,ksmUndoRegenerateOffered} from './undo-regenerate.ts';
+import {ksmApplyRestoredRecord,ksmRefreshRestorePoint,ksmRestoreTime,ksmUndoRegenerateOffered} from './undo-regenerate.ts';
+import {getState} from '../../store/index.ts';
+import {selectAllMatches} from '../selectors.ts';
+import * as KSMEngine from '../../engine/index.ts';
 import {restorePointLabel,restorePointMatches,restorePointOutcome,restorePointRequestBody,type RestorePoint} from '../../engine/restore-points.ts';
 // #261 part 2: Setup → Advanced → Danger zone → Restore points. The server's automatic restore points
 // (GET /checkpoints, newest first) for a director (the same sessions as Undo regenerate); Restore sends
@@ -19,6 +22,8 @@ export async function ksmRefreshRestorePoints(){
       const body=response.ok?await response.json():null;
       if(id!==cloudSession.tournamentId)return;
       if(Array.isArray(body?.checkpoints))ksmRestorePoints={tournamentId:id,points:body.checkpoints};
+      // No longer a director here (the session ended or lost access): the rows loaded before go.
+      else if(response.status===401||response.status===403)ksmRestorePoints=null;
     }catch(_){}
   }
   ksmRenderRestorePoints();
@@ -51,15 +56,29 @@ async function ksmRestoreFromPoint(point:RestorePoint){
   if(ksmRestorePointsBusy)return;
   if(!navigator.onLine){alert('Restore needs a connection.');return}
   const label=restorePointLabel(point);
-  if(!confirm(`Restore "${label}" (${ksmRestoreTime(point.takenAt)}, ${restorePointMatches(point.finishedMatches)})? The tournament goes back to how it was then. Everything done since is replaced on every device. The tournament as it is now is kept as a "Before a restore" point.`))return;
+  // The tournament the director sees when pressing Restore (its revision): the restore replaces that one.
+  const id=cloudSession.tournamentId;
+  let revision=Number(cloudSession.revision||0);
+  const now=KSMEngine.finishedMatchSummary(selectAllMatches(getState())).total;
+  if(!confirm(`Restore "${label}" (${ksmRestoreTime(point.takenAt)}, ${restorePointMatches(point.finishedMatches)})? The tournament goes back to how it was then. Everything done since (${restorePointMatches(now)} now) is replaced on every device. The tournament as it is now is kept as a "Before a restore" point.`))return;
   ksmRestorePointsBusy=true;ksmRenderRestorePoints();
+  const changed=()=>alert('The tournament changed on another device since you pressed Restore. Nothing was restored. Check the tournament and the list, then restore again.');
   try{
-    // This device's own unsaved work is sent first (the server copy is what the restore replaces).
-    if(localChangesPending()){clearTimeout(ksmSaveTimer);setKsmSaveTimer(null);clearTimeout(ksmCloudTimer);setKsmCloudTimer(null);if(readOutbox())await flushCloudOutbox();if(localChangesPending())await saveTournamentToCloudWithReason('Before restore',true)}
+    // This device's own unsaved work is sent first (the server copy is what the restore replaces). Each
+    // own save moves the revision by one; a step that moves it further means another device's save came
+    // in (a 409 and rebase, or a live update applied meanwhile), so the restore is refused. Kept simple:
+    // a remote update applied during a step that made no save of this device's own is not told apart.
+    const step=async(save:()=>Promise<unknown>)=>{const before=Number(cloudSession.revision||0);if(before!==revision)return false;await save();const after=Number(cloudSession.revision||0);if(after>before+1)return false;revision=after;return true};
+    if(localChangesPending()){
+      clearTimeout(ksmSaveTimer);setKsmSaveTimer(null);clearTimeout(ksmCloudTimer);setKsmCloudTimer(null);
+      if(readOutbox()&&!(await step(()=>flushCloudOutbox()))){changed();return}
+      if(localChangesPending()&&!(await step(()=>saveTournamentToCloudWithReason('Before restore',true)))){changed();return}
+    }
+    if(id!==cloudSession.tournamentId)return;
     if(localChangesPending()){alert('This device has changes that are not saved yet. Wait until they are saved, then try again.');return}
-    const id=cloudSession.tournamentId;
+    if(Number(cloudSession.revision||0)!==revision){changed();return}
     let response,parsed=null;
-    try{response=await fetch(`/api/tournaments/${encodeURIComponent(id)}/restore-point`,{method:'POST',headers:cloudHeaders(),body:JSON.stringify(restorePointRequestBody(cloudSession.revision,point))})}
+    try{response=await fetch(`/api/tournaments/${encodeURIComponent(id)}/restore-point`,{method:'POST',headers:cloudHeaders(),body:JSON.stringify(restorePointRequestBody(revision,point))})}
     catch(_){alert('Restore needs a connection. Nothing was changed.');return}
     try{parsed=await response.json()}catch(_){}
     if(id!==cloudSession.tournamentId)return;
@@ -71,7 +90,7 @@ async function ksmRestoreFromPoint(point:RestorePoint){
     if(outcome.kind==='retry'){alert('The server could not keep a copy of the current tournament first, so nothing was restored. Please try again.');return}
     if(outcome.kind==='denied'){alert('Restore needs a director login. Nothing was changed.');return}
     alert(`Restore failed: ${outcome.kind==='failed'?outcome.error:`HTTP ${response.status}`}. Nothing was changed.`);
-  }finally{ksmRestorePointsBusy=false;ksmRefreshRestorePoints()}
+  }finally{ksmRestorePointsBusy=false;ksmRefreshRestorePoint();ksmRefreshRestorePoints()}
 }
 export function initRestorePoints(){
   window.addEventListener('online',()=>ksmRenderRestorePoints());

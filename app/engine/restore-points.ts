@@ -35,6 +35,6 @@ export function restorePointOutcome(status: number, body: any): RestorePointOutc
   if (status === 404) return { kind: 'gone' };
   if (status === 503) return { kind: 'retry' };
   if (status === 401 || status === 403) return { kind: 'denied' };
-  if (status === 410) return { kind: 'deleted' };
+  if (status === 410 && body?.code === 'tournament-deleted') return { kind: 'deleted' };
   return { kind: 'failed', error: String(body?.error || `HTTP ${status}`) };
 }
