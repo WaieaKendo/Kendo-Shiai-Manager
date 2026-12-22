@@ -56,7 +56,7 @@ export async function ksmRefreshRestorePoint(){
   return ksmRestorePoint;
 }
 function ksmLiveRestorePoint(){const point=ksmRestorePoint;return point&&point.tournamentId===cloudSession.tournamentId&&ksmUndoRegenerateOffered()&&Date.parse(point.expiresAt)>Date.now()?point:null}
-function ksmRestoreTime(value?){const date=new Date(value),today=new Date();const time=date.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});return date.toDateString()===today.toDateString()?time:`${date.toLocaleDateString([], {weekday:'short'})} ${time}`}
+export function ksmRestoreTime(value?){const date=new Date(value),today=new Date();const time=date.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});return date.toDateString()===today.toDateString()?time:`${date.toLocaleDateString([], {weekday:'short'})} ${time}`}
 function ksmMatchWord(n?){return `${n} finished ${n===1?'match':'matches'}`}
 // The button and its line are added only while there is something to undo (Setup goldens unchanged).
 export function ksmRenderUndoRegenerate(){
@@ -99,11 +99,11 @@ async function ksmUndoRegenerate(){
 }
 // The restored record replaces this device's tournament as a save would; court positions and current
 // matches come from the restored copy (not a court's local division choice).
-function ksmApplyRestoredRecord(record?){
+export function ksmApplyRestoredRecord(record?,source='undo regenerate'){
   clearLocalCourtDivisions();
   setKsmApplyingRemoteSnapshot(true);
   try{
-    applyTournamentPayload(record.payload,false,{pinnedCourt:pinnedCourt(),preserveLocalDivision:false,source:'undo regenerate'});restorePinnedCourt();ksmStoreAutosave(record.payload);
+    applyTournamentPayload(record.payload,false,{pinnedCourt:pinnedCourt(),preserveLocalDivision:false,source});restorePinnedCourt();ksmStoreAutosave(record.payload);
     cloudSession.revision=Number(record.revision||0);cloudSession.updatedAt=record.updatedAt;persistCloudSession();rememberCloudBase(record);ksmCacheTournament(record);
     setKsmConfirmedMutationVersion(Math.max(ksmConfirmedMutationVersion,ksmLocalMutationVersion));setKsmLastSuccessfulSaveAt(Date.parse(record.updatedAt)||Date.now());setKsmSaveStatusMode('saved');renderPersistentSaveStatus();
   }finally{setKsmApplyingRemoteSnapshot(false)}

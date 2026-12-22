@@ -74,6 +74,7 @@ import {applyRemoteCloudRecord,applyTournamentPayload,closeCloudModal,cloudDiagn
 import {applySetupSnapshot,autoSaveTournament,clearOutbox,cloudSession,downloadRecoveryFile,getSetupSnapshot,initCloudSession,initSetupSettings,ksmSetSetting,ksmSetting,ksmSessionRole,markLocalSave,persistCloudSession,readOutbox,renderPersistentSaveStatus,saveNow,setConnectionStatus,setKsmSessionRole,tournamentPayload,tournamentSettings,updateSaveStatus,writeOutbox} from './modules/sync/cloud-session-and-autosave.ts';
 import {KSM_AUTOSAVE_CLOUD_ID,KSM_CLOUD_OUTBOX_KEY,KSM_CLOUD_SESSION_KEY,KSM_MERGE_LABELS,KSM_SAVE_KEY,applyCourtSides,cloneJson,historyEntryIdentity,isValidMatchObject,ksmDeferredSyncRecord,ksmKeepRestoreRecovery,ksmRestoreRecoveries,localChangesPending,localCourtDivision,matchBelongsToCourtInState,matchHasSyncIdentity,matchSyncIdentity,mergeLocalEditsThreeWay,nextReadyIndexInState,normalizeCourt,pinCourtLocally,rebaseLocalPayloadOnRecord,redOnLeftForCourt,rememberLocalCourtDivision,replayCourtMatchOps,setKsmDeferredSyncRecord} from './modules/sync/sync-state-and-rebase.ts';
 import {KSM_TAB_ID,initTwoTabs,ksmOutboxKey,ksmReleaseReplaceBackups,ksmWriterId} from './modules/sync/two-tabs.ts';
+import {initRestorePoints} from './modules/sync/restore-points.ts';
 import {initUndoRegenerate,ksmRefreshRestorePoint,ksmRenderUndoRegenerate,ksmUndoRegenerateOffered} from './modules/sync/undo-regenerate.ts';
 import {scheduleAutoSave,scheduleAutoSaveOriginal} from './modules/sync/cloud-session-and-autosave.ts';
 
@@ -100,6 +101,7 @@ initEmptyState();
 // #129 part 3: Undo regenerate lives in app/modules/sync/undo-regenerate.js (step 3d of #136). Its listeners are
 // added here, where this file used to load, so they keep their place among the app's other listeners.
 initUndoRegenerate();
+initRestorePoints();
 
 // The Setup field: the document's capture listener has dispatched the new value (state.teamAwardMode is a getter over it,
 // #15 PR 8b) and its inline handler has run saveSetup(); the document's change listener has scheduled the autosave, which then carries the new bouts with the new mode.
