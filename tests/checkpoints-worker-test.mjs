@@ -1,0 +1,291 @@
+// #261 PR 1: automatic restore points in the tournament Durable Object (src-worker.js TournamentState).
+//
+// Runs the real src-worker.js in-process (tests/lib/worker-runtime.mjs). On every PUT /snapshot the
+// DO asks app/engine/checkpoints.ts stageChanges(stored, incoming) and keeps one point per stage:
+// - storage 'checkpoint:<id>' holds a record (before-generate: the record the save replaces;
+//   division-start / division-finish: the saved record), and 'checkpoints' is the index
+//   [{ id, kind, division, revision, takenAt, finishedMatches }];
+// - at most 12 points: the newest before-generate and the last division-finish of each division
+//   are always kept, the oldest of the others go first;
+// - #129's 24 h regenerate point ('restorePoint') is listed with them (kind before-generate, one
+//   entry, not a second copy) and keeps its Undo behaviour (tests/restore-point-test.mjs);
+// - GET /api/tournaments/<id>/checkpoints ({ checkpoints: [...] }) needs write access (staff session,
+//   Auth0 director/admin); spectators get 403;
+// - POST /restore-point { revision, restorePointId: <checkpoint id> } writes it back as revision + 1
+//   with `restored`, broadcasts it; a stale revision is 409, an unknown id 404;
+// - Delete tournament and the admin reset leave no checkpoint:* key; a record near the 2 MB value
+//   limit still saves (its point is skipped or refused, never the save).
+// Run it with `node --experimental-strip-types tests/checkpoints-worker-test.mjs` (tests/run-all.mjs does).
+import assert from 'node:assert/strict';
+import { createInProcessApi } from './lib/worker-runtime.mjs';
+import { mockAuth0 } from './lib/mock-auth0.mjs';
+
+const PASSWORD = 'checkpoint-pass';
+const VALUE_LIMIT = 2 * 1024 * 1024;  // Durable Object storage: 2 MB per value
+let passed = 0;
+async function test(name, fn) {
+  try { await fn(); console.log(`PASS ${name}`); passed++; }
+  catch (err) { console.log(`FAIL ${name}\n     ${err.stack?.split('\n').slice(0, 4).join('\n     ')}`); process.exitCode = 1; }
+}
+const body = async res => { const text = await res.text(); try { return JSON.parse(text); } catch { return text; } };
+const pool = (division, i, done) => ({ division, pool: 'A', type: 'individual', white: `${division} W${i}`, red: `${division} R${i}`, wp: done ? ['M'] : [], rp: [], done });
+const final = (division, done) => ({ division, type: 'individual', championship: true, position: 'Final', white: `${division} W0`, red: `${division} W1`, wp: done ? ['M'] : [], rp: [], done });
+// divisions: { Open: { done: 0..3, final: bool } }; generated false has no matches yet.
+function tourney({ generated = true, name = 'Taikai', divisions = { Open: {} }, notes } = {}) {
+  const allMatches = {};
+  if (generated) for (const [d, { done = 0, final: f = false }] of Object.entries(divisions)) allMatches[d] = [0, 1, 2].map(i => pool(d, i, i < done)).concat(final(d, f));
+  return { schemaVersion: '1.1', engineVersion: '4.1.0', setup: { tName: name, ...(notes ? { notes } : {}) }, state: { generated, allMatches } };
+}
+const registered = tourney({ generated: false, name: 'Registered' });
+const checkpointKeys = storage => [...storage.map.keys()].filter(k => k.startsWith('checkpoint:'));
+const label = e => (e.division ? `${e.kind}:${e.division}` : e.kind);
+
+async function withApi(options, fn) { return fn(await createInProcessApi(options)); }
+
+// ---------------------------------------------------------------------------
+// Staff-key mode (no Auth0)
+// ---------------------------------------------------------------------------
+await withApi({}, async api => {
+  const staff = (key, extra = {}) => ({ 'x-ksm-role': 'staff', 'x-ksm-session-key': key, 'x-ksm-client-id': 'director-tab', 'x-ksm-client-name': 'Director', ...extra });
+  async function create(payload = registered) {
+    const res = await api.call('POST', '/api/tournaments', { body: { staffPassword: PASSWORD, engineVersion: '4.1.0', payload } });
+    assert.equal(res.status, 200);
+    return { id: (await body(res)).tournamentId, token: res.headers.get('x-ksm-session-token') };
+  }
+  const put = (t, revision, payload, extra = {}) => api.call('PUT', `/api/tournaments/${t.id}`, { headers: staff(t.token), body: { tournamentId: t.id, revision, engineVersion: '4.1.0', payload, ...extra } });
+  const revisionOf = async t => (await body(await api.call('GET', `/api/tournaments/${t.id}`))).revision;
+  // Saves each payload on the current revision; returns the last revision written.
+  async function saveAll(t, payloads) {
+    for (const p of payloads) { const res = await put(t, await revisionOf(t), p); assert.equal(res.status, 200, JSON.stringify(await body(res))); }
+    return revisionOf(t);
+  }
+  const list = (t, headers = staff(t.token)) => api.call('GET', `/api/tournaments/${t.id}/checkpoints`, { headers });
+  const index = async t => (await api.storage(t.id).get('checkpoints')) || [];
+  const restore = (t, revision, restorePointId, headers = staff(t.token)) => api.call('POST', `/api/tournaments/${t.id}/restore-point`, { headers, body: { revision, restorePointId } });
+
+  await test('each stage save keeps exactly one point; a retried or ordinary save keeps none', async () => {
+    const t = await create();
+    const storage = api.storage(t.id);
+    assert.equal((await put(t, 1, tourney())).status, 200);  // Generate
+    let points = await index(t);
+    assert.deepEqual(points.map(label), ['before-generate']);
+    assert.equal(points[0].revision, 1, 'before-generate keeps the record the save replaced');
+    assert.equal(points[0].finishedMatches, 0);
+    assert.ok(points[0].id && points[0].takenAt, JSON.stringify(points[0]));
+    assert.deepEqual((await storage.get(`checkpoint:${points[0].id}`)).payload, registered);
+    // The same Generate sent again (its first answer was lost) and an ordinary save: no point.
+    assert.equal((await put(t, 2, tourney())).status, 200);
+    assert.equal((await put(t, 3, tourney({ name: 'Renamed' }))).status, 200);
+    assert.equal((await put(t, 3, tourney())).status, 409, 'a stale save');
+    assert.equal((await index(t)).length, 1);
+    // The first finished match of Open: division-start keeps the saved record.
+    const started = tourney({ divisions: { Open: { done: 1 } } });
+    assert.equal((await put(t, 4, started)).status, 200);
+    points = await index(t);
+    assert.deepEqual(points.map(label), ['before-generate', 'division-start:Open']);
+    assert.equal(points[1].division, 'Open');
+    assert.equal(points[1].revision, 5);
+    assert.equal(points[1].finishedMatches, 1);
+    assert.deepEqual((await storage.get(`checkpoint:${points[1].id}`)).payload, started);
+    assert.equal((await put(t, 5, structuredClone(started))).status, 200, 'retry');
+    assert.equal((await put(t, 6, tourney({ divisions: { Open: { done: 3 } } }))).status, 200, 'more matches');
+    assert.equal((await index(t)).length, 2);
+    // The Final: division-finish.
+    const finished = tourney({ divisions: { Open: { done: 3, final: true } } });
+    assert.equal((await put(t, 7, finished)).status, 200);
+    assert.equal((await put(t, 8, finished)).status, 200, 'retry');
+    points = await index(t);
+    assert.deepEqual(points.map(label), ['before-generate', 'division-start:Open', 'division-finish:Open']);
+    assert.equal(points[2].revision, 8);
+    assert.equal(points[2].finishedMatches, 4);
+    assert.deepEqual((await storage.get(`checkpoint:${points[2].id}`)).payload, finished);
+    assert.deepEqual(checkpointKeys(storage).sort(), points.map(p => `checkpoint:${p.id}`).sort(), 'every index entry has its copy, and no copy is left without one');
+    // The list route shows the same points.
+    const res = await list(t);
+    assert.equal(res.status, 200);
+    assert.deepEqual((await body(res)).checkpoints.map(p => p.id).sort(), points.map(p => p.id).sort());
+  });
+
+  await test('retention: 12 points; the newest before-generate and each division\'s last finish survive', async () => {
+    const divisions = Array.from({ length: 8 }, (_, d) => `D${d}`);
+    const state = Object.fromEntries(divisions.map(d => [d, { done: 0, final: false }]));
+    const t = await create();
+    const saves = [tourney({ divisions: structuredClone(state) })];  // Generate
+    for (const d of divisions) {
+      state[d] = { done: 1, final: false }; saves.push(tourney({ divisions: structuredClone(state) }));
+      state[d] = { done: 3, final: true }; saves.push(tourney({ divisions: structuredClone(state) }));
+    }
+    await saveAll(t, saves);  // 17 stages: BG, then start and finish of D0..D7
+    let points = await index(t);
+    assert.equal(points.length, 12, points.map(label).join(', '));
+    const kept = points.map(label).sort();
+    assert.deepEqual(kept, ['before-generate', ...divisions.map(d => `division-finish:${d}`), 'division-start:D5', 'division-start:D6', 'division-start:D7'].sort());
+    assert.equal(checkpointKeys(api.storage(t.id)).length, 12, 'a dropped point left its copy behind');
+    const firstFinishD0 = points.find(p => label(p) === 'division-finish:D0').id;
+    // D0's Final reopened and finished again: the new finish is protected, the old one is not (and is the oldest).
+    state.D0 = { done: 3, final: false };
+    await saveAll(t, [tourney({ divisions: structuredClone(state) })]);
+    state.D0 = { done: 3, final: true };
+    await saveAll(t, [tourney({ divisions: structuredClone(state) })]);
+    points = await index(t);
+    assert.equal(points.length, 12);
+    assert.equal(points.some(p => p.id === firstFinishD0), false, 'the earlier D0 finish was kept over newer points');
+    assert.equal(points.filter(p => label(p) === 'division-finish:D0').length, 1);
+    assert.ok(points.some(p => label(p) === 'before-generate'), 'the only before-generate was dropped');
+    assert.equal(checkpointKeys(api.storage(t.id)).length, 12);
+  });
+
+  await test('the list needs write access: spectators, no key and a wrong key are refused', async () => {
+    const t = await create();
+    await put(t, 1, tourney());
+    const ok = await list(t);
+    assert.equal(ok.status, 200);
+    assert.equal((await body(ok)).checkpoints.length, 1);
+    for (const headers of [{}, { 'x-ksm-role': 'spectator' }, { 'x-ksm-role': 'spectator', 'x-ksm-session-key': t.token }, staff('')]) {
+      assert.equal((await list(t, headers)).status, 403, JSON.stringify(headers));
+    }
+    const wrong = await list(t, staff('ksmst_not-a-session'));
+    assert.ok([401, 403].includes(wrong.status), String(wrong.status));
+  });
+
+  await test('restore by id writes the point as revision + 1 with `restored` and broadcasts it', async () => {
+    const t = await create();
+    const started = tourney({ divisions: { Open: { done: 1 } } });
+    await saveAll(t, [tourney(), started, tourney({ divisions: { Open: { done: 3 } } }), tourney({ divisions: { Open: { done: 3 } }, name: 'Later' })]);
+    const points = await index(t);
+    const start = points.find(p => label(p) === 'division-start:Open');
+    assert.ok(start, points.map(label).join(', '));
+    const current = await revisionOf(t);
+    const court = await api.openSocket(t.id, { role: 'spectator', clientId: 'court-a' });
+    const res = await restore(t, current, start.id, staff(t.token, { 'x-ksm-client-id': 'admin-phone', 'x-ksm-client-name': 'Admin phone' }));
+    assert.equal(res.status, 200, JSON.stringify(await body(res.clone())));
+    const record = await body(res);
+    assert.equal(record.revision, current + 1);
+    assert.deepEqual(record.payload, started);
+    assert.equal(record.updatedBy.name, 'Admin phone');
+    assert.equal(record.restored.revision, current + 1);
+    assert.equal(record.restored.fromRevision, start.revision);
+    assert.deepEqual((await api.storage(t.id).get('record')).payload, started);
+    const message = await court.waitFor(m => m.type === 'snapshot' && m.record.revision === current + 1);
+    assert.deepEqual(message.record.payload, started);
+    await court.close();
+    // The before-generate point goes back to registration.
+    const generate = points.find(p => label(p) === 'before-generate');
+    const back = await restore(t, current + 1, generate.id);
+    assert.equal(back.status, 200);
+    assert.deepEqual((await body(back)).payload, registered);
+  });
+
+  await test('restore by id: a stale revision is 409 with the record, an unknown id 404; neither writes', async () => {
+    const t = await create();
+    const current = await saveAll(t, [tourney(), tourney({ divisions: { Open: { done: 1 } } })]);
+    const [point] = await index(t);
+    assert.ok(point, 'no point was kept');
+    const stale = await restore(t, current - 1, point.id);
+    assert.equal(stale.status, 409);
+    assert.equal((await body(stale)).record.revision, current);
+    const unknown = await restore(t, current, 'no-such-point');
+    assert.equal(unknown.status, 404);
+    assert.equal(await revisionOf(t), current, 'a refused restore wrote a revision');
+    assert.equal((await restore(t, current, point.id, { 'x-ksm-role': 'spectator' })).status, 403);
+  });
+
+  await test("#129's regenerate point is in the list once and Undo regenerate still works", async () => {
+    const played = tourney({ divisions: { Open: { done: 2 } } });
+    const t = await create();
+    const current = await saveAll(t, [tourney(), played]);
+    const before = (await index(t)).length;
+    assert.equal(before, 2, 'Generate and the start of Open');
+    assert.equal((await put(t, current, tourney(), { restorePoint: 'regenerate', restorePointId: 'regen-1' })).status, 200);
+    const shown = (await body(await api.call('GET', `/api/tournaments/${t.id}/status`, { headers: staff(t.token) }))).restorePoint;
+    assert.equal(shown.id, 'regen-1');
+    const listed = (await body(await list(t))).checkpoints;
+    const regen = listed.filter(p => p.id === 'regen-1');
+    assert.equal(regen.length, 1, JSON.stringify(listed));
+    assert.equal(regen[0].kind, 'before-generate');
+    assert.equal(regen[0].revision, current);
+    assert.equal(regen[0].finishedMatches, 2);
+    assert.equal(listed.filter(p => p.kind === 'before-generate').length, 2, 'the regenerate was kept twice, or the first Generate dropped');
+    // Undo regenerate as before (#129): the played draw comes back.
+    const res = await restore(t, current + 1, 'regen-1');
+    assert.equal(res.status, 200);
+    assert.deepEqual((await body(res)).payload, played);
+    assert.equal(await api.storage(t.id).get('restorePoint'), undefined);
+  });
+
+  await test('Delete tournament and the admin reset leave no checkpoint behind', async () => {
+    const t = await create();
+    await saveAll(t, [tourney(), tourney({ divisions: { Open: { done: 1 } } })]);
+    assert.equal(checkpointKeys(api.storage(t.id)).length, 2, 'no points were kept to delete');
+    assert.equal((await api.call('DELETE', `/api/tournaments/${t.id}`, { headers: staff(t.token) })).status, 200);
+    assert.deepEqual([...api.storage(t.id).map.keys()], ['deletedAt']);
+    assert.equal((await list(t)).status, 410);
+    const u = await create();
+    await saveAll(u, [tourney(), tourney({ divisions: { Open: { done: 1 } } })]);
+    assert.equal(checkpointKeys(api.storage(u.id)).length, 2, 'no points were kept to reset');
+    assert.equal((await api.call('DELETE', '/api/admin/reset', { headers: { 'x-ksm-reset-key': 'test-reset-key' } })).status, 200);
+    assert.deepEqual([...api.storage(u.id).map.keys()], []);
+  });
+
+  await test('a record near the 2 MB value limit still saves; its point is skipped or refused cleanly', async () => {
+    const t = await create();
+    const storage = api.storage(t.id), original = storage.put.bind(storage);
+    const size = value => Buffer.byteLength(JSON.stringify(value));
+    // As Cloudflare: a value over the limit is refused, and a multi-key put writes nothing.
+    storage.put = async (key, value) => {
+      const entries = key && typeof key === 'object' ? Object.entries(key) : [[key, value]];
+      for (const [k, v] of entries) if (size(v) > VALUE_LIMIT) throw new Error(`value too large: ${k} is ${size(v)} bytes`);
+      return original(key, value);
+    };
+    try {
+      assert.equal((await put(t, 1, tourney({ notes: 'x' }))).status, 200);  // Generate (a small point)
+      // Pad the next save so its stored record is just under the limit: a copy with any metadata is over it.
+      const overhead = size(await storage.get('record')) - 1;
+      const big = tourney({ divisions: { Open: { done: 1 } }, notes: 'x'.repeat(VALUE_LIMIT - 64 - overhead) });
+      const res = await put(t, 2, big);
+      assert.equal(res.status, 200, String(await body(res)).slice(0, 200));
+      const stored = await storage.get('record');
+      assert.equal(stored.revision, 3);
+      assert.ok(size(stored) <= VALUE_LIMIT && size(stored) > VALUE_LIMIT - 1024, `record is ${size(stored)} bytes`);
+      // The earlier point is still there, and the index names only copies that exist.
+      const points = await index(t);
+      assert.ok(points.some(p => label(p) === 'before-generate'), JSON.stringify(points));
+      for (const p of points) assert.ok(await storage.get(`checkpoint:${p.id}`), `index entry ${label(p)} has no copy`);
+      // The tournament goes on saving.
+      assert.equal((await put(t, 3, { ...big, setup: { ...big.setup, tName: 'Next' } })).status, 200);
+    } finally { storage.put = original; }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Auth0 accounts: a director or admin lists; an outsider and a spectator do not
+// ---------------------------------------------------------------------------
+{
+  const mock = await mockAuth0();
+  const api = await createInProcessApi({ auth0: { AUTH0_DOMAIN: mock.issuer, AUTH0_AUDIENCE: mock.audience, AUTH0_CLIENT_ID: mock.clientId, ADMIN_EMAILS: 'admin@example.com' } });
+  const jwt = {};
+  for (const email of ['admin@example.com', 'director@example.com', 'outsider@example.com']) jwt[email.split('@')[0]] = await mock.token(email);
+  const headers = token => (token ? { authorization: `Bearer ${token}`, 'x-ksm-role': 'staff' } : {});
+  try {
+    const created = await api.call('POST', '/api/tournaments', { headers: headers(jwt.admin), body: { payload: registered, revision: 0 } });
+    assert.equal(created.status, 200);
+    const id = (await body(created)).tournamentId;
+    assert.equal((await api.call('PUT', `/api/tournaments/${id}/visibility`, { headers: headers(jwt.admin), body: { isPublic: true } })).status, 200);
+    assert.equal((await api.call('POST', `/api/tournaments/${id}/directors`, { headers: headers(jwt.admin), body: { email: 'director@example.com' } })).status, 200);
+    const list = token => api.call('GET', `/api/tournaments/${id}/checkpoints`, { headers: headers(token) });
+
+    await test('Auth0: a director and an admin list the points; an outsider and a spectator get 403', async () => {
+      assert.equal((await api.call('PUT', `/api/tournaments/${id}`, { headers: headers(jwt.director), body: { revision: 1, payload: tourney() } })).status, 200);
+      for (const token of [jwt.director, jwt.admin]) {
+        const res = await list(token);
+        assert.equal(res.status, 200);
+        assert.deepEqual((await body(res)).checkpoints.map(label), ['before-generate']);
+      }
+      for (const token of [jwt.outsider, '']) assert.equal((await list(token)).status, 403);
+    });
+  } finally { await mock.close?.(); }
+}
+
+console.log(`\nAutomatic restore points (#261): ${passed} passed`);
+if (process.exitCode) process.exit(process.exitCode);
+process.exit(0);
