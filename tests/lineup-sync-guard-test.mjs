@@ -186,5 +186,50 @@ const freshClaim = () => ({ clientId: 'court-b-tablet', tabId: 'x', name: 'Court
   check(!told(), '9: no Lineup notice');
 }
 
+// Review findings (#216 PR B review).
+const LINEUP_ID = context.historyEntryIdentity(LINEUP);
+const inStacks = (s, id) => [...(s.courtActionHistory?.A || []), ...(s.courtRedoHistory?.A || [])].some(e => context.historyEntryIdentity(e) === id);
+
+// 10. A second 409: the rebased copy (with the dropped Lineup) meets the server again. The other device's lineup stays.
+{
+  const server = matches(); server[3] = { ...server[3], white: 'Their F', lineupSet: true };
+  const once = rebase(st({ list: withLineup(), done: [LINEUP] }), st({ list: server }));
+  const r = rebase(clone(once), st({ list: clone(server) }));
+  check(whites(r) === 'Senpo1,Jiho1,Chuken1,Their F,Taisho1', `10: a second rebase does not replay the dropped Lineup (${whites(r)})`);
+  check(!r.allMatches[DIV][2].lineupSet, '10: Chuken not marked lineupSet');
+}
+
+// 11. This device's own saved lineup on the server is its own: a saved Chuken Lineup (a->b), then a pending Fukusho
+// Lineup, then a pending Chuken Lineup (b->c). Both pending entries replay: Fukusho applied, Chuken = c.
+{
+  const cid = idOf(bout(PAIR, 'Chuken')), fid = idOf(bout(PAIR, 'Fukusho'));
+  const SAVED = { format: 'patch-v1', label: 'Lineup: Team 1', court: 'A', when: t(1), clientId: 'court-a', revision: 9, patches: [
+    { path: ['allMatches', DIV, 2, 'white'], before: 'Chuken1', after: 'B', matchIdentity: cid },
+    { path: ['allMatches', DIV, 2, 'lineupSet'], before: MISSING, after: true, matchIdentity: cid },
+  ] };
+  const FUK = { format: 'patch-v1', label: 'Lineup: Team 1', court: 'A', when: t(2), clientId: 'court-a', revision: 10, patches: [
+    { path: ['allMatches', DIV, 3, 'white'], before: 'Fukusho1', after: 'New F', matchIdentity: fid },
+    { path: ['allMatches', DIV, 3, 'lineupSet'], before: MISSING, after: true, matchIdentity: fid },
+  ] };
+  const CHU = { format: 'patch-v1', label: 'Lineup: Team 1', court: 'A', when: t(3), clientId: 'court-a', revision: 10, patches: [
+    { path: ['allMatches', DIV, 2, 'white'], before: 'B', after: 'C', matchIdentity: cid },
+  ] };
+  const local = matches(); local[2] = { ...local[2], white: 'C', lineupSet: true }; local[3] = { ...local[3], white: 'New F', lineupSet: true };
+  const server = matches(); server[2] = { ...server[2], white: 'B', lineupSet: true }; server[5].wp = ['M'];
+  const r = rebase(st({ list: local, done: [SAVED, FUK, CHU] }), st({ list: server, done: [SAVED] }));
+  check(whites(r) === 'Senpo1,Jiho1,C,New F,Taisho1', `11: this device's pending Lineups replay over its own saved one (${whites(r)})`);
+  check(!told(), `11: no "Lineup not applied" notice (${notices.join(' | ')})`);
+}
+
+// 12. After a refusal the dropped Lineup is on neither Undo nor Redo stack (a local Undo/Redo must not write its names).
+{
+  const server = matches(); server[3] = { ...server[3], white: 'Their F', lineupSet: true };
+  const r = rebase(st({ list: withLineup(), done: [LINEUP] }), st({ list: server }));
+  check(!inStacks(r, LINEUP_ID), '12: a dropped Lineup is not on the Undo/Redo stacks');
+  const s6 = withLineup(); s6[0].wp = ['M'];
+  const r6 = rebase(st({ list: matches(), undone: [LINEUP], log: [logEntry('UNDO', LINEUP, t(2))] }), st({ list: s6, done: [LINEUP] }));
+  check(!inStacks(r6, LINEUP_ID), '12: a Lineup whose Undo was dropped is not on the Undo/Redo stacks');
+}
+
 if (failed) process.exit(1);
 console.log(`PASS #216 Lineup sync guard: ${count} checks`);
