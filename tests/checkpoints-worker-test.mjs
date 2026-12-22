@@ -213,6 +213,152 @@ await withApi({}, async api => {
     assert.equal(await api.storage(t.id).get('restorePoint'), undefined);
   });
 
+  // Review findings (#261 PR 1).
+  const DAY = 24 * 60 * 60 * 1000;
+  const consistent = async t => {
+    const ids = (await index(t)).map(p => `checkpoint:${p.id}`).sort();
+    assert.deepEqual(checkpointKeys(api.storage(t.id)).sort(), ids, 'index and copies differ');
+  };
+
+  await test('the pre-regenerate point outlives a second regenerate, Undo and the 24 h expiry; listed once', async () => {
+    const played = tourney({ divisions: { Open: { done: 2 } } });
+    const t = await create();
+    let current = await saveAll(t, [tourney(), played]);
+    assert.equal((await put(t, current, tourney(), { restorePoint: 'regenerate', restorePointId: 'regen-1' })).status, 200);
+    let listed = (await body(await list(t))).checkpoints;
+    assert.equal(listed.filter(p => p.id === 'regen-1').length, 1, JSON.stringify(listed));
+    // A second regenerate replaces #129's point: the first stays a checkpoint with the played draw.
+    current = await revisionOf(t);
+    const regenerated = tourney({ name: 'Second draw' });
+    assert.equal((await put(t, current, regenerated, { restorePoint: 'regenerate', restorePointId: 'regen-2' })).status, 200);
+    assert.equal((await api.storage(t.id).get('restorePoint')).id, 'regen-2');
+    listed = (await body(await list(t))).checkpoints;
+    assert.equal(listed.filter(p => p.id === 'regen-1').length, 1, JSON.stringify(listed.map(label)));
+    assert.equal(listed.filter(p => p.id === 'regen-2').length, 1, JSON.stringify(listed.map(label)));
+    assert.deepEqual((await api.storage(t.id).get('checkpoint:regen-1'))?.payload, played, 'the first regenerate lost its point');
+    // Undo regenerate (#129) of the second: its point stays listed as a checkpoint.
+    current = await revisionOf(t);
+    assert.equal((await restore(t, current, 'regen-2')).status, 200);
+    assert.equal(await api.storage(t.id).get('restorePoint'), undefined);
+    listed = (await body(await list(t))).checkpoints;
+    assert.equal(listed.filter(p => p.id === 'regen-2').length, 1, 'the undone regenerate lost its point');
+    assert.deepEqual((await api.storage(t.id).get('checkpoint:regen-2'))?.payload, tourney(), 'regen-2 keeps the record before it');
+    await consistent(t);
+    // The 24 h expiry: the point is no longer #129's, but stays a checkpoint and restores.
+    const u = await create();
+    current = await saveAll(u, [tourney(), played]);
+    assert.equal((await put(u, current, tourney(), { restorePoint: 'regenerate', restorePointId: 'regen-x' })).status, 200);
+    const clk = { now: Date.now() + DAY + 1000 };
+    api.durableObject(u.id).now = () => clk.now;
+    listed = (await body(await list(u))).checkpoints;
+    assert.equal(listed.filter(p => p.id === 'regen-x').length, 1, 'the expired regenerate point was lost');
+    assert.equal(await api.storage(u.id).get('restorePoint'), undefined);
+    const back = await restore(u, current + 1, 'regen-x');
+    assert.equal(back.status, 200, JSON.stringify(await body(back.clone())));
+    assert.deepEqual((await body(back)).payload, played);
+  });
+
+  await test('an older regenerate point is not undone while a newer regenerate is live (restore-point-changed)', async () => {
+    const t = await create();
+    let current = await saveAll(t, [tourney(), tourney({ divisions: { Open: { done: 2 } } })]);
+    await put(t, current, tourney(), { restorePoint: 'regenerate', restorePointId: 'old' });
+    current = await revisionOf(t);
+    await put(t, current, tourney({ name: 'Again' }), { restorePoint: 'regenerate', restorePointId: 'new' });
+    current = await revisionOf(t);
+    const res = await restore(t, current, 'old');
+    assert.equal(res.status, 409);
+    assert.equal((await body(res)).code, 'restore-point-changed');
+    assert.equal(await revisionOf(t), current);
+  });
+
+  await test('restore by id keeps the record it overwrites as a before-restore point', async () => {
+    const t = await create();
+    const started = tourney({ divisions: { Open: { done: 1 } } });
+    const later = tourney({ divisions: { Open: { done: 3 } }, name: 'Later' });
+    const current = await saveAll(t, [tourney(), started, later]);
+    const start = (await index(t)).find(p => label(p) === 'division-start:Open');
+    assert.equal((await restore(t, current, start.id)).status, 200);
+    const points = await index(t);
+    const saved = points.filter(p => p.kind === 'before-restore');
+    assert.equal(saved.length, 1, points.map(label).join(', '));
+    assert.equal(saved[0].revision, current);
+    assert.deepEqual((await api.storage(t.id).get(`checkpoint:${saved[0].id}`))?.payload, later);
+    await consistent(t);
+    // The restore can itself be undone.
+    const back = await restore(t, current + 1, saved[0].id);
+    assert.equal(back.status, 200);
+    assert.deepEqual((await body(back)).payload, later);
+  });
+
+  await test('retention with 20 finished divisions: protected points exceed 12, the 3 newest others stay', async () => {
+    const divisions = Array.from({ length: 20 }, (_, d) => `D${d}`);
+    const state = Object.fromEntries(divisions.map(d => [d, { done: 0, final: false }]));
+    const t = await create();
+    const saves = [tourney({ divisions: structuredClone(state) })];
+    for (const d of divisions) {
+      state[d] = { done: 1, final: false }; saves.push(tourney({ divisions: structuredClone(state) }));
+      state[d] = { done: 3, final: true }; saves.push(tourney({ divisions: structuredClone(state) }));
+    }
+    await saveAll(t, saves);
+    const kept = (await index(t)).map(label).sort();
+    assert.deepEqual(kept, ['before-generate', ...divisions.map(d => `division-finish:${d}`), 'division-start:D17', 'division-start:D18', 'division-start:D19'].sort());
+    await consistent(t);
+    // A new unprotected point is never evicted on creation.
+    const current = await revisionOf(t);
+    const start = (await index(t)).find(p => label(p) === 'division-start:D0');
+    assert.equal(start, undefined);
+    const d19 = (await index(t)).find(p => label(p) === 'division-start:D19');
+    assert.equal((await restore(t, current, d19.id)).status, 200);
+    const after = (await index(t)).map(label);
+    assert.equal(after.filter(l => l === 'before-restore').length, 1, after.join(', '));
+    assert.equal(after.length, 24, after.join(', '));
+    assert.ok(after.includes('division-start:D19') && after.includes('division-start:D18'), after.join(', '));
+    await consistent(t);
+  });
+
+  await test('an unknown id is 404 while #129 has a live point', async () => {
+    const t = await create();
+    const current = await saveAll(t, [tourney(), tourney({ divisions: { Open: { done: 1 } } })]);
+    await put(t, current, tourney(), { restorePoint: 'regenerate', restorePointId: 'live' });
+    const res = await restore(t, current + 1, 'no-such-point');
+    assert.equal(res.status, 404, JSON.stringify(await body(res.clone())));
+    assert.equal((await body(res)).code, 'no-restore-point');
+    assert.equal(await revisionOf(t), current + 1);
+    assert.ok(await api.storage(t.id).get('restorePoint'));
+  });
+
+  await test('a failing checkpoint read never fails a save that was committed', async () => {
+    const t = await create();
+    const storage = api.storage(t.id), original = storage.get.bind(storage);
+    storage.get = async key => { if (key === 'checkpoints') throw new Error('storage read failed'); return original(key); };
+    try {
+      const res = await put(t, 1, tourney());
+      assert.equal(res.status, 200, String(await body(res)).slice(0, 200));
+    } finally { storage.get = original; }
+    assert.equal(await revisionOf(t), 2);
+  });
+
+  await test('a failing stale-copy delete leaves index and copies consistent', async () => {
+    const divisions = Array.from({ length: 8 }, (_, d) => `D${d}`);
+    const state = Object.fromEntries(divisions.map(d => [d, { done: 0, final: false }]));
+    const t = await create();
+    const saves = [tourney({ divisions: structuredClone(state) })];
+    for (const d of divisions) {
+      state[d] = { done: 1, final: false }; saves.push(tourney({ divisions: structuredClone(state) }));
+      state[d] = { done: 3, final: true }; saves.push(tourney({ divisions: structuredClone(state) }));
+    }
+    await saveAll(t, saves);
+    state.D0 = { done: 3, final: false };
+    await saveAll(t, [tourney({ divisions: structuredClone(state) })]);
+    const storage = api.storage(t.id), original = storage.delete.bind(storage);
+    storage.delete = async key => { if (String(key).startsWith('checkpoint:')) throw new Error('delete failed'); return original(key); };
+    try {
+      state.D0 = { done: 3, final: true };
+      await saveAll(t, [tourney({ divisions: structuredClone(state) })]);
+    } finally { storage.delete = original; }
+    await consistent(t);
+  });
+
   await test('Delete tournament and the admin reset leave no checkpoint behind', async () => {
     const t = await create();
     await saveAll(t, [tourney(), tourney({ divisions: { Open: { done: 1 } } })]);
