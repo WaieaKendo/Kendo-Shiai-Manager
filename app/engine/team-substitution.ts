@@ -127,3 +127,40 @@ export function applySubstitution<M extends SubstitutionBout>(matches: readonly 
   for (const e of plan.edits) Object.assign(out[e.index]!, e.patch);
   return out;
 }
+
+/** A roster row as reconcileRosterFollow() reads it. */
+export interface RosterTeam { id?: string; team?: string; teamDivisionId?: string; senpo?: string; jiho?: string; chuken?: string; fukusho?: string; taisho?: string }
+const ROSTER_POSITIONS: readonly TeamPosition[] = ['senpo', 'jiho', 'chuken', 'fukusho', 'taisho'];
+
+/**
+ * After a save conflict's three-way merge (#216 PR B): the roster renames this device made (local differs from base) that
+ * survived the merge (the merged row in `rebasedState.teams` has the local value) are followed again in the rebased copy's
+ * bouts, as ksmFollowRosterEdit() did before the save. A bout that is done, started, claimed by another device or had its
+ * lineup set at the court is not changed. Pure: returns a new `allMatches` (the input is not mutated) and the counts.
+ */
+export function reconcileRosterFollow<M extends SubstitutionBout>(
+  rebasedState: { teams?: readonly RosterTeam[]; allMatches?: Record<string, readonly M[]> },
+  localTeams: readonly RosterTeam[] | undefined, baseTeams: readonly RosterTeam[] | undefined,
+  options: { claimed?: (bout: SubstitutionBout) => boolean } = {},
+): { allMatches: Record<string, M[]>; changed: number; kept: number } {
+  const byDivision = { ...(rebasedState.allMatches || {}) } as Record<string, M[]>;
+  let changed = 0, kept = 0;
+  const merged = new Map((rebasedState.teams || []).filter(t => t?.id).map(t => [t.id, t] as const));
+  const base = new Map((baseTeams || []).filter(t => t?.id).map(t => [t.id, t] as const));
+  for (const local of localTeams || []) {
+    const was = local?.id ? base.get(local.id) : undefined, now = local?.id ? merged.get(local.id) : undefined;
+    if (!was || !now || !now.team) continue;
+    const team = now.team, div = now.teamDivisionId || 'Team Tournament', matches = byDivision[div];
+    if (!Array.isArray(matches) || !matches.length) continue;
+    const changes: SubstitutionChange[] = ROSTER_POSITIONS
+      .filter(p => (local[p] || '') !== (was[p] || '') && (now[p] || '') === (local[p] || ''))
+      .map(p => ({ position: p, to: local[p] || '', from: was[p] || placeholder(team, p) }));
+    if (!changes.length) continue;
+    const plan = planTeamSubstitution(matches, team, changes, options.claimed ? { claimed: options.claimed } : {});
+    kept += plan.kept.length;
+    if (!plan.edits.length) continue;
+    byDivision[div] = applySubstitution(matches, plan);
+    changed += plan.edits.length;
+  }
+  return { allMatches: byDivision, changed, kept };
+}
