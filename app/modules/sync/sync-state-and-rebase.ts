@@ -3,7 +3,7 @@ import {DIVISION_PRESETS} from '../app-state.ts';
 import {ksmSetCurrentCourt,ksmSetPublicCourt} from '../device-actions.ts';
 import {deviceSlice,dispatch,getState} from '../../store/index.ts';
 import {KSM_UNDO_LOG_LIMIT} from '../court/court-scoring-and-history.ts';
-import {ksmAppendMatches,ksmDeleteDivisionMatches,ksmSetDivisionMatches,ksmWriteMatchPaths} from '../court/match-writes.ts';
+import {ksmAppendMatches,ksmDeleteDivisionMatches,ksmSetAllMatches,ksmSetDivisionMatches,ksmWriteMatchPaths} from '../court/match-writes.ts';
 import {repairCompletedMatchResults} from '../engine/engine-result-integrity.ts';
 import {isIndividualPoolTiebreakMatch,normalizeAllIndividualPoolTiebreakOrder,normalizeIndividualPoolTiebreakOrderInState} from '../engine/engine-standings-and-tiebreaks.ts';
 import {ksmLinkParams} from '../links/path-urls.ts';
@@ -12,7 +12,7 @@ import {ksmCarryGrandChampionDraws,ksmNoteGrandChampionPatchDropped,ksmSameGrand
 import {ksmTeamDivisionPayload,ksmTeamInDrawOf} from '../registration/team-divisions.ts';
 import {writeCloudDiagnosticsState} from './cloud-diagnostics.ts';
 import {applyRemoteCloudRecord,isTvSession,ksmCloudSaveInFlight,ksmCloudSavePending,ksmCloudTimer,ksmConfirmedMutationVersion,ksmLocalMutationVersion,ksmSaveTimer,setKsmLocalMutationVersion,showKsmToast} from './cloud-realtime-save-and-load.ts';
-import {cloudSession,persistCloudSession,readOutbox} from './cloud-session-and-autosave.ts';
+import {cloudSession,persistCloudSession,readOutbox,updateSaveStatus} from './cloud-session-and-autosave.ts';
 import {ksmOtherRebaseCourts,ksmOwnHistoryEntry} from './two-tabs.ts';
 import {replaceable} from '../replaceable.ts';
 import * as KSMEngine from '../../engine/index.ts';
@@ -303,8 +303,11 @@ function replayPendingCourtHistory(actions?,undoLog?,localState?,rebasedState?,s
     else applyPatchToStateObject(rebasedState,resolved)};
   const steps=[...actions.map(entry=>({entry,op:null})),...undoLog.map(entry=>({entry,op:entry.kind}))]
     .map((step,i)=>({...step,i})).sort((a,b)=>String(a.entry.when||'').localeCompare(String(b.entry.when||''))||a.i-b.i);
+  const refused=[];
   steps.forEach(({entry,op})=>{
     const patches=entry.patches||[];
+    // #216 PR B: a Lineup (or its Undo/Redo) on a pairing that moved on without this device on the server copy is dropped whole.
+    if(!op||(op==='UNDO'&&applied.has(entry.target))||(op==='REDO'&&undone.has(entry.target))){const why=ksmLineupReplayRefusal(entry,localState,rebasedState);if(why){refused.push(why);return}}
     // A division whose matches the action or the Undo/Redo inserted or removed is replayed by identity (entry.matchOps), not by its index patches.
     const matchOps=entry.matchOps&&typeof entry.matchOps==='object'?entry.matchOps:null;
     const byIndex=patch=>!(matchOps&&patch?.path?.[0]==='allMatches'&&Object.prototype.hasOwnProperty.call(matchOps,patch.path[1]));
@@ -319,6 +322,46 @@ function replayPendingCourtHistory(actions?,undoLog?,localState?,rebasedState?,s
       undone.delete(entry.target);applied.add(entry.target);
     }
   });
+  ksmNoteLineupsRefused(refused);
+}
+// #216 PR B: the court Lineup action through a save conflict. A Lineup changes who fights in one team pairing before it
+// starts; replayed onto a newer server copy it must not rename a pairing that, there, has started, was given its lineup by
+// another device, or is held by another device. Returns the scorer's notice for an entry to drop, or null to replay it.
+function ksmLineupBoutStarted(m?){return !!m?.done||!!m?.wp?.length||!!m?.rp?.length||(m?.type==='kachinuki'&&((Number(m.wIndex)||0)>0||(Number(m.rIndex)||0)>0))}
+const KSM_LINEUP_FIELDS=['white','red','lineupW','lineupR'];
+function ksmLineupReplayRefusal(entry?,localState?,rebasedState?){
+  if(!/^Lineup\b/.test(String(entry?.label||'')))return null;
+  const pairings=new Map(),written=new Map();
+  for(const patch of entry.patches||[]){
+    const path=patch?.path||[];
+    if(path[0]!=='allMatches'||typeof path[2]!=='number')continue;
+    const div=path[1],localArr=localState?.allMatches?.[div]||[];
+    const identity=patch.matchIdentity||matchSyncIdentity(localArr[path[2]]);
+    const local=(identity&&localArr.find(m=>matchHasSyncIdentity(m,identity)))||localArr[path[2]];
+    if(!local?.teamPair)continue;
+    pairings.set(`${div}\u0000${local.teamPair}`,{div,pair:local.teamPair});
+    if(identity&&path.length===4)written.set(`${identity}\u0000${path[3]}`,[...(written.get(`${identity}\u0000${path[3]}`)||[]),patch.before,patch.after]);
+  }
+  const same=(a,b)=>JSON.stringify(a??null)===JSON.stringify(b??null);
+  for(const {div,pair} of pairings.values()){
+    const bouts=(rebasedState?.allMatches?.[div]||[]).filter(m=>m?.teamPair===pair),localArr=localState?.allMatches?.[div]||[];
+    const teams=String(pair).split('|').join(' vs ');
+    if(bouts.some(ksmLineupBoutStarted))return `Lineup not applied: ${teams} has started on another device.`;
+    // A lineup on the server copy is this device's own when each name is the one here or one this entry writes.
+    const ours=m=>{const id=matchSyncIdentity(m),local=id&&localArr.find(l=>matchHasSyncIdentity(l,id));
+      return KSM_LINEUP_FIELDS.every(f=>(local&&same(m[f],local[f]))||(written.get(`${id}\u0000${f}`)||[]).some(v=>same(m[f],v)))};
+    if(bouts.some(m=>m.lineupSet&&!ours(m)))return `Lineup not applied: another device changed the ${teams} lineup first.`;
+    const holder=bouts.map(m=>claimHeldByOther(m)).find(Boolean);
+    if(holder)return `Lineup not applied: ${teams} is being scored on ${holder.name||'another device'}.`;
+  }
+  return null;
+}
+function ksmNoteLineupsRefused(refused?){
+  if(!refused?.length)return;
+  const message=[...new Set(refused)].join(' ');
+  writeCloudDiagnosticsState({stage:'Lineup not applied',lineupRefused:[...new Set(refused)]});
+  updateSaveStatus(message);
+  showKsmToast(message,10000,true);
 }
 /**
  * Applies an Undo/Redo's match changes by identity (courtUndoLogEntry()'s matchOps, 10-) to the server copy, wherever its
@@ -442,6 +485,10 @@ export function mergeLocalEditsThreeWay(rebased?,localPayload?,basePayload?,stru
       if(value===undefined)delete rebased.state[k];else rebased.state[k]=value;
     });
     ksmKeepDrawnTeamAssignments(rebased.state,serverTeams,Array.isArray(structuralReplayed)?structuralReplayed:[],conflicts);
+    // #216 PR B: a Registration roster rename also renamed the team's unstarted bouts (ksmFollowRosterEdit()), but allMatches is
+    // the server's here: follow each rename that survived the merge again (never a started, claimed or lineup-set bout).
+    const follow=KSMEngine.reconcileRosterFollow(rebased.state,localState.teams,baseState.teams,{claimed:b=>!!claimHeldByOther(b)});
+    if(follow.changed)ksmSetAllMatches(follow.allMatches as any,rebased.state);
   }
   Object.assign(rebased.state,KSMEngine.reconcileTeamAssignments(rebased.state,conflicts));
   (rebased.state.teamDivisions||[]).forEach(d=>{rebased.state.divisionCourts=rebased.state.divisionCourts||{};rebased.state.divisionCourts[d.id]=d.court});

@@ -108,3 +108,4 @@ export { findAllBracketProblems, findBracketProblems } from './bracket-health.ts
 export type { BracketNodeSets, BracketProblem, HealthMatch, HealthNode } from './bracket-health.ts';
 export { forgetReopenedHistory, planReopen, REOPEN_REMOVE, REOPEN_SET } from './bracket-reopen.ts';
 export type { ReopenPlan, ReopenStep } from './bracket-reopen.ts';
+export { reconcileRosterFollow } from './team-substitution.ts';
