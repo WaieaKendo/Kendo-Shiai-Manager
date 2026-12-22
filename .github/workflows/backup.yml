@@ -56,17 +56,23 @@ jobs:
           KSM_BACKUP_SECRET: ${{ secrets.KSM_BACKUP_SECRET }}
         run: npm run backup -- "$PRODUCTION_URL" --out "$RUNNER_TEMP/ksm-backups"
       - name: Check the backup
+        if: ${{ !cancelled() }}
         run: |
           dir=$(find "$RUNNER_TEMP/ksm-backups" -mindepth 1 -maxdepth 1 -type d)
           [ "$(printf '%s\n' "$dir" | wc -l)" = 1 ] && [ -n "$dir" ] || { echo "::error::expected one backup folder"; exit 1; }
-          npm run backup:verify -- "$dir"
+          npm run backup:verify -- "$dir" --counts-only
+      # A night where a tournament failed (or the check found a problem) still keeps its encrypted copy:
+      # its manifest names what failed. The job stays red from the failed step.
       - name: Encrypt the backup
+        if: ${{ !cancelled() }}
         env:
           KSM_BACKUP_AGE_RECIPIENT: ${{ vars.KSM_BACKUP_AGE_RECIPIENT }}
         run: |
+          [ -d "$RUNNER_TEMP/ksm-backups" ] || { echo "::error::no backup folder to encrypt"; exit 1; }
           tar -czf - -C "$RUNNER_TEMP" ksm-backups | age -r "$KSM_BACKUP_AGE_RECIPIENT" -o "$RUNNER_TEMP/ksm-backup.tar.gz.age"
           rm -rf "$RUNNER_TEMP/ksm-backups"
       - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() }}
         with:
           name: ksm-backup-${{ github.run_id }}
           path: ${{ runner.temp }}/ksm-backup.tar.gz.age

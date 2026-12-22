@@ -26,6 +26,8 @@ const bool = name => { const i = args.indexOf(name); if (i >= 0) args.splice(i, 
 const restoreTo = flag('--restore')?.replace(/\/+$/, '');
 const onlyId = flag('--id');
 const allowRemote = bool('--allow-remote');
+// --counts-only: the nightly run's log is public, so a problem is counted, never named (ids, file names).
+const countsOnly = bool('--counts-only');
 const dir = args.find(a => !a.startsWith('-'));
 const fail = message => { console.error(message); process.exit(1); };
 if (!dir) fail('usage: npm run backup:verify -- <backup folder> [--restore <local or dev base URL> [--id <tournament id>] [--allow-remote]]');
@@ -73,7 +75,7 @@ for (const f of fs.existsSync(dir) ? fs.readdirSync(dir) : []) {
 console.log(`checked ${records.size}/${rows.length} tournament files in ${dir}`);
 if (!rows.length) console.log('WARNING: this backup holds no tournaments (is that what the server has?)');
 console.log(`accounts list: ${accounts?.included ? `included (${accounts.users} accounts, ${accounts.invites} invites)` : 'NOT included'}; staff password hashes: NOT included`);
-if (problems.length) { for (const p of problems) console.error(`PROBLEM ${p}`); fail(`backup check FAILED (${problems.length} problem${problems.length > 1 ? 's' : ''})`); }
+if (problems.length) { if (!countsOnly) for (const p of problems) console.error(`PROBLEM ${p}`); fail(`backup check FAILED (${problems.length} problem${problems.length > 1 ? 's' : ''})`); }
 console.log('backup check passed: every file parses and every record has a revision and a payload');
 
 if (!restoreTo) { console.log('No restore tried (add --restore <local or dev base URL> to restore one tournament).'); process.exit(0); }

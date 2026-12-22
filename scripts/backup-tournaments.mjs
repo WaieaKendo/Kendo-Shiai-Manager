@@ -37,6 +37,11 @@ if (!base || !/^https?:\/\/[^/@]+$/.test(base)) {
 }
 
 const isLocal = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(base);
+// A value that is not one printable header token would make fetch throw with the value in its message.
+if (backupSecret && !/^[\x21-\x7e]+$/.test(backupSecret)) {
+  console.error('KSM_BACKUP_SECRET has a space, a line break or another character a header cannot carry: set it again as one line');
+  process.exit(1);
+}
 if ((token || backupSecret) && !base.startsWith('https://') && !isLocal) {
   console.error(`refusing to send ${token ? 'KSM_BACKUP_TOKEN' : 'KSM_BACKUP_SECRET'} over plain http to a non-local server`);
   process.exit(1);

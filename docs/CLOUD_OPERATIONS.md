@@ -133,8 +133,11 @@ To change the secret, put a new value in both places. If the two differ, or the 
 Worker answers the library request with 401 `backup-secret-invalid` and the nightly run fails (it
 never goes green without the private tournaments). To stop the nightly copy, disable the workflow
 and delete the Worker secret (`npx wrangler secret delete KSM_BACKUP_SECRET --env=""`). The run's log
-is public, so with the secret set the backup prints counts only; names and errors are in the
-encrypted manifest.
+is public, so with the secret set the backup and its check (`backup:verify -- <folder> --counts-only`)
+print counts only; names and errors are in the encrypted manifest. A night where a tournament could not
+be read, or the check found a problem, still uploads its encrypted copy (the run is red): download it
+and run `backup:verify` on it without `--counts-only` to see which. The secret must be one line of
+printable characters (no spaces); the backup refuses anything else before sending it.
 
 - The schedule runs only from the default branch (`main`); the workflow file must be there.
 - GitHub disables schedules on a public repository after 60 days without repository activity: run

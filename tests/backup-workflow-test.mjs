@@ -52,7 +52,12 @@ check(!/actions\/cache@/.test(yml), 'no cache step (it would keep the unencrypte
 
 // #261 second review: a night where a tournament fails still keeps its encrypted copy (with the manifest
 // that names the failure), and the public log of the verify step holds counts only.
-const stepAt = index => index >= 0 ? yml.slice(yml.lastIndexOf('- name:', index) >= 0 ? yml.lastIndexOf('\n      - ', index) : index, index) : '';
+// The whole step (from its "      - " line to the next one) that holds the given index.
+const stepAt = index => {
+  if (index < 0) return '';
+  const start = yml.lastIndexOf('\n      - ', index), next = yml.indexOf('\n      - ', index + 1);
+  return yml.slice(start, next < 0 ? yml.length : next);
+};
 check(/if: \$\{\{ !cancelled\(\) \}\}/.test(stepAt(encrypt)) && /if: \$\{\{ !cancelled\(\) \}\}/.test(stepAt(upload)),
   'encrypt and upload still run when the backup or check step failed (if: ${{ !cancelled() }}), the job stays red');
 check(/npm run backup:verify -- [^\n]*--counts-only/.test(yml), 'the verify step prints counts only (--counts-only): no tournament ids in the public log');
