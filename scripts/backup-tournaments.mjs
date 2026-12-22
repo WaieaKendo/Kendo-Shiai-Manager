@@ -42,19 +42,31 @@ if ((token || backupSecret) && !base.startsWith('https://') && !isLocal) {
   process.exit(1);
 }
 
-// secret: the response body can hold people's emails, so an error names the status only.
-async function getJson(pathname, { secret = false } = {}) {
+// secret: the response body can hold people's emails, so an error names the status only. With the
+// backup secret set (the nightly run, whose Actions log is public) no body is ever printed.
+// onResponse sees the response headers (the library GET checks the backup acknowledgement).
+async function getJson(pathname, { secret = false, onResponse } = {}) {
   const headers = { accept: 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}),
     ...(backupSecret ? { 'x-ksm-backup-secret': backupSecret } : {}) };
   const response = await fetch(base + pathname, { method: 'GET', headers, redirect: 'error' });
   const text = await response.text();
-  if (!response.ok) throw new Error(`GET ${pathname}: HTTP ${response.status}${secret ? '' : ' ' + text.slice(0, 200)}`);
-  try { return JSON.parse(text); } catch { throw new Error(`GET ${pathname}: not JSON${secret ? '' : ` (${text.slice(0, 80)})`}`); }
+  const quiet = secret || Boolean(backupSecret);
+  onResponse?.(response);
+  if (!response.ok) throw new Error(`GET ${pathname}: HTTP ${response.status}${quiet ? '' : ' ' + text.slice(0, 200)}`);
+  try { return JSON.parse(text); } catch { throw new Error(`GET ${pathname}: not JSON${quiet ? '' : ` (${text.slice(0, 80)})`}`); }
 }
 
 const takenAt = new Date().toISOString();
 const health = await getJson('/api/health');
-const library = await getJson('/api/tournaments');
+// #261: with the backup secret the Worker must acknowledge it on the library GET, or private
+// tournaments would be silently missing from a green run.
+const notAccepted = 'the server did not accept the backup secret (KSM_BACKUP_SECRET must match the Worker secret of that name); private tournaments would be missing';
+const library = await getJson('/api/tournaments', { onResponse: response => {
+  if (backupSecret && (response.status === 401 || (response.ok && response.headers.get('x-ksm-backup-access') !== 'granted'))) {
+    console.error(`FAILED ${notAccepted}`);
+    process.exit(1);
+  }
+} });
 if (!Array.isArray(library)) throw new Error('GET /api/tournaments: expected a list');
 let dir = path.join(outRoot, `${new URL(base).host.replace(/[^\w.-]/g, '_')}-${takenAt.replace(/:/g, '-').replace(/\.\d+Z$/, 'Z')}`);
 for (let n = 2; fs.existsSync(dir); n++) dir = dir.replace(/(Z)(-\d+)?$/, `$1-${n}`); // two runs in one second
@@ -71,12 +83,15 @@ for (const row of library) {
     const record = await getJson(`/api/tournaments/${id}`);
     save(`${id}.json`, record);
     tournaments.push({ id, name: row.name, revision: record.revision, updatedAt: record.updatedAt, file: `${id}.json` });
-    console.log(`saved ${id}  rev ${record.revision}  ${row.name}`);
+    if (!backupSecret) console.log(`saved ${id}  rev ${record.revision}  ${row.name}`);
   } catch (error) {
     tournaments.push({ id, name: row.name, error: error.message });
-    console.error(`FAILED ${id}  ${row.name}: ${error.message}`);
+    if (!backupSecret) console.error(`FAILED ${id}  ${row.name}: ${error.message}`);
   }
 }
+// With the backup secret the log is public (Actions): counts only; names, ids and errors are in the
+// manifest, which the workflow encrypts.
+if (backupSecret && tournaments.some(t => t.error)) console.error(`FAILED: ${tournaments.filter(t => t.error).length} tournament(s) could not be read (see manifest.json)`);
 // The accounts/access list: admin sign-in only, so it needs the token (and a server with sign-in on).
 let accounts = { included: false, reason: 'no KSM_BACKUP_TOKEN was given (an admin sign-in token is needed)' };
 let accountsFailed = false;

@@ -1159,7 +1159,15 @@ export default {
     const slugLookup = url.pathname.match(/^\/api\/slugs\/([a-z0-9-]+)$/);
     if (slugLookup && request.method === 'GET') return libraryStub().fetch(`https://durable-object/library/resolve/${slugLookup[1]}`);
     if (url.pathname === '/api/tournaments' && request.method === 'GET') {
-      return visibleLibrary();
+      // #261: a backup secret that was sent is answered either way, so the nightly backup fails
+      // instead of going green without the private tournaments: 401 when it does not match (or the
+      // Worker has none), an acknowledgement header when it does.
+      if (!request.headers.get('x-ksm-backup-secret')) return visibleLibrary();
+      if (!await backupSecretOk(env, request)) return json({ error: 'Backup secret not accepted', code: 'backup-secret-invalid' }, 401);
+      const listed = await visibleLibrary();
+      const acknowledged = new Response(listed.body, listed);
+      if (listed.ok) acknowledged.headers.set('x-ksm-backup-access', 'granted');
+      return acknowledged;
     }
     if (url.pathname === '/api/tournaments/discover' && request.method === 'POST') {
       const body = await request.json().catch(() => ({}));

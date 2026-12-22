@@ -19,6 +19,11 @@ on:
 permissions:
   contents: read
 
+# bash -eo pipefail: a failing tar in `tar | age` fails the step (the default shell has no pipefail).
+defaults:
+  run:
+    shell: bash
+
 jobs:
   backup:
     name: Back up, verify and encrypt production

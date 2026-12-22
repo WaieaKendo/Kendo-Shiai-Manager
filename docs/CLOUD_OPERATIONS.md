@@ -129,8 +129,16 @@ restores, deletes, restore points, access or accounts lists).
    value), the variable `KSM_BACKUP_AGE_RECIPIENT` (the `age1...` public key) and the variable
    `PRODUCTION_URL` (already set for the Deploy workflow).
 
-To change the secret, put a new value in both places. To stop the nightly copy reading private
-tournaments, delete the Worker secret (`npx wrangler secret delete KSM_BACKUP_SECRET --env=""`).
+To change the secret, put a new value in both places. If the two differ, or the Worker has none, the
+Worker answers the library request with 401 `backup-secret-invalid` and the nightly run fails (it
+never goes green without the private tournaments). To stop the nightly copy, disable the workflow
+and delete the Worker secret (`npx wrangler secret delete KSM_BACKUP_SECRET --env=""`). The run's log
+is public, so with the secret set the backup prints counts only; names and errors are in the
+encrypted manifest.
+
+- The schedule runs only from the default branch (`main`); the workflow file must be there.
+- GitHub disables schedules on a public repository after 60 days without repository activity: run
+  it by hand (Run workflow) or keep the repository active, and re-enable it if GitHub turned it off.
 
 **Restore drill (before a risky step, and now and then).** Download the artifact from the run's
 page (or `gh run download <run id>`), then:
