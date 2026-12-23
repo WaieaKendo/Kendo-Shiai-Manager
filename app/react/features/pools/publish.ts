@@ -32,7 +32,7 @@ export function ksmPoolsViewInput(state: PoolsState, div: string): Extract<Pools
   const message = pools.length ? null : (isTeamDivision(div) && state.allMatches?.[div]?.length ? 'Single-elimination team bracket created. Team position matches are available in the Court queue.' : ((state.divisionTypes?.[div] === 'Single Elimination' && state.allMatches?.[div]?.length) ? 'Single-elimination bracket created. Matches are available in the Court queue.' : 'No pools generated yet.'));
   const edit = !!(pools.length && !isTeamRoundRobinDivision(div));
   const rightTitle = isTeamRoundRobinDivision(div) ? 'Team Standings' : 'Championship Preview';
-  return { kind: 'pools', pools: poolData, message, edit, rightTitle, bracket: legacy('ksmBracket')(div) };
+  return { kind: 'pools', pools: poolData, message, edit, rightTitle, bracket: legacy('ksmBracket')(div, { courts: true }) };
 }
 
 /**
@@ -50,7 +50,7 @@ export function ksmPoolEditorInput(div: string): Extract<PoolsInput, { kind: 'ed
       label: String(p.label ?? ''), title: `Pool ${text(p.label)}`,
       players: p.players.map((x, idx) => ({ slot: text(poolPlayerSlotLetter(idx)), name: text(x.name), dojo: text(x.dojo || '') })),
     })),
-    bracket: legacy('ksmBracket')(div),
+    bracket: legacy('ksmBracket')(div, { courts: true }),
   };
 }
 

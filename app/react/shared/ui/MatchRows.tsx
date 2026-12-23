@@ -12,6 +12,7 @@ export function AlignedRow({ row }: { row: AlignedRowView }) {
       <div className={row.statusClass}>{row.status}</div>
       {row.redPoints.map((p, i) => <div key={i} className={p.className}>{p.text}</div>)}
       <div className="match-name red" data-testid={row.current ? 'current-bout-red-name' : undefined}>{row.red}</div>
+      {row.court && <div className="ksm-match-court">Court {row.court}</div>}
     </div>
   );
   // #215: a staff-only marker under a finished bracket match that cannot be right, and the admin's Reopen action.
@@ -37,6 +38,7 @@ export function BracketMatch({ row }: { row: BracketMatchInput }) {
       <div className="white"><b>{row.white}</b></div>
       <div className="bracket-status">{row.status}</div>
       <div className="red"><b>{row.red}</b></div>
+      {row.court && <div className="ksm-match-court">Court {row.court}</div>}
     </div>
   );
 }

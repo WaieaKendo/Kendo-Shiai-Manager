@@ -82,6 +82,8 @@ export interface ResultPoolInput {
   /** Tied after the pool and placed by a played tiebreak: wins and pts include it, with a "*" (ksmPoolStandingRows(), app/js/35-react-court.js). */
   standings: Array<{ name: string; dojo: string; wins: string; pts: string; tiebreak?: boolean }>;
   tiebreakNote?: string;
+  /** #217: in a division split between the courts. */
+  court?: 'A' | 'B';
 }
 
 /** completedResultDetailHtml(div) as data. */
@@ -94,7 +96,8 @@ export type ResultDetailInput =
 export type ResultsBracketInput =
   /** Never opened: the static markup. */
   | { kind: 'empty' }
-  | { kind: 'bracket'; title: string; detail: ResultDetailInput };
+  /** courts, nowOn and places as the division's card has them (#217). */
+  | ({ kind: 'bracket'; title: string; detail: ResultDetailInput } & Pick<ResultCardInput, 'courts' | 'nowOn' | 'places'>);
 
 // ------------------------------------------------------------------------------- view
 
@@ -221,14 +224,14 @@ export type ResultDetailView =
   | { kind: 'pools'; pools: ResultPoolView[]; bracket: BracketView }
   | { kind: 'bracket'; bracket: BracketView };
 
-export type ResultsBracketView = { kind: 'empty'; title: string } | { kind: 'bracket'; title: string; detail: ResultDetailView };
+export type ResultsBracketView = { kind: 'empty'; title: string } | { kind: 'bracket'; title: string; court?: CourtTagView; detail: ResultDetailView };
 
 export function resultDetailView(detail: ResultDetailInput): ResultDetailView {
   if (detail.kind === 'bracket') return { kind: 'bracket', bracket: bracketView(detail.bracket) };
   return {
     kind: 'pools',
     pools: detail.pools.map(pool => ({
-      title: `Pool ${pool.label}`,
+      title: pool.court ? `Pool ${pool.label} · Court ${pool.court}` : `Pool ${pool.label}`,
       tiebreakNote: pool.tiebreakNote || '',
       standings: pool.standings.map((row, i) => ({ rank: String(i + 1), ...row })),
     })),
@@ -238,5 +241,6 @@ export function resultDetailView(detail: ResultDetailInput): ResultDetailView {
 
 export function resultsBracketView(input: ResultsBracketInput): ResultsBracketView {
   if (input.kind === 'empty') return { kind: 'empty', title: DEFAULT_BRACKET_TITLE };
-  return { kind: 'bracket', title: input.title, detail: resultDetailView(input.detail) };
+  const court = courtTag(input);
+  return { kind: 'bracket', title: input.title, ...(court ? { court } : {}), detail: resultDetailView(input.detail) };
 }

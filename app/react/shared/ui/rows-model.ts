@@ -26,6 +26,8 @@ export interface AlignedRowInput {
   warning?: string;
   /** #215: staff only; the bracket match this row can reopen (a finished individual bracket match). */
   reopen?: { div: string; nodeId: string };
+  /** #217: the court, in the opened bracket of a division split between the courts. */
+  court?: 'A' | 'B';
 }
 
 /** placeholderMatchHtml(red, white, status): a bracket match whose sides are not known yet. */
@@ -34,6 +36,7 @@ export interface BracketMatchInput {
   white: string;
   red: string;
   status: string;
+  court?: 'A' | 'B';
 }
 
 export type BracketRowInput = AlignedRowInput | BracketMatchInput;
@@ -62,6 +65,7 @@ export interface AlignedRowView {
   warning?: string;
   /** #215: staff only; the bracket match this row can reopen (a finished individual bracket match). */
   reopen?: { div: string; nodeId: string };
+  court?: 'A' | 'B';
 }
 
 export function alignedRow(values: Partial<Omit<AlignedRowInput, 'kind'>>): AlignedRowInput {
@@ -93,5 +97,6 @@ export function alignedRowView(row: AlignedRowInput): AlignedRowView {
     current: row.current,
     ...(row.warning ? { warning: row.warning } : {}),
     ...(row.reopen ? { reopen: row.reopen } : {}),
+    ...(row.court ? { court: row.court } : {}),
   };
 }
