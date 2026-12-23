@@ -155,7 +155,7 @@ def closed_tab_queue_after_own_save(browser, base, problems):
     y.wait_idle()
     record = fetch_record(base, tid)
     assert 'Dee' in names() and (record['revision'], record['updatedBy']['clientId']) == (queued_on + 1, y.writer_id()), (names(), queued_on, record['revision'])
-    y.page.evaluate('toggleStaffSession()')
+    y.click('staff-auth')
     y.wait_for(lambda: not y.staff_session(), message='Y to log out')
     x.page.close(run_before_unload=False)
     y.page.wait_for_timeout(500)
