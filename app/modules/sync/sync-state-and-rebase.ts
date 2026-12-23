@@ -13,7 +13,7 @@ import {ksmTeamDivisionPayload,ksmTeamInDrawOf} from '../registration/team-divis
 import {writeCloudDiagnosticsState} from './cloud-diagnostics.ts';
 import {applyRemoteCloudRecord,isTvSession,ksmCloudSaveInFlight,ksmCloudSavePending,ksmCloudTimer,ksmConfirmedMutationVersion,ksmLocalMutationVersion,ksmSaveTimer,setKsmLocalMutationVersion,showKsmToast} from './cloud-realtime-save-and-load.ts';
 import {cloudSession,persistCloudSession,readOutbox,updateSaveStatus} from './cloud-session-and-autosave.ts';
-import {ksmOtherRebaseCourts,ksmOwnHistoryEntry} from './two-tabs.ts';
+import {KSM_UNDONE_REPLACE,ksmOtherRebaseCourts,ksmOwnHistoryEntry,ksmOwnSaveLanded} from './two-tabs.ts';
 import {replaceable} from '../replaceable.ts';
 import * as KSMEngine from '../../engine/index.ts';
 // Sync state and the 409 rebase (step 3d of #136, from app/js/18-sync-state-and-rebase.js): the storage keys, the
@@ -735,6 +735,10 @@ export function rebaseLocalPayloadOnRecord(localPayload?,serverRecord?,originalB
   otherCourts.forEach(c=>{rebased.state.courtActionHistory[c]=rebased.state.courtActionHistory[c]||[];rebased.state.courtRedoHistory[c]=rebased.state.courtRedoHistory[c]||[];mergeCourtHistoryStacks(rebased.state,localState,c,true)});
   Object.entries(lineupsRefused).forEach(([c,ids])=>{if(!ids?.length)return;const drop=new Set(ids),keep=e=>!drop.has(historyEntryIdentity(e));
     for(const key of ['courtActionHistory','courtRedoHistory'])if(rebased.state[key]?.[c])rebased.state[key][c]=rebased.state[key][c].filter(keep)});
+  // #287: the record is this tab's own save, whose reply was lost: its competitors are an older version of the local ones,
+  // so they are the base for that list (a name typed on since is not a second player). Not after an undone Replace: then
+  // the record's list is the file's and the local one is the copy from before it.
+  if(basePayload?.state&&ksmOwnSaveLanded(serverRecord,originalBaseRevision)&&KSM_UNDONE_REPLACE.revision!==Number(serverRecord.revision))basePayload={...basePayload,state:{...basePayload.state,competitors:rebased.state.competitors}};
   {const renames=rebaseDivisionRenamesForMerge(rebased,localPayload,basePayload,serverRecord.payload);noteMergeConflicts(mergeLocalEditsThreeWay(rebased,renames.local,renames.base,!renames.blocked.length&&(replayStructuralEdit(rebased,renames.local,renames.base,renames.server) as any)));noteDivisionRenamesRefused(renames.refused);noteStructuralEditBlockedByRename(renames.blocked);dropOrphanedDivisionStructure(rebased,serverRecord.payload);}
   rebased.savedAt=new Date().toISOString();
   return rebased;

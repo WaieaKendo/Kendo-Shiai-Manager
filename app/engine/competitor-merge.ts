@@ -13,9 +13,9 @@ const entryOf = (row: CompetitorRow) => JSON.stringify([nameOf(row), row.dojo ??
 const keyOf = (row: CompetitorRow) => JSON.stringify(Object.entries(row).filter(([, v]) => !sameValue(v, '')).sort(([a], [b]) => (a < b ? -1 : 1)));
 
 // Alignment costs. Adding or removing a blank row costs next to nothing, so blanks never outweigh a match by name.
-// A rename (19) is only just cheaper than a removal plus an addition (20), so it never wins by shifting blank rows;
-// typing into a blank (10) is cheaper than swapping it (11).
-const ADD_OR_REMOVE = 10, ADD_OR_REMOVE_BLANK = 1, SAME_NAME = 5, RENAMED = 19;
+// A rename (20) costs the same as a removal plus an addition and wins only the tie, so it never pulls other rows out of
+// place; typing into a blank (10) is cheaper than swapping it (11).
+const ADD_OR_REMOVE = 10, ADD_OR_REMOVE_BLANK = 1, SAME_NAME = 5, RENAMED = 20;
 
 /** For each base row, the index of the same row in `side` (-1: removed there). */
 function alignRows(base: readonly CompetitorRow[], side: readonly CompetitorRow[]): number[] {
@@ -81,13 +81,6 @@ export function mergeCompetitorRows<C extends CompetitorRow>(
   if (sameList(local, base) || sameList(local, server)) return server;
   if (sameList(server, base)) return cloneJson(local);
 
-  // Our save landed but its reply was lost, and the other device has only added rows since: it is all there. Aligning
-  // both lists with the base again could match a new row differently on each side, and repeat or drop somebody.
-  const onServer = alignRows(local, server);
-  if (local.some(row => !base.some(b => sameRow(b, row)))
-    && local.every((row, i) => onServer[i]! >= 0 && sameRow(row, server[onServer[i]!]!))
-    && server.every((row, i) => onServer.includes(i) || !nameOf(row) || !base.some(b => nameOf(b) === nameOf(row)))) return server;
-
   const conflict = () => { if (!conflicts.includes(label)) conflicts.push(label); };
   const mergeFields = (theirs: C, ours: C, before: Partial<CompetitorRow>): C => {
     const s = { ...theirs }, l = ours, b = before as Partial<C>;
@@ -99,7 +92,22 @@ export function mergeCompetitorRows<C extends CompetitorRow>(
     return s;
   };
 
+  const sameDojo = (a: C, b: C) => sameValue(a.dojo, b.dojo);
+  const samePerson = (a: C, b: C) => !!nameOf(a) && nameOf(a) === nameOf(b) && sameValue(a.division, b.division) && (sameDojo(a, b) || !a.dojo || !b.dojo);
   const toServer = alignRows(base, server), toLocal = alignRows(base, local);
+  // Ben -> Dee looks like a rename, but when Dee is new on the other side too, Ben was removed and Dee added.
+  // Both sides turning the same row into Dee stays a rename.
+  const replacedRows = (side: C[], to: number[], other: C[], toOther: number[]) => {
+    const notNew = new Set(toOther.filter((j, i) => j >= 0 && nameOf(other[j]!) === nameOf(base[i]!)));
+    return [...base.keys()].filter(i => {
+      const row = side[to[i]!], theirs = other[toOther[i]!];
+      if (!row || !nameOf(base[i]!) || nameOf(row) === nameOf(base[i]!) || (theirs && samePerson(row, theirs))) return false;
+      return other.some((o, k) => !notNew.has(k) && samePerson(row, o));
+    });
+  };
+  const replacedThere = replacedRows(server, toServer, local, toLocal), replacedHere = replacedRows(local, toLocal, server, toServer);
+  replacedThere.forEach(i => { toServer[i] = -1; });
+  replacedHere.forEach(i => { toLocal[i] = -1; });
   const merged: (C | null)[] = [...server]; // by server position; null: removed
   const known = { server: new Set<number>(), local: new Set<number>() }; // rows that are not additions
   const fillsBlankAt = new Map<number, number>(); // a local row typed into a blank the server left alone: that blank's position
@@ -121,15 +129,10 @@ export function mergeCompetitorRows<C extends CompetitorRow>(
     else if (theirs) merged[si] = null;
   });
 
-  // The same person added on both sides (or a save that landed but whose reply was lost) is one row.
+  // The same person added on both sides is one row.
   const theirNew = new Set([...server.keys()].filter(i => !known.server.has(i)));
   const ourNew = new Set([...local.keys()].filter(i => !known.local.has(i)));
-  const samePerson = (a: C, b: C) => !!nameOf(a) && nameOf(a) === nameOf(b) && sameValue(a.division, b.division);
-  const tests: ((a: C, b: C) => boolean)[] = [
-    sameRow,
-    (a, b) => samePerson(a, b) && sameValue(a.dojo, b.dojo),
-    (a, b) => samePerson(a, b) && (!a.dojo || !b.dojo),
-  ];
+  const tests = [sameRow, (a: C, b: C) => samePerson(a, b) && sameDojo(a, b), samePerson];
   tests.forEach(test => ourNew.forEach(li => {
     const si = [...theirNew].find(i => test(server[i]!, local[li]!));
     if (si === undefined) return;

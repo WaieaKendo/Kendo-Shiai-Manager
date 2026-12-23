@@ -28,7 +28,7 @@ import {ksmStartupHasCache,ksmStartupLoadFailed,ksmTournamentEpoch} from '../ses
 import {analyzeCourtActionHistory,analyzeTournamentSnapshot,formatDiagnosticTime,formatSnapshotBytes,payloadByteSize,readCloudDiagnosticsState,writeCloudDiagnosticsState} from './cloud-diagnostics.ts';
 import {applySetupSnapshot,autoSaveTournament,clearOutbox,cloudSession,ksmSessionRole,ksmSetting,ksmStoreAutosave,markLocalSave,persistCloudSession,preserveRecovery,readOutbox,renderPersistentSaveStatus,setConnectionStatus,tournamentPayload,updateSaveStatus,writeOutbox} from './cloud-session-and-autosave.ts';
 import {KSM_SAVE_KEY,applyDeferredSyncRecord,clearLocalCourtDivisions,cloudBaseFor,deferRemoteRecord,ksmKnownRestoredRevision,localChangesPending,localCourtDivision,normalizeCourt,pinCourtLocally,pinnedCourt,rebaseLocalPayloadOnRecord,rememberCloudBase,rememberLocalCourtDivision,restorePinnedCourt,setLocalCourtDivision,sanitizeLoadedTournamentState} from './sync-state-and-rebase.ts';
-import {KSM_REPLACE_BACKUP_PREFIX,KSM_TAB_ID,ksmDropOutboxesFor,ksmMarkOutboxMerged,ksmOutboxKey,ksmRetagHistory,ksmSendAdoptedOutbox,ksmTakeOrphanNow,ksmWriterId} from './two-tabs.ts';
+import {KSM_REPLACE_BACKUP_PREFIX,KSM_TAB_ID,ksmDropOutboxesFor,ksmMarkOutboxMerged,ksmOutboxKey,ksmRetagHistory,ksmSendAdoptedOutbox,ksmTakeOrphanNow,ksmOwnSaveLanded,ksmWriterId,KSM_UNDONE_REPLACE} from './two-tabs.ts';
 import {ksmClearRestoreMark,ksmDropQueuedWorkBeforeRestore,ksmDropWorkBeforeRestore,ksmRestoredSince,ksmSetRestoreMark,setKsmRestorePoint} from './undo-regenerate.ts';
 import * as KSMEngine from '../../engine/index.ts';
 // Live sync, cloud saves, the offline outbox replay and tournament files (step 3d of #136, from
@@ -575,7 +575,7 @@ async function ksmSendFileReplace(replace?,baseRevision=null){
       showKsmToast(`✓ Tournament replaced from ${replace.fileName}`,2600);
       return;
     }
-    ksmFileReplace=null;
+    ksmFileReplace=null;KSM_UNDONE_REPLACE.revision=baseRevision+1;
     ksmUndoFileReplace(replace,null);
     const reason=/authorization/i.test(message)?'Staff Login required':/fetch|network|timed out|abort|failed \(5/i.test(message)?'the cloud could not be reached':message;
     showKsmToast(`Tournament file not loaded · ${reason}`,4000,true);
@@ -621,7 +621,7 @@ async function ksmFileReplaceLanded(baseRevision?){
     const response=await fetch(`/api/tournaments/${encodeURIComponent(cloudSession.tournamentId)}`,{cache:'no-store',headers:ksmReadHeaders()});
     if(!response.ok)return false;
     const record=await response.json();
-    if(Number(record.revision)!==Number(baseRevision)+1||record.updatedBy?.clientId!==ksmWriterId())return false;
+    if(!ksmOwnSaveLanded(record,baseRevision))return false;
     cloudSession.revision=Number(record.revision);cloudSession.updatedAt=record.updatedAt;persistCloudSession();rememberCloudBase(record);
     return true;
   }catch(_){return false}

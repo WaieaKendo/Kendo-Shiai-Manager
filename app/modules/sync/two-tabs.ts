@@ -30,6 +30,10 @@ const KSM_TAB_ALIVE_PREFIX='ksm.tab.alive.v1:';
 const KSM_TAB_BEAT_MS=20000,KSM_TAB_GONE_MS=180000;
 export function ksmOutboxKey(tabId=KSM_TAB_ID){return tabId?KSM_CLOUD_OUTBOX_KEY+':'+tabId:KSM_CLOUD_OUTBOX_KEY}
 export function ksmWriterId(){return `${cloudSession.clientId||''}/${KSM_TAB_ID}`}
+// Whether `record` is this tab's own save made on `baseRevision`, whose reply was lost: the next revision, written by this tab.
+export function ksmOwnSaveLanded(record,baseRevision){return Number(record.revision)===Number(baseRevision)+1&&record.updatedBy?.clientId===ksmWriterId()}
+// The revision a Replace from file has if it reached the server although this tab gave up on it and put its old copy back.
+export const KSM_UNDONE_REPLACE={revision:0};
 // This tab's entries, and this device's entries of a tab that is gone (an earlier load of this tab after a
 // crash, whose cached copy still holds them; a closed tab's work): another live tab's entries are its own.
 export function ksmOwnHistoryEntry(entry){return Boolean(entry)&&entry.clientId===cloudSession.clientId&&(!entry.tabId||entry.tabId===KSM_TAB_ID||!ksmTabAlive(entry.tabId))}
