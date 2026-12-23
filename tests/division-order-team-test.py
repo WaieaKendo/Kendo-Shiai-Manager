@@ -180,6 +180,15 @@ def both_tables_agree(browser, problems):
     assert court_list(app) == [first, 'Kids', 'Juniors'], court_list(app)
 
 
+def rename_then_move_in_one_click(browser, problems):
+    """A name typed in the Team divisions table is saved by the click on the main list's button, and the click still moves the row."""
+    app = open_local(browser, problems, [individual('Kids'), individual('Juniors'), team_event()])
+    app.nav('setup')
+    app.page.locator(sel('team-division-name')).fill('Adults')
+    button(app, TEAM, 'up').click(timeout=5000)
+    app.wait_for(lambda: app.setup_running_order() == ['Kids', 'Adults', 'Juniors'], message='renamed and moved')
+
+
 def new_division_goes_last(browser, problems):
     """A division added after an order exists goes to the bottom, below team events; adding writes no order."""
     app = open_local(browser, problems, [individual('Kids'), team_event()])
@@ -270,10 +279,35 @@ def mid_tournament_move(browser, problems):
     assert app.page.evaluate("KSMTest.app.ksmUpNext('A', 'Kids').division") == TEAM
     app.page.evaluate('KSMTest.renderTv()')
     app.wait_for(lambda: TEAM in app.page.locator('#tvLive').text_content(), message='TV names the team event next')
+    # The Overview's look-ahead names the team event next; Brackets gives it the second place on Court A.
+    app.nav('overview')
+    card = app.page.locator('.director-court-card').first
+    app.wait_for(lambda: TEAM.lower() in card.locator('.director-match-row').first.inner_text().lower(), message='Overview looks ahead to the team event')
+    app.nav('results')
+    tag = lambda name: app.page.locator(sel('result-card'), has=app.page.locator(sel('result-card-title'), has_text=name)).locator(sel('result-card-court')).inner_text().lower()
+    assert (tag(TEAM), tag('Juniors')) == ('court a · 2nd', 'court a · 3rd'), (tag(TEAM), tag('Juniors'))
+    app.open_court('A')
     button_text = app.page.locator(sel('court-continue')).inner_text()
     assert button_text == f'Continue to {TEAM} →', button_text
     app.click('court-continue')
     app.wait_for(lambda: state(app)['courtState']['A']['division'] == team, message='Continue went to the team event')
+
+
+def live_scores_up_next(browser, problems):
+    """Live Scores: a court waiting for the other court names the team event moved up as its next division."""
+    split = {'name': 'Split', 'format': 'Single Elimination', 'court': 'split', 'entrants': people('S')}
+    app = open_local(browser, problems, [split, individual('Juniors'), team_event()])
+    app.nav('setup')
+    app.move_team_event(TEAM, 'up')
+    app.open_court('A')
+    while app.current_match() and app.court_screen()['division'] == 'Split':
+        app.score_point('W', 'M')
+        app.next_match(settle=True)
+    assert not app.court_screen()['complete'], 'Split waits for Court B'
+    app.show_screen('public')
+    up_next = app.page.locator(f'{sel("live-court-A")} {sel("live-up-next")}:visible')
+    up_next.wait_for(timeout=5000)
+    assert f'up next on this court: {TEAM}'.lower() in up_next.inner_text().lower(), up_next.inner_text()
 
 
 # ------------------------------------------------------------------ No Show
@@ -384,11 +418,13 @@ CASES = [
     phone_team_row,
     move_with_mouse_and_keyboard,
     both_tables_agree,
+    rename_then_move_in_one_click,
     new_division_goes_last,
     switched_off_then_on,
     teams_disabled_hides_the_row,
     spectator_move_refused,
     mid_tournament_move,
+    live_scores_up_next,
     ('no_show_individual', individual_no_show(False)),
     ('no_show_individual_saved_order', individual_no_show(True)),
     ('no_show_team_bracket', team_no_show(False, 'Single Elimination')),
