@@ -137,6 +137,7 @@ def ordered_lists(browser, problems):
     if app.payload()['state'].get('divisionOrder') != ['Juniors', team, 'Kids']:
         wrong.append(f"the test API's setter lost the order: {app.payload()['state'].get('divisionOrder')}")
     app.expect_dialog('Replace the divisions', accept=True)
+    app.expect_dialog('Loaded 50 individual competitors', accept=True)
     app.page.evaluate('KSMTest.app.loadFullTournament()')
     if app.payload()['state'].get('divisionOrder'):
         wrong.append(f"the sample tournament kept the old order: {app.payload()['state']['divisionOrder']}")

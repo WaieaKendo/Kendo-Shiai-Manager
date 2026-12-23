@@ -176,7 +176,8 @@ def both_tables_agree(browser, problems):
     team_table.nth(0).locator(sel('team-division-down')).click()
     app.wait_for(lambda: app.setup_running_order() == [TEAM, 'Kids', 'Juniors', 'Adults'], message='with an order: the team events trade places')
     assert state(app)['divisionOrder'] == [first, 'Kids', 'Juniors', second], state(app)['divisionOrder']
-    assert court_list(app) == [first, 'Kids', 'Juniors', second], court_list(app)
+    # Adults has no draw, so no court lists it (ksmCourtDivisionList()).
+    assert court_list(app) == [first, 'Kids', 'Juniors'], court_list(app)
 
 
 def new_division_goes_last(browser, problems):
@@ -245,13 +246,17 @@ def mid_tournament_move(browser, problems):
     team = team_ids(app)[0]
     point_court(app, 'A', 'Kids')
     app.score_point('W', 'M')
-    screen, before = app.court_screen(), (state(app)['courtState'], state(app)['allMatches'])
+    # What the court shows, without its division dropdown's options: those follow the new order.
+    shown = lambda: {k: v for k, v in app.court_screen().items() if k != 'options'}
+    screen, before = shown(), (state(app)['courtState'], state(app)['allMatches'])
     app.nav('setup')
     app.move_team_event(TEAM, 'up')
     assert app.setup_running_order() == ['Kids', TEAM, 'Juniors']
     assert (state(app)['courtState'], state(app)['allMatches']) == before, 'the move changed the court or a match'
     app.open_court('A')
-    assert app.court_screen() == screen, (screen, app.court_screen())
+    assert shown() == screen, (screen, shown())
+    options = [o for o in app.division_options() if o != BUILT_IN]
+    assert options == ['Kids', TEAM, 'Juniors'], options
     app.score_point('W', 'M')
     for _ in range(10):
         app.next_match(settle=True)
