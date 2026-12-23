@@ -6,12 +6,12 @@
 // renders: the caller does what it did before.
 // The team court: `divisionCourts['Team Tournament']` is the Setup field `settings.teamCourt` (the store keeps the two
 // equal after every action); a court change for that key is the Setup's (ksmSetTeamCourt()), never a division action.
-import {selectDivisionCourts,selectDivisionOrder,selectDivisionRenames,selectDivisionTypes,selectDivisions,selectHiddenPresets} from '../selectors.ts';
+import {selectDivisionCourts,selectDivisionOrder,selectDivisionRenames,selectDivisionTypes,selectDivisions,selectHiddenPresets,selectTeamDivisions} from '../selectors.ts';
 import {dispatch,getState,tournamentSlice} from '../../store/index.ts';
 import {ksmSetTeamCourt} from '../registration/team-divisions.ts';
 import {settingsMeta} from '../sync/cloud-session-and-autosave.ts';
 import * as KSMEngine from '../../engine/index.ts';
-import type {DivisionListsState as DivisionLists} from '../../engine/index.ts';
+import type {RunningOrderState as DivisionLists} from '../../engine/index.ts';
 type DivisionAction='divisionAdded'|'divisionRemoved'|'divisionMoved'|'divisionRenamed'|'divisionFormatChanged'|'divisionCourtChanged'|'divisionsReplaced'|'presetHidden'|'presetsRestored';
 /**
  * The lists as the store holds them now (the engine's input).
@@ -31,8 +31,17 @@ export function ksmOfferDivision(division:string){if(!(selectDivisions(getState(
  * are forgotten unless `keepSettings` (a preset switched off).
  */
 export function ksmRemoveDivision(division:string,options:{index?:number,keepSettings?:boolean}={}){divisionAction('divisionRemoved',KSMEngine.removedDivision(lists(),division,options))}
-/** A division one place up or down in the running order (#31). */
-export function ksmMoveDivision(division:string,direction:'up'|'down'){divisionAction('divisionMoved',KSMEngine.movedDivision(lists(),division,direction))}
+/**
+ * A division or team event one place up or down in the running order (#31, #200), past the nearest of `visible` (the rows of
+ * the table whose button was pressed). Returns whether it moved.
+ */
+export function ksmMoveDivision(id:string,direction:'up'|'down',visible:readonly string[]){
+  const changed=KSMEngine.movedRunningOrder({...lists(),teamDivisions:selectTeamDivisions(getState())},visible,id,direction);
+  divisionAction('divisionMoved',changed);
+  return Object.keys(changed).length>0;
+}
+/** `divisions` in the saved running order (#200), as they are when none is saved. */
+export function ksmInRunningOrder(divisions:readonly string[]){return KSMEngine.orderedDivisions(divisions,selectDivisionOrder(getState()))}
 /** A division's format. */
 export function ksmSetDivisionFormat(division:string,format:string){
   if(selectDivisionTypes(getState())?.[division]===format&&Object.hasOwn(selectDivisionTypes(getState()),division))return;
@@ -57,11 +66,12 @@ export function ksmDefaultDivisionCourts(divisions:readonly string[],court:strin
 /**
  * All individual divisions at once (the sample tournament; the test API). The team court's entry stays the Setup's: where
  * `divisionCourts` names it, it keeps its place with the current value; where not, the store adds it after the others.
+ * `resetOrder` forgets a saved running order (#200; the sample tournament): `[]`, which reads as none.
  */
-export function ksmReplaceDivisions(divisions:string[],divisionTypes:Record<string,string>,divisionCourts:Record<string,string>){
+export function ksmReplaceDivisions(divisions:string[],divisionTypes:Record<string,string>,divisionCourts:Record<string,string>,{resetOrder=false}:{resetOrder?:boolean}={}){
   const courts={...divisionCourts};
   if(Object.hasOwn(courts,KSMEngine.TEAM_COURT_KEY))courts[KSMEngine.TEAM_COURT_KEY]=selectDivisionCourts(getState())?.[KSMEngine.TEAM_COURT_KEY];
-  divisionAction('divisionsReplaced',{divisions:[...divisions],divisionTypes:{...divisionTypes},divisionCourts:courts});
+  divisionAction('divisionsReplaced',{divisions:[...divisions],divisionTypes:{...divisionTypes},divisionCourts:courts,...(resetOrder&&selectDivisionOrder(getState())?{divisionOrder:[]}:{})});
 }
 /** A standard division removed from this tournament: hidden from the presets (nothing when it already is). */
 export function ksmHidePreset(name:string){

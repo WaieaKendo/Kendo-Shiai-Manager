@@ -64,7 +64,7 @@ export function loadTeamSamples(){if(selectTeams(getState()).length&&!confirm('R
 export function loadFullTournament(){
   if((selectCompetitors(getState()).length||selectTeams(getState()).length)&&!confirm('Replace the divisions, competitors and teams with the sample tournament?'))return;
   // The standard divisions with their formats and courts (one action); the team court's entry stays the Setup's.
-  ksmReplaceDivisions(DIVISION_PRESETS.map(x=>x[0]),Object.fromEntries(DIVISION_PRESETS.map(([d,f])=>[d,f])),Object.fromEntries(DIVISION_PRESETS.map(([d,,c])=>[d,c])));ksmSetTeamCourt(ksmSetting('teamCourt'));
+  ksmReplaceDivisions(DIVISION_PRESETS.map(x=>x[0]),Object.fromEntries(DIVISION_PRESETS.map(([d,f])=>[d,f])),Object.fromEntries(DIVISION_PRESETS.map(([d,,c])=>[d,c])),{resetOrder:true});ksmSetTeamCourt(ksmSetting('teamCourt'));
   const dojos=['Aiea Taiheiji','Waipahu Seibukan','Honolulu Myohoji','Mililani','Maui','Kailua','Hilo','Kauai','Manoa','Palolo'];
   const first=['Riku','Hana','Mika','Emi','Yui','Aiko','Mai','Sora','Ken','Daichi','Ren','Haruto','Kaito','Yuna','Mei','Akira','Naoki','Takumi','Satoshi','Kei','Nori','Yoshi','Taro','Hiro','Aya','Mina','Noa','Kai','Leo','Ema','Mao','Rena','Kota','Sena','Rei','Shun','Yuto','Nana','Mio','Asa','Ryo','Koki','Sho','Kazu','Miki','Sara','Toma','Haru','Yuki','Kenta'];
   const last=['Tanaka','Sato','Ito','Nakamura','Watanabe','Kimura','Kobayashi','Yamamoto','Suzuki','Mori','Fujimoto','Takahashi','Kondo','Matsuda','Inoue','Hayashi','Oda','Miura','Kato','Shimizu','Ishikawa','Okada','Goto','Higa','Uehara','Arakaki','Nishimura','Tamura','Yoshida','Maeda'];

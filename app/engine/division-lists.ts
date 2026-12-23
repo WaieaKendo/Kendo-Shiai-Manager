@@ -67,6 +67,10 @@ export interface DivisionListsState extends DivisionRecords {
   /** #200: every division's place in the running order (individual names and team division ids); absent = the default order. */
   divisionOrder?: string[] | undefined;
 }
+/** The lists a move reads and writes (#200): the division lists and the team divisions, whose `order` is their place among themselves. */
+export interface RunningOrderState extends DivisionListsState {
+  teamDivisions?: { id: string; order: number }[] | undefined;
+}
 
 /**
  * #200: `all` (the default running order: the individual divisions, then the generated team events, then any other
@@ -132,6 +136,45 @@ export function movedDivision(st: DivisionListsState, division: string, directio
   if (i < 0 || j < 0 || j >= divisions.length) return {};
   [divisions[i], divisions[j]] = [divisions[j] as string, divisions[i] as string];
   return { divisions };
+}
+
+/**
+ * #200: the whole running order: the individual divisions and every team division (drawn or not), arranged by `divisionOrder`.
+ * An individual division with a team division's id (a 4.0 save) is listed once.
+ */
+export function runningOrder(st: RunningOrderState): string[] {
+  const teams = [...(st.teamDivisions || [])].sort((a, b) => a.order - b.order || a.id.localeCompare(b.id)).map(d => d.id);
+  return orderedDivisions([...new Set([...(st.divisions || []), ...teams])], st.divisionOrder);
+}
+
+/** The running order as Setup's divisions table shows it: without the undrawn team divisions while teams are disabled. */
+export function setupRunningOrder(st: RunningOrderState & { settings?: { teamEnabled?: string | undefined } | undefined; allMatches?: Record<string, readonly unknown[] | undefined> | undefined }): string[] {
+  return runningOrder(st).filter(d => st.divisions?.includes(d) || st.settings?.teamEnabled !== 'Disabled' || !!st.allMatches?.[d]?.length);
+}
+
+/**
+ * #200: the one move behind every up / down button: `id` trades places with its nearest neighbour in `visibleIds` (the
+ * rows the pressed table shows; the others keep their place). Returns the lists that changed; {} when nothing moves.
+ * With no order saved, a move among individual divisions changes only `divisions`, and one among team divisions only
+ * their `order`, so such a tournament never gains a `divisionOrder`. Any other move writes the whole order, and puts the
+ * two source lists in the same relative order (generation, the Registration selects and older app versions read those).
+ */
+export function movedRunningOrder<S extends RunningOrderState>(st: S, visibleIds: readonly string[], id: string, direction: 'up' | 'down'): Partial<Pick<S, 'divisions' | 'teamDivisions' | 'divisionOrder'>> {
+  const order = runningOrder(st), visible = order.filter(d => visibleIds.includes(d));
+  const at = visible.indexOf(id), other = at < 0 ? undefined : visible[at + (direction === 'up' ? -1 : 1)];
+  if (other === undefined) return {};
+  const individual = (d: string): boolean => !!st.divisions?.includes(d);
+  const out: RunningOrderState = {};
+  if (st.divisionOrder?.length || individual(id) !== individual(other)) out.divisionOrder = order;
+  const i = order.indexOf(id), j = order.indexOf(other);
+  order[i] = other;
+  order[j] = id;
+  const divisions = order.filter(individual);
+  if (divisions.some((d, k) => d !== st.divisions?.[k])) out.divisions = divisions;
+  const places = new Map(order.filter(d => st.teamDivisions?.some(t => t.id === d)).map((d, k) => [d, k]));
+  const before = runningOrder({ teamDivisions: st.teamDivisions });
+  if (before.some((d, k) => places.get(d) !== k)) out.teamDivisions = st.teamDivisions?.map(t => (t.order === places.get(t.id) ? t : { ...t, order: places.get(t.id) as number }));
+  return out as Partial<Pick<S, 'divisions' | 'teamDivisions' | 'divisionOrder'>>;
 }
 
 /** Each listed division without a court (missing or empty) given `court` (renderDivisions(): 'A'); {} when none lacks one. */
