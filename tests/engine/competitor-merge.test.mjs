@@ -117,6 +117,22 @@ test('removed and added again while the other device edited the competitor: one 
   expect([A, noShow, C], [A, C, B], [A, checked, C], [A, noShow, C], NOTICE);
 });
 
+test('a competitor replaced here by somebody the other device added too: one row, and the removal holds', () => {
+  const dee = row('Dee');
+  // Ben -> Dee looks like a rename, but Dee is a new competitor on the other device as well.
+  expect([A, B, dee], [A, dee], [A, B], [A, dee]);
+  expect([A, dee], [A, B, dee], [A, B], [A, dee]);
+  expect([A, dee], [A, dee], [A, B], [A, dee], [], 'the same replacement on both');
+  expect([A, dee, C], [A, B, dee], [A, B, C], [A, dee], [], 'a different competitor replaced on each device');
+  const checked = row('Ben', { status: 'Checked' });
+  expect([A, checked, dee], [A, dee], [A, B], [A, checked, dee], NOTICE, 'the replaced one edited there: a removal against an edit');
+});
+
+test('a removal against a rename shows the notice, also when both devices added the same competitor', () => {
+  const server = [A, row('Benji'), row('Dee')];
+  expect(server, [A, row('Dee')], [A, B], server, NOTICE);
+});
+
 test('identical duplicate rows: removing or editing one changes one', () => {
   const y = row('Yuki'), changed = row('Yuki', { status: 'Checked' }), edited = row('Aya', { dojo: 'Maui' });
   expect([A, A, changed], [A, y], [A, A, y], [A, changed], [], 'one removed here');

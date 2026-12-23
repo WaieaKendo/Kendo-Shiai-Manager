@@ -15,6 +15,8 @@ focused field (not yet committed by a blur):
      removal are both saved, without a notice (#287).
   3. A new blank row is on both screens; each types a different name into it and the director
      saves first: both players are kept (#287).
+  4. The director's save of a half-typed name reaches the server but its answer is lost; the name is
+     typed on: one player, with the full name (#287).
 
 The typed text must end up with the player it was typed for, on both screens and on the server,
 and never with another player.
@@ -144,12 +146,40 @@ def main():
         for app in (director, desk):
             app.wait_for(lambda: [c['name'] for c in app.payload()['state']['competitors']] == everyone, message=f'3: both players on {app.name}')
             assert app.page.locator(sel('reg-row')).count() == 5, f'3: {app.name}: {field_values(app)}'
+
+        # 4. A half-typed name is saved, the answer is lost, and the director types on.
+        director.click('reg-add-row')
+        races.settle()
+        landed = []
+
+        # Playwright handles routes only during its own calls: each wait below makes one (title()).
+        def lose_answer(route):
+            if route.request.method != 'PUT' or landed:
+                return route.continue_()
+            assert route.fetch().ok, '4: the save did not reach the server'
+            landed.append(route)
+
+        director.page.route(KsmApp._SAVE_URL, lose_answer)
+        name_the_new_row(director, 'Le')
+        races.flush_edit(director)
+        director.wait_for(lambda: director.page.title() and landed, message='4: the save of the half-typed name to land')
+        name_the_new_row(director, 'Lee')
+        races.flush_edit(director)  # queued behind the save in flight: sent as soon as that one fails
+        landed[0].abort()
+        everyone = everyone + ['Lee']
+        director.wait_for(lambda: director.page.title() and 'Lee' in names(races.server()), message='4: the full name on the server')
+        director.page.unroute(KsmApp._SAVE_URL, lose_answer)
+        races.settle()
+        record = races.server()
+        assert names(record) == everyone, f'4: server: {names(record)}'
+        for app in (director, desk):
+            app.wait_for(lambda: [c['name'] for c in app.payload()['state']['competitors']] == everyone, message=f'4: one new player on {app.name}')
         fresh = KsmApp.open_device(browser, base, 'Fresh', problems, app_path(tid))
         fresh.wait_revision(record['revision'])
         assert [c['name'] for c in fresh.payload()['state']['competitors']] == everyone and shown(fresh) == dojos(record), f'a fresh device: {shown(fresh)}'
         assert not problems, '\n'.join(problems)
         print(f'PASS registration field being edited: a rebase on the editing device and a held update from another desk keep the typed text '
-              f'with its player, and two desks naming one blank row keep both players (#287) ({time.time() - started:.0f}s)')
+              f'with its player, and two desks naming one blank row keep both players, and a name typed on after a lost answer is one player (#287) ({time.time() - started:.0f}s)')
         browser.close()
 
 

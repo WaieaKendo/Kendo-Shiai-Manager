@@ -31,6 +31,7 @@ const code = [
   extractFunction(html, 'rememberCloudBase'),
   extractFunction(html, 'rebaseLocalPayloadOnRecord'),
   extractFunction(html, 'performCloudSave'),
+  extractFunction(html, 'ksmWriterId'),
 ].join('\n');
 
 const setup = over => ({ tName: 'Spring Cup', tHost: 'Dojo', tLocation: 'Hall', court1Refs: '', ...over });
@@ -46,7 +47,8 @@ const baseState = over => ({
 const payload = (setupOver = {}, stateOver = {}) => ({ schemaVersion: '1.1', setup: setup(setupOver), state: baseState(stateOver) });
 
 // Runs one save of `local` (built on revision 10 = `base`) against servers answering with `conflicts` (409 records) first.
-function run({ base, local, conflicts, rememberBase = true, confirmAnswer = null, baseOverride = null }) {
+// `writers`: who saved each of those records: 'own' (this tab: its save landed but the reply was lost) or another writer's id.
+function run({ base, local, conflicts, writers = [], rememberBase = true, confirmAnswer = null, baseOverride = null }) {
   const toasts = [], diagnostics = [], sent = [], confirms = [];
   let call = 0;
   const context = {
@@ -70,7 +72,8 @@ function run({ base, local, conflicts, rememberBase = true, confirmAnswer = null
     fetch: async (_url, opts) => {
       const body = JSON.parse(opts.body); sent.push(body);
       if (call < conflicts.length) {
-        const record = { tournamentId: 't1', revision: 11 + call, updatedAt: 'x', payload: conflicts[call] };
+        const record = { tournamentId: 't1', revision: 11 + call, updatedAt: 'x', payload: conflicts[call],
+          ...(writers[call] ? { updatedBy: { clientId: writers[call] === 'own' ? context.ksmWriterId() : writers[call] } } : {}) };
         call++;
         return { status: 409, ok: false, text: async () => JSON.stringify({ error: 'Revision conflict', record }) };
       }
@@ -157,6 +160,31 @@ const base = payload();
   check(twice.sent.length === 3 && names(twice.saved) === 'P 1,P 2,P 4,P 5,P 3', `#287: two conflicts in a row: every player once: ${names(twice.saved)}`);
   check(twice.toasts.length === 0, `#287: and no notice: ${JSON.stringify(twice.toasts)}`);
 
+  // This tab's save landed, its reply was lost, and the same row was edited further: the 409 answers with our own
+  // save, so our list is simply the newer one.
+  const lost = (landed, now, more = {}) => run({ base, local: withRows(...now), conflicts: [withRows(...landed)], writers: ['own'], ...more });
+  const list = r => r.saved.state.competitors.slice(2).map(c => [c.name, c.dojo, c.division].filter(Boolean).join('/')).join();
+  for (const [what, landed, now, expected] of [
+    ['name typed on', player('Le'), [player('Lee')], 'Lee/Open'],
+    ['dojo corrected', player('Lee', { dojo: 'Aie' }), [player('Lee', { dojo: 'Aiea' })], 'Lee/Aiea/Open'],
+    ['division changed', player('Lee'), [player('Lee', { division: 'Kids' })], 'Lee/Kids'],
+    ['removed again', player('Lee'), [], ''],
+  ]) {
+    const got = await lost([landed], now);
+    check(list(got) === expected && got.toasts.length === 0, `#287: lost reply, then ${what}: one row, no notice: ${list(got)} ${JSON.stringify(got.toasts)}`);
+  }
+  const then = await run({ base, local: withRows(player('Lee')), conflicts: [withRows(player('Le')), withRows(player('Le'), player('Sol'))], writers: ['own', 'desk/1'] });
+  check(list(then) === 'Lee/Open,Sol/Open' && then.toasts.length === 0, `#287: lost reply, then another device's save: ${list(then)} ${JSON.stringify(then.toasts)}`);
+  const theirs = await run({ base, local: withRows(player('Lee')), conflicts: [withRows(player('Le'))], writers: ['desk/1'] });
+  check(list(theirs) === 'Le/Open,Lee/Open', `#287: the same record saved by another device: both are kept: ${list(theirs)}`);
+  // Not our base + 1: another device saved in between, so the record holds more than our own save.
+  const later = await run({ base, local: withRows(player('Lee')), conflicts: [withRows(player('Sol')), withRows(player('Sol'), player('Sue'))], writers: ['desk/1', 'own'] });
+  check(list(later) === 'Sol/Open,Sue/Open,Lee/Open', `#287: an own record further on is merged as usual: ${list(later)}`);
+  // Only the competitors are taken as ours: other fields still merge against the base.
+  const other = withRows(player('Le')); other.setup.tName = 'Landed Cup';
+  const fields = await run({ base, local: withRows(player('Lee')), conflicts: [other], writers: ['own'] });
+  check(list(fields) === 'Lee/Open' && fields.saved.setup.tName === 'Landed Cup', '#287: lost reply: the other fields merge as before');
+
   // Another device renames Kids (before its draw) while this one adds a player to it.
   const kids = (division, ...more) => {
     const p = withRows(player('K 1', { division }), ...more);
@@ -170,6 +198,11 @@ const base = payload();
   const entries = under.saved.state.competitors.map(c => `${c.name}:${c.division}`).join();
   check(entries === 'P 1:Open,P 2:Open,K 1:Juniors,K 2:Juniors', `#287: a player added to a division renamed elsewhere is saved under its new name: ${entries}`);
   check(under.toasts.length === 0, `#287: and no notice: ${JSON.stringify(under.toasts)}`);
+  // Our rename landed with 'K 2', its reply was lost, and the name was typed on.
+  const mine = name => { const p = kids('Juniors', player(name, { division: 'Juniors' })); p.state.divisionRenames = [{ id: 'mine', from: 'Kids', to: 'Juniors' }]; return p; };
+  const landed = await run({ base: kids('Kids'), local: mine('K 22'), conflicts: [mine('K 2')], writers: ['own'] });
+  const kept = landed.saved.state.competitors.map(c => `${c.name}:${c.division}`).join();
+  check(kept === 'P 1:Open,P 2:Open,K 1:Juniors,K 22:Juniors' && landed.toasts.length === 0, `#287: lost reply of a division rename, then typed on: ${kept} ${JSON.stringify(landed.toasts)}`);
 }
 
 // #200: the combined running order (state.divisionOrder) merges as one whole value.
@@ -330,6 +363,12 @@ const courtPlayedOpen = () => {
   check(addedNames === 'K 1,K 2,K 3,P 1,P 2,P 3,P 4', `#287 F32: a player added to Open on each device next to the regenerated Kids: ${addedNames}`);
   check(orphans(added.saved.state).length === 0 && added.saved.state.allMatches.Kids.length === 3 && added.confirms.length === 0 && added.toasts.length === 0,
     `#287 F32: Kids is saved whole, no question or notice: ${JSON.stringify({ confirms: added.confirms, toasts: added.toasts })}`);
+
+  // #287: our own save with 'P' landed, its reply was lost; then the name was typed on and Kids regenerated.
+  const typedOn = await run({ base: regBase(), local: addOpen(addK3(), 'P 3'), conflicts: [addOpen(regBase(), 'P')], writers: ['own'] });
+  const typedNames = typedOn.saved.state.competitors.map(c => c.name).sort().join();
+  check(typedNames === 'K 1,K 2,K 3,P 1,P 2,P 3' && typedOn.confirms.length === 0 && typedOn.toasts.length === 0 && orphans(typedOn.saved.state).length === 0,
+    `#287 F32: lost reply, then typed on and regenerated: ${typedNames} ${JSON.stringify(typedOn.confirms)}`);
 
   // Both devices changed Open's entries too (outside the replayed division): different players, so both changes are kept (#287).
   const both = addK3(); both.state.competitors.find(c => c.name === 'P 2').status = 'NoShow';
