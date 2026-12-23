@@ -6,7 +6,7 @@
   4. The Pools tab's bracket preview is labelled too; the court screen is not.
 """
 from playwright.sync_api import sync_playwright
-from ksm_app import sel
+from ksm_app import KsmApp, sel
 from ksm_browser import launch_chromium, load_app, wait_for_react
 
 A, B = 'court a', 'court b'
@@ -45,6 +45,31 @@ def open_bracket(page, title):
     page.wait_for_selector('#resultsBracketModal:not(.hidden)')
     wait_for_react(page)
     return tag
+
+
+def mid_pool_court_change(b, errors, check):
+    """A split division moved to Court B after Pool A's first bout: the pool is named by the bouts still to come."""
+    page = b.new_page(viewport={'width': 1200, 'height': 900})
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('dialog', lambda d: d.accept())
+    load_app(page)
+    page.evaluate('entries => KSMTest.configure(entries)', [DIVISIONS[2]])
+    app = KsmApp(page)
+    app.open_court('A')
+    for _ in range(2):
+        wait_for_react(page)
+        app.score_point('W', 'M')
+    wait_for_react(page)
+    app.next_match()
+    app.nav('setup')
+    app.setup_division_row('Pools').locator(sel('setup-division-court')).select_option(value='B')
+    page.evaluate("KSMTest.app.navigateTo('results')")
+    wait_for_react(page)
+    open_bracket(page, 'Pools')
+    boxes = page.locator('#resultsBracketModal .context-box').first.locator('.bracket-round')
+    check('pool boxes after a mid-pool court change', [t.lower() for t in boxes.all_inner_texts()],
+          ['pool a · court b', 'pool b · court b', 'pool c · court b'])
+    page.close()
 
 
 def main():
@@ -100,6 +125,8 @@ def main():
         context = page.locator(sel('court-context'))
         context.locator(ROWS).first.wait_for()
         check('court screen labels', context.locator('.ksm-match-court').count(), 0)
+
+        mid_pool_court_change(b, errors, check)
 
         assert not errors, errors
         assert not failures, '\n' + '\n'.join(failures)
