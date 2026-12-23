@@ -194,12 +194,12 @@ function ksmFutureRoundCards(startRound?,matchCount?){
   return cards;
 }
 // singleElimRoundCardHtml() (24-/28-, removed); null for a round without nodes.
-export function ksmSingleElimRoundCard(div?,round?,courtOf=ksmRowCourts(div)){
+export function ksmSingleElimRoundCard(div?,round?,courtOf=ksmRowCourts(div),current:any=null){
   const nodes=(selectSingleElimNodes(getState())?.[div]||[]).filter(node=>node.round===round);
   if(!nodes.length)return null;
   return {round:ksmText(round),rows:nodes.map(node=>{
     const match=(selectAllMatches(getState())?.[div]||[]).find(item=>item.singleElim&&item.elimNodeId===node.id);
-    if(match)return ksmAlignedRow(match,{status:match.done?'DONE':'vs',compact:true,warning:bracketProblemTextFor(div,node.id),reopen:reopenFor(div,node.id),court:courtOf(match,node)});
+    if(match)return ksmAlignedRow(match,{status:match.done?'DONE':'vs',current:match===current,compact:true,warning:bracketProblemTextFor(div,node.id),reopen:reopenFor(div,node.id),court:courtOf(match,node)});
     return ksmPlaceholderRow(sideLabelGeneric(node.right,div),sideLabelGeneric(node.left,div),(!node.left||!node.right)?'BYE':'awaiting',true,courtOf(undefined,node));
   })};
 }
@@ -314,7 +314,10 @@ export function ksmSingleElimContext(div?){
   }
   const count=(selectSingleElimComps(getState())?.[div]||[]).length;
   const layout=SINGLE_ELIM_CONTEXT_LAYOUTS[count]||SINGLE_ELIM_CONTEXT_LAYOUTS[32];
-  const cards=rounds=>(rounds||[]).map(round=>ksmSingleElimRoundCard(div,round)).filter(Boolean);
+  // #212: the queue is hidden here, so the bracket highlights the match on the floor.
+  const held=div===selectCurrentDivision(getState())?selectAllMatches(getState())?.[div]?.[selectCurrentIndex(getState())]:null;
+  const current=held&&individualMatchReady(held)&&matchBelongsToCourt(held,selectCurrentCourt(getState())||'A')?held:null;
+  const cards=rounds=>(rounds||[]).map(round=>ksmSingleElimRoundCard(div,round,undefined,current)).filter(Boolean);
   return {kind:'single-elim',left:cards(layout.left),right:cards(layout.right)};
 }
 // teamSheetHtml() (11-/28-, removed in M.13).
