@@ -180,6 +180,40 @@ def both_tables_agree(browser, problems):
     assert court_list(app) == [first, 'Kids', 'Juniors'], court_list(app)
 
 
+def merged_moves_disagree(browser, problems):
+    """Two devices' moves merged field by field: divisionOrder says one thing, `divisions` and the team events' own
+    `order` another. The saved order wins everywhere, both team-table buttons work, and loading writes nothing."""
+    app = open_local(browser, problems, [individual('Kids'), individual('Juniors'), team_event()])
+    first = team_ids(app)[0]
+    second = app.page.evaluate("KSMTest.addTeamDivision('Adults')")
+    payload = app.payload()
+    st = payload['state']
+    order = ['Kids', first, 'Juniors', second]
+    st['divisionOrder'] = order
+    st['divisions'] = ['Juniors', 'Kids']
+    for d in st['teamDivisions']:
+        d['order'] = 0 if d['id'] == second else 1
+    app.apply_live_update(payload)
+    app.nav('setup')
+    names = app.page.locator(sel('team-division-name'))
+    shown = lambda: [names.nth(i).input_value() for i in range(names.count())]
+    rows = app.page.locator(sel('team-division-row'))
+    assert app.setup_running_order() == ['Kids', TEAM, 'Juniors', 'Adults'], app.setup_running_order()
+    assert shown() == [TEAM, 'Adults'], ('the team table follows the saved order', shown())
+    assert state(app)['divisions'] == ['Juniors', 'Kids'] and team_ids(app) == [second, first], 'reading the order wrote a list'
+    assert rows.nth(0).locator(sel('team-division-up')).is_disabled() and rows.nth(1).locator(sel('team-division-down')).is_disabled()
+    options = app.registration_division('Kids 1')[1]
+    assert options == ['Kids', 'Juniors'], ('the Registration select follows the saved order', options)
+    app.nav('setup')
+    rows.nth(0).locator(sel('team-division-down')).click()
+    app.wait_for(lambda: shown() == ['Adults', TEAM], message='down on the first team event moves it')
+    assert app.setup_running_order() == ['Kids', 'Adults', 'Juniors', TEAM], app.setup_running_order()
+    rows.nth(1).locator(sel('team-division-up')).click()
+    app.wait_for(lambda: shown() == [TEAM, 'Adults'], message='up on the second team event moves it back')
+    assert state(app)['divisionOrder'] == order, state(app)['divisionOrder']
+    assert state(app)['divisions'] == ['Kids', 'Juniors'] and team_ids(app) == [first, second], 'a move puts the lists in agreement again'
+
+
 def rename_then_move_in_one_click(browser, problems):
     """A name typed in the Team divisions table is saved by the click on the main list's button, and the click still moves the row."""
     app = open_local(browser, problems, [individual('Kids'), individual('Juniors'), team_event()])
@@ -418,6 +452,7 @@ CASES = [
     phone_team_row,
     move_with_mouse_and_keyboard,
     both_tables_agree,
+    merged_moves_disagree,
     rename_then_move_in_one_click,
     new_division_goes_last,
     switched_off_then_on,

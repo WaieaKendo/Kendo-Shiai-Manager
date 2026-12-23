@@ -146,3 +146,23 @@ test('move: an individual division with a team event\'s id (a 4.0 save) is one r
   const { next } = move(state, 't2', 'up', visible);
   assert.deepEqual(next.divisionOrder, ['Kids', 't2', 'Team Tournament'], 'no id twice');
 });
+
+// Two devices' moves can meet: `divisions`, `teamDivisions` and `divisionOrder` merge field by field, so one device's move
+// with no order (it writes only its source list) and another's first cross-kind move leave source lists that disagree with
+// the order. The order is the one truth; every reader follows it.
+const merged = () => ({ divisions: ['Juniors', 'Kids'], teamDivisions: [team('t1', 1), team('t2', 0)], divisionOrder: ['Kids', 't1', 'Juniors', 't2'] });
+
+test('merged moves: the team divisions are listed in the saved order, not by their own `order`', () => {
+  const st = merged(), frozen = JSON.stringify(st);
+  assert.deepEqual(KSMDivisions.runningTeamDivisions(st.teamDivisions, st.divisionOrder).map(d => d.id), ['t1', 't2']);
+  assert.equal(JSON.stringify(st), frozen, 'the input is not changed');
+  for (const none of [undefined, null, []]) assert.deepEqual(KSMDivisions.runningTeamDivisions(st.teamDivisions, none).map(d => d.id), ['t2', 't1'], 'no order: by `order`');
+  assert.deepEqual(KSMDivisions.runningTeamDivisions([team('b', 0), team('a', 0), team('t1', 1)], ['t1']).map(d => d.id), ['t1', 'a', 'b'], 'the unnamed ones after, by `order` then id');
+  assert.deepEqual(KSMDivisions.runningTeamDivisions(undefined, ['t1']), []);
+});
+
+test('merged moves: the next move of either kind brings the three lists back into agreement', () => {
+  const visible = ['Kids', 'Juniors', 't1', 't2'];
+  assertOrder(move(merged(), 't1', 'down', ['t1', 't2']).next, ['Kids', 't2', 'Juniors', 't1']);
+  assertOrder(move(merged(), 'Juniors', 'up', visible).next, ['Kids', 'Juniors', 't1', 't2']);
+});
