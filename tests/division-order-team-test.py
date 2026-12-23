@@ -241,7 +241,7 @@ def spectator_move_refused(browser, problems):
     set_order(app, ['Kids', team, 'Juniors'])
     app.page.evaluate(SPECTATOR_JS)
     before = state(app)
-    app.page.evaluate("id => { window.ksmMoveSetupDivision(id, 'up'); window.ksmMoveSetupDivision('Juniors', 'up'); }", team)
+    app.page.evaluate("id => { KSMTest.app.ksmMoveSetupDivision(id, 'up'); KSMTest.app.ksmMoveSetupDivision('Juniors', 'up'); }", team)
     after = state(app)
     for key in ('divisions', 'divisionOrder', 'teamDivisions'):
         assert after.get(key) == before.get(key), (key, before.get(key), after.get(key))

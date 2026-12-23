@@ -34,6 +34,8 @@ from playwright.sync_api import sync_playwright
 from ksm_browser import launch_chromium, load_app
 
 DUMP = '--dump' in sys.argv
+# The No Show steps, and the steps that play on from them, were recorded again with #200: a No Show no longer moves both
+# courts to the first ready division.
 EXPECTED_FILE = Path(__file__).parent / 'store/fixtures/structure-snapshots-before.json'
 checks = 0
 
