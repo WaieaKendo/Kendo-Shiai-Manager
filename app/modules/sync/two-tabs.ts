@@ -30,10 +30,6 @@ const KSM_TAB_ALIVE_PREFIX='ksm.tab.alive.v1:';
 const KSM_TAB_BEAT_MS=20000,KSM_TAB_GONE_MS=180000;
 export function ksmOutboxKey(tabId=KSM_TAB_ID){return tabId?KSM_CLOUD_OUTBOX_KEY+':'+tabId:KSM_CLOUD_OUTBOX_KEY}
 export function ksmWriterId(){return `${cloudSession.clientId||''}/${KSM_TAB_ID}`}
-// Whether `record` is this tab's own save made on `baseRevision`, whose reply was lost: the next revision, written by this tab.
-export function ksmOwnSaveLanded(record,baseRevision){return Number(record.revision)===Number(baseRevision)+1&&record.updatedBy?.clientId===ksmWriterId()}
-// The revision a Replace from file has if it reached the server although this tab gave up on it and put its old copy back.
-export const KSM_UNDONE_REPLACE={revision:0};
 // This tab's entries, and this device's entries of a tab that is gone (an earlier load of this tab after a
 // crash, whose cached copy still holds them; a closed tab's work): another live tab's entries are its own.
 export function ksmOwnHistoryEntry(entry){return Boolean(entry)&&entry.clientId===cloudSession.clientId&&(!entry.tabId||entry.tabId===KSM_TAB_ID||!ksmTabAlive(entry.tabId))}
@@ -72,7 +68,7 @@ function ksmOrphanForThisTab(slot){return slot.meta.tournamentId===(cloudSession
  * Moves the oldest orphan of this tab's tournament into this tab's (empty) slot, marked adoptedFrom
  * until it is merged into this tab's copy (mergeQueuedStaffWork()) or sent as it is. Its history entries
  * become this tab's, so a rebase replays them; their identity (clientId, time, court, label) is unchanged,
- * so one the server already has is never applied twice. Only staff tabs adopt: a spectator or TV tab
+ * so one the server already has is never applied twice. `adopted` stays: the payload never was this tab's own copy (#287). Only staff tabs adopt: a spectator or TV tab
  * would keep the work and never send it.
  */
 let ksmTabClosing=false;
@@ -102,7 +98,7 @@ function ksmTakeOrphan(slot){
   const entry=ksmReadOutboxKey(slot.key);
   if(!entry||ksmSessionRole!=='staff'||ksmFileReplace||localStorage.getItem(ksmOutboxKey())||(entry.tournamentId||'')!==(cloudSession.tournamentId||''))return null;
   ksmRetagHistory(entry,KSM_TAB_ID);
-  const adopted={...entry,writer:KSM_TAB_ID,adoptedFrom:slot.tabId};
+  const adopted={...entry,writer:KSM_TAB_ID,adoptedFrom:slot.tabId,adopted:true};
   localStorage.setItem(ksmOutboxKey(),JSON.stringify(adopted));
   localStorage.removeItem(slot.key);
   return adopted;

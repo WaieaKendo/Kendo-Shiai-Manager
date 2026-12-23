@@ -111,6 +111,16 @@ export async function performCloudSave(...args:any[]){
     throw err;
   }
 }
+// #287: the competitor lists this tab sent on one base revision without a reply since: list (JSON) -> the payload's savedAt.
+// When a 409 answers with one of them, that save had landed: a later copy of this tab's list is simply newer than the
+// server's, so a name typed on since is not a second player. In memory only; without this evidence (an accepted save,
+// a closed tab's queue, a Replace from file, an older copy) the lists merge as usual: at worst a visible duplicate.
+const KSM_UNANSWERED_LISTS={base:'',sent:new Map<string,string>()};
+const ksmCompetitorsJson=payload=>JSON.stringify(payload?.state?.competitors||null);
+function ksmOwnSaveLanded(payload,record,baseRevision){
+  const sentAt=KSM_UNANSWERED_LISTS.sent.get(ksmCompetitorsJson(record.payload));
+  return sentAt!==undefined&&String(payload.savedAt||'')>=sentAt&&Number(record.revision)===Number(baseRevision)+1&&record.updatedBy?.clientId===ksmWriterId();
+}
 async function ksmPerformCloudSaveOnce(payload=tournamentPayload(),baseRevision=cloudSession.revision||0,rebaseAttempt=0,originalBaseRevision=baseRevision,basePayload=cloudBaseFor(baseRevision),options:any={}){
   const savingEpoch=ksmTournamentEpoch;
   const existing=cloudSession.tournamentId;
@@ -128,6 +138,12 @@ async function ksmPerformCloudSaveOnce(payload=tournamentPayload(),baseRevision=
   const restoreMark=existing&&!options.wholeReplace?(options.restoreMark||ksmPendingRestoreMark(existing,payload)):null;
   if(restoreMark)envelope={...envelope,restorePoint:'regenerate',restorePointId:restoreMark.restorePointId||''};
   const body=JSON.stringify(envelope);
+  const ownCopy=existing&&!rebaseAttempt&&!options.wholeReplace&&!options.adopted;
+  if(ownCopy){
+    const base=`${savingEpoch}/${existing}/${baseRevision}`;
+    if(KSM_UNANSWERED_LISTS.base!==base){KSM_UNANSWERED_LISTS.base=base;KSM_UNANSWERED_LISTS.sent.clear()}
+    KSM_UNANSWERED_LISTS.sent.set(ksmCompetitorsJson(payload),String(payload.savedAt||''));
+  }
   const snapshotAnalysis=analyzeTournamentSnapshot(payload);
   writeCloudDiagnosticsState({
     attemptId,
@@ -210,6 +226,8 @@ async function ksmPerformCloudSaveOnce(payload=tournamentPayload(),baseRevision=
     if(serverRecord&&existing&&rebaseAttempt<KSM_CLOUD_REBASE_MAX_ATTEMPTS){
       const serverRevision=Number(serverRecord.revision||0);
       const replayActions=pendingLocalCourtActionsForRebase(payload,serverRecord,originalBaseRevision);
+      // #287: only the competitors take our landed save as their base; everything else merges as before.
+      if(ownCopy&&basePayload?.state&&ksmOwnSaveLanded(payload,serverRecord,baseRevision))basePayload={...basePayload,state:{...basePayload.state,competitors:serverRecord.payload.state.competitors}};
       const rebased=rebaseLocalPayloadOnRecord(payload,serverRecord,originalBaseRevision,basePayload);
       writeCloudDiagnosticsState({
         attemptId,
@@ -256,6 +274,7 @@ async function ksmPerformCloudSaveOnce(payload=tournamentPayload(),baseRevision=
   }
   const record=parsed;
   if(!record)throw new Error('Cloud response was not valid JSON');
+  KSM_UNANSWERED_LISTS.sent.clear();
   const idChanged=cloudSession.tournamentId!==record.tournamentId;
   cloudSession.tournamentId=record.tournamentId;
   cloudSession.revision=record.revision;
