@@ -22,7 +22,7 @@ import { renamedDivisionRecords, type DivisionRename } from './division-lists.ts
 
 export {
   DIVISION_PRESETS, TEAM_COURT_KEY, addedDivision, defaultedDivisionCourts, movedDivision, removedDivision, renamedDivisionRecords, withDivisionCourts, orderedDivisions,
-  setupRunningOrder, movedRunningOrder,
+  setupRunningOrder, movedRunningOrder, runningTeamDivisions,
 } from './division-lists.ts';
 export type { DivisionListsState, DivisionRecords, DivisionRename, RunningOrderState } from './division-lists.ts';
 

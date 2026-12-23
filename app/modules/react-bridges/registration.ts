@@ -1,5 +1,6 @@
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectCompetitors,selectDivisions,selectExhibitions,selectGenerated,selectPools,selectRegMode,selectTeams} from '../selectors.ts';
+import {ksmIndividualDivisions} from '../setup/divisions-store.ts';
 import {renderDivisions} from '../court/court-match-order.ts';
 import {ksmSetting,scheduleAutoSave} from '../sync/cloud-session-and-autosave.ts';
 import {regTab} from '../navigation.ts';
@@ -171,7 +172,7 @@ export function ksmPasteRow(name?,dojo?,division?,seed?,status?){
   if(division&&!selectDivisions(getState()).includes(division))why.push(`division "${division}" is not offered`);
   if(st===undefined)why.push(`status "${status}" is not Registered, Checked In or No Show`);
   if(why.length){ksmPasteRefused.push(`${name}: ${why.join('; ')}`);return}
-  ksmAddPeople('competitor',[{name,dojo:dojo||'',division:division||selectDivisions(getState())[0],seed:seed||'',status:st}]);
+  ksmAddPeople('competitor',[{name,dojo:dojo||'',division:division||ksmIndividualDivisions()[0],seed:seed||'',status:st}]);
 }
 export function ksmPasteNotice(){
   if(!ksmPasteRefused.length)return;
@@ -227,7 +228,7 @@ function ksmImportCSVText(text?,fileName?){
     if(!name)return;
     const typed=get(r,'division'),division=typed&&ksmOfferedDivision(typed);
     if(typed&&!division){missing.set(typed,[...(missing.get(typed)||[]),name]);return}
-    const key=`${name.toLowerCase()}\n${division||selectDivisions(getState())[0]}`;
+    const key=`${name.toLowerCase()}\n${division||ksmIndividualDivisions()[0]}`;
     if(known.has(key)){skipped++;return}
     const before=selectCompetitors(getState()).length;
     ksmPasteRow(name,get(r,'dojo'),division,get(r,'seed'),get(r,'status'));
@@ -240,7 +241,7 @@ function ksmImportCSVText(text?,fileName?){
     const count=[...missing.values()].reduce((n,names)=>n+names.length,0);
     message+=`\n\nNot added (${count} ${count===1?'row':'rows'}): ${missing.size===1?'this division is':'these divisions are'} not in Setup.\n`
       +[...missing].map(([d,names])=>`"${d}": ${names.length} ${names.length===1?'player':'players'} (${names.slice(0,3).join(', ')}${names.length>3?`, +${names.length-3} more`:''})`).join('\n')
-      +`\n\nSetup offers: ${selectDivisions(getState()).join(', ')}.\nAdd ${missing.size===1?'it':'them'} in Setup (Add custom division, same name) or change the Division column, then import the file again.`;
+      +`\n\nSetup offers: ${ksmIndividualDivisions().join(', ')}.\nAdd ${missing.size===1?'it':'them'} in Setup (Add custom division, same name) or change the Division column, then import the file again.`;
   }
   if(refused.length)message+=`\n\nNot added (${refused.length} ${refused.length===1?'row':'rows'}):\n${refused.join('\n')}\n\nUse a division offered in Setup and the status Registered, Checked In or No Show, then import those rows again.`;
   if(added){renderDivisions();renderReg();scheduleAutoSave('Import CSV')}

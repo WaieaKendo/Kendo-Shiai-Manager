@@ -139,11 +139,21 @@ export function movedDivision(st: DivisionListsState, division: string, directio
 }
 
 /**
+ * #200: the team divisions in running order: by `divisionOrder` when there is one, else (and for those it does not name) by
+ * their own `order`. The two can disagree after two devices' moves merged field by field; the saved order is the truth.
+ */
+export function runningTeamDivisions<T extends { id: string; order: number }>(teamDivisions: readonly T[] | undefined, order?: readonly string[] | null): T[] {
+  const rows = [...(teamDivisions || [])].sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
+  const place = new Map(orderedDivisions(rows.map(d => d.id), order).map((id, i) => [id, i]));
+  return order?.length ? rows.sort((a, b) => (place.get(a.id) as number) - (place.get(b.id) as number)) : rows;
+}
+
+/**
  * #200: the whole running order: the individual divisions and every team division (drawn or not), arranged by `divisionOrder`.
  * An individual division with a team division's id (a 4.0 save) is listed once.
  */
 export function runningOrder(st: RunningOrderState): string[] {
-  const teams = [...(st.teamDivisions || [])].sort((a, b) => a.order - b.order || a.id.localeCompare(b.id)).map(d => d.id);
+  const teams = runningTeamDivisions(st.teamDivisions).map(d => d.id);
   return orderedDivisions([...new Set([...(st.divisions || []), ...teams])], st.divisionOrder);
 }
 

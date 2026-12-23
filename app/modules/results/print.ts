@@ -54,7 +54,7 @@ function printSheet(title,subtitle,body,kicker='Kendo Shiai Manager'){return KSM
   }
 function printNameBlock(name,dojo){return KSMEngine.printNameBlock(name,dojo);// moved to app/engine/html-text.ts
   }
-function printableDivisions(){let out=KSMEngine.orderedDivisions(Object.keys(state.allMatches||{}),state.divisionOrder);return out.length?out:state.divisions.filter(d=>state.divisions.includes(d));}
+function printableDivisions(){let out=KSMEngine.orderedDivisions(Object.keys(state.allMatches||{}),state.divisionOrder);return out.length?out:KSMEngine.orderedDivisions(state.divisions,state.divisionOrder);}
 function refreshPrintDivisionSelect(){if(!window.printDivSelect)return;let divs=printableDivisions();let old=printDivSelect.value;printDivSelect.innerHTML=divs.map(d=>`<option value="${esc(d)}">${esc(ksmDivisionName(d))}</option>`).join('');if(old&&divs.includes(old))printDivSelect.value=old;}
 function previewSelectedDivisionSheet(){refreshPrintDivisionSelect();let div=printDivSelect?.value||printableDivisions()[0];printBody.innerHTML=div?printDivisionSheet(div):printSheet('No generated divisions','Generate a tournament before printing.','')}
 function previewAllDivisionSheets(){refreshPrintDivisionSelect();let divs=printableDivisions();printBody.innerHTML=divs.length?divs.map(printDivisionSheet).join(''):printSheet('No generated divisions','Generate a tournament before printing.','')}

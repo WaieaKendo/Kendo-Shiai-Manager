@@ -1,5 +1,5 @@
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectGenerated,selectGrandChampions,selectTeamDivisions,selectTeams} from '../selectors.ts';
+import {selectAllMatches,selectDivisionOrder,selectGenerated,selectGrandChampions,selectTeamDivisions,selectTeams} from '../selectors.ts';
 import {ksmSnapshot} from '../app-state.ts';
 import {ksmLoadPeople,ksmSetPeople,ksmUpdatePerson} from './people-store.ts';
 import {ksmMoveDivision,ksmSetDivisionCourt} from '../setup/divisions-store.ts';
@@ -33,7 +33,7 @@ export function ksmNoteTeamsReassigned(before?,after?,source?){
 // team division, one tournament/peopleLoaded with the two lists it changed (#15 PR 10; it assigned the whole state before).
 export function ksmTeamDivisions(){
   if(!selectTeamDivisions(getState())){const {teamDivisions,teams}=KSMEngine.migrateTeamDivisions(((ksmSnapshot()) as any),getSetupSnapshot());ksmLoadPeople({teamDivisions,teams})}
-  return [...selectTeamDivisions(getState())].sort((a,b)=>a.order-b.order||a.id.localeCompare(b.id));
+  return KSMEngine.runningTeamDivisions(selectTeamDivisions(getState()),selectDivisionOrder(getState()));// the saved running order (#200), else their own
 }
 export function ksmTeamDivision(id?){return (selectTeamDivisions(getState())||[]).find(d=>d.id===id)}
 // #86: a grand champion's division shows its row's name.

@@ -1,6 +1,6 @@
 // Generation, the no-show rebuilds, the court helpers and the Pools view entry (step 4a of #136; was app/js/08-engine-generation.js).
 import {ksmClearHistory,ksmSetPoolViewDivision,ksmShowDivision,ksmShowMatch} from '../device-actions.ts';
-import {ksmSetDivisionCourt} from '../setup/divisions-store.ts';
+import {ksmIndividualDivisions,ksmSetDivisionCourt} from '../setup/divisions-store.ts';
 import {getState,holdNotifications} from '../../store/index.ts';
 import {selectAllMatches,selectBrackets,selectByeWinners,selectChampionshipNodes,selectCompetitors,selectCourtState,selectCurrentByDivision,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectDivisionCourts,selectDivisionTypes,selectDivisions,selectExhibitions,selectGenerated,selectManagementRevision,selectMatches,selectPoolViewDivision,selectPools,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes,selectTeamElimTeams,selectTeamPools,selectTeams} from '../selectors.ts';
 import {renderAll} from '../court/court-context-and-pool-editing.ts';
@@ -78,7 +78,7 @@ export function generatePools(options:any={}){
   // Every bout and every draw emptied, one notification (#15 PR 13c-2: the bouts are their own dispatch).
   holdNotifications(()=>{ksmSetAllMatches({});
     ksmSetDraw('drawReset',{currentByDivision:{},pools:{},teamPools:{},singleElimComps:{},brackets:{},byeWinners:{},teamBracketNodes:{},singleElimNodes:{},teamElimTeams:{},championshipNodes:{}})});let generated=0;
-  selectDivisions(getState()).forEach(div=>{if(generateDivisionState(div))generated++});
+  ksmIndividualDivisions().forEach(div=>{if(generateDivisionState(div))generated++});
   if(tournamentSettings().teamEnabled!=='Disabled')ksmTeamDivisions().forEach(d=>{if(generateDivisionState(d.id))generated++});
   if(generateDivisionState('Exhibition Matches'))generated++;
   if(!generated){alert('No registered or checked-in competitors, teams, or exhibitions found. No-show entries are excluded.');return}

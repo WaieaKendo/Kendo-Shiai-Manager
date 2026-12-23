@@ -11,11 +11,11 @@ import {ksmConfirmNoShow,ksmRenderExhibitions,ksmRenderRegistration,ksmRenderTea
 import {ksmCloseShellDialog,ksmContinueRegenerateDivision,ksmOpenRegenerateDialog} from '../react-bridges/shell.ts';
 import {ksmDefaultTeamDivisionId,ksmNewTeamIdentity,ksmNewTeamRows,ksmSetTeamCourt,ksmTeamDivision,ksmTeamSettings} from './team-divisions.ts';
 import {renderTournamentStatus} from './validation.ts';
-import {ksmOfferDivision,ksmReplaceDivisions} from '../setup/divisions-store.ts';
+import {ksmIndividualDivisions,ksmOfferDivision,ksmReplaceDivisions} from '../setup/divisions-store.ts';
 import {ksmAddPeople,ksmCyclePersonStatus,ksmLoadPeople,ksmUpdatePerson} from './people-store.ts';
 import * as KSMEngine from '../../engine/index.ts';
 // #15 PR 10: the people are store data (app/modules/registration/people-store.js): each write below is one action.
-export function addRow(n=1){ksmAddPeople('competitor',Array.from({length:Math.max(0,n)},()=>({name:'',dojo:'',division:selectDivisions(getState())[0]||'',seed:'',status:'Registered'})));if(window.regFilter)regFilter.value='';renderReg()}
+export function addRow(n=1){ksmAddPeople('competitor',Array.from({length:Math.max(0,n)},()=>({name:'',dojo:'',division:ksmIndividualDivisions()[0]||'',seed:'',status:'Registered'})));if(window.regFilter)regFilter.value='';renderReg()}
 // A new team's row is built as before (its team division may run the load-time migration first), then added.
 const newTeamRow=(fields:Record<string,unknown>)=>({team:'',division:'Team Tournament',id:ksmNewTeamIdentity(),teamDivisionId:ksmDefaultTeamDivisionId(),type:ksmTeamSettings().teamFormat,...fields});
 export function addTeamRow(n=1){ksmAddPeople('team',Array.from({length:Math.max(0,n)},()=>newTeamRow({senpo:'',jiho:'',chuken:'',fukusho:'',taisho:'',status:'Registered'})));if(window.teamFilter)teamFilter.value='';renderTeams()}

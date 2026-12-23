@@ -42,6 +42,11 @@ export function ksmMoveDivision(id:string,direction:'up'|'down',visible:readonly
 }
 /** `divisions` in the saved running order (#200), as they are when none is saved. */
 export function ksmInRunningOrder(divisions:readonly string[]){return KSMEngine.orderedDivisions(divisions,selectDivisionOrder(getState()))}
+/**
+ * The individual divisions in running order (#200): what a list shows and generation follows. `state.divisions` itself can
+ * be in another order after two devices' moves merged; use that one only for membership and positions in the stored list.
+ */
+export function ksmIndividualDivisions(){return ksmInRunningOrder(selectDivisions(getState())||[])}
 /** A division's format. */
 export function ksmSetDivisionFormat(division:string,format:string){
   if(selectDivisionTypes(getState())?.[division]===format&&Object.hasOwn(selectDivisionTypes(getState()),division))return;
