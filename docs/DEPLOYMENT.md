@@ -84,7 +84,7 @@ Every save sends `x-ksm-client-schema` (`KSM_CLIENT_SCHEMA`, app/js/01-team-divi
 
 ### No approval pause, and the event freeze
 
-GitHub's approval gate (an environment with required reviewers) is not available here: the repository belongs to a personal account, whose owner can give collaborators Write but not Admin, and required reviewers on a private repository need GitHub Enterprise (Free, Pro and Team: public repositories only). Branch protection for private repositories is not on the free plan either. So nothing technical stops a push to `main`; the protections are the version rule above, the full test suite before every deploy, the health check after it, and [Rollback](#rollback). Agreed practice: changes reach `main` only through a reviewed pull request from `develop`, and **no merges into `main` from the event freeze until after the event** (for 11/21: from ~11/7). Revisit if the repository moves to an organization or becomes public.
+The repository is public and belongs to the `hawaii-kendo-federation` organization, so GitHub's approval gate (an environment with required reviewers) and branch protection are both available on the free plan. Neither is set up, by choice: merging a release into `main` is the decision to deploy it. So nothing technical stops a push to `main`; the protections are the version rule above, the full test suite before every deploy, the health check after it, and [Rollback](#rollback). Agreed practice: changes reach `main` only through a reviewed pull request from `develop`, and **no merges into `main` from the event freeze until after the event**.
 
 ## Rollback
 

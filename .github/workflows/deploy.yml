@@ -14,9 +14,9 @@ name: Deploy
 # Overlapping runs: each deploy runs only if the run's commit is still the branch's head (an
 # older run skips its deploy with a notice); a running deploy is never cancelled.
 #
-# There is no approval pause: the repository belongs to a personal account (collaborators get
-# Write, not Admin) and required reviewers on a private repository need GitHub Enterprise. Merging
-# a release into `main` is the decision to deploy it.
+# There is no approval pause, by choice: merging a release into `main` is the decision to deploy it.
+# The repository is public and belongs to the hawaii-kendo-federation organization, so a GitHub
+# environment with required reviewers is available if that changes (docs/DEPLOYMENT.md).
 on:
   push:
     branches: [develop, main]
