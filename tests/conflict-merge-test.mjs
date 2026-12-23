@@ -32,6 +32,7 @@ const code = [
   extractFunction(html, 'rebaseLocalPayloadOnRecord'),
   extractFunction(html, 'performCloudSave'),
   extractFunction(html, 'ksmWriterId'),
+  extractFunction(html, 'cloudBaseFor'),
 ].join('\n');
 
 const setup = over => ({ tName: 'Spring Cup', tHost: 'Dojo', tLocation: 'Hall', court1Refs: '', ...over });
@@ -47,10 +48,12 @@ const baseState = over => ({
 const payload = (setupOver = {}, stateOver = {}) => ({ schemaVersion: '1.1', setup: setup(setupOver), state: baseState(stateOver) });
 
 // Runs one save of `local` (built on revision 10 = `base`) against servers answering with `conflicts` (409 records) first.
-// `writers`: who saved each of those records: 'own' (this tab: its save landed but the reply was lost) or another writer's id.
-function run({ base, local, conflicts, writers = [], undoneReplace = 0, rememberBase = true, confirmAnswer = null, baseOverride = null }) {
+// `writers`: who saved each of those records: 'own' (this tab) or another writer's id.
+// `earlier`: saves this tab made before `local`, on the same base: {payload, options, answered}. Without `answered` the
+// reply was lost. By default a first record of its own is such a save. `options`: performCloudSave()'s for `local`.
+function run({ base, local, conflicts, writers = [], earlier = writers[0] === 'own' ? [{ payload: conflicts[0] }] : [], options = {}, rememberBase = true, confirmAnswer = null, baseOverride = null }) {
   const toasts = [], diagnostics = [], sent = [], confirms = [];
-  let call = 0;
+  let call = 0, before = null;
   const context = {
     console, Blob,
     cloudSession: { tournamentId: 't1', revision: 10, updatedAt: null, clientId: 'director', court: 'A' },
@@ -70,6 +73,10 @@ function run({ base, local, conflicts, writers = [], undoneReplace = 0, remember
     sanitizeLoadedTournamentState() {}, normalizeAllIndividualPoolTiebreakOrder() {}, repairCompletedMatchResults() {},
     ksmCloudAttemptCounter: 0, ksmLastSuccessfulSaveAt: null, ksmSaveStatusMode: 'idle', ksmCloudSocket: {},
     fetch: async (_url, opts) => {
+      if (before) {
+        if (!before.answered) throw new Error('Failed to fetch');
+        return { status: 200, ok: true, text: async () => JSON.stringify({ tournamentId: 't1', revision: 11, updatedAt: 'y', payload: before.payload }) };
+      }
       const body = JSON.parse(opts.body); sent.push(body);
       if (call < conflicts.length) {
         const record = { tournamentId: 't1', revision: 11 + call, updatedAt: 'x', payload: conflicts[call],
@@ -83,10 +90,14 @@ function run({ base, local, conflicts, writers = [], undoneReplace = 0, remember
   Object.assign(context,{ksmTournamentEpoch:0,ksmPendingSlug:''});
 vm.createContext(context);
   vm.runInContext(withDependencies(html, code, { exclude: Object.keys(context) }), context);
-  if (undoneReplace) vm.runInContext(`KSM_UNDONE_REPLACE.revision = ${undoneReplace}`, context);
   if (rememberBase) context.rememberCloudBase({ revision: 10, payload: base });
   if (baseOverride) { context.oldBase = baseOverride; vm.runInContext('KSM_CLOUD_BASE.payload = oldBase', context); }
-  return context.performCloudSave(local, 10).then(saved => ({ saved: saved.payload, toasts, diagnostics, sent, confirms }));
+  const send = async () => {
+    for (before of earlier) await context.performCloudSave(before.payload, 10, 0, 10, base, before.options || {}).catch(() => {});
+    before = null;
+    return context.performCloudSave(local, 10, 0, 10, context.cloudBaseFor(10) || (earlier.length ? base : null), options);
+  };
+  return send().then(saved => ({ saved: saved.payload, toasts, diagnostics, sent, confirms }));
 }
 
 const base = payload();
@@ -182,8 +193,25 @@ const base = payload();
   const later = await run({ base, local: withRows(player('Lee')), conflicts: [withRows(player('Sol')), withRows(player('Sol'), player('Sue'))], writers: ['desk/1', 'own'] });
   check(list(later) === 'Sol/Open,Sue/Open,Lee/Open', `#287: an own record further on is merged as usual: ${list(later)}`);
   // A Replace from file that landed although this tab gave up on it: the record is the file, not an older copy of ours.
-  const file = await run({ base, local: payload({ tHost: 'Edited' }), conflicts: [withRows(player('From File'))], writers: ['own'], undoneReplace: 11 });
+  const fromFile = withRows(player('From File'));
+  const file = await run({ base, local: payload({ tHost: 'Edited' }), conflicts: [fromFile], writers: ['own'], earlier: [{ payload: fromFile, options: { wholeReplace: true } }] });
   check(list(file) === 'From File/Open', `#287: after an undone Replace the landed file's players are kept: ${list(file)}`);
+  // The record is this tab's own save, but `local` is no later state of it: nothing may be dropped (Dee stays).
+  const at = (p, savedAt) => ({ ...p, savedAt: `2030-01-01T00:00:0${savedAt}.000Z` });
+  const dee = at(withRows(player('Dee')), 2), queue = at(withRows(player('Orph')), 1);
+  for (const [what, more] of [
+    ['a save that was answered, then a closed tab\'s queue on the older base', { earlier: [{ payload: dee, answered: true }] }],
+    ['the same, and the first try to send that queue got no reply', { earlier: [{ payload: dee, answered: true }, { payload: queue }] }],
+    ['an unanswered save, then a closed tab\'s queue, even a newer one', { earlier: [{ payload: dee }], local: at(queue, 3), options: { adopted: true } }],
+    ['an unanswered save, then an older copy of this tab\'s queue', { earlier: [{ payload: dee }] }],
+  ]) {
+    const got = await run({ base, local: queue, conflicts: [dee], writers: ['own'], ...more });
+    check(list(got) === 'Dee/Open,Orph/Open', `#287: ${what}: both players are kept: ${list(got)}`);
+  }
+  // Several tries on one base, only the first landed.
+  const tries = await run({ base, local: withRows(player('Lee K')), conflicts: [withRows(player('Le'))], writers: ['own'], earlier: ['Le', 'Lee'].map(n => ({ payload: withRows(player(n)) })) });
+  check(list(tries) === 'Lee K/Open', `#287: lost reply, a second try that never arrived, typed on: ${list(tries)}`);
+
   // Only the competitors are taken as ours: other fields still merge against the base.
   const other = withRows(player('Le')); other.setup.tName = 'Landed Cup';
   const fields = await run({ base, local: withRows(player('Lee')), conflicts: [other], writers: ['own'] });
