@@ -36,6 +36,11 @@ test('alignedRowView: classes, TBD fallbacks and the status class as alignedMatc
   assert.equal(alignedRowView(alignedRow({ status: '' })).status, 'vs', 'an empty status shows vs');
 });
 
+test('alignedRowView: a row\'s court is kept, and only when it has one (#217)', () => {
+  assert.equal(alignedRowView(alignedRow({ court: 'B' })).court, 'B');
+  assert.equal('court' in alignedRowView(alignedRow({})), false);
+});
+
 // ------------------------------------------------------------------ queue
 
 const side = (name, detail = null) => ({ name, detail });

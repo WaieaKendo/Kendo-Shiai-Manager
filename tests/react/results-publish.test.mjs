@@ -125,6 +125,7 @@ test('the bracket detail of a team division is the team results; the title is th
   fakeWindow({ teamDivisions: [{ id: 'Team Tournament' }] });
   assert.deepEqual(ksmResultsBracketInputData('Team Tournament'), {
     kind: 'bracket', title: 'Team Tournament', detail: { kind: 'bracket', bracket: { kind: 'team-bracket', rounds: [], div: 'Team Tournament' } },
+    courts: ['A', 'B'], nowOn: [], places: {},
   });
   assert.equal(ksmResultsBracketInputData('open').title, 'Open Division');
   assert.equal(ksmResultsBracketInputData(null).title, '');

@@ -103,6 +103,22 @@ test('resultsBracketView: the title and the court screen\'s bracket view', () =>
     'Current standings • 1 of 3 team pairings complete');
 });
 
+test('resultsBracketView: the header carries the card\'s court tag (#217)', () => {
+  const header = courts => resultsBracketView({ kind: 'bracket', title: 'Open', ...courts,
+    detail: { kind: 'bracket', bracket: { kind: 'message', text: '' } } }).court;
+  assert.deepEqual(header({ courts: ['A'], nowOn: [], places: { A: 2 } }), { text: 'Court A · 2nd', live: false });
+  assert.deepEqual(header({ courts: ['A', 'B'], nowOn: [], places: { A: 4, B: 3 } }), { text: 'Court A · 4th · Court B · 3rd', live: false });
+  assert.deepEqual(header({ courts: ['A'], nowOn: ['A'], places: { A: 2 } }), { text: 'Now on Court A', live: true });
+  assert.equal(header({ courts: [], nowOn: [] }), undefined);
+});
+
+test('resultDetailView: a pool\'s title names its court when one is given (#217)', () => {
+  const view = resultDetailView({ kind: 'pools', bracket: { kind: 'message', text: '' }, pools: [
+    { label: 'A', court: 'A', standings: [] }, { label: 'B', court: 'B', standings: [] }, { label: 'C', standings: [] },
+  ] });
+  assert.deepEqual(view.kind === 'pools' && view.pools.map(p => p.title), ['Pool A · Court A', 'Pool B · Court B', 'Pool C']);
+});
+
 test('owner decision 8: a spectator\'s results are read-only (only then marked)', () => {
   const input = { kind: 'results', tournamentName: 'Cup', completed: [], pending: [], noDivisions: true, awards: [{ award: 'Fighting Spirit', name: 'Aki', dojo: '' }] };
   assert.equal(resultsView(input).readOnly, undefined, 'staff: the editor');
