@@ -129,8 +129,47 @@ const base = payload();
   check(saved.state.allMatches.Open[0].wp.join('') === 'M', 'court result kept next to the registration edit');
   check(toasts.length === 0, 'no conflict notice');
   const both = await run({ base, local, conflicts: [payload({}, { competitors: [{ name: 'P 1', division: 'Open', status: 'NoShow' }, { name: 'P 2', division: 'Open', status: 'Checked' }] })] });
-  check(both.saved.state.competitors[0].status === 'NoShow' && both.saved.state.competitors[1].status === 'Checked', 'registration changed on both sides: the server list is kept');
-  check(both.toasts.length === 1 && both.toasts[0].message.includes('Registration'), 'and the conflict is reported');
+  check(both.saved.state.competitors.length === 2 && both.saved.state.competitors.every(c => c.status === 'NoShow'),
+    `#287: registration edits to different players on two devices are both kept: ${JSON.stringify(both.saved.state.competitors)}`);
+  check(both.toasts.length === 0, `#287: and no notice: ${JSON.stringify(both.toasts)}`);
+}
+
+// #287: competitors added or edited on two devices at once are merged row by row.
+{
+  const player = (name, over = {}) => ({ name, division: 'Open', status: 'Checked', ...over });
+  const withRows = (...rows) => { const p = payload(); p.state.competitors.push(...rows); return p; };
+  const names = saved => saved.state.competitors.map(c => c.name).join();
+
+  const add = await run({ base, local: withRows(player('P 3')), conflicts: [withRows(player('P 4'))] });
+  check(names(add.saved) === 'P 1,P 2,P 4,P 3', `#287: a player added on each device: both are saved, once each: ${names(add.saved)}`);
+  check(add.toasts.length === 0, `#287: adding on both devices needs no notice: ${JSON.stringify(add.toasts)}`);
+
+  const local = withRows(player('P 3')), server = payload();
+  local.state.competitors[1].dojo = 'Local Dojo';
+  server.state.competitors[1].dojo = 'Server Dojo';
+  const same = await run({ base, local, conflicts: [server] });
+  check(same.saved.state.competitors[1].dojo === 'Server Dojo', '#287: the same field of one player changed on both: the server value is kept');
+  check(names(same.saved) === 'P 1,P 2,P 3', `#287: and the player added with that edit is still saved: ${names(same.saved)}`);
+  check(same.toasts.length === 1 && same.toasts[0].message.includes('Registration') && same.toasts[0].isError,
+    `#287: the Registration conflict is reported once: ${JSON.stringify(same.toasts)}`);
+
+  const twice = await run({ base, local: withRows(player('P 3')), conflicts: [withRows(player('P 4')), withRows(player('P 4'), player('P 5'))] });
+  check(twice.sent.length === 3 && names(twice.saved) === 'P 1,P 2,P 4,P 5,P 3', `#287: two conflicts in a row: every player once: ${names(twice.saved)}`);
+  check(twice.toasts.length === 0, `#287: and no notice: ${JSON.stringify(twice.toasts)}`);
+
+  // Another device renames Kids (before its draw) while this one adds a player to it.
+  const kids = (division, ...more) => {
+    const p = withRows(player('K 1', { division }), ...more);
+    Object.assign(p.state, { divisionRenames: [], divisions: ['Open', division],
+      divisionTypes: { Open: 'Round Robin', [division]: 'Round Robin' }, divisionCourts: { Open: 'A', [division]: 'B' } });
+    return p;
+  };
+  const renamed = kids('Juniors');
+  renamed.state.divisionRenames = [{ id: 'theirs', from: 'Kids', to: 'Juniors' }];
+  const under = await run({ base: kids('Kids'), local: kids('Kids', player('K 2', { division: 'Kids' })), conflicts: [renamed] });
+  const entries = under.saved.state.competitors.map(c => `${c.name}:${c.division}`).join();
+  check(entries === 'P 1:Open,P 2:Open,K 1:Juniors,K 2:Juniors', `#287: a player added to a division renamed elsewhere is saved under its new name: ${entries}`);
+  check(under.toasts.length === 0, `#287: and no notice: ${JSON.stringify(under.toasts)}`);
 }
 
 // #200: the combined running order (state.divisionOrder) merges as one whole value.
@@ -284,13 +323,21 @@ const courtPlayedOpen = () => {
   check(ok.saved.state.competitors.find(c => c.name === 'K 1').dojo === 'Kids Dojo' && ok.saved.state.competitors.length === 5,
     'F32 OK: this device\'s Kids registration replaces the other device\'s change there, as the question says');
 
-  // Both devices changed Open's entries too (outside the replayed division): Open keeps the server's, with the F29 notice.
+  // #287: a player added outside the replayed division on each device: all are saved.
+  const addOpen = (p, name) => { p.state.competitors.push({ name, dojo: 'Dojo', division: 'Open', status: 'Checked' }); return p; };
+  const added = await run({ base: regBase(), local: addOpen(addK3(), 'P 3'), conflicts: [addOpen(regBase(), 'P 4')] });
+  const addedNames = added.saved.state.competitors.map(c => c.name).sort().join();
+  check(addedNames === 'K 1,K 2,K 3,P 1,P 2,P 3,P 4', `#287 F32: a player added to Open on each device next to the regenerated Kids: ${addedNames}`);
+  check(orphans(added.saved.state).length === 0 && added.saved.state.allMatches.Kids.length === 3 && added.confirms.length === 0 && added.toasts.length === 0,
+    `#287 F32: Kids is saved whole, no question or notice: ${JSON.stringify({ confirms: added.confirms, toasts: added.toasts })}`);
+
+  // Both devices changed Open's entries too (outside the replayed division): different players, so both changes are kept (#287).
   const both = addK3(); both.state.competitors.find(c => c.name === 'P 2').status = 'NoShow';
   const outside = await run({ base: regBase(), local: both, conflicts: [dojoEdit('P 1')] });
   check(orphans(outside.saved.state).length === 0 && hasK3(outside.saved.state), 'F32: Kids saved whole when Open also conflicts');
-  check(outside.saved.state.competitors.find(c => c.name === 'P 1').dojo === 'Edited Dojo' && outside.saved.state.competitors.find(c => c.name === 'P 2').status === 'Checked',
-    'F32: Open\'s entries: the server\'s version');
-  check(outside.toasts.length === 1 && outside.toasts[0].message.includes('Registration'), `F32: and the Registration conflict is reported: ${JSON.stringify(outside.toasts)}`);
+  check(outside.saved.state.competitors.length === 5 && outside.saved.state.competitors.find(c => c.name === 'P 1').dojo === 'Edited Dojo' && outside.saved.state.competitors.find(c => c.name === 'P 2').status === 'NoShow',
+    `#287 F32: Open's edits from both devices are kept: ${JSON.stringify(outside.saved.state.competitors)}`);
+  check(outside.toasts.length === 0, `#287 F32: and no notice: ${JSON.stringify(outside.toasts)}`);
 }
 
 // F32 for teams (found in the second external review): teams have no division field (sample-loaded

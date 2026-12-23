@@ -109,3 +109,4 @@ export type { BracketNodeSets, BracketProblem, HealthMatch, HealthNode } from '.
 export { forgetReopenedHistory, planReopen, REOPEN_REMOVE, REOPEN_SET } from './bracket-reopen.ts';
 export type { ReopenPlan, ReopenStep } from './bracket-reopen.ts';
 export { reconcileRosterFollow } from './team-substitution.ts';
+export { mergeCompetitorRows } from './competitor-merge.ts';
