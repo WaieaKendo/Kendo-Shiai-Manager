@@ -142,13 +142,15 @@ export function ksmResultDetail(div: string): ResultDetailInput {
   const pools = state().pools?.[div] || [];
   if (pools.length) {
     // Standings printed as they are (no esc()) apart from names and dojos.
-    // #217: a pool's court, from its matches, when the division is split between the courts.
+    // #217: a pool's court when the division is split between the courts: its unfinished bouts' (all its bouts' once
+    // done), none when they are on both.
     const matches = state().allMatches?.[div] || [];
     const on = (court: 'A' | 'B', list: typeof matches) => list.some(m => legacy('matchBelongsToCourt')(m, court));
     const split = on('A', matches) && on('B', matches);
     const poolData = pools.map(pool => {
       const own = matches.filter(m => m.pool === pool.label);
-      const court = !split ? undefined : on('A', own) ? 'A' as const : on('B', own) ? 'B' as const : undefined;
+      const left = own.filter(m => !m.done), src = left.length ? left : own;
+      const court = !split || on('A', src) === on('B', src) ? undefined : on('A', src) ? 'A' as const : 'B' as const;
       const { rows, note } = legacy('ksmPoolStandingRows')(div, pool.label);
       return { label: legacy('ksmText')(pool.label), tiebreakNote: note, standings: rows, ...(court ? { court } : {}) };
     });
