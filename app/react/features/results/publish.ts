@@ -138,22 +138,29 @@ export function ksmResultsDashboardInput(): ResultsInput {
 /** completedResultDetailHtml(div) (27-) as data. */
 export function ksmResultDetail(div: string): ResultDetailInput {
   // teamResultsBracketHtml() (the last declaration, 28-)
-  if (legacy('isTeamDivision')(div)) return { kind: 'bracket', bracket: legacy('ksmTeamResults')(div) };
+  if (legacy('isTeamDivision')(div)) return { kind: 'bracket', bracket: legacy('ksmTeamResults')(div, { courts: true }) };
   const pools = state().pools?.[div] || [];
   if (pools.length) {
     // Standings printed as they are (no esc()) apart from names and dojos.
+    // #217: a pool's court, from its matches, when the division is split between the courts.
+    const matches = state().allMatches?.[div] || [];
+    const on = (court: 'A' | 'B', list: typeof matches) => list.some(m => legacy('matchBelongsToCourt')(m, court));
+    const split = on('A', matches) && on('B', matches);
     const poolData = pools.map(pool => {
+      const own = matches.filter(m => m.pool === pool.label);
+      const court = !split ? undefined : on('A', own) ? 'A' as const : on('B', own) ? 'B' as const : undefined;
       const { rows, note } = legacy('ksmPoolStandingRows')(div, pool.label);
-      return { label: legacy('ksmText')(pool.label), tiebreakNote: note, standings: rows };
+      return { label: legacy('ksmText')(pool.label), tiebreakNote: note, standings: rows, ...(court ? { court } : {}) };
     });
-    return { kind: 'pools', pools: poolData, bracket: legacy('ksmBracket')(div) };
+    return { kind: 'pools', pools: poolData, bracket: legacy('ksmBracket')(div, { courts: true }) };
   }
-  return { kind: 'bracket', bracket: legacy('ksmBracket')(div) };
+  return { kind: 'bracket', bracket: legacy('ksmBracket')(div, { courts: true }) };
 }
 
 /** openResultsBracket(div) (27-): the title is the division as textContent showed it. */
 export function ksmResultsBracketInputData(div: string | null | undefined): ResultsBracketInput {
-  return { kind: 'bracket', title: div == null ? '' : legacy('ksmDivisionName')(String(div)), detail: ksmResultDetail(div as string) };
+  return { kind: 'bracket', title: div == null ? '' : legacy('ksmDivisionName')(String(div)), detail: ksmResultDetail(div as string),
+    ...ksmResultCourts(div as string, ksmActiveCourtDivisions()) };
 }
 
 function refreshResults(): void {

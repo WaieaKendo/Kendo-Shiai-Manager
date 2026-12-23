@@ -208,7 +208,9 @@ function ResultDetail({ detail }: { detail: ResultDetailView }) {
 
 /** #resultsBracketTitle: the division of the last opened bracket. */
 export function ResultsBracketTitle() {
-  return <>{resultsBracketView(useResultsBracket()).title}</>;
+  const view = resultsBracketView(useResultsBracket());
+  const court = view.kind === 'empty' ? undefined : view.court;
+  return <>{view.title}{court && <div className={court.live ? 'ksm-bracket-court live' : 'ksm-bracket-court'}>{court.text}</div>}</>;
 }
 
 /** #resultsBracketBody: the last opened division's pools and bracket, or team results. */

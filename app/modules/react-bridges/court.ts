@@ -1,5 +1,5 @@
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectDivisionCourts,selectDivisionOrder,selectDivisions,selectScore,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes} from '../selectors.ts';
+import {selectAllMatches,selectChampionshipNodes,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectDivisionCourts,selectDivisionOrder,selectDivisions,selectScore,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes} from '../selectors.ts';
 import {individualMatchReady,isTeamMatch} from '../court/court-match-order.ts';
 import {SINGLE_ELIM_CONTEXT_LAYOUTS} from '../court/court-queue-and-context.ts';
 import {activeScoreArrays,isScoringMatch,teamSideLabel} from '../court/court-queue-and-views.ts';
@@ -160,16 +160,23 @@ export function ksmAlignedRow(match?,options:any={}){
   const rp=options.rp ?? match?.rp ?? [];
   const status=options.status ?? (match?.done?'DONE':'vs');
   const slots=points=>[...(points||[])].slice(0,2).map(v=>v?String(v):'');
-  return {kind:'aligned',white:ksmText(white),red:ksmText(red),wp:slots(wp),rp:slots(rp),status:ksmText(status),current:!!options.current,compact:!!options.compact,...(options.warning?{warning:ksmText(options.warning)}:{}),...(options.reopen?{reopen:options.reopen}:{})};
+  return {kind:'aligned',white:ksmText(white),red:ksmText(red),wp:slots(wp),rp:slots(rp),status:ksmText(status),current:!!options.current,compact:!!options.compact,...(options.warning?{warning:ksmText(options.warning)}:{}),...(options.reopen?{reopen:options.reopen}:{}),...(options.court?{court:options.court}:{})};
 }
 // alignedPlaceholderRowHtml() (28-, removed).
-export function ksmPlaceholderRow(white?,red?,status='awaiting',compact=false){return ksmAlignedRow(null,{white,red,wp:[],rp:[],status,compact})}
+export function ksmPlaceholderRow(white?,red?,status='awaiting',compact=false,court?){return ksmAlignedRow(null,{white,red,wp:[],rp:[],status,compact,court})}
+// #217: a bracket row's court, for the opened bracket (Brackets screen) and the Pools view's preview. A label only when the
+// division's matches span both courts; a row without a match takes its node's court; a bye (a node missing a side) has none.
+function ksmRowCourts(div?,wanted?){
+  const of=match=>matchBelongsToCourt(match,'A')?'A':matchBelongsToCourt(match,'B')?'B':undefined;
+  const split=!!wanted&&new Set((selectAllMatches(getState())?.[div]||[]).map(of).filter(Boolean)).size>1;
+  return (match?,node?)=>!split||(node&&(!node.left||!node.right))?undefined:match?of(match):node?.court;
+}
 // A first-round championship slot before its match exists (bracketHtml(), 28-, removed).
-function ksmSeedPlaceholderRow(div?,pair?){
+function ksmSeedPlaceholderRow(div?,pair?,court?){
   const redLabel=pair[0],whiteLabel=pair[1];
   const redSeed=seedNameForLabel(div,redLabel,true),whiteSeed=seedNameForLabel(div,whiteLabel,true);
   return ksmPlaceholderRow(whiteSeed?whiteSeed.name:(whiteLabel||'BYE'),redSeed?redSeed.name:(redLabel||'TBD'),
-    (String(whiteLabel).toUpperCase()==='BYE'||!whiteLabel)?'BYE':'awaiting',true);
+    (String(whiteLabel).toUpperCase()==='BYE'||!whiteLabel)?'BYE':'awaiting',true,court);
 }
 // futureRoundsHtml() (14-, removed): placeholder rounds after a first round that has no matches yet.
 function ksmFutureRoundCards(startRound?,matchCount?){
@@ -187,13 +194,13 @@ function ksmFutureRoundCards(startRound?,matchCount?){
   return cards;
 }
 // singleElimRoundCardHtml() (24-/28-, removed); null for a round without nodes.
-export function ksmSingleElimRoundCard(div?,round?){
+export function ksmSingleElimRoundCard(div?,round?,courtOf=ksmRowCourts(div)){
   const nodes=(selectSingleElimNodes(getState())?.[div]||[]).filter(node=>node.round===round);
   if(!nodes.length)return null;
   return {round:ksmText(round),rows:nodes.map(node=>{
     const match=(selectAllMatches(getState())?.[div]||[]).find(item=>item.singleElim&&item.elimNodeId===node.id);
-    if(match)return ksmAlignedRow(match,{status:match.done?'DONE':'vs',compact:true,warning:bracketProblemTextFor(div,node.id),reopen:reopenFor(div,node.id)});
-    return ksmPlaceholderRow(sideLabelGeneric(node.right,div),sideLabelGeneric(node.left,div),(!node.left||!node.right)?'BYE':'awaiting',true);
+    if(match)return ksmAlignedRow(match,{status:match.done?'DONE':'vs',compact:true,warning:bracketProblemTextFor(div,node.id),reopen:reopenFor(div,node.id),court:courtOf(match,node)});
+    return ksmPlaceholderRow(sideLabelGeneric(node.right,div),sideLabelGeneric(node.left,div),(!node.left||!node.right)?'BYE':'awaiting',true,courtOf(undefined,node));
   })};
 }
 // teamRoundRobinStandingsHtml() (28-, removed).
@@ -203,22 +210,24 @@ function ksmTeamStandings(div?,options:any={}){
   const standings={complete:!!complete,progress:{complete:progress.complete,total:progress.total},compact:!!options.compact,
     rows:rows.map(row=>({rank:String(row.rank),name:ksmText(row.name),nameFallback:!!row.nameFallback,record:`${row.wins}-${row.losses}`,matchWins:String(row.matchWins),pts:String(row.pts)})),
     pairs:null};
+  const courtOf=ksmRowCourts(div,options.courts);
   if(options.includePairResults!==false)standings.pairs=teamPairIds(div).map(pair=>{
     const summary=teamPairSummary(div,pair),resolved=teamRoundRobinPairResolved(div,pair),winner=resolved?teamWinner(div,pair):'';
     return {title:`${ksmText(summary.teamWhite)} vs ${ksmText(summary.teamRed)}`,row:ksmAlignedRow(null,{white:summary.teamWhite,red:summary.teamRed,
-      wp:[String(summary.wWins),String(summary.wPts)],rp:[String(summary.rWins),String(summary.rPts)],status:resolved?`Winner: ${winner}`:`${summary.done}/${summary.total}`,compact:true})};
+      wp:[String(summary.wWins),String(summary.wPts)],rp:[String(summary.rWins),String(summary.rPts)],status:resolved?`Winner: ${winner}`:`${summary.done}/${summary.total}`,compact:true,court:courtOf((selectAllMatches(getState())?.[div]||[]).find(match=>match.teamPair===pair))})};
   });
   return {kind:'team-standings',standings};
 }
 // bracketHtml() (28-, removed in M.13: the Pools view was its last user); also the Pools view's
 // Championship Preview / Team Standings (41-react-pools.js) and the Results modal.
-export function ksmBracket(div?){
+export function ksmBracket(div?,options:{courts?:boolean}={}){
   if(isTeamRoundRobinDivision(div))return ksmTeamStandings(div,{compact:true,includePairResults:false});
+  const courtOf=ksmRowCourts(div,options.courts);
   if(selectSingleElimNodes(getState())&&selectSingleElimNodes(getState())[div]){
     // singleElimBracketHtml() (28-, removed)
     const nodes=selectSingleElimNodes(getState())?.[div]||[];
     if(!nodes.length)return {kind:'message',text:'Single-elimination bracket will appear after generation.'};
-    return {kind:'cards',cards:[...new Set(nodes.map(node=>node.round))].map(round=>ksmSingleElimRoundCard(div,round))};
+    return {kind:'cards',cards:[...new Set(nodes.map(node=>node.round))].map(round=>ksmSingleElimRoundCard(div,round,courtOf))};
   }
   const labels=championshipLabels(div);
   const championship=(selectAllMatches(getState())[div]||[]).filter(match=>match.championship);
@@ -230,12 +239,13 @@ export function ksmBracket(div?){
       const rows=[];
       for(let index=0;index<expected;index++){
         const match=champMatchBySlot(div,round,index);
-        if(match)rows.push(ksmAlignedRow(match,{status:match.done?'DONE':'vs',compact:true,warning:bracketProblemTextFor(div,match.champNodeId),reopen:reopenFor(div,match.champNodeId)}));
-        else if(round===first)rows.push(ksmSeedPlaceholderRow(div,labels[index]||[]));
+        const node=(selectChampionshipNodes(getState())?.[div]||[]).find(n=>n.round===round&&n.slot===index);
+        if(match)rows.push(ksmAlignedRow(match,{status:match.done?'DONE':'vs',compact:true,warning:bracketProblemTextFor(div,match.champNodeId),reopen:reopenFor(div,match.champNodeId),court:courtOf(match,node)}));
+        else if(round===first)rows.push(ksmSeedPlaceholderRow(div,labels[index]||[],courtOf(undefined,node)));
         else{
           const previous=previousRoundName(round);
           const redSource=sourceLabelForRound(div,previous,index*2),whiteSource=sourceLabelForRound(div,previous,index*2+1);
-          rows.push(ksmPlaceholderRow(whiteSource.name,redSource.name,'awaiting',true));
+          rows.push(ksmPlaceholderRow(whiteSource.name,redSource.name,'awaiting',true,courtOf(undefined,node)));
         }
       }
       cards.push({round:ksmText(round),rows});
@@ -251,8 +261,9 @@ export function ksmBracket(div?){
   return {kind:'message',text:'Championship bracket will appear after pools are generated.'};
 }
 // teamResultsBracketHtml() (28-, removed in M.13: the Results modal was its last user).
-export function ksmTeamResults(div?){
-  if(isTeamRoundRobinDivision(div))return ksmTeamStandings(div,{includePairResults:true});
+export function ksmTeamResults(div?,options:{courts?:boolean}={}){
+  if(isTeamRoundRobinDivision(div))return ksmTeamStandings(div,{includePairResults:true,courts:options.courts});
+  const courtOf=options.courts?ksmRowCourts(div,true):undefined;
   const nodes=selectTeamBracketNodes(getState())?.[div]||[];
   if(!nodes.length)return {kind:'results-empty',text:'No team bracket is available.'};
   const all=selectAllMatches(getState())?.[div]||[];
@@ -268,9 +279,9 @@ export function ksmTeamResults(div?){
       // so far ("2/5"), or NOW while one of its bouts is this court's current bout.
       const decided=!!node.winner||(completed.length===matches.length&&!!teamWinner(div,first.teamPair));
       const status=decided?'DONE':(current&&!current.done&&matches.includes(current)?'NOW':`${completed.length}/${matches.length}`);
-      return ksmAlignedRow(null,{white,red,wp:[String(summary.wWins),String(summary.wPts)],rp:[String(summary.rWins),String(summary.rPts)],status,current:status==='NOW',compact:true,warning:bracketProblemTextFor(div,node.id)});
+      return ksmAlignedRow(null,{white,red,wp:[String(summary.wWins),String(summary.wPts)],rp:[String(summary.rWins),String(summary.rPts)],status,current:status==='NOW',compact:true,warning:bracketProblemTextFor(div,node.id),court:courtOf?.(first,node)});
     }
-    return ksmPlaceholderRow(white,red,node.winner?'DONE':'awaiting',true);
+    return ksmPlaceholderRow(white,red,node.winner?'DONE':'awaiting',true,courtOf?.(first,node));
   })}))};
 }
 // A pool's standings as the tables show them. Players tied on wins and points after the pool and

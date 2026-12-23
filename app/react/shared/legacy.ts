@@ -99,8 +99,8 @@ export interface LegacyGlobals {
   tournamentSettings: () => TournamentSettings;
   isReadOnlySession: () => boolean;
   /** 35-react-court.js: the court screen's bracket data, reused by the Results modal. */
-  ksmBracket: (div: string) => BracketInput;
-  ksmTeamResults: (div: string) => BracketInput;
+  ksmBracket: (div: string, options?: { courts?: boolean }) => BracketInput;
+  ksmTeamResults: (div: string, options?: { courts?: boolean }) => BracketInput;
   ksmPoolStandingRows: (div: string, poolLabel: string) => { note: string; rows: ResultPoolInput['standings'] };
   /** 11-court-queue-and-views.js: the court's current match (moving the court on, as before) and the next one on it. */
   courtCurrentMatch: (court: Court) => { division: string; match: Match; next: Match | undefined } | null;

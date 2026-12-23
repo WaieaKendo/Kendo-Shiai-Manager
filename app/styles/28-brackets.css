@@ -3,6 +3,10 @@
    the division being played. Theme tokens. */
 .result-card-court{margin:-4px 0 8px;color:var(--muted);font-size:12px;font-weight:850;letter-spacing:.04em;text-transform:uppercase}
 .result-card-court.live{color:var(--green)}
+/* #217: the same in the opened bracket: under its title (on the dark head, so the head's own color), and under each match row
+   of a division split between the courts (a line of its own across the row, so the names keep their width). */
+.ksm-bracket-court{color:inherit;font-size:12px;font-weight:850;letter-spacing:.04em;text-transform:uppercase}
+.ksm-match-court{grid-column:1/-1;text-align:center;color:var(--muted);font-size:11px;font-weight:850;letter-spacing:.04em;text-transform:uppercase}
 /* ksm:post-split-end */
 /* ksm:post-split-begin bracket-health */
 /* #215: the staff-only warning about a finished bracket match that cannot be right: the Overview banner and the marker under
