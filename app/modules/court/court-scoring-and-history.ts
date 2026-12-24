@@ -6,7 +6,7 @@ import {applyCourtState,findNextForCourt,syncOwnCourtPointer} from './court-matc
 import {KSM_UNDO_LOG_LIMIT,ksmMoveCourtHistory,ksmRecordCourtAction,ksmSetCourtHistories} from './court-history-store.ts';
 import {LIVE,ksmPlanMatchPaths,ksmUpdateMatch,ksmWriteMatchPath} from './match-writes.ts';
 import {getState,holdNotifications} from '../../store/index.ts';
-import {selectAllMatches,selectCourtActionHistory,selectCourtRedoHistory,selectCourtState,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectMatches,selectScore,selectTournamentField} from '../selectors.ts';
+import {selectAllMatches,selectCourtActionHistory,selectCourtRedoHistory,selectCourtState,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectMatchCourts,selectMatches,selectScore,selectTournamentField} from '../selectors.ts';
 import {renderScore} from './scorekeeper-screen.ts';
 import {enforceUniqueIndividualMatches,maybeAdvanceChampionship,maybeCreateChampionship} from '../engine/engine-championship.ts';
 import {renderPools} from '../engine/engine-generation.ts';
@@ -203,7 +203,10 @@ function applyHistoryValues(action?,direction?):Record<string,unknown>|null{
 function rebuildCourtViewAfterHistory(){
   ensureCourtHistory();
   const court=currentHistoryCourt();
-  const cs=selectCourtState(getState())?.[court]||{division:selectCurrentDivision(getState()),index:selectCurrentIndex(getState())||0};
+  let cs=selectCourtState(getState())?.[court]||{division:selectCurrentDivision(getState()),index:selectCurrentIndex(getState())||0};
+  // The entry's match was moved to the other court since (#13): this court goes on with its own next match.
+  const at=selectAllMatches(getState())?.[cs?.division]?.[cs?.index],moved=at&&KSMEngine.movedCourt(selectMatchCourts(getState()),cs.division,KSMEngine.matchCourtKey(at));
+  if(moved&&moved!==court&&!at.done)cs=findNextForCourt(court,cs.division,0);
   if(cs?.division)applyCourtState(court,cs,true);
   renderAll();
 }
@@ -429,7 +432,12 @@ function applyCourtHistoryEntry(action?,direction?){
   });
   // Not dispatched here (#15 PR 13c-2): the map as the batch leaves it is read by the index fields below and the Undo log,
   // and goes to the store with the entry's other keys in its one court/undo or court/redo.
-  const planned=ksmPlanMatchPaths(writes),results=planned.results;
+  let planned=ksmPlanMatchPaths(writes);const results=planned.results;
+  // A match moved to the other court since the entry was recorded (#13) stays there: a bout the entry puts back carries its
+  // old court. Its court is one more write of the same batch.
+  const courts=Object.keys(byDivision).flatMap(div=>KSMEngine.applyMatchCourts(selectMatchCourts(getState()),div,planned.allMatches?.[div])
+    .map(u=>({path:['allMatches',div,u.index,'court'],value:u.set.court,missing:false,how:'history'})));
+  if(courts.length)planned=ksmPlanMatchPaths([...writes,...courts]);
   if(planned.allMatches!==selectAllMatches(getState()))historyStoreValues().allMatches=planned.allMatches;
   for(let i=applied.length-1;i>=0;i--){
     if(typeof applied[i]!=='number')continue;
