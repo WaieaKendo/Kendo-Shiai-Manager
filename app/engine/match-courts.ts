@@ -11,7 +11,7 @@
 // An entry wins over the node's court and the division's court mode; moving back writes the other letter. The court is
 // also on the match itself (`court`), which is what most of the app reads; the bracket syncs write that field again from
 // the draw, so they ask here first. Pure: nothing here changes its inputs.
-import { singleElimCourtFor } from './single-elim.ts';
+import { isPendingPlace, singleElimCourtFor } from './single-elim.ts';
 import { championshipCourtFor } from './championship.ts';
 import { matchHasSyncIdentity, matchSyncIdentity } from './integrity.ts';
 import { individualMatchReady, matchBelongsToCourtInState } from './match-helpers.ts';
@@ -250,17 +250,17 @@ type MergeState = {
   pools?: unknown; singleElimComps?: unknown; teamElimTeams?: unknown; brackets?: unknown;
   singleElimNodes?: unknown; championshipNodes?: unknown; teamBracketNodes?: unknown;
 };
-type Placed = { name?: unknown; dojo?: unknown; team?: unknown; poolSlot?: unknown } | null | undefined;
+type Placed = { name?: unknown; dojo?: unknown; team?: unknown; poolSlot?: unknown; winnerOf?: unknown } | null | undefined;
 const divisionList = <V>(map: unknown, division: string): V[] => {
   const list = isRecord(map) && Object.hasOwn(map, division) ? map[division] : null;
   return Array.isArray(list) ? list as V[] : [];
 };
 const NODE_KEYS = ['singleElimNodes', 'championshipNodes', 'teamBracketNodes'] as const;
 
-/** Where each entrant of a division was drawn: its bracket place, or its pool and slot. */
+/** Where each entrant of a division was drawn: its bracket place, or its pool and slot. A pending place has no entrant to be found by. */
 function drawnPlaces(st: MergeState, division: string): Map<string, string> {
   const places = new Map<string, string>();
-  const put = (who: Placed, place: string) => { if (who) places.set(`${who.team === true ? '' : who.team || ''}|${who.name || ''}|${who.dojo || ''}`, place); };
+  const put = (who: Placed, place: string) => { if (who && !isPendingPlace(who)) places.set(`${who.team === true ? '' : who.team || ''}|${who.name || ''}|${who.dojo || ''}`, place); };
   divisionList<Placed>(st.singleElimComps, division).forEach((c, i) => put(c, `bracket ${i}`));
   divisionList<Placed>(st.teamElimTeams, division).forEach((t, i) => put(t, `bracket ${i}`));
   divisionList<{ label?: unknown; players?: Placed[] }>(st.pools, division).forEach(p => {

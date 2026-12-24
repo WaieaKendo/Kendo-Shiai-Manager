@@ -5,6 +5,8 @@
 // Match and node objects keep the legacy field order (saved data and goldens compare JSON).
 import { clubGroup } from './pools.ts';
 import { winnerOf } from './standings.ts';
+import { grandChampionStarted } from './grand-champion.ts';
+import type { GrandChampionStructure, SourceResult } from './grand-champion.ts';
 import type { StandingsMatch } from './standings.ts';
 
 /** Where a bracket side comes from: entrant number `team` (1-based placed order) or an earlier node's winner. */
@@ -22,7 +24,8 @@ export interface SingleElimNode<C extends string = string> extends SingleElimTem
   winner?: SingleElimWinner | null | undefined;
 }
 
-export interface SingleElimEntrant { name: string; dojo: string; seed?: string | number | null | undefined }
+/** `winnerOf` (#13): the place is for the winner of that division (its key), and stays when the winner is known; the name and dojo are '' until then. */
+export interface SingleElimEntrant { name: string; dojo: string; seed?: string | number | null | undefined; winnerOf?: string | undefined }
 
 /** Placement metadata for bracket position `pos` (1-based). */
 export interface SlotInfo<C extends string = string> {
@@ -180,10 +183,36 @@ export function buildIndividualSingleElimMatches<C extends string>(div: string, 
   return { nodes, matches };
 }
 
-/** A side's competitor: the placed entrant, or the feeder node's winner once known; null for a bye/undecided. */
+// ---- Places for the winner of a division (#13) ---------------------------------------------
+
+/** Whether `c` is a place "Winner of <division>" whose division is not decided yet: neither an entrant nor a bye. */
+export const isPendingPlace = (c: { name?: unknown; winnerOf?: unknown } | null | undefined): boolean => !!c?.winnerOf && !c.name;
+
+/** Whether the bracket has places for a division's winner, filled or not. */
+export const hasWinnerSlots = (comps: readonly (SingleElimEntrant | null | undefined)[] | null | undefined): boolean => !!comps?.some(c => c?.winnerOf);
+
+/**
+ * `comps` with each "Winner of" place following its division: filled when `results` has it decided, emptied when not.
+ * The entrant of a started match (`matches`, by name and dojo) keeps the place. The same list when nothing changes.
+ */
+export function fillWinnerSlots<T extends SingleElimEntrant>(comps: readonly (T | null)[], matches: readonly (SingleElimMatchLike & NonNullable<GrandChampionStructure['matches']>[number])[], results: Readonly<Record<string, SourceResult | undefined>>): readonly (T | null)[] {
+  const started = matches.filter(m => grandChampionStarted([m]));
+  const next = comps.map(c => {
+    if (!c?.winnerOf) return c;
+    const r = results[c.winnerOf], winner = r?.complete ? r.winner : null;
+    const name = winner?.name || '', dojo = (name && winner?.dojo) || '';
+    if (c.name === name && c.dojo === dojo) return c;
+    const plays = (who: string, from: string) => who === c.name && (from || '') === (c.dojo || '');
+    if (c.name && started.some(m => plays(m.red, m.rdojo) || plays(m.white, m.wdojo))) return c;
+    return { ...c, name, dojo };
+  });
+  return next.some((c, i) => c !== comps[i]) ? next : comps;
+}
+
+/** A side's competitor: the placed entrant, or the feeder node's winner once known; null for a bye/undecided (a pending place too). */
 export function indivSide(side: SingleElimSource | null | undefined, comps: readonly (SingleElimEntrant | null | undefined)[], nodes: readonly SingleElimNode[]): SingleElimWinner | null {
   if (!side) return null;
-  if (side.team) { const c = comps[side.team - 1]; return c ? { name: c.name, dojo: c.dojo } : null; }
+  if (side.team) { const c = comps[side.team - 1]; return c && !isPendingPlace(c) ? { name: c.name, dojo: c.dojo } : null; }
   if (side.ref) { const n = nodes.find(x => x.id === side.ref); return n && n.winner ? n.winner : null; }
   return null;
 }
@@ -197,7 +226,7 @@ export interface SingleElimUpdate<C extends string = string> {
 /**
  * Plans filling the bracket as data, repeating until nothing changes: a finished bout's
  * winner becomes its node's winner; a node with one entrant and an empty (bye) side
- * advances that entrant (a side fed by an undecided node waits); other unfinished bouts
+ * advances that entrant (a side fed by an undecided node, or a pending place, waits); other unfinished bouts
  * get their sides, round, court and slot. `winners` are assigned onto nodes[index].winner,
  * `updates[i].set` onto matches[index]; `missing` lists node ids without a Match Object
  * (once per pass, as the legacy code logged them).
@@ -205,6 +234,7 @@ export interface SingleElimUpdate<C extends string = string> {
 export function syncIndividualSingleElim<C extends string>(nodes: readonly SingleElimNode<C>[], matches: readonly SingleElimMatchLike[], comps: readonly (SingleElimEntrant | null | undefined)[], courtMode: C | 'split', moved?: (node: SingleElimNode<C>) => C | undefined): { winners: { index: number; winner: SingleElimWinner }[]; updates: SingleElimUpdate<C>[]; missing: string[] } {
   const work = nodes.map(n => ({ ...n }));
   const won = new Set<number>(), sets = new Map<number, SingleElimUpdate<C>['set']>(), missing: string[] = [];
+  const waits = (side: SingleElimSource | null) => !!side?.ref || (!!side?.team && isPendingPlace(comps[side.team - 1]));
   const setOf = (i: number) => { let s = sets.get(i); if (!s) sets.set(i, s = {}); return s; };
   let changed = true, guard = 0;
   while (changed && guard++ < 50) {
@@ -224,8 +254,8 @@ export function syncIndividualSingleElim<C extends string>(nodes: readonly Singl
       const set = setOf(index);
       if (node.winner) { set.ready = false; return; }
       const red = indivSide(node.left, comps, work), white = indivSide(node.right, comps, work);
-      if (red && !white && !node.right?.ref) { node.winner = red; won.add(ni); set.ready = false; changed = true; return; }
-      if (white && !red && !node.left?.ref) { node.winner = white; won.add(ni); set.ready = false; changed = true; return; }
+      if (red && !white && !waits(node.right)) { node.winner = red; won.add(ni); set.ready = false; changed = true; return; }
+      if (white && !red && !waits(node.left)) { node.winner = white; won.add(ni); set.ready = false; changed = true; return; }
       set.position = node.round;
       set.court = moved?.(node) || singleElimCourtFor(courtMode, node);
       set.bracketSlot = node.slot || 0;
@@ -241,10 +271,16 @@ export function syncIndividualSingleElim<C extends string>(nodes: readonly Singl
   };
 }
 
-/** Bracket label of a side: entrant name ('Entry n' if missing), feeder winner or 'Winner <node id>', 'BYE', 'TBD'. */
+/** Bracket label of a side: entrant name ('Entry n' if missing, 'Winner of <division>' for a pending place), feeder winner or 'Winner <node id>', 'BYE', 'TBD'. */
 export function sideLabelGeneric(side: SingleElimSource | null | undefined, comps: readonly (SingleElimEntrant | null | undefined)[], nodes: readonly SingleElimNode[]): string {
   if (!side) return 'BYE';
-  if (side.team) { const c = comps[side.team - 1]; return c ? c.name : 'Entry ' + side.team; }
+  if (side.team) { const c = comps[side.team - 1]; return c ? (isPendingPlace(c) ? `Winner of ${c.winnerOf}` : c.name) : 'Entry ' + side.team; }
   if (side.ref) { const n = nodes.find(x => x.id === side.ref); return n && n.winner ? n.winner.name : 'Winner ' + side.ref; }
   return 'TBD';
+}
+
+/** 'Winner of <division>' for a match's side that is a pending place ('white': its node's right side), '' for any other. */
+export function pendingMatchSideLabel(match: { singleElim?: boolean | undefined; elimNodeId?: string | undefined }, side: 'white' | 'red', comps: readonly (SingleElimEntrant | null | undefined)[] | null | undefined, nodes: readonly SingleElimNode[] | null | undefined): string {
+  const node = match.singleElim ? nodes?.find(n => n.id === match.elimNodeId) : null, source = side === 'white' ? node?.right : node?.left;
+  return source?.team && isPendingPlace(comps?.[source.team - 1]) ? sideLabelGeneric(source, comps!, nodes!) : '';
 }

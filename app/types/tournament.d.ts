@@ -260,7 +260,8 @@ interface TournamentState {
   brackets: ByDivision<string[][]>;
   championshipNodes: ByDivision<ChampionshipNode[]>;
   singleElimNodes: ByDivision<SingleElimNode[]>;
-  singleElimComps?: ByDivision<Competitor[]>;
+  /** #13: an entry with `winnerOf` (a division key) is {name, dojo, winnerOf}: that division's winner, name and dojo '' until it is decided. */
+  singleElimComps?: ByDivision<(Competitor & { winnerOf?: string })[]>;
   byeWinners?: ByDivision<{ slot: number; obj: { name: string; dojo: string } }[]>;
   teamBracketNodes: ByDivision<TeamBracketNode[]>;
   teamBracketState: ByDivision<unknown>;
