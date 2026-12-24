@@ -9,7 +9,7 @@ import {isIndividualPoolTiebreakMatch,normalizeAllIndividualPoolTiebreakOrder,no
 import {ksmLinkParams} from '../links/path-urls.ts';
 import {claimHeldByOther,claimIsFresh,claimIsMine} from '../court/match-claim.ts';
 import {ksmTakeRefusedMoves} from '../court/moved-notice.ts';
-import {ksmCarryFilledPlaces,ksmCarryGrandChampionDraws,ksmForgetMovedPlayers,ksmNoteGrandChampionPatchDropped,ksmSameGrandChampionDraw,ksmSettleCarriedPlaces} from '../registration/grand-champion.ts';
+import {ksmCarryFilledPlaces,ksmCarryGrandChampionDraws,ksmForgetMovedPlayers,ksmKeepStartedGrandChampions,ksmNoteGrandChampionPatchDropped,ksmSameGrandChampionDraw,ksmSettleCarriedPlaces} from '../registration/grand-champion.ts';
 import {ksmTeamDivisionPayload,ksmTeamInDrawOf} from '../registration/team-divisions.ts';
 import {writeCloudDiagnosticsState} from './cloud-diagnostics.ts';
 import {applyRemoteCloudRecord,isTvSession,ksmCloudSaveInFlight,ksmCloudSavePending,ksmCloudTimer,ksmConfirmedMutationVersion,ksmLocalMutationVersion,ksmSaveTimer,setKsmLocalMutationVersion,showKsmToast} from './cloud-realtime-save-and-load.ts';
@@ -825,7 +825,7 @@ export function rebaseLocalPayloadOnRecord(localPayload?,serverRecord?,originalB
     for(const key of ['courtActionHistory','courtRedoHistory'])if(rebased.state[key]?.[c])rebased.state[key][c]=rebased.state[key][c].filter(keep)});
   {const renames=rebaseDivisionRenamesForMerge(rebased,localPayload,basePayload,serverRecord.payload);
     const replayed=!renames.blocked.length&&(replayStructuralEdit(rebased,renames.local,renames.base,renames.server) as any),conflicts=mergeLocalEditsThreeWay(rebased,renames.local,renames.base,replayed);
-    const stayed=ksmMergeMatchCourts(rebased,renames.local,renames.base,renames.server,replayed,court,conflicts);noteMergeConflicts(conflicts,stayed,ksmTakeRefusedMoves(rebased.state));
+    const stayed=ksmMergeMatchCourts(rebased,renames.local,renames.base,renames.server,replayed,court,conflicts);ksmKeepStartedGrandChampions(rebased.state,localState,serverRecord.payload?.state);noteMergeConflicts(conflicts,stayed,ksmTakeRefusedMoves(rebased.state));
     noteDivisionRenamesRefused(renames.refused);noteStructuralEditBlockedByRename(renames.blocked);dropOrphanedDivisionStructure(rebased,serverRecord.payload);}
   rebased.savedAt=new Date().toISOString();
   return rebased;

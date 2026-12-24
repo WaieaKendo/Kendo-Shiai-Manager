@@ -98,7 +98,7 @@ export {
   grandChampionSignature, grandChampionFormat, grandChampionCompetitors, drawnEntrants, grandChampionStarted, grandChampionPlan,
   grandChampionFusenBouts, grandChampionPlacements, grandChampionSetupError, newGrandChampion, migrateGrandChampions, sortGrandChampions,
   renameGrandChampionSources, grandChampionName, grandChampionWithdrawn, grandChampionSubstitutions, mergeGrandChampionRecords,
-  grandChampionPlaces, startedPlaces, withoutUsedDecisions,
+  grandChampionPlaces, startedPlaces, drawnRow, withoutUsedDecisions,
 } from './grand-champion.ts';
 export type {
   GrandChampion, GrandChampionStandIn, GrandChampionDecision, GrandChampionFormat, GrandChampionAwardMode, SourceResult, GrandChampionEntrant,

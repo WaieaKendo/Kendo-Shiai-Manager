@@ -166,6 +166,13 @@ export function startedPlaces(s: GrandChampionStructure): Record<string, Entrant
   return Object.fromEntries((s.singleElimComps || []).flatMap(c => (c?.winnerOf && c.name && has(c) ? [[c.winnerOf, { name: c.name, dojo: c.dojo || '' }]] : [])));
 }
 
+/** The row a started bracket with places was drawn from: `gc` with the places' divisions, as a single elimination. The same row when it is. */
+export function drawnRow(gc: GrandChampion, comps: GrandChampionStructure['singleElimComps']): GrandChampion {
+  const sources = (comps || []).flatMap(c => (c?.winnerOf ? [c.winnerOf] : []));
+  const next = JSON.stringify(sources) === JSON.stringify(gc.sources) ? gc : { ...gc, sources };
+  return grandChampionFormat(next) === 'Single Elimination' ? next : { ...next, format: 'Single Elimination' };
+}
+
 const personKey = (e: Entrant) => JSON.stringify([e.name, e.dojo || '']);
 const placeSignature = (from: Entrant, to: Entrant) => `${personKey(from)}>${personKey(to)}`;
 
