@@ -203,6 +203,9 @@ window.KSMTest = {
     rebaseLocalPayloadOnRecord: (...a) => rebaseLocalPayloadOnRecord(...a),
     ksmUpNext: (...a) => ksmUpNext(...a),
     ksmCourtDivisionList: (...a) => ksmCourtDivisionList(...a),
+    // A court per match (#13): the one way a match is moved, and the key of the unit that moves.
+    ksmSetMatchCourts: (...a) => ksmSetMatchCourts(...a),
+    matchCourtKey: m => KSMEngine.matchCourtKey(m),
     ksmRenameSetupDivision: (...a) => ksmRenameSetupDivision(...a),
     ksmRemoveSetupDivision: (...a) => ksmRemoveSetupDivision(...a),
     toggleDivision: (...a) => toggleDivision(...a),
