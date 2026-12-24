@@ -606,7 +606,7 @@ def kept_draw_case(browser, base):
     for what, patch, order in cases:
         for offline in order:  # whose save comes second
             tag = f'{patch or "removed"}, the {offline} saves second'
-            a = KsmApp.open_device(browser, base, 'A', problems, tournament_name='Kept draw')
+            a = KsmApp.open_device(browser, base, 'A', problems, tournament_name=f'Kept draw {cases.index((what, patch, order))} {offline}')
             tid = a.create_tournament(); a.wait_idle()
             a.page.evaluate('entries=>KSMTest.configure(entries)', divisions)
             a.page.evaluate('KSMTest.app.setDraw({generated:false})')
@@ -627,12 +627,12 @@ def kept_draw_case(browser, base):
             second.page.context.set_offline(False); second.save_now()
             for app in (first, second):
                 app.wait_idle()
-            revision = fetch_record(base, tid)['revision']
-            for app in (a, b):
-                app.wait_revision(revision); app.wait_idle()
-            a.page.wait_for_timeout(1200)
+            a.page.wait_for_timeout(4000)  # the edit's own delayed save (3 s) is done
             record = fetch_record(base, tid)
-            assert record['revision'] == revision, f'{tag}: the devices keep saving'
+            a.page.wait_for_timeout(4000)
+            assert fetch_record(base, tid)['revision'] == record['revision'], f'{tag}: the devices keep saving'
+            for app in (a, b):
+                app.wait_revision(record['revision']); app.wait_idle()
             state = record['payload']['state']
             row = next((g for g in state['grandChampions'] if g['id'] == gc), None)
             assert row and (row['sources'], row['format'], row['court'], state['divisionCourts'][gc]) == (['Open', 'Women', 'Masters'], 'Single Elimination', 'B', 'B'), f'{tag}: {row}'
