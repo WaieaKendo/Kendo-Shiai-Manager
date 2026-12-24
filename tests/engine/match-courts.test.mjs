@@ -115,6 +115,14 @@ test('movedCourtFor: a tiebreak\'s own entry, else its pool\'s marker; the marke
   assert.equal(engine.movedCourtFor({ Open: { [matchCourtKey(poolBout('a', 'b'))]: 'B' } }, 'Open', poolBout('a', 'b')), 'B');
 });
 
+test('a grand champion\'s divisions changed here clear its moves; its entries cleared without that do not go', () => {
+  const row = sources => [{ id: 'gc:1', sources, format: 'Single Elimination', court: 'A' }];
+  const st = (sources, matchCourts) => ({ allMatches: {}, grandChampions: row(sources), ...(matchCourts ? { matchCourts } : {}) });
+  const base = st(['Open', 'Women'], { 'gc:1': { 'elim:F': 'B' } });
+  assert.deepEqual(merge({ base, local: st(['Open', 'Kids']), server: base, rebased: st(['Open', 'Kids'], base.matchCourts) }).matchCourts, {});
+  assert.deepEqual(merge({ base, local: st(['Open', 'Women']), server: base }).matchCourts, base.matchCourts);
+});
+
 test('divisionMovedTo: a pool\'s entry for tiebreaks still to come lists the division only once one is there', () => {
   const map = { Open: { 'tiebreaks:A': 'B', 'pool:A:a-b': 'A' } };
   assert.equal(engine.divisionMovedTo(map, 'Open', 'B'), false);
