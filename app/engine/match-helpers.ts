@@ -32,6 +32,13 @@ export function waitsForPlayers(m: HelperMatch & { singleElim?: unknown } | null
   return !!m && !!m.singleElim && !m.done && !individualMatchReady(m);
 }
 
+/** Work on a match that keeps a court on it: points, a hansoku, or the claim of the device that scores it (`scoredBy`), held for this long. */
+export const CLAIM_HELD_MS = 3 * 60 * 1000;
+export function matchInWork(m: { wp?: readonly unknown[]; rp?: readonly unknown[]; wt?: unknown; rt?: unknown; scoredBy?: unknown }, now = Date.now()): boolean {
+  const at = Number((m.scoredBy as { at?: unknown } | null | undefined)?.at);
+  return !!m.wp?.length || !!m.rp?.length || !!Number(m.wt) || !!Number(m.rt) || now - at < CLAIM_HELD_MS;
+}
+
 /** Whether `match` is an individual pool tiebreak (not a championship match). */
 export function isIndividualPoolTiebreakMatch(match: HelperMatch | null | undefined): boolean {
   return !!(match && match.type === 'individual' && match.tiebreak && !match.championship && match.pool);

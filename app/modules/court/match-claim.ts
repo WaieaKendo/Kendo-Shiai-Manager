@@ -5,11 +5,12 @@
 // that reloads (same clientId, new tab) is still the holder. Nothing here is a lock the server enforces: a device that scores
 // offline or at the same moment still gets through, and the rebase then keeps the earlier claim (resolveRebasePatch()).
 import {cloudSession} from '../sync/cloud-session-and-autosave.ts';
+import * as KSMEngine from '../../engine/index.ts';
 import {KSM_TAB_ID} from '../sync/two-tabs.ts';
 
 export type MatchClaim={clientId:string,tabId:string,name:string,at:number};
 /** A claim with no action by its holder for this long is free. */
-export const CLAIM_LAPSE_MS=3*60*1000;
+export const CLAIM_LAPSE_MS=KSMEngine.CLAIM_HELD_MS;
 /** An action by the holder refreshes `at` at most this often (the claim is saved with every action; a refresh each time would add a patch to each). */
 export const CLAIM_REFRESH_MS=20*1000;
 

@@ -9,7 +9,7 @@ import {ksmSignalCourtHeader,ksmSignalCourtScoreboard} from '../react-bridges/co
 import {ksmSetFusenOpen} from '../react-bridges/shell.ts';
 import {renderPublic} from '../results/live-scores.ts';
 import {divisionComplete} from '../results/results-and-awards.ts';
-import {redOnLeftForCourt} from '../sync/sync-state-and-rebase.ts';
+import {redOnLeftForCourt,rememberLocalCourtDivision} from '../sync/sync-state-and-rebase.ts';
 import {ksmSetting} from '../sync/cloud-session-and-autosave.ts';
 // ---------- KSM v3.9.1 Scorekeeper redesign helpers ----------
 export function matchDisplayMeta(m?){
@@ -50,7 +50,11 @@ export function ensureScorableCurrentMatch(){
   // state.matches is allMatches[currentDivision] (derived, #15 PR 7), so it is already `arr`.
   if(individualMatchReady(active)&&matchBelongsToCourt(active,court))return active;
   const next=findNextForCourt(court,div,0);
-  if(next.division===div&&next.index<arr.length){applyCourtState(court,selectMatchCourts(getState())?ksmKeepOpenMatch(court,next,ksmPointerMatch(court),active):next,true);return selectMatches(getState())[selectCurrentIndex(getState())]||null;}
+  if(next.division!==div){// a grand champion that waits: the court goes on to its next ready match (#210)
+    applyCourtState(court,next,true);rememberLocalCourtDivision(court,next.division);ksmSignalCourtHeader({currentDivision:next.division});
+    return selectMatches(getState())[selectCurrentIndex(getState())]||null;
+  }
+  if(next.index<arr.length){applyCourtState(court,selectMatchCourts(getState())?ksmKeepOpenMatch(court,next,ksmPointerMatch(court),active):next,true);return selectMatches(getState())[selectCurrentIndex(getState())]||null;}
   return null;
 }
 

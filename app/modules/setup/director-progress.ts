@@ -1,7 +1,8 @@
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectChampionshipNodes,selectCourtActiveDivision,selectGrandChampions,selectCourtState,selectMatchCourts,selectDivisionCourts,selectPools,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes,selectTeams} from '../selectors.ts';
-import {individualMatchReady,individualMatchesInOrder,isTeamMatch,ksmKeepOpenMatch,sortTeamMatches} from '../court/court-match-order.ts';
-import {ksmNextCourtDivision} from '../react-bridges/court.ts';
+import {individualMatchReady,individualMatchesInOrder,isTeamMatch,ksmGrandChampionLeavesCourt,ksmKeepOpenMatch,sortTeamMatches} from '../court/court-match-order.ts';
+import {ksmInRunningOrder} from './divisions-store.ts';
+import {ksmDivisionReadyOnCourt,ksmNextCourtDivision} from '../react-bridges/court.ts';
 import {championshipLabels,firstRoundName,nextRoundFromName} from '../engine/engine-championship.ts';
 import {matchBelongsToCourt} from '../engine/engine-generation.ts';
 import {isTeamDivision,ksmNodeCourt} from '../engine/engine-pools.ts';
@@ -90,8 +91,12 @@ export function directorDivisionProgress(div?,court=null){
   return {completed,total,remaining:Math.max(0,total-completed),variable:false};
 }
 export function courtSummaryFor(court?){
-  const cs=selectCourtState(getState())?.[court]||{};
-  const div=cs.division||selectCourtActiveDivision(getState())?.[court]||null;
+  let cs=selectCourtState(getState())?.[court]||{};
+  let div=cs.division||selectCourtActiveDivision(getState())?.[court]||null;
+  // The court has gone on from a grand champion that waits (#210), also before its device has saved that.
+  // Read only, on every Overview refresh: the same division findNextForCourt() goes to, without its sorting.
+  const goesTo=div&&ksmGrandChampionLeavesCourt(div,court)&&ksmInRunningOrder(Object.keys(selectAllMatches(getState())||{})).find(d=>ksmDivisionReadyOnCourt(d,court));
+  if(goesTo){cs={};div=goesTo}
   const all=div?(selectAllMatches(getState())?.[div]||[]):[];
   const relevant=all.filter(m=>matchBelongsToCourt(m,court));
   // A draw with "Winner of <division>" places (#210): a match whose players are not both known is not the current one. (An

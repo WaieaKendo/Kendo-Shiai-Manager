@@ -4,6 +4,8 @@
 // division's matches, competitors and court choice in; nothing here reads `state`.
 // Match and node objects keep the legacy field order (saved data and goldens compare JSON).
 import { clubGroup, poolPlayerSlot } from './pools.ts';
+import { individualMatchReady, matchInWork } from './match-helpers.ts';
+import type { HelperMatch } from './match-helpers.ts';
 import { winnerOf } from './standings.ts';
 import { grandChampionStarted } from './grand-champion.ts';
 import type { GrandChampionStructure, SourceResult } from './grand-champion.ts';
@@ -190,6 +192,15 @@ export const isPendingPlace = (c: { name?: unknown; winnerOf?: unknown } | null 
 
 /** Whether the bracket has places for a division's winner, filled or not. */
 export const hasWinnerSlots = (comps: readonly (SingleElimEntrant | null | undefined)[] | null | undefined): boolean => !!comps?.some(c => c?.winnerOf);
+
+/**
+ * #210: a court on this draw has nothing to do there, so it goes on to another division's match: the draw waits for a
+ * division, none of the court's matches (`here`) can start, and none is in work (matchInWork()). Never an ordinary bracket.
+ */
+export function drawLeavesCourtFree<M extends object>(comps: Parameters<typeof hasWinnerSlots>[0], matches: readonly M[], here: (m: M) => boolean): boolean {
+  const open = matches.filter(m => !(m as HelperMatch).done);
+  return open.length > 0 && hasWinnerSlots(comps) && !open.some(m => here(m) && (individualMatchReady(m) || matchInWork(m)));
+}
 
 type PlacedMatch = SingleElimMatchLike & NonNullable<GrandChampionStructure['matches']>[number];
 

@@ -227,8 +227,8 @@ function ksmDrawGrandChampion(gc?){
   ksmSetDivisionCourt(gc.id,gc.court);
   const drawn=generateDivisionState(gc.id);// its queue position starts at 0 with its draw (#15 PR 13a)
   // A court that was on the grand champion stays on it (its new first match); none moves elsewhere. A court with no match of
-  // its division (it has only the grand champion, drawn after the courts' first matches were found) goes on to it.
-  const idle=drawn?['A','B'].filter(c=>!courts.includes(c)&&!(selectAllMatches(getState())?.[selectCourtState(getState())?.[c]?.division as string]||[]).some(m=>matchBelongsToCourt(m,c))):[];
+  // its division (it has only the grand champion, drawn after the courts' first matches were found) goes on to a bracket.
+  const idle=drawn&&ksmGrandChampionPlaceRows(gc.id)?['A','B'].filter(c=>!courts.includes(c)&&!(selectAllMatches(getState())?.[selectCourtState(getState())?.[c]?.division as string]||[]).some(m=>matchBelongsToCourt(m,c))):[];
   ksmResolveCourts([...courts,...idle],c=>findNextForCourt(c,drawn&&courts.includes(c)?gc.id:null,0));
   if(selectCurrentDivision(getState())===gc.id)ksmShowMatch(0);
   return drawn;
