@@ -109,7 +109,7 @@
 .director-move li{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .director-move li span{min-width:0;overflow-wrap:anywhere;font-weight:700}
 .director-move li button{flex:0 0 auto}
-.director-move-choice{display:grid;justify-items:center;gap:2px;width:100%;line-height:1.25;white-space:normal}
+.director-move-choice{display:grid;align-content:center;justify-items:center;gap:2px;width:100%;line-height:1.25;white-space:normal}
 .director-move-choice span{font-weight:700}
 .director-move-choice small{color:var(--muted)}
 /* KSM v3.10.9 — spectator Live Scores and progressive pool context */

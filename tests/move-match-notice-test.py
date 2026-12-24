@@ -166,6 +166,29 @@ def notice_cases(browser, base, problems):
     shows(b, line(qf4))
     assert 'after 1 match' in mv.notice(b).inner_text(), mv.notice(b).inner_text()
 
+    # Work only this device has: points on the pad that have not reached the match, its claim alone, a started clock.
+    kids_at = state_of(b)['courtState']['B']['index']
+    def stays(what):
+        shown = (b.court_screen(), b.page.evaluate('JSON.stringify(KSMTest.app.state.score)'))
+        assert mv.run(b, 'goToMovedMatch', ELIM, 'elim:QF4') == {'ok': False, 'reason': 'busy'}, what
+        assert mv.go_button(b).is_disabled() and FIRST in mv.notice(b).inner_text(), what
+        assert (b.court_screen(), b.page.evaluate('JSON.stringify(KSMTest.app.state.score)')) == shown, what
+    b.page.evaluate("KSMTest.app.setScore({W: ['M'], R: [], WT: 0, RT: 0})")
+    m = state_of(b)['allMatches'][KIDS][kids_at]
+    assert not m['wp'] and not m.get('scoredBy'), m
+    stays('points only on the pad')
+    b.page.evaluate("KSMTest.app.setScore({W: [], R: [], WT: 0, RT: 0})")
+    b.page.evaluate("([d, i]) => KSMTest.app.updateMatch(d, i, {scoredBy: {clientId: KSMTest.clientId(), tabId: 'x', name: 'me', at: Date.now()}})", [KIDS, kids_at])
+    stays('only the claim')
+    b.page.evaluate("([d, i]) => KSMTest.app.updateMatch(d, i, {}, ['scoredBy'])", [KIDS, kids_at])
+    b.click('timer-toggle')
+    b.wait_for(lambda: mv.go_button(b).is_disabled(), message='Go to match to go off with the clock')
+    stays('the clock')
+    b.click('timer-toggle')
+    b.expect_dialog('Reset this match timer?', accept=True)
+    b.click('timer-reset')
+    b.wait_for(lambda: mv.go_button(b).is_enabled(), message='Go to match with the clock reset')
+
     # Points on the current match are never left behind: hansoku alone, then a point too.
     for press in (lambda: b.click('hansoku-white'), lambda: b.score_point('W', 'M')):
         press()

@@ -66,7 +66,7 @@ Class: **T** tournament data (shared, synced), **D** device/screen state (this d
 | `teamBracketNodes` | 32 / 7 / 12 | generation, team matches | Structural. **Moved (PR 12b)**: `advancementApplied`; a team's No Show `drawEntriesUpdated` |
 | `teamElimTeams` | 19 / 8 / 4 | generation, team matches, sync (load default) | Structural. **Moved (PR 12b)**: Registration's team rows themselves (followed on an edit) |
 | `allMatches` | 162 / 22 / 31 | court actions (scoring, Next Match, tiebreaks, playoffs), generation, every advancement sync, pool editing, sync apply/rebase, undo/redo | The core. Plus the alias writes on Match Objects. Legacy code relies on **Match Object identity** (the engine README's "identity has to be preserved") |
-| `matchCourts` | new in 4.1 (#13) | `app/modules/court/match-courts-store.ts`: a match moved to another court; cleared with the division's draw (generate, regenerate, clear, Edit Pool, a grand champion's redraw), its removal or its Setup court change; the rebase (on payload copies) | `{division: {unit key: 'A' or 'B'}}`, keys from `KSMEngine.matchCourtKey()`. Store data from the start: `tournament/matchCourtsChanged` carries the whole map. **Absent until the first move**, so a tournament without moves saves what it did before. Merged per match on save conflicts (`KSMEngine.mergeMatchCourts()`) |
+| `matchCourts` | new in 4.1 (#13) | `app/modules/court/match-courts-store.ts`: a match moved to another court; cleared with the division's draw (generate, regenerate, clear, Edit Pool), its removal or its Setup court change; a grand champion's are kept while its draw is cleared and made again, until its row (divisions, format, court) changes or is removed; the rebase (on payload copies) | `{division: {unit key: 'A' or 'B'}}`, keys from `KSMEngine.matchCourtKey()`, and `tiebreaks:<pool>` for a pool's tiebreaks still to be made. Store data from the start: `tournament/matchCourtsChanged` carries the whole map. **Absent until the first move**, so a tournament without moves saves what it did before. Merged per match on save conflicts (`KSMEngine.mergeMatchCourts()`) |
 | Setup form (`payload.setup`, not in `state`) | — | `applySetupSnapshot()` (`tournament/settingsLoaded`), an edit of a Setup input (`tournament/settingChanged`), `ksmSetSetting()` | **Moved (PR 8)** to `tournament.settings`: every reader reads the store (`getSetupSnapshot()`, `tournamentSettings()`, `ksmSetting()`, the islands' `setupSetting()`); the inputs show it |
 
 ### 1.2 Device / screen state, mixed fields and dead fields
@@ -1081,6 +1081,16 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
     - Bouts made during play (tiebreaks, playoffs, daihyosen, kachinuki's next bout) go through `ksmOnMovedCourts()`: one that
       an Undo took away is made again on its moved court. A tiebreak's key is its two players (a daihyosen's its two teams);
       a tie made again between others forgets the moves of its series.
+    - `tiebreaks:<pool>` (`KSMEngine.tiebreakMarkerKey()`) names no match: the rest of a division was moved, so the pool's
+      tiebreaks that are made later go to that court (`movedCourtFor()`; a tiebreak's own entry wins). It does not list the
+      division on a court by itself (`divisionMovedTo()`), and `ksmSetMatchCourts()` puts it back on the pool's own court
+      when the pool has nothing left on the court it names.
+    - Moving from the screens: `KSMCommands.moveMatches()` (Overview's "Move to Court ...", with what
+      `ksmMoveOptions()` in `app/modules/court/move-units.ts` offers) and `goToMovedMatch()` (the court's notice). A move is
+      not a court action: Undo never touches it. `restOfDivisionKeys()` is what "Rest of <division>" moves.
+    - The receiving court's notice (`app/modules/court/moved-notice.ts`) is derived from the map; nothing about it is saved
+      with the tournament. What a device has seen is in `localStorage` (`ksm.movedSeen.v1:<tournament>:<court>`), a tab's own
+      moves in `sessionStorage` (`ksm.ownMoves.v1:<tournament>`). It never switches the court's screen.
     - Undo/Redo puts bouts back with the court they were recorded with; the entry's batch then writes the moved court on
       those. A bout that was there already keeps the court it is on, so an Undo never moves a match being scored.
       The entry records `matchCourts` match by match, never as a whole division, and its Undo/Redo leaves a match that was

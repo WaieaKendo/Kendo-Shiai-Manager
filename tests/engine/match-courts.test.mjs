@@ -115,6 +115,22 @@ test('movedCourtFor: a tiebreak\'s own entry, else its pool\'s marker; the marke
   assert.equal(engine.movedCourtFor({ Open: { [matchCourtKey(poolBout('a', 'b'))]: 'B' } }, 'Open', poolBout('a', 'b')), 'B');
 });
 
+test('divisionMovedTo: a pool\'s entry for tiebreaks still to come lists the division only once one is there', () => {
+  const map = { Open: { 'tiebreaks:A': 'B', 'pool:A:a-b': 'A' } };
+  assert.equal(engine.divisionMovedTo(map, 'Open', 'B'), false);
+  assert.equal(engine.divisionMovedTo(map, 'Open', 'B', [poolBout('a', 'b')]), false);
+  assert.equal(engine.divisionMovedTo(map, 'Open', 'B', [poolBout('a', 'b'), tie({ court: 'A' })]), false);
+  assert.equal(engine.divisionMovedTo(map, 'Open', 'B', [tie({ court: 'B' })]), true);
+  assert.equal(engine.divisionMovedTo({ Open: { 'pool:A:a-b': 'B' } }, 'Open', 'B'), true);
+});
+
+test('restOfDivisionKeys: a bracket place nobody plays is no match', () => {
+  const st = elim();
+  Object.assign(st.singleElimNodes.Open[1], { left: { team: 3 }, right: null });
+  Object.assign(st.singleElimNodes.Open[0], { left: { team: 1 }, right: { team: 2 } });
+  assert.deepEqual(engine.restOfDivisionKeys(st, 'Open', 'A', -1), ['elim:SF1']);
+});
+
 test('restOfDivisionKeys: every unstarted match of the court but the open one, and each unfinished pool\'s marker', () => {
   const matches = [
     poolBout('a', 'b'), poolBout('a', 'c'), poolBout('b', 'c', { wp: ['M'] }), poolBout('a', 'd', { done: true }), poolBout('b', 'd', { court: 'B' }),

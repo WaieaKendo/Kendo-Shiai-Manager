@@ -186,6 +186,34 @@ def moved_rest(browser, problems):
     app.page.context.close()
 
 
+def moved_rest_back(browser, problems):
+    """Decisions 2 and 3 of #13 PR 2: with the rest moved back, later tiebreaks are on the pool's own court again, and the
+    other court no longer lists the division."""
+    page = browser.new_page(viewport={'width': 1280, 'height': 900})
+    page.on('dialog', lambda d: d.dismiss() if d.message.startswith('Create Staff password') else d.accept())
+    page.on('pageerror', lambda e: problems.append(str(e)))
+    app = KsmApp.local(page)
+    app.configure([{'name': DIV, 'format': 'Round Robin', 'court': 'A', 'entrants': [
+        {'name': f'P{i}', 'dojo': f'D{i}', 'seed': '', 'status': 'Checked'} for i in range(1, 4)]}])
+    listed = lambda: DIV in page.evaluate("KSMTest.app.ksmCourtDivisionList('B')")
+    assert not listed()
+    mv.rest_button(mv.open_panel(app, 'A'), DIV).click()
+    app.wait_for(lambda: len(moves(app)) == 3, message='the rest moved')
+    marker = next(k for k in moves(app) if k.startswith('tiebreaks:'))
+    assert moves(app)[marker] == 'B' and listed(), moves(app)
+    rest = [m for m in state_of(app)['allMatches'][DIV] if m['court'] == 'B']
+    assert len(rest) == 2, rest
+    for i, m in enumerate(rest):
+        mv.back_button(mv.open_panel(app, 'B'), m['white'], m['red']).click()
+        app.wait_for(lambda: moves(app)[key_of(app, m)] == 'A', message='moved back')
+        assert moves(app)[marker] == ('A' if i else 'B'), f'after {i + 1} back: {moves(app)}'
+    assert not listed(), 'Court B still lists a division with nothing on it'
+    show(app, 'A')
+    play_pool(app, {frozenset(('P1', 'P3')): 'P3'})
+    assert len(tiebreaks(app)) == 3 and set(courts(app)) == {'A'}, tiebreaks(app)
+    app.page.context.close()
+
+
 def main():
     problems = []
     with sync_playwright() as p:
@@ -262,6 +290,7 @@ def main():
 
         later_moves(app)
         moved_rest(browser, problems)
+        moved_rest_back(browser, problems)
 
         assert not problems, '\n'.join(problems)
         browser.close()

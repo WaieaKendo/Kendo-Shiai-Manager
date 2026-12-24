@@ -31,14 +31,14 @@ export type MoveOptions={to:string,next:{division:string,divisionName:string,key
 /** Whether this session may move matches: it can write the tournament (the offline app too), and is not a spectator's. */
 export function ksmMayMoveMatches():boolean{return canCloudWrite()&&ksmSessionRole!=='spectator'}
 
-const state=()=>{const s=getState();return {allMatches:selectAllMatches(s),divisionCourts:selectDivisionCourts(s),matchCourts:selectMatchCourts(s),singleElimNodes:selectSingleElimNodes(s),championshipNodes:selectChampionshipNodes(s),teamBracketNodes:selectTeamBracketNodes(s)} as any};
+const drawState=()=>{const s=getState();return {allMatches:selectAllMatches(s),divisionCourts:selectDivisionCourts(s),matchCourts:selectMatchCourts(s),singleElimNodes:selectSingleElimNodes(s),championshipNodes:selectChampionshipNodes(s),teamBracketNodes:selectTeamBracketNodes(s)} as any};
 
 /** This device is at work on the match it shows: points on the pad, or its clock was started. */
 export function ksmShownMatchInUse():boolean{return ksmPadHasPoints()||ksmMatchClockStarted()}
 
 /** The division's units in the order its matches are played, by key. A bracket place nobody plays is left out. */
 export function ksmMoveUnits(division:string):Map<string,MoveUnit>{
-  const list=selectAllMatches(getState())?.[division]||[],st=state(),nodes=KSMEngine.openNodes(st,division),units=new Map<string,MoveUnit>();
+  const list=selectAllMatches(getState())?.[division]||[],st=drawState(),nodes=KSMEngine.openNodes(st,division),units=new Map<string,MoveUnit>();
   const drawn=new Set([...(st.singleElimNodes?.[division]||[]),...(st.championshipNodes?.[division]||[]),...(st.teamBracketNodes?.[division]||[])].map(n=>n?.id));
   const shown=selectCurrentDivision(getState())===division&&ksmShownMatchInUse()?KSMEngine.matchCourtKey(list[selectCurrentIndex(getState())]):'';
   for(const m of list.some(isTeamMatch)?sortTeamMatches(division,undefined,true):individualMatchesInOrder(division,list)){
@@ -61,7 +61,7 @@ export function ksmMoveUnits(division:string):Map<string,MoveUnit>{
 
 /** The court a unit was drawn on, whatever it was moved to since; undefined when that cannot be told. */
 function ksmDrawnCourt(division:string,unit:MoveUnit):string|undefined{
-  if(unit.node)return KSMEngine.bracketNodeCourt({...state(),matchCourts:undefined},division,unit.node.kind,unit.node.node);
+  if(unit.node)return KSMEngine.bracketNodeCourt({...drawState(),matchCourts:undefined},division,unit.node.kind,unit.node.node);
   const m=unit.matches[0] as any,mode=(selectDivisionCourts(getState()) as any)?.[division]||'A';
   if(m?.teamPair&&mode!=='A'&&mode!=='B'){const pair=/^(\d+)-(\d+)$/.exec(m.teamPair);return pair?((Number(pair[1])+Number(pair[2]))%2?'B':'A'):undefined}
   const pools=selectPools(getState())?.[division]||[],at=pools.findIndex(p=>p.label===m?.pool);
@@ -98,7 +98,7 @@ export function ksmMoveOptions(court:string):MoveOptions|undefined{
   const first=queue.find(u=>u.ready)||queue[0],openUnit=open?all.find(d=>d.division===open.division)?.units.get(openKey):undefined;
   const next=first?(({ready,...u})=>u)(first):open&&movable(openUnit)?{division:open.division,divisionName:ksmDivisionName(open.division),key:openKey,white:openUnit.white,red:openUnit.red,ask}:null;
   const rest=all.flatMap(({division,divisionName,units})=>{
-    const keys=KSMEngine.restOfDivisionKeys(state(),division,court,open?.division===division?open.index:-1).filter(key=>KSMEngine.tiebreakMarkerPool(key)!==null||movable(units.get(key)));
+    const keys=KSMEngine.restOfDivisionKeys(drawState(),division,court,open?.division===division?open.index:-1).filter(key=>KSMEngine.tiebreakMarkerPool(key)!==null||movable(units.get(key)));
     const count=keys.filter(key=>KSMEngine.tiebreakMarkerPool(key)===null).length;
     return count?[{division,divisionName,keys,count}]:[];
   });

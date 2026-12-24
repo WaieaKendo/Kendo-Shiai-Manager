@@ -93,7 +93,7 @@ function movedItem(n: MovedNoticeInput, blocked: boolean): MovedItemView {
   const what = `${n.count === 1 ? `Moved to this court: ${n.white} vs ${n.red}` : `${n.count} matches moved to this court`} · ${n.divisionName}`;
   return {
     division: n.division, key: n.key,
-    text: n.open ? `${what}. Added to this court's queue` : n.after ? `${what}, after ${matches(n.after)}` : what,
+    text: n.open ? `${what}. Added to this court's queue.` : n.after ? `${what}, after ${matches(n.after)}` : what,
     go: n.open ? null : { disabled: blocked, hint: blocked ? 'Finish this match first' : '' },
   };
 }
