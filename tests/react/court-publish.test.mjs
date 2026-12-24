@@ -449,6 +449,123 @@ test('queue: a queued match on this court means no up next', () => {
   assert.deepEqual(log.calls, []);
 });
 
+// ------------------------------------------------------------------ queue: Now and On deck (#212)
+
+const sides = row => [row.white.name, row.red.name];
+const queueRows = input => input.kind === 'groups' ? input.groups.flatMap(g => g.rows) : [];
+const onDeck = input => queueRows(input).filter(r => r.onDeck).map(r => r.white.name);
+const playing = (arr, extra = {}, legacy = {}) => fake({ state: { currentDivision: 'Open', current: 0, matches: arr, allMatches: { Open: arr }, ...extra }, legacy });
+
+test('queue #212: the match on the floor is Now and not repeated; the next ready match is On deck, the rest follow', () => {
+  const a = match({ pool: 'A' }), b = match({ pool: 'A', white: 'C', red: 'D' }), c = match({ pool: 'A', white: 'E', red: 'F' });
+  playing([a, b, c]);
+  const input = ksmQueuePanelInput();
+  assert.deepEqual(input.now && sides(input.now), ['Ann', 'Bo']);
+  assert.deepEqual([input.now.white.detail, input.now.red.detail], ['Aiea', 'Maui']);
+  assert.equal(input.now.team, false);
+  assert.deepEqual(queueRows(input).map(r => r.white.name), ['C', 'E']);
+  assert.deepEqual(onDeck(input), ['C']);
+});
+
+test('queue #212: a tiebreak on the floor keeps its gold row in Now', () => {
+  playing([match({ pool: 'A', tiebreak: true })]);
+  assert.equal(ksmQueuePanelInput().now?.tiebreak, true);
+});
+
+test('queue #212: a scored match awaiting Next Match stays Now', () => {
+  const a = match({ pool: 'A' }), b = match({ pool: 'A', white: 'C', red: 'D' });
+  playing([a, b], { score: { W: ['M', 'M'], R: [], WT: 2, RT: 0 } });
+  const input = ksmQueuePanelInput();
+  assert.deepEqual(input.now && sides(input.now), ['Ann', 'Bo']);
+  assert.deepEqual(onDeck(input), ['C']);
+});
+
+test('queue #212: the last match of the queue is still Now, with the next division under it', () => {
+  playing([match({ pool: 'A' })]);
+  const input = ksmQueuePanelInput();
+  assert.deepEqual(input.now && sides(input.now), ['Ann', 'Bo']);
+  assert.deepEqual(onDeck(input), []);
+});
+
+test('queue #212: no Now when the court is waiting, between divisions, complete, empty, or the match is not scorable here', () => {
+  const none = (why, state) => { fake({ state }); assert.ok(!ksmQueuePanelInput().now, why); };
+  // The same state with a scorable current match has a Now row, so the cases below are not passing by default.
+  playing([match({ pool: 'A' })]);
+  assert.ok(ksmQueuePanelInput().now, 'a scorable match on this court is Now');
+  const sf = match({ championship: true, position: 'Semifinal', court: 'B' });
+  none('waiting for the other court', { currentDivision: 'Open', current: 9, matches: [], allMatches: { Open: [sf] } });
+  none('no division', { currentDivision: '', current: 0, matches: [match()] });
+  none('division complete', { currentDivision: 'Done', current: 0, matches: [match()], allMatches: { Done: [match()] } });
+  for (const [why, m] of [
+    ['finished (Next Match pressed)', match({ done: true })],
+    ['a bracket place not ready yet', match({ templateNode: true, ready: false })],
+    ['on the other court', match({ court: 'B' })],
+  ]) none(why, { currentDivision: 'Open', current: 0, matches: [m], allMatches: { Open: [m] } });
+});
+
+test('queue #212: a failure building Now keeps the queue', () => {
+  const a = match({ pool: 'A' }), b = match({ pool: 'A', white: 'C', red: 'D' });
+  playing([a, b], {}, { specificMatchSideLabel: (m, side) => { if (m === a) throw new Error('boom'); return m[side]; } });
+  const input = ksmQueuePanelInput();
+  assert.deepEqual(queueRows(input).map(r => r.white.name), ['C']);
+  assert.ok(!input.now);
+});
+
+for (const type of ['teamPosition', 'kachinuki', 'teamPlayoff']) {
+  test(`queue #212: ${type}: Now shows the teams, the fighters beneath and the position; On deck is the next pairing`, () => {
+    const position = type === 'teamPlayoff' ? 'Daihyosen' : 'Senpo';
+    const bout = (pair, white, red) => match({ type, position, teamPair: pair, teamWhite: white, teamRed: red, white: `${white} fighter`, red: `${red} fighter`, wdojo: white, rdojo: red, pool: 'A' });
+    playing([bout('p1', 'Aiea', 'Maui'), bout('p2', 'Kona', 'Hilo'), bout('p3', 'Lihue', 'Wailuku')]);
+    const input = ksmQueuePanelInput();
+    assert.equal(input.now?.team, true);
+    assert.deepEqual(sides(input.now), ['Aiea', 'Maui']);
+    assert.deepEqual([input.now.white.detail, input.now.red.detail], ['Aiea fighter', 'Maui fighter']);
+    assert.ok([input.now.center, input.now.round].includes(position), 'the position is in the centre column');
+    assert.deepEqual(queueRows(input).map(r => r.white.name), ['Kona', 'Lihue']);
+    assert.deepEqual(onDeck(input), ['Kona']);
+  });
+}
+
+test('queue #212: On deck skips rows that are not ready', () => {
+  const a = match({ pool: 'A' });
+  // A bracket place with names that is not ready yet: not a placeholder row, and still not On deck.
+  const held = match({ pool: 'A', white: 'C', red: 'D', templateNode: true, ready: false });
+  const next = match({ pool: 'A', white: 'E', red: 'F' });
+  playing([a, held, next]);
+  const input = ksmQueuePanelInput();
+  assert.deepEqual(queueRows(input).map(r => r.white.name), ['C', 'E']);
+  assert.deepEqual(onDeck(input), ['E']);
+});
+
+test('queue #212: On deck skips a championship placeholder for the ready match after it', () => {
+  const pool = match({ pool: 'A', white: 'X', red: 'Y' });
+  const champ = match({ championship: true, pool: 'Championship', position: 'Final', white: 'F1', red: 'F2' });
+  playing([pool], {}, {
+    championshipLabels: () => [['A1', 'B2']],
+    firstRoundName: () => 'Semifinal',
+    roundSequenceFromFirst: () => ['Semifinal', 'Final'],
+    expectedRoundCount: () => 1,
+    championshipCourtFor: () => 'A',
+    champMatchBySlot: (div, round) => (round === 'Final' ? champ : undefined),
+    seedNameForLabel: () => null,
+    previousRoundName: () => 'Semifinal',
+    sourceLabelForRound: (div, prev, slot) => ({ name: `Winner ${slot}` }),
+  });
+  const input = ksmQueuePanelInput();
+  assert.deepEqual(input.now && sides(input.now), ['X', 'Y']);
+  assert.deepEqual(queueRows(input).map(r => !!r.onDeck), [false, true]);
+});
+
+test('queue #212: a split single elimination has Now and On deck too', () => {
+  const nodes = [{ id: 'n1', round: 'Semifinal', court: 'A', left: {}, right: {} }, { id: 'n2', round: 'Quarterfinal', court: 'A', left: {}, right: {} }];
+  const a = match({ singleElim: true, elimNodeId: 'n2', ready: true });
+  const b = match({ singleElim: true, elimNodeId: 'n1', ready: true, white: 'C', red: 'D' });
+  playing([a, b], { divisionCourts: { Open: 'split' }, singleElimNodes: { Open: nodes } });
+  const input = ksmQueuePanelInput();
+  assert.deepEqual(input.now && sides(input.now), ['Ann', 'Bo']);
+  assert.deepEqual(onDeck(input), ['C']);
+});
+
 // ------------------------------------------------------------------------------- start-up
 
 test('start-up computes every input whose request was made earlier, and only those', () => {

@@ -35,6 +35,8 @@ export interface QueueRowInput {
   center: string;
   /** The small line under the center: position, pool or round. */
   round: string;
+  /** The next ready match after the one on the floor. */
+  onDeck?: boolean;
 }
 
 /** A split single-elimination queue shows bracket placeholders as compact aligned rows. */
@@ -66,6 +68,8 @@ export interface CourtRunningOrderInput {
 }
 
 export type CourtQueueInput = CourtOwnQueueInput & {
+  /** The match on the floor, listed first and nowhere else. */
+  now?: QueueRowInput;
   upNext?: QueueUpNext | null;
   order?: CourtRunningOrderInput;
   /** The matches the waiting court's division is waiting for (ksmQueuePanelInput()): display only, never tappable. */
@@ -88,6 +92,7 @@ export interface QueueRowView {
   red: QueueSideInput;
   center: string;
   round: string;
+  onDeck?: boolean;
 }
 
 export type QueueRowItemView = QueueRowView | ({ kind: 'aligned' } & AlignedRowView);
@@ -104,6 +109,8 @@ export type CourtQueueView = (
   | { kind: 'message'; text: string }
   | { kind: 'results'; results: FinalResultsInput | null }
   | { kind: 'groups'; groups: QueueGroupView[] }) & {
+  /** The match on the floor, above the rounds. */
+  now?: QueueRowItemView;
   order?: CourtRunningOrderView;
   /** 'Waiting for: Semifinal 1 (Court A), Final': why the court is not playing. */
   waiting?: string;
@@ -113,6 +120,7 @@ export type CourtQueueView = (
 
 export const NOW_LABEL = 'Now';
 export const UP_NEXT_LABEL = 'Up next';
+export const ON_DECK_LABEL = 'On deck';
 
 export interface CourtRunningOrderView {
   current: string | null;
@@ -160,7 +168,7 @@ export function queueRowClass(row: Pick<QueueRowInput, 'team' | 'placeholder' | 
 
 function rowView(row: QueueRow): QueueRowItemView {
   if (row.kind === 'aligned') return { kind: 'aligned', ...alignedRowView(row) };
-  return { kind: 'queue', className: queueRowClass(row), white: row.white, red: row.red, center: row.center, round: row.round };
+  return { kind: 'queue', className: queueRowClass(row), white: row.white, red: row.red, center: row.center, round: row.round, ...(row.onDeck ? { onDeck: true } : {}) };
 }
 
 const MAX_WAITING_SHOWN = 6;
@@ -184,7 +192,7 @@ function nextRows(upNext: QueueUpNext): QueueRowItemView[] {
 }
 
 export function courtQueueView(input: CourtQueueInput): CourtQueueView {
-  const { order, waitingFor, ...rest } = input;
+  const { order, waitingFor, now, ...rest } = input;
   const waiting = waitingText(waitingFor);
   const hasOwnRows = rest.kind === 'groups' && rest.groups.some(g => g.rows.length);
   const upNext = rest.upNext?.matches.length ? rest.upNext : null;
@@ -193,7 +201,7 @@ export function courtQueueView(input: CourtQueueInput): CourtQueueView {
   const nextShown = upNext && (!hasOwnRows || !!waiting) ? upNext : null;
   // Display only: malformed data drops the running order, never the queue.
   const ok = !!order && Array.isArray(order.later) && (!!order.current || order.later.length > 0);
-  const extra = { ...(ok ? { order: runningOrderView(order, nextShown?.division) } : {}), ...(waiting ? { waiting } : {}) };
+  const extra = { ...(now ? { now: rowView(now) } : {}), ...(ok ? { order: runningOrderView(order, nextShown?.division) } : {}), ...(waiting ? { waiting } : {}) };
   const title = nextShown ? `Up next: ${nextShown.division} — not started` : '';
   if (nextShown && !hasOwnRows) {
     return {
@@ -204,6 +212,8 @@ export function courtQueueView(input: CourtQueueInput): CourtQueueView {
     };
   }
   const { upNext: _upNext, ...base } = rest;
+  // With the last match still on the floor, "Queue complete." under it would contradict it.
+  if (now && base.kind === 'message' && base.text === 'Queue complete.') return { ...extra, kind: 'empty' };
   if (base.kind !== 'groups') return { ...base, ...extra };
   return {
     ...extra,

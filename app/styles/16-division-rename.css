@@ -1,5 +1,5 @@
 /* Issue #25: the Setup divisions table's Rename button, rename field and refusal message
-   (app/react/setup/Setup.tsx). Theme tokens only. */
+   (app/react/setup/Setup.tsx), and the team event rows on phones (#200). Theme tokens only. */
 .setup-rename-btn{min-height:32px;padding:2px 10px;border-radius:8px;font-size:13px;line-height:1;vertical-align:middle}
 .setup-rename{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;vertical-align:middle}
 td input.setup-rename-input{width:auto;min-width:12em;max-width:100%;border:1px solid var(--line);background:var(--card);padding:6px 8px}
@@ -17,4 +17,7 @@ td input.setup-rename-input[aria-invalid="true"]{border-color:var(--red)}
   .setup-division-table td .setup-division-label,.setup-division-table td .setup-rename,.setup-division-table td .setup-rename-error{grid-column:1/-1}
   .setup-division-table td .setup-rename-btn{width:auto}
   .setup-division-table td .setup-rename-error{margin-top:0}
+  /* Issue #200: a team event's row has no Enabled switch; its move buttons are touch targets. */
+  .setup-division-table .setup-team-event td:first-child{display:none}
+  .setup-team-event .setup-move-btn{min-height:44px;min-width:44px}
 }

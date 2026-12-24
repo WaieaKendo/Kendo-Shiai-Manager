@@ -23,9 +23,9 @@ import { useStoreSelector, windowStore } from '../../../store/react.ts';
 import type { RootState } from '../../../store/store.ts';
 import { ksmSetupDivisionsData, ksmSetupHeaderData, type SetupDivisionsState } from './publish.ts';
 import {
-  COURT_OPTIONS, CUSTOM_TEXT, SETUP_DIVISIONS_EVENT, SETUP_HEADER_EVENT, FORMAT_OPTIONS, MOVE_TEXTS, REMOVE_TEXT, RENAME_TEXTS,
-  moveLabel, renameEditReducer, renameFieldLabel, renameLabel, setupDivisionRowView, setupHeaderText,
-  type RenameAction, type RenameEdit, type SetupDivisionRowView,
+  COURT_OPTIONS, CUSTOM_TEXT, SETUP_DIVISIONS_EVENT, SETUP_HEADER_EVENT, FORMAT_OPTIONS, MOVE_TEXTS, REMOVE_TEXT, RENAME_TEXTS, TEAM_EVENT_TEXT,
+  moveLabel, renameEditReducer, renameFieldLabel, renameLabel, setupDivisionRowView, setupHeaderText, teamCourtText,
+  type RenameAction, type RenameEdit, type SetupDivisionRowView, type SetupTeamEventRowInput,
 } from './setup-model.ts';
 
 export { SETUP_DIVISIONS_EVENT, SETUP_HEADER_EVENT };
@@ -105,7 +105,8 @@ function useChange<T extends HTMLInputElement | HTMLSelectElement>(handler: (el:
 // button (the other one when it is now disabled), so the keyboard keeps its place.
 let focusAfterMove: { division: string; direction: 'up' | 'down' } | null = null;
 
-function MoveButtons({ row }: { row: SetupDivisionRowView }) {
+/** `label`: the row's name in the buttons' accessible names; `testId`: their test IDs' prefix. */
+function MoveButtons({ row, label, testId }: { row: Pick<SetupDivisionRowView, 'division' | 'move'>; label: string; testId: string }) {
   const up = useRef<HTMLButtonElement>(null);
   const down = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -123,10 +124,10 @@ function MoveButtons({ row }: { row: SetupDivisionRowView }) {
   };
   return (
     <span className="setup-division-move">
-      <button ref={up} type="button" className="setup-move-btn" disabled={!row.move.up} aria-label={moveLabel(row.division, 'up')}
-        title={moveLabel(row.division, 'up')} onClick={() => move('up')} data-testid="setup-division-up">{MOVE_TEXTS.up}</button>
-      <button ref={down} type="button" className="setup-move-btn" disabled={!row.move.down} aria-label={moveLabel(row.division, 'down')}
-        title={moveLabel(row.division, 'down')} onClick={() => move('down')} data-testid="setup-division-down">{MOVE_TEXTS.down}</button>
+      <button ref={up} type="button" className="setup-move-btn" disabled={!row.move.up} aria-label={moveLabel(label, 'up')}
+        title={moveLabel(label, 'up')} onClick={() => move('up')} data-testid={`${testId}-up`}>{MOVE_TEXTS.up}</button>
+      <button ref={down} type="button" className="setup-move-btn" disabled={!row.move.down} aria-label={moveLabel(label, 'down')}
+        title={moveLabel(label, 'down')} onClick={() => move('down')} data-testid={`${testId}-down`}>{MOVE_TEXTS.down}</button>
     </span>
   );
 }
@@ -226,7 +227,7 @@ function DivisionRow({ row }: { row: SetupDivisionRowView }) {
   return (
     <tr data-testid="setup-division-row">
       <td><input ref={use} type="checkbox" role="switch" className="setup-switch" defaultChecked={row.enabled} aria-label={`Enabled — ${row.name}`} data-testid="setup-division-enabled" /></td>
-      <td><MoveButtons row={row} /><DivisionName row={row} /></td>
+      <td><MoveButtons row={row} label={row.division} testId="setup-division" /><DivisionName row={row} /></td>
       <td>
         <select ref={format} disabled={!row.enabled} defaultValue={row.formatSelected ?? undefined} data-testid="setup-division-format">
           {FORMAT_OPTIONS.map(f => <option key={f}>{f}</option>)}
@@ -242,6 +243,26 @@ function DivisionRow({ row }: { row: SetupDivisionRowView }) {
   );
 }
 
+/**
+ * Issue #200: a team event among the divisions. Only its place is set here; the Team divisions table below sets the rest,
+ * so it is read live from the store: that table's edits do not redraw these rows (a name saved on blur must not replace
+ * the button being clicked).
+ */
+function TeamEventRow({ row }: { row: SetupTeamEventRowInput }) {
+  const team = useStoreSelector(s => s.tournament.teamDivisions?.find(t => t.id === row.division));
+  const name = team?.name ?? row.name;
+  return (
+    <tr className="setup-team-event" data-testid="setup-team-event-row">
+      <td />
+      <td><MoveButtons row={row} label={name} testId="setup-team-event" />
+        <span className="setup-division-label"><b data-testid="setup-team-event-name">{name}</b>{' '}<span className="small">{TEAM_EVENT_TEXT}</span></span>
+      </td>
+      <td>{team && `${team.teamFormat} • ${team.teamTournamentFormat}`}</td>
+      <td>{team && teamCourtText(team.court)}</td>
+    </tr>
+  );
+}
+
 /** The contents of #divisionSetupRows (renderDivisionSetup()). */
 export function SetupDivisionRows() {
   const signal = useSyncExternalStore(divisionsSignal.subscribe, divisionsSignal.snapshot, () => 0);
@@ -251,7 +272,9 @@ export function SetupDivisionRows() {
   const key = keyOf(input);
   return (
     <>
-      {input.rows.map((row, i) => <DivisionRow key={`${key}:${i}`} row={setupDivisionRowView(row)} />)}
+      {input.rows.map((row, i) => (row.kind === 'team'
+        ? <TeamEventRow key={`${key}:${i}`} row={row} />
+        : <DivisionRow key={`${key}:${i}`} row={setupDivisionRowView(row)} />))}
       {(input.hiddenPresets ?? 0) > 0 && (
         <tr data-testid="setup-division-restore-row">
           <td colSpan={4}>

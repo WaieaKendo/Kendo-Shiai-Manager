@@ -45,7 +45,7 @@ export function notOfferedLabel(division: string): string {
 }
 
 export interface PlayersInput {
-  /** The division select's options (state.divisions), in order. */
+  /** The division select's options (state.divisions), in running order. */
   divisions: string[];
   rows: PlayerRowInput[];
 }

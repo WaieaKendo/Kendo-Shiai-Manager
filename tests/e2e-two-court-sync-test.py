@@ -59,6 +59,23 @@ def main():
             court.wait_for(court.current_match, message=f'a match on Court {c}')
             courts[c] = court
 
+        # #212: a second device on Court A's link follows the queue's "Now" match.
+        follower = KsmApp.open_device(browser, base, 'Court A follower', problems, app_path(tid, 'court', 'A'))
+        follower.wait_generated()
+        follower.staff_login()
+        follower.open_court('A')
+
+        def follows():
+            m = courts['A'].current_match()
+            if not m or not m['meta'].startswith('Pool'):
+                return
+            now = follower.page.locator('#queue .queue-row').first
+            follower.wait_for(lambda: follower.page.locator('#queue').get_by_text('Now', exact=True).count() == 1
+                              and [now.locator(f'.{s} b').text_content() for s in ('white', 'red')] == [m['white'], m['red']],
+                              timeout=45, message=f"the second device shows {m['white']} vs {m['red']} as Now")
+
+        follows()
+
         # --- Both courts play every match simultaneously ---------------------------
         # Pool matches only: championship brackets are not part of this scenario.
         played = {c: [] for c in 'AB'}
@@ -76,6 +93,7 @@ def main():
                     court.score_point(side, letter)
                 court.next_match(settle=True)
                 played[c].append({'white': m['white'], 'red': m['red'], 'wp': len([x for x in pts if x[0] == 'W']), 'rp': len([x for x in pts if x[0] == 'R'])})
+            follows()
 
         for c in 'AB':
             assert len(played[c]) == len(planned[c]), f'Court {c} played {len(played[c])}/{len(planned[c])} pool matches'

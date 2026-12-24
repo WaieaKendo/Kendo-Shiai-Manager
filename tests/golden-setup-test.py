@@ -354,6 +354,11 @@ def setup_divisions(browser, react_check):
     leave(page)
     g.do("custom 2: court A", lambda a: a.page.select_option(in_row("O'ahu Juniors", 'setup-division-court'), value='A'))
     g.do("custom 2: Single Elimination", lambda a: a.page.select_option(in_row("O'ahu Juniors", 'setup-division-format'), label='Single Elimination'))
+    # #200: the team event is a row of the same table; it moves up among the divisions and back.
+    g.do('team event up', lambda a: a.page.locator(tid('setup-team-event-up')).click(timeout=5000))
+    g.do('team event up again', lambda a: a.page.locator(tid('setup-team-event-up')).click(timeout=5000))
+    g.do('team event down with the keyboard', lambda a: (a.page.locator(tid('setup-team-event-down')).focus(),
+                                                        a.page.keyboard.press('Enter')))
     phone_views(g, 'custom divisions')
     leave(page)
     # Issue #31: each enabled row has move up / down buttons before its name (× has its test ID).

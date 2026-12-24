@@ -200,3 +200,19 @@ test('ksmLoadTournamentState() / assignStoreKeys() put the five fields in the st
   ksmLoadTournamentState(saved);
   assert.deepEqual(json(state), saved);
 });
+
+test('#200 part 2: a move across individual and team events is one divisionMoved action with all three lists', () => {
+  const s = fresh();
+  s.dispatch(A.divisionsReplaced({ divisions: ['Kids', 'Juniors'] }, meta));
+  s.dispatch(A.teamDivisionAdded({ teamDivisions: [{ id: 't1', name: 'Teams', order: 0 }] }, meta));
+  const changed = KSMEngine.movedRunningOrder(t(s), ['Kids', 'Juniors', 't1'], 't1', 'up');
+  assert.deepEqual(Object.keys(changed).filter(k => !['divisions', 'teamDivisions', 'divisionOrder'].includes(k)), []);
+  let notified = 0;
+  const off = s.subscribe(() => notified++);
+  s.dispatch(A.divisionMoved(changed, meta));
+  off();
+  assert.equal(notified, 1, 'one action');
+  assert.deepEqual(t(s).divisionOrder, ['Kids', 't1', 'Juniors']);
+  assert.deepEqual(t(s).divisions, ['Kids', 'Juniors']);
+  assert.deepEqual(t(s).teamDivisions.map(d => d.id), ['t1']);
+});

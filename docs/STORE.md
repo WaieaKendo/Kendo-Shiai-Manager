@@ -706,7 +706,7 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
       court's scorekeeper picks a division: `openCourt()`, `setActiveDivision()`), `court/pointerMoved` (Next Match through
       `applyCourtState()`, a render's self-heal `courtCurrentMatch()`, `syncOwnCourtPointer()` on Staff Login and before a
       court action, the load's reconciliation, the view rebuilt after Undo/Redo), `court/pointersResolved` (`meta.court`
-      null: generation's `initCourtStates()`, a regenerate, the No Shows, Edit Pool, a division's court changed, the grand
+      null: generation's `initCourtStates()`, a regenerate and the No Shows (only the courts on that division, #213, #200), Edit Pool, a division's court changed, the grand
       champion's draw and clear, the tiebreak reorder on the live state). A division drawn carries its queue position in its
       draw action (`divisionGenerated`, `divisionRegenerated`, `divisionCleared`; `drawReset` empties the map); the rename
       carries `courtState` / `courtActiveDivision` in `tournament/divisionRenamed` (`KSM_RENAMED_STATE_KEYS`: it is now

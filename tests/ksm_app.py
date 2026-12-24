@@ -700,6 +700,23 @@ class KsmApp:
         row.locator(sel(f'setup-division-{direction}')).click()
         self.wait_for(lambda: self.setup_division_names() != before, message=f'{name} to move {direction}')
 
+    def setup_running_order(self):
+        """Setup screen: the names of the enabled division rows and the team event rows, top to bottom (#200)."""
+        return self.page.evaluate("""() => [...document.querySelectorAll('[data-testid="setup-division-row"], [data-testid="setup-team-event-row"]')]
+          .filter(r => r.dataset.testid === 'setup-team-event-row' || r.querySelector('[data-testid="setup-division-enabled"]').checked)
+          .map(r => r.querySelector('[data-testid="setup-division-name"], [data-testid="setup-team-event-name"]').textContent.trim())""")
+
+    def setup_team_event_row(self, name):
+        """Setup screen: the team event row whose name is exactly `name` (#200)."""
+        exact = re.compile('^' + re.escape(name) + '$')
+        return self.page.locator(sel('setup-team-event-row'), has=self.page.locator(sel('setup-team-event-name'), has_text=exact))
+
+    def move_team_event(self, name, direction):
+        """Setup screen: the team event row `name`'s move button, direction 'up' or 'down' (#200)."""
+        before = self.setup_running_order()
+        self.setup_team_event_row(name).locator(sel(f'setup-team-event-{direction}')).click(timeout=5000)
+        self.wait_for(lambda: self.setup_running_order() != before, message=f'{name} to move {direction}')
+
     def rename_division(self, name, new_name, key=None):
         """Setup screen: the row of `name`'s Rename, `new_name` typed into the field, then Save (or
         the `key`, e.g. 'Enter') (#25). Returns the refusal the row shows ('' once renamed); a
