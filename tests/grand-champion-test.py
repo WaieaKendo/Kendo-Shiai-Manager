@@ -323,6 +323,8 @@ def court_readiness_case(browser):
     screen = app.court_screen()
     assert not screen['white'].startswith('Winner') and not screen['red'].startswith('Winner'), f'court on a waiting bout: {screen}'
     assert page.evaluate("KSMTest.prepareCourt('B')") is None
+    page.evaluate("()=>{KSMTest.app.point('W','M');KSMTest.app.nextMatch();KSMTest.app.point('R','K');}")
+    assert page.evaluate("KSMTest.app.state.score") == {'W': [], 'R': [], 'WT': 0, 'RT': 0}, 'a waiting court took points for whoever comes next'
     for where, card in (('Overview', lambda: court_card(app, 'B')),
                         ('Live Scores', lambda: (app.show_screen('public'), page.locator(f'#public {sel("live-court-B")}'))[1])):
         got = card()
