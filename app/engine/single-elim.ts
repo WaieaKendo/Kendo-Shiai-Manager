@@ -206,6 +206,11 @@ function wayOf(place: number, nodes: readonly SingleElimNode[]): { node: SingleE
   return way;
 }
 
+/** The indexes (into `matches`) of the bouts place `place` (1-based) goes through, in the order of the bracket. */
+export function placeBouts(place: number, matches: readonly { singleElim?: boolean | undefined; elimNodeId?: string | undefined }[], nodes: readonly SingleElimNode[]): number[] {
+  return wayOf(place, nodes).map(({ node }) => matches.findIndex(m => m.singleElim && m.elimNodeId === node.id)).filter(i => i >= 0);
+}
+
 /** Whether a started match on place `place`'s (1-based) own way through the bracket has `name` on that side. */
 function placeStarted(place: number, name: string, matches: readonly PlacedMatch[], nodes: readonly SingleElimNode[]): boolean {
   return wayOf(place, nodes).some(({ node, red }) => {

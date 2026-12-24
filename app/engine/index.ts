@@ -48,7 +48,7 @@ export type {
 export {
   singleElimBracketSize, protectedSeedQuadrant, singleElimSlotInfo, chooseBestSeedSlot, placeIndividualsForSingleElim,
   singleElimCourtFor, buildIndividualSingleElimMatches, indivSide, syncIndividualSingleElim, sideLabelGeneric,
-  isPendingPlace, hasWinnerSlots, fillWinnerSlots, pendingMatchSideLabel, carriedPlaceStarted, placesToCarry, putPlaces, strayMatches,
+  isPendingPlace, hasWinnerSlots, fillWinnerSlots, placeBouts, pendingMatchSideLabel, carriedPlaceStarted, placesToCarry, putPlaces, strayMatches,
 } from './single-elim.ts';
 export type {
   SingleElimSource, SingleElimTemplateNode, SingleElimNode, SingleElimWinner, SingleElimEntrant, SlotInfo,
@@ -98,9 +98,10 @@ export {
   grandChampionSignature, grandChampionFormat, grandChampionCompetitors, drawnEntrants, grandChampionStarted, grandChampionPlan,
   grandChampionFusenBouts, grandChampionPlacements, grandChampionSetupError, newGrandChampion, migrateGrandChampions, sortGrandChampions,
   renameGrandChampionSources, grandChampionName, grandChampionWithdrawn, grandChampionSubstitutions, mergeGrandChampionRecords,
+  grandChampionPlaces, startedPlaces, withoutUsedDecisions,
 } from './grand-champion.ts';
 export type {
-  GrandChampion, GrandChampionStandIn, GrandChampionFormat, GrandChampionAwardMode, SourceResult, GrandChampionEntrant,
+  GrandChampion, GrandChampionStandIn, GrandChampionDecision, GrandChampionFormat, GrandChampionAwardMode, SourceResult, GrandChampionEntrant,
   GrandChampionEntrants, GrandChampionStructure, GrandChampionAction,
 } from './grand-champion.ts';
 
