@@ -11,7 +11,7 @@
 // 35-react-court.js and KSMTest.app call ksmUpNext(), and classic code must never call a module
 // function; they move with the court file. Legacy is read only through shared/legacy.ts.
 import { legacy, legacyPublicLive } from '../../shared/legacy.ts';
-import { pendingMatchSideLabel } from '../../../engine/single-elim.ts';
+import { hasWinnerSlots, pendingMatchSideLabel, sideLabelGeneric } from '../../../engine/single-elim.ts';
 import {
   LIVE_SCORES_EVENT,
   type LiveCourtInput, type LiveScoresInput, type UpNextInput,
@@ -28,9 +28,14 @@ const liveScoresWindow = (): LiveScoresWindow => window as unknown as LiveScores
 
 const state = (): TournamentState => legacy('ksmLegacyState')();
 
-/** #13: 'Winner of <division>' for a side whose bracket place waits for that division, else ''. */
+/**
+ * #13: 'Winner of <division>' for a side whose bracket place waits for that division, and in such a bracket 'Winner SF1' for
+ * a side that waits for an earlier match (#210); else ''.
+ */
 export function ksmPendingSide(m: Match, side: 'white' | 'red'): string {
-  return pendingMatchSideLabel(m, side, state().singleElimComps?.[m.division], state().singleElimNodes?.[m.division]);
+  const comps = state().singleElimComps?.[m.division], nodes = state().singleElimNodes?.[m.division];
+  const node = hasWinnerSlots(comps) ? nodes?.find(n => n.id === m.elimNodeId) : undefined, source = side === 'white' ? node?.right : node?.left;
+  return pendingMatchSideLabel(m, side, comps, nodes) || (source?.ref ? sideLabelGeneric(source, comps || [], nodes || []) : '');
 }
 
 /**
