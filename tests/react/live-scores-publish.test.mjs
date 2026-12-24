@@ -189,4 +189,11 @@ test('a pending bracket place in "Next" reads "Winner of <division>"; any other 
   assert.deepEqual(ksmLiveScoresCourt('A').next, { white: 'Bo', red: 'Winner of Masters' });
   fake({ state, current: { A: { match: individual, next: { ...final, white: '', elimNodeId: 'other' } } } });
   assert.deepEqual(ksmLiveScoresCourt('A').next, { white: 'TBD', red: 'TBD' });
+  // The court's current match (the Overview's live block too).
+  fake({ state, current: { A: { match: final, next: null } } });
+  let card = ksmLiveScoresCourt('A');
+  assert.deepEqual([card.white.name, card.red.name], ['Bo', 'Winner of Masters']);
+  fake({ state, current: { A: { match: { ...final, white: '', elimNodeId: 'other' }, next: null } } });
+  card = ksmLiveScoresCourt('A');
+  assert.deepEqual([card.white.name, card.red.name], ['TBD', 'TBD']);
 });

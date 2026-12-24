@@ -94,10 +94,45 @@ def sync_notifications(app):
       try { KSMTest.app.criticalAutoSave('test'); } finally { off(); } return n; }""")
 
 
-def has(text, *wanted, where):
-    low = ' '.join(text.split()).lower()
+def texts(locator):
+    """The visible texts of a part of the page as written (not as its CSS shows them: some screens use capitals)."""
+    return locator.evaluate_all("""els => els.flatMap(el => { const out = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      while (w.nextNode()) { const t = w.currentNode.textContent.trim(); if (t && w.currentNode.parentElement.checkVisibility()) out.push(t); }
+      return out; })""")
+
+
+def names(locator, *wanted, where):
+    """Each of `wanted` is a whole text there."""
+    locator.first.wait_for()
+    got = texts(locator)
     for w in wanted:
-        assert w.lower() in low, f'{where}: no "{w}" in: {text!r}'
+        assert w in got, f'{where}: no text "{w}" in {got}'
+
+
+def printed(app, gc):
+    """The printed bracket: [white, red] per match."""
+    return app.page.evaluate("""id => [...new DOMParser().parseFromString(KSMTest.app.printDivisionSheet(id), 'text/html').querySelectorAll('.print-match')]
+      .map(m => ['.print-white', '.print-red'].map(s => m.querySelector(s + ' .print-name').textContent))""", gc)
+
+
+def court_card(app, court):
+    app.nav('overview')
+    card = app.page.locator('#director section', has=app.page.get_by_role('heading', name=f'Court {court}')).first
+    card.wait_for()
+    return card
+
+
+def on_display(browser, base, tid, screen, testid, problems, read):
+    """`read` of a part of Court B's TV or overlay page, as a spectator."""
+    ctx = browser.new_context(viewport={'width': 1920, 'height': 1080}, service_workers='block')
+    page = ctx.new_page()
+    page.on('pageerror', lambda e: problems.append(f'{screen}: page error: {e}'))
+    page.goto(base + app_path(tid, screen, 'B'))
+    page.wait_for_selector(sel(testid))
+    try:
+        return read(page)
+    finally:
+        ctx.close()
 
 
 def unchanged_without_places(app):
@@ -115,6 +150,84 @@ def unchanged_without_places(app):
     assert json.dumps(state(app)) == before, 'save and reload changed a payload without pending places'
 
 
+def load(app, payload):
+    app.page.evaluate('p => KSMTest.app.applyTournamentPayload(p, false)', payload)
+    app.page.evaluate("KSMTest.app.chooseCourt('A')")
+
+
+def nothing_decided(browser, base, app, tid, gc, payload, problems):
+    """Pending places on both sides: the current match on Live Scores and Overview, both sides in print; then a semifinal
+    of two pending places as the next and as the current match of the TV and the overlay."""
+    load(app, with_pending_draw(payload, gc))
+    assert printed(app, gc) == [['Winner of Women', 'Winner of Open'], ['Winner of Masters', 'TBD']], printed(app, gc)
+    current = lambda root: [root.locator(sel(f'live-{side}-name')).text_content() for side in ('white', 'red')]
+    app.show_screen('public')
+    got = current(app.page.locator(f'#public {sel("live-court-B")}'))
+    assert got == ['Winner of Women', 'Winner of Open'], f'Live Scores, current match: {got}'
+    got = current(court_card(app, 'B'))
+    assert got == ['Winner of Women', 'Winner of Open'], f'Overview, current match: {got}'
+
+    # Four places: SF1 Ann vs Bea, SF2 two pending places.
+    st = payload['state']
+    st['singleElimComps'][gc] = [{'name': 'Ann', 'dojo': 'X'}, {'name': 'Bea', 'dojo': 'Y'}, slot('Women'), slot('Masters')]
+    nodes = [('SF1', 'Semifinal', {'team': 1}, {'team': 2}, 0), ('SF2', 'Semifinal', {'team': 3}, {'team': 4}, 1), ('F', 'Final', {'ref': 'SF1'}, {'ref': 'SF2'}, 0)]
+    st['singleElimNodes'][gc] = [{'id': i, 'round': r, 'court': 'A', 'left': a, 'right': b, 'slot': s, 'winner': None} for i, r, a, b, s in nodes]
+    st['allMatches'][gc] = [{**st['allMatches'][gc][0], 'position': r, 'elimNodeId': i, 'bracketSlot': s} for i, r, _, _, s in nodes]
+    for index, what in ((0, 'next'), (1, 'current')):
+        st['courtState']['B'] = {'division': gc, 'index': index}
+        load(app, payload)
+        app.save_now(what)
+        app.wait_idle()
+        if what == 'next':
+            tv = on_display(browser, base, tid, 'tv', 'tv-upcoming', problems, lambda page: [page.locator(sel(f'tv-upcoming-{side}')).first.text_content() for side in ('white', 'red')])
+            assert tv == ['Winner of Masters', 'Winner of Women'], f'tv, next: {tv}'
+            over = on_display(browser, base, tid, 'overlay', 'overlay-next', problems, lambda page: page.locator(sel('overlay-next')).text_content())
+            assert over == 'Next: Winner of Masters vs Winner of Women', f'overlay, next: {over}'
+        else:
+            tv = on_display(browser, base, tid, 'tv', 'tv-current-match', problems, lambda page: [texts(page.locator(sel(f'tv-{side}-name'))) for side in ('white', 'red')])
+            assert tv == [['Winner', 'of Masters'], ['Winner', 'of Women']], f'tv, current: {tv}'
+            over = on_display(browser, base, tid, 'overlay', 'overlay-bar', problems, lambda page: [page.locator(sel(f'overlay-{side}-name')).text_content() for side in ('white', 'red')])
+            assert over == ['Winner of Masters', 'Winner of Women'], f'overlay, current: {over}'
+
+
+def a_bye(app, gc, payload):
+    """A filled place against a No Show advances; reopened, its bye is taken back."""
+    with_pending_draw(payload, gc)['state']['singleElimComps'][gc][1] = None
+    load(app, payload)
+    advanced = lambda: [(n.get('winner') or {}).get('name') for n in state(app)['singleElimNodes'][gc]]
+    winner = play(app, 'Open')
+    assert advanced() == [winner, None] and bouts(app, gc)['F'][0] == winner, f'bye: {advanced()} {bouts(app, gc)}'
+    reopen(app, 'Open')
+    assert advanced() == [None, None] and bouts(app, gc)['F'] == ['', '', False], f'bye taken back: {advanced()} {bouts(app, gc)}'
+
+
+def source_switched_off(app, gc, payload):
+    """Before the start the draw goes; once started its places keep filling, and a decided winner stays."""
+    off = lambda div: app.page.evaluate("d => { KSMTest.app.toggleDivision(d, false); KSMTest.app.criticalAutoSave('test'); }", div)
+    draw = json.dumps(with_pending_draw(payload, gc))
+    load(app, json.loads(draw))
+    play(app, 'Open')
+    off('Open')
+    assert not places(app, gc) and not state(app)['allMatches'].get(gc), f'an unstarted draw stayed: {places(app, gc)}'
+
+    load(app, json.loads(draw))
+    first = [play(app, 'Open'), play(app, 'Women')]
+    app.page.evaluate("()=>{KSMTest.prepareCourt('B');KSMTest.app.point('W','M');KSMTest.app.chooseCourt('A');}")
+    off('Open')
+    last = play(app, 'Masters')
+    want = [filled(n, d) for n, d in zip(first + [last], DIVS)]
+    assert places(app, gc) == want and bouts(app, gc)['F'][1] == last, f'started, Open switched off: {places(app, gc)} {bouts(app, gc)}'
+    # Masters' place has not started: its winner stays when Masters is switched off, also when its matches are gone.
+    off('Masters')
+    assert places(app, gc) == want, f'Masters switched off: {places(app, gc)}'
+    bare = app.payload()
+    for key in ('allMatches', 'singleElimNodes', 'singleElimComps'):
+        bare['state'][key].pop('Masters')
+    load(app, bare)
+    app.page.evaluate("KSMTest.app.criticalAutoSave('test')")
+    assert places(app, gc) == want, f'Masters switched off, its matches gone: {places(app, gc)}'
+
+
 def main():
     with local_worker() as base, sync_playwright() as p:
         browser = launch_chromium(p)
@@ -128,6 +241,7 @@ def main():
         app.save_now('drawn')
         app.wait_idle()
         unchanged_without_places(app)
+        clean = json.dumps(app.payload())
 
         # Load, save and reload keep the places; nobody advances and nothing can start.
         app.page.evaluate('p => KSMTest.app.applyTournamentPayload(p, false)', with_pending_draw(app.payload(), gc))
@@ -163,36 +277,30 @@ def main():
         assert ready and ready['elimNodeId'] == 'SF1', ready
         app.open_court('B')
         app.wait_for(lambda: app.court_screen()['white'] == winners['Women'], message='Court B on SF1')
-        has(app.page.locator('#score').inner_text(), label, where='court and queue')
+        names(app.page.locator('#score'), label, where='court and queue')
         app.nav('results')
         app.page.evaluate("id => KSMTest.app.openResultsBracket(id)", gc)
         app.page.wait_for_selector('#resultsBracketModal .bracket-card')
-        has(' '.join(app.page.locator('#resultsBracketModal .bracket-card').all_inner_texts()), label, where='Brackets')
+        names(app.page.locator('#resultsBracketModal .bracket-card'), label, where='Brackets')
         app.page.evaluate('KSMTest.app.closeResultsBracket()')
-        app.nav('overview')
-        card = app.page.locator('#director section', has=app.page.get_by_role('heading', name='Court B')).first
-        card.wait_for()
-        has(card.inner_text(), label, where='Overview')
+        names(court_card(app, 'B'), label, where='Overview')
         app.show_screen('public')  # the Live Scores screen: its court cards have the "Next" line
-        has(app.page.locator(f'#public {sel("live-court-B")} .live-next').inner_text(), label, where='Live Scores "Next"')
-        has(app.page.evaluate('id => KSMTest.app.printDivisionSheet(id)', gc), label, where='print')
+        got = app.page.locator(f'#public {sel("live-court-B")} .live-next b').all_text_contents()  # text as written, whether or not the screen is on top
+        assert got == [label, 'TBD'], f'Live Scores "Next": {got}'
+        assert printed(app, gc) == [[winners['Women'], winners['Open']], [label, 'TBD']], printed(app, gc)
         app.save_now('filled')
         app.wait_idle()
-        for screen, testid in (('tv', 'tv-upcoming'), ('overlay', 'overlay-next')):
-            ctx = browser.new_context(viewport={'width': 1920, 'height': 1080}, service_workers='block')
-            page = ctx.new_page()
-            page.on('pageerror', lambda e: problems.append(f'{screen}: page error: {e}'))
-            page.goto(base + app_path(tid, screen, 'B'))
-            page.wait_for_selector(sel(testid))
-            has(page.locator(sel(testid)).inner_text(), label, where=screen)
-            ctx.close()
+        got = on_display(browser, base, tid, 'tv', 'tv-upcoming', problems, lambda page: page.locator(sel('tv-upcoming-white')).first.text_content())
+        assert got == label, f'tv: {got}'
+        got = on_display(browser, base, tid, 'overlay', 'overlay-next', problems, lambda page: page.locator(sel('overlay-next')).text_content())
+        assert got == f'Next: {label} vs Winner SF1', f'overlay: {got}'
 
         # Reopened before the place's match starts: the place empties, the label is back. Decided the other way: the other name.
         reopen(app, 'Open')
         left = {'Women': winners['Women']}
         agree(app, gc, left, 'Open reopened')
         app.open_court('B')
-        has(app.page.locator('#score').inner_text(), 'Winner of Open', where='court after reopening')
+        names(app.page.locator('#score'), 'Winner of Open', where='court after reopening')
         other = play(app, 'Open', 'R')
         assert other != winners['Open'], (other, winners)
         winners['Open'] = other
@@ -237,6 +345,9 @@ def main():
         app.reload()
         app.wait_generated()
         assert state(app)['allMatches'][gc][0] == started and places(app, gc)[2] == filled(winners['Masters'], 'Masters'), places(app, gc)
+        nothing_decided(browser, base, app, tid, gc, json.loads(clean), problems)
+        a_bye(app, gc, json.loads(clean))
+        source_switched_off(app, gc, json.loads(clean))
         assert not problems, problems
         app.close()
         browser.close()

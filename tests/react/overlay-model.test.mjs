@@ -107,6 +107,19 @@ const champions = () => {
   };
 };
 
+test('a pending bracket place before the Final: as the next match and as the current one', () => {
+  // Single elimination bouts are championship bouts too: the feeding round's wording must not come first.
+  const s = champions();
+  s.singleElimComps['gc:1'] = [{ name: 'Ari', dojo: '' }, { name: 'Bo', dojo: '' }, { name: '', dojo: '', winnerOf: 'Masters' }, { name: '', dojo: '', winnerOf: 'Women' }];
+  s.singleElimNodes['gc:1'] = [{ id: 'SF1', round: 'Semifinal', left: { team: 1 }, right: { team: 2 } }, { id: 'SF2', round: 'Semifinal', left: { team: 3 }, right: { team: 4 } }, { id: 'F', round: 'Final', left: { ref: 'SF1' }, right: { ref: 'SF2' } }];
+  const [sf1, final] = s.allMatches['gc:1'];
+  s.allMatches['gc:1'] = [sf1, { ...final, elimNodeId: 'SF2', position: 'Semifinal', bracketSlot: 1 }, final];
+  assert.equal(overlayView(s, 'A').next, 'Winner of Women vs Winner of Masters');
+  s.allMatches['gc:1'] = s.allMatches['gc:1'].slice(1);
+  const v = overlayView(s, 'A');
+  assert.deepEqual([v.kind, v.white?.name, v.red?.name], ['match', 'Winner of Women', 'Winner of Masters']);
+});
+
 test('a pending bracket place reads "Winner of <division>" in the upcoming match', () => {
   const s = champions(), final = s.allMatches['gc:1'][1];
   assert.equal(individualSideLabel(s, final, 'white'), 'Winner of Masters');

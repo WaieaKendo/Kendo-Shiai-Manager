@@ -271,39 +271,68 @@ test('pending places in a later round, reached through a feeder', () => {
 });
 
 const decided = (name, dojo = `${name} Dojo`) => ({ complete: true, winner: { name, dojo } });
+/** fillWinnerSlots() on the bracket nodes for `comps` (red is a node's left side, white its right). */
+const fill = (comps, matches, results) => singleElim.fillWinnerSlots(comps, matches, results, nodesFor(comps.length));
 const bout = (red, white, extra = {}) => ({ singleElim: true, elimNodeId: 'F', red, rdojo: red && `${red} Dojo`, white, wdojo: white && `${white} Dojo`, done: false, wp: [], rp: [], ...extra });
 
 test('fillWinnerSlots: a decided source fills its place and keeps winnerOf; nothing to do returns the same list', () => {
   const comps = [pending('Open'), pending('Women'), person('Cy')], before = clone(comps), matches = [bout('', '')];
-  assert.equal(singleElim.fillWinnerSlots(comps, matches, {}), comps, 'no result');
-  assert.equal(singleElim.fillWinnerSlots(comps, matches, { Open: { complete: false } }), comps, 'undecided');
-  const out = singleElim.fillWinnerSlots(comps, matches, { Open: decided('Ari'), Women: { complete: false } });
+  assert.equal(fill(comps, matches, {}), comps, 'no result');
+  assert.equal(fill(comps, matches, { Open: { complete: false } }), comps, 'undecided');
+  const out = fill(comps, matches, { Open: decided('Ari'), Women: { complete: false } });
   assert.deepEqual(out, [{ name: 'Ari', dojo: 'Ari Dojo', winnerOf: 'Open' }, pending('Women'), person('Cy')]);
   assert.deepEqual(comps, before, 'the input is not changed');
-  assert.equal(singleElim.fillWinnerSlots(out, matches, { Open: decided('Ari') }), out, 'already filled');
+  assert.equal(fill(out, matches, { Open: decided('Ari') }), out, 'already filled');
   const plain = [person('Ari'), null, person('Cy')];
-  assert.equal(singleElim.fillWinnerSlots(plain, matches, { Open: decided('Bo') }), plain, 'no slots');
+  assert.equal(fill(plain, matches, { Open: decided('Bo') }), plain, 'no slots');
 });
 
 test('fillWinnerSlots: reopened or corrected before the start empties or changes the place', () => {
   const filled = [person('Ari', { winnerOf: 'Open' }), person('Cy')], matches = [bout('Ari', 'Cy')];
-  assert.deepEqual(singleElim.fillWinnerSlots(filled, matches, { Open: { complete: false } }), [pending('Open'), person('Cy')]);
-  assert.deepEqual(singleElim.fillWinnerSlots(filled, matches, {}), [pending('Open'), person('Cy')]);
-  assert.deepEqual(singleElim.fillWinnerSlots(filled, matches, { Open: decided('Bo') }), [person('Bo', { winnerOf: 'Open' }), person('Cy')]);
+  assert.deepEqual(fill(filled, matches, { Open: { complete: false } }), [pending('Open'), person('Cy')]);
+  assert.deepEqual(fill(filled, matches, {}), [pending('Open'), person('Cy')]);
+  assert.deepEqual(fill(filled, matches, { Open: decided('Bo') }), [person('Bo', { winnerOf: 'Open' }), person('Cy')]);
 });
 
 test('fillWinnerSlots: a started match naming the entrant leaves its place as it is', () => {
-  const filled = [person('Ari', { winnerOf: 'Open' }), person('Bo', { winnerOf: 'Women' })];
+  const ari = person('Ari', { winnerOf: 'Open' }), zed = person('Zed'), filled = [ari, person('Bo', { winnerOf: 'Women' })];
   for (const [what, started] of [['a point', { wp: ['M'] }], ['the other side\'s point', { rp: ['K'] }], ['a hansoku', { wt: 1 }], ['finished', { done: true, rp: ['M'] }]]) {
-    for (const names of [['Ari', 'Zed'], ['Zed', 'Ari']]) {
-      const matches = [bout(...names, started)];
-      assert.equal(singleElim.fillWinnerSlots(filled.slice(0, 1), matches, { Open: decided('Cy') }).at(0).name, 'Ari', `${what}, corrected`);
-      assert.equal(singleElim.fillWinnerSlots(filled.slice(0, 1), matches, { Open: { complete: false } }).at(0).name, 'Ari', `${what}, reopened`);
+    for (const comps of [[ari, zed], [zed, ari]]) {
+      const matches = [bout(comps[0].name, comps[1].name, started)];
+      assert.equal(fill(comps, matches, { Open: decided('Cy') }), comps, `${what}, corrected`);
+      assert.equal(fill(comps, matches, { Open: { complete: false } }), comps, `${what}, reopened`);
     }
     // Another place, whose entrant is in no started match, still follows its source.
-    const out = singleElim.fillWinnerSlots(filled, [bout('Ari', 'Zed', started)], { Open: decided('Cy'), Women: decided('Dee') });
+    const out = fill(filled, [bout('Ari', 'Zed', started)], { Open: decided('Cy'), Women: decided('Dee') });
     assert.deepEqual(out.map(c => c.name), ['Ari', 'Dee'], `${what}: only the started entrant is held`);
   }
+});
+
+test('fillWinnerSlots: the lock is by bracket place, not by name', () => {
+  // One person in two places, no dojo: only the place whose own match has started is held.
+  const aki = winnerOfDiv => ({ name: 'Aki', dojo: '', winnerOf: winnerOfDiv });
+  const comps = [aki('Open'), { name: 'Bo', dojo: '' }, aki('Women')];
+  const matches = [bout('Aki', 'Bo', { elimNodeId: 'SF1', rp: ['M'] }), bout('', 'Aki')];
+  assert.deepEqual(fill(comps, matches, { Open: decided('Cy'), Women: decided('Dee') }), [comps[0], comps[1], person('Dee', { winnerOf: 'Women' })]);
+  // The same two people the other way round: the Final's place has started, SF1's has not.
+  const late = [bout('Aki', 'Bo', { elimNodeId: 'SF1' }), bout('Zed', 'Aki', { rp: ['M'] })];
+  assert.deepEqual(fill(comps, late, { Open: decided('Cy'), Women: decided('Dee') }), [person('Cy', { winnerOf: 'Open' }), comps[1], comps[2]]);
+  // In the same match, on the other side: a started match of two people of one name holds both.
+  const pair = [aki('Open'), aki('Women')];
+  assert.equal(fill(pair, [bout('Aki', 'Aki', { wp: ['M'] })], {}), pair);
+});
+
+test('fillWinnerSlots: the lock follows the place through a bye and through a win', () => {
+  // A bye: SF1 is never played, the Final has started.
+  const byed = [person('Ari', { winnerOf: 'Open' }), null, person('Cy')];
+  const final = bout('Ari', 'Cy', { rp: ['M'] });
+  assert.equal(fill(byed, [bout('', '', { elimNodeId: 'SF1' }), final], { Open: decided('Dee') }), byed, 'bye, corrected');
+  assert.equal(fill(byed, [bout('', '', { elimNodeId: 'SF1' }), final], {}), byed, 'bye, reopened');
+  assert.equal(fill(byed, [bout('', '', { elimNodeId: 'SF1' }), bout('Ari', 'Cy')], { Open: decided('Dee') })[0].name, 'Dee', 'bye, the Final not started');
+  // A win: held by SF1, and by the Final alone as well.
+  const won = [person('Ari', { winnerOf: 'Open' }), person('Bo'), person('Cy')];
+  assert.equal(fill(won, [bout('Ari', 'Bo', { elimNodeId: 'SF1', rp: ['M'], done: true }), bout('Ari', 'Cy')], {}), won, 'won SF1');
+  assert.equal(fill(won, [bout('Ari', 'Bo', { elimNodeId: 'SF1' }), final], {}), won, 'only the Final has points');
 });
 
 test('labels: a pending side reads "Winner of <division>"; pendingMatchSideLabel is empty for everything else', () => {
