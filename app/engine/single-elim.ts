@@ -193,17 +193,28 @@ export const hasWinnerSlots = (comps: readonly (SingleElimEntrant | null | undef
 
 /**
  * `comps` with each "Winner of" place following its division: filled when `results` has it decided, emptied when not.
- * The entrant of a started match (`matches`, by name and dojo) keeps the place. The same list when nothing changes.
+ * A place is locked, and left as it is, once a started match on its own way through the bracket (`nodes`) has its entrant
+ * on that side: its first match, or a later one it reached by a bye or a win. Another place with an entrant of the same
+ * name is not locked by it. The same list when nothing changes.
  */
-export function fillWinnerSlots<T extends SingleElimEntrant>(comps: readonly (T | null)[], matches: readonly (SingleElimMatchLike & NonNullable<GrandChampionStructure['matches']>[number])[], results: Readonly<Record<string, SourceResult | undefined>>): readonly (T | null)[] {
-  const started = matches.filter(m => grandChampionStarted([m]));
-  const next = comps.map(c => {
+export function fillWinnerSlots<T extends SingleElimEntrant>(comps: readonly (T | null)[], matches: readonly (SingleElimMatchLike & NonNullable<GrandChampionStructure['matches']>[number])[], results: Readonly<Record<string, SourceResult | undefined>>, nodes: readonly SingleElimNode[]): readonly (T | null)[] {
+  const locked = (place: number, name: string): boolean => {
+    let feeds = (s: SingleElimSource | null) => s?.team === place;
+    for (let steps = nodes.length; steps > 0; steps--) {
+      const node = nodes.find(n => feeds(n.left) || feeds(n.right));
+      if (!node) return false;
+      const m = matches.find(x => x.singleElim && x.elimNodeId === node.id);
+      if (m && grandChampionStarted([m]) && (feeds(node.left) ? m.red : m.white) === name) return true;
+      feeds = s => s?.ref === node.id;
+    }
+    return false;
+  };
+  const next = comps.map((c, i) => {
     if (!c?.winnerOf) return c;
     const r = results[c.winnerOf], winner = r?.complete ? r.winner : null;
     const name = winner?.name || '', dojo = (name && winner?.dojo) || '';
     if (c.name === name && c.dojo === dojo) return c;
-    const plays = (who: string, from: string) => who === c.name && (from || '') === (c.dojo || '');
-    if (c.name && started.some(m => plays(m.red, m.rdojo) || plays(m.white, m.wdojo))) return c;
+    if (c.name && locked(i + 1, c.name)) return c;
     return { ...c, name, dojo };
   });
   return next.some((c, i) => c !== comps[i]) ? next : comps;

@@ -622,8 +622,10 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
     - **A place "Winner of <division>" (#13)**: an entry `{name: '', dojo: '', winnerOf: '<division key>'}` in
       `singleElimComps`. It is not a No Show (`null`): its opponent gets no bye and the bout is not ready.
       `ksmSyncGrandChampions()` puts the division's winner in `name` and `dojo` when it is decided and empties them when it
-      is reopened (`fillWinnerSlots()`, `app/engine/single-elim.ts`); `winnerOf` stays, and an entrant whose match has
-      started stays. The bouts, then one `drawEntriesUpdated` with the entrants and nodes: one notification, none when
+      is reopened (`fillWinnerSlots()`, `app/engine/single-elim.ts`); `winnerOf` stays. A place is
+      locked once a started match on its own way through the bracket has its entrant (by place, not by name: one person
+      can hold two places). A source switched off keeps its winner, and a started draw's other places still fill; an
+      unstarted draw is cleared, as any draw with a setup error. The bouts, then one `drawEntriesUpdated` with the entrants and nodes: one notification, none when
       nothing changes. The fill is no court action, so it is in no Undo entry: an Undo, a Redo or a rebase runs the sync
       again. No code creates such an entry yet (#210); a save without one is unchanged.
     - **Order, and why no half-drawn division is visible**: `generateDivisionState()` writes the plain parts first

@@ -231,7 +231,8 @@ function ksmApplyGrandChampionWithdrawals(gc?,now?){
 }
 /**
  * #13: a draw with "Winner of <division>" places follows its divisions place by place (KSMEngine.fillWinnerSlots()): a place
- * is filled when its division is decided and emptied when that is reopened, until the entrant's match starts. The bouts,
+ * is filled when its division is decided and emptied when that is reopened, until the entrant's match starts. A division
+ * switched off keeps its result; if its matches are gone too, a filled place stays as it is. The bouts,
  * then the places and nodes, in one notification; none when nothing changes. Returns whether the draw changed.
  */
 function ksmFillWinnerSlots(gc?){return holdNotifications(()=>{
@@ -239,8 +240,10 @@ function ksmFillWinnerSlots(gc?){return holdNotifications(()=>{
   // Points on this court's screen for its open match count as started, also before they reach the match.
   const pad=selectScore(getState()),points={wp:pad?.W||[],rp:pad?.R||[],wt:pad?.WT,rt:pad?.RT};
   const open=selectCurrentDivision(getState())===gc.id&&KSMEngine.grandChampionStarted([points])?selectCurrentIndex(getState()):-1;
+  const result=c=>c.name&&!(selectDivisions(getState())||[]).includes(c.winnerOf)&&!(selectAllMatches(getState())?.[c.winnerOf]||[]).length
+    ?{complete:true,winner:{name:c.name,dojo:c.dojo}}:ksmGrandChampionSourceResult(c.winnerOf);
   const next=KSMEngine.fillWinnerSlots(comps,matches.map((m,i)=>i===open&&!m.done?{...m,...points}:m),
-    Object.fromEntries(comps.filter(c=>c?.winnerOf).map(c=>[c.winnerOf,ksmGrandChampionSourceResult(c.winnerOf)])));
+    Object.fromEntries(comps.filter(c=>c?.winnerOf).map(c=>[c.winnerOf,result(c)])),nodes);
   // Every node's winner is found again from the bouts (as a load's repair does), so a bye of an emptied place cannot stay.
   const draft={singleElimNodes:nodes.map(n=>({...n,winner:null}))};
   syncIndividualSingleElim(gc.id,matches,next as any,draft);
@@ -264,9 +267,11 @@ export function ksmSyncGrandChampions(source='sync'){
     for(const gc of ksmGrandChampions()){
       delete ksmGrandChampionAsks[gc.id];
       // A row that can no longer be drawn (a source switched off after generation) loses an unplayed
-      // draw; a started one is kept as played (never deleted without the director).
-      if(ksmGrandChampionError(gc)){if(!KSMEngine.grandChampionStarted(selectAllMatches(getState())?.[gc.id])&&ksmClearGrandChampionStructure(gc.id))changed=true;continue}
+      // draw; a started one is kept as played (never deleted without the director), and its "Winner of" places (#13) still fill.
+      const error=ksmGrandChampionError(gc),started=!!error&&KSMEngine.grandChampionStarted(selectAllMatches(getState())?.[gc.id]);
+      if(error&&!started){if(ksmClearGrandChampionStructure(gc.id))changed=true;continue}
       if(KSMEngine.hasWinnerSlots(selectSingleElimComps(getState())?.[gc.id])){if(ksmFillWinnerSlots(gc))changed=true;continue}
+      if(error)continue;
       const now=ksmGrandChampionNow(gc),swaps=KSMEngine.grandChampionSubstitutions(now,ksmGrandChampionStructure(gc.id));
       if(swaps&&ksmSubstituteGrandChampion(gc,swaps))changed=true;
       const plan=KSMEngine.grandChampionPlan(gc,now,ksmGrandChampionStructure(gc.id));
