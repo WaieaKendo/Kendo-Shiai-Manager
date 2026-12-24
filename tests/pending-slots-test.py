@@ -4,8 +4,8 @@ A place saved as {name:'', dojo:'', winnerOf:'<division>'} reads "Winner of <div
 and cannot start; it is filled when the division is decided and emptied again if the division reopens before the place's
 match starts. A started match is left alone.
 
-Nothing in the app creates such a place yet (#210), so the test builds one in a payload: a grand champion of three
-divisions (SF1: Open's winner vs Women's; Final: SF1's winner vs Masters'), and loads it as a live update or a reload
+#210: a real setup draws such places at generation. Most cases below start from one built in a payload: a grand champion
+of three divisions (SF1: Open's winner vs Women's; Final: SF1's winner vs Masters'), loaded as a live update or a reload
 does. Court A plays the three divisions, the pending draw is on Court B. A throwaway `wrangler dev`.
 
 #210: a point Court B could not save yet, on a filled place whose division another device reopens meanwhile, is kept.
@@ -158,16 +158,16 @@ def load(app, payload):
 
 
 def nothing_decided(browser, base, app, tid, gc, payload, problems):
-    """Pending places on both sides: the current match on Live Scores and Overview, both sides in print; then a semifinal
-    of two pending places as the next and as the current match of the TV and the overlay."""
+    """Pending places on both sides: no current match on Live Scores and Overview (#210), both sides in print; then a
+    semifinal of two pending places as the next match of the TV and the overlay, and never as their current one."""
     load(app, with_pending_draw(payload, gc))
     assert printed(app, gc) == [['Winner of Women', 'Winner of Open'], ['Winner of Masters', 'TBD']], printed(app, gc)
-    current = lambda root: [root.locator(sel(f'live-{side}-name')).text_content() for side in ('white', 'red')]
     app.show_screen('public')
-    got = current(app.page.locator(f'#public {sel("live-court-B")}'))
-    assert got == ['Winner of Women', 'Winner of Open'], f'Live Scores, current match: {got}'
-    got = current(court_card(app, 'B'))
-    assert got == ['Winner of Women', 'Winner of Open'], f'Overview, current match: {got}'
+    card = app.page.locator(f'#public {sel("live-court-B")}')
+    card.wait_for(state='attached')
+    assert not card.locator(sel('live-white-name')).count(), f'Live Scores, a current match that cannot start: {card.text_content()}'
+    card = court_card(app, 'B')
+    assert not card.locator(sel('live-white-name')).count(), f'Overview, a current match that cannot start: {texts(card)}'
 
     # Four places: SF1 Ann vs Bea, SF2 two pending places.
     st = payload['state']
@@ -187,9 +187,9 @@ def nothing_decided(browser, base, app, tid, gc, payload, problems):
             assert over == 'Next: Winner of Masters vs Winner of Women', f'overlay, next: {over}'
         else:
             tv = on_display(browser, base, tid, 'tv', 'tv-current-match', problems, lambda page: [texts(page.locator(sel(f'tv-{side}-name'))) for side in ('white', 'red')])
-            assert tv == [['Winner', 'of Masters'], ['Winner', 'of Women']], f'tv, current: {tv}'
+            assert tv == [['Bea'], ['Ann']], f'tv: the current match is the one that can start: {tv}'
             over = on_display(browser, base, tid, 'overlay', 'overlay-bar', problems, lambda page: [page.locator(sel(f'overlay-{side}-name')).text_content() for side in ('white', 'red')])
-            assert over == ['Winner of Masters', 'Winner of Women'], f'overlay, current: {over}'
+            assert over == ['Bea', 'Ann'], f'overlay: the current match is the one that can start: {over}'
 
 
 def a_bye(app, gc, payload):
@@ -228,6 +228,20 @@ def source_switched_off(app, gc, payload):
     load(app, bare)
     app.page.evaluate("KSMTest.app.criticalAutoSave('test')")
     assert places(app, gc) == want, f'Masters switched off, its matches gone: {places(app, gc)}'
+
+
+def redo_after_emptied(app, gc, payload):
+    """#210: Redo after an Undo that emptied a place does not put the point on a bout with an empty side."""
+    load(app, with_pending_draw(payload, gc))
+    play(app, 'Open'); play(app, 'Women')
+    app.page.evaluate("()=>{KSMTest.prepareCourt('B');KSMTest.app.point('W','M');KSMTest.app.undo();KSMTest.app.chooseCourt('A');}")
+    reopen(app, 'Open')
+    app.page.evaluate("()=>{KSMTest.app.chooseCourt('B');KSMTest.app.redo();}")
+    bout = state(app)['allMatches'][gc][0]
+    assert bout['red'] == '' and places(app, gc)[0] == slot('Open'), f'the place did not stay empty: {bout}'
+    assert bout['wp'] == [] and bout['rp'] == [] and not app.page.evaluate("KSMTest.app.state.score.W.length"), \
+        f'Redo put a point on a bout with an empty side: {bout}'
+    app.page.evaluate("KSMTest.app.chooseCourt('A')")
 
 
 def offline_score_survives_reopen(browser, base, problems):
@@ -313,6 +327,9 @@ def main():
         app.page.evaluate('KSMTest.app.generatePools({validated:true})')
         app.save_now('drawn')
         app.wait_idle()
+        # #210: the real setup draws the places at generation.
+        got = [(c.get('winnerOf'), c['name']) for c in places(app, gc) or []]
+        assert got == [(d, '') for d in DIVS], f'generated: {got}'
         unchanged_without_places(app)
         clean = json.dumps(app.payload())
 
@@ -421,6 +438,7 @@ def main():
         nothing_decided(browser, base, app, tid, gc, json.loads(clean), problems)
         a_bye(app, gc, json.loads(clean))
         source_switched_off(app, gc, json.loads(clean))
+        redo_after_emptied(app, gc, json.loads(clean))
         assert not problems, problems
         app.close()
         offline_score_survives_reopen(browser, base, problems)
