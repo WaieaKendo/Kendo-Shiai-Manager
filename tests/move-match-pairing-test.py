@@ -52,12 +52,12 @@ def case(browser, base, problems, fmt, structure, count, move_first):
     b = n.court_device(browser, base, problems, director, tid, 'B', 'Court B')
     tv = KsmApp.open_device(browser, base, 'TV', problems, app_path(tid, 'tv', 'B'))
     team = bout(b)['division']
-    director.nav('overview')
-    option = director.page.evaluate("() => KSMTest.app.ksmMoveOptions('A')")['next']
-    moved = option['white'], option['red']
+    offered = mv.next_button(mv.open_panel(director, 'A')).inner_text()
+    unit = next(m for m in n.state_of(director)['allMatches'][team] if m['court'] == 'A' and f'{m["teamWhite"]} vs {m["teamRed"]}' in offered)
+    key, moved = mv.key_of(director, unit), teams(unit)
     # Court B plays on until the match to move is an earlier one (a round robin).
     order = [mv.key_of(director, m) for m in n.state_of(director)['allMatches'][team]]
-    while order.index(mv.key_of(b, bout(b))) < order.index(option['key']):
+    while order.index(mv.key_of(b, bout(b))) < order.index(key):
         b.score_point('W', 'M')
         b.next_match(settle=True)
     b.wait_idle()
@@ -65,7 +65,7 @@ def case(browser, base, problems, fmt, structure, count, move_first):
     pair = bout(b)['teamPair']
 
     def move():
-        assert mv.run(director, 'moveMatches', team, [option['key']], 'B') == {'ok': True}
+        assert mv.run(director, 'moveMatches', team, [key], 'B') == {'ok': True}
         n.sync(director, b, tv)
 
     def on_pair(what):
@@ -98,7 +98,7 @@ def case(browser, base, problems, fmt, structure, count, move_first):
     n.reload(b, 'B')
     assert same(on_pair('a reload between two bouts'), second)
     assert mv.notice(b).count() and n.QUEUED in mv.notice(b).inner_text()
-    assert mv.run(b, 'goToMovedMatch', team, option['key']) == {'ok': False, 'reason': 'busy'}
+    assert mv.run(b, 'goToMovedMatch', team, key) == {'ok': False, 'reason': 'busy'}
     # What comes next: the moved pairing, after what is left of the open one.
     shown = director.page.evaluate("() => KSMTest.app.courtSummaryFor('B')")
     names = [x and (x.get('teamWhite') or x['white'], x.get('teamRed') or x['red']) for x in (shown['current'], shown['onDeck'], shown['following'])]
