@@ -1,4 +1,4 @@
-import {selectAllMatches,selectCompetitors,selectCourtActiveDivision,selectCourtState,selectCurrentDivision,selectDivisions,selectGenerated,selectGrandChampions,selectPools,selectScore,selectSingleElimComps,selectSingleElimNodes,selectTeamDivisions,selectTournamentField} from '../selectors.ts';
+import {selectAllMatches,selectCompetitors,selectCourtActiveDivision,selectCourtState,selectCurrentDivision,selectCurrentIndex,selectDivisions,selectGenerated,selectGrandChampions,selectPools,selectScore,selectSingleElimComps,selectSingleElimNodes,selectTeamDivisions,selectTournamentField} from '../selectors.ts';
 import {getState,holdNotifications} from '../../store/index.ts';
 import {ksmEmptyScore,ksmSetScore,ksmShowMatch,ksmClearHistory} from '../device-actions.ts';
 import {ksmIndividualDivisions,ksmSetDivisionCourt} from '../setup/divisions-store.ts';
@@ -13,6 +13,7 @@ import {ksmClearMatchCourts} from '../court/match-courts-store.ts';
 import {KSM_DRAW_KEYS,ksmDrawWith,ksmEditedPools,ksmSetDraw} from '../engine/structure-store.ts';
 import {completedResultSnapshot} from '../engine/engine-result-integrity.ts';
 import {maybeAdvanceIndividualSingleElim} from '../engine/engine-single-elim.ts';
+import {syncIndividualSingleElim} from '../court/split-court-templates.ts';
 import {maybeCreateTiebreaks} from '../engine/engine-standings-and-tiebreaks.ts';
 import {scheduleAutoSave} from '../sync/cloud-session-and-autosave.ts';
 import {ksmPublishSetup} from '../react-bridges/setup.ts';
@@ -228,6 +229,25 @@ function ksmApplyGrandChampionWithdrawals(gc?,now?){
   }
   return changed;
 }
+/**
+ * #13: a draw with "Winner of <division>" places follows its divisions place by place (KSMEngine.fillWinnerSlots()): a place
+ * is filled when its division is decided and emptied when that is reopened, until the entrant's match starts. The bouts,
+ * then the places and nodes, in one notification; none when nothing changes. Returns whether the draw changed.
+ */
+function ksmFillWinnerSlots(gc?){return holdNotifications(()=>{
+  const comps:any[]=selectSingleElimComps(getState())[gc.id],nodes:any[]=selectSingleElimNodes(getState())?.[gc.id]||[],matches=selectAllMatches(getState())?.[gc.id]||[];
+  // Points on this court's screen for its open match count as started, also before they reach the match.
+  const pad=selectScore(getState()),points={wp:pad?.W||[],rp:pad?.R||[],wt:pad?.WT,rt:pad?.RT};
+  const open=selectCurrentDivision(getState())===gc.id&&KSMEngine.grandChampionStarted([points])?selectCurrentIndex(getState()):-1;
+  const next=KSMEngine.fillWinnerSlots(comps,matches.map((m,i)=>i===open&&!m.done?{...m,...points}:m),
+    Object.fromEntries(comps.filter(c=>c?.winnerOf).map(c=>[c.winnerOf,ksmGrandChampionSourceResult(c.winnerOf)])));
+  // Every node's winner is found again from the bouts (as a load's repair does), so a bye of an emptied place cannot stay.
+  const draft={singleElimNodes:nodes.map(n=>({...n,winner:null}))};
+  syncIndividualSingleElim(gc.id,matches,next as any,draft);
+  const advanced=JSON.stringify(draft.singleElimNodes)!==JSON.stringify(nodes);
+  ksmSetDraw('drawEntriesUpdated',ksmDrawWith(gc.id,{...(next!==comps?{singleElimComps:next}:{}),...(advanced?{singleElimNodes:draft.singleElimNodes}:{})}));
+  return next!==comps||advanced||matches!==selectAllMatches(getState())?.[gc.id];
+})}
 /** Decisions waiting for the director on this device (row id -> the plan's ask), for Setup. */
 const ksmGrandChampionAsks={};
 const ksmGrandChampionAsked=new Set(),ksmGrandChampionToldAt=new Set();
@@ -246,6 +266,7 @@ export function ksmSyncGrandChampions(source='sync'){
       // A row that can no longer be drawn (a source switched off after generation) loses an unplayed
       // draw; a started one is kept as played (never deleted without the director).
       if(ksmGrandChampionError(gc)){if(!KSMEngine.grandChampionStarted(selectAllMatches(getState())?.[gc.id])&&ksmClearGrandChampionStructure(gc.id))changed=true;continue}
+      if(KSMEngine.hasWinnerSlots(selectSingleElimComps(getState())?.[gc.id])){if(ksmFillWinnerSlots(gc))changed=true;continue}
       const now=ksmGrandChampionNow(gc),swaps=KSMEngine.grandChampionSubstitutions(now,ksmGrandChampionStructure(gc.id));
       if(swaps&&ksmSubstituteGrandChampion(gc,swaps))changed=true;
       const plan=KSMEngine.grandChampionPlan(gc,now,ksmGrandChampionStructure(gc.id));
