@@ -628,6 +628,14 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
       unstarted draw is cleared, as any draw with a setup error. The bouts, then one `drawEntriesUpdated` with the entrants and nodes: one notification, none when
       nothing changes. The fill is no court action, so it is in no Undo entry: an Undo, a Redo or a rebase runs the sync
       again. No code creates such an entry yet (#210); a save without one is unchanged.
+      **In a save conflict (#210)**: before this device's actions are replayed, a place the server copy has empty and this
+      device has filled gets this device's player, in the place and its bouts, when both copies have the same places and
+      that player's bout has started here (points or finished; a claim alone does not count). Otherwise the #215 rule for
+      an emptied side would drop the score (`ksmCarryFilledPlaces()`, `placesToCarry()` / `putPlaces()`). If the bout has
+      not started on the server copy after the replay, the place is emptied again (`ksmDropUnstartedPlaces()`). A place the
+      server filled with someone else is left to it. The sync that follows keeps a started place (it is locked), so all
+      devices agree. Pools hold such places in `pools[division][].players`, matched by pool and `poolSlot` (only the
+      rebase knows them so far).
     - **Order, and why no half-drawn division is visible**: `generateDivisionState()` writes the plain parts first
       (`allMatches`, `currentByDivision`, the nodes, `teamElimTeams`), then dispatches the division's draw, then runs what
       reads the new draw from the store (`syncChampionshipTemplate()`, the division court); Generate Tournament resets the

@@ -308,6 +308,28 @@ export function ksmCarryGrandChampionDraws(rebasedState?,localState?){
     KSM_GC_STRUCTURE_KEYS.forEach(k=>{const v=localState[k]?.[id];if(v===undefined)return;rebasedState[k]=rebasedState[k]||{};rebasedState[k][id]=JSON.parse(JSON.stringify(v))});
   });
 }
+// #210: a save conflict where the server copy has a "Winner of" place empty (its source reopened elsewhere, or decided
+// only here) and this device has started that player's bout. The player is put on the server copy, place and bouts,
+// before this device's actions are replayed: on an emptied side their score would be dropped. Returns what was put.
+const ksmPlacedDraw=(st,id)=>({matches:st.allMatches?.[id],singleElimComps:st.singleElimComps?.[id],singleElimNodes:st.singleElimNodes?.[id],pools:st.pools?.[id]});
+function ksmPutPlaces(st?,id?,places?){
+  const {updates,...draw}=KSMEngine.putPlaces(ksmPlacedDraw(st,id),places);
+  Object.entries(draw).forEach(([k,v])=>{if(st[k]?.[id])st[k][id]=v});
+  ksmUpdateMatches(id,updates as import('../court/match-writes.ts').MatchUpdate[],st);
+}
+export function ksmCarryFilledPlaces(rebasedState?,localState?){
+  return Object.keys(localState?.allMatches||{}).filter(id=>KSMEngine.isGrandChampionId(id)&&rebasedState.allMatches?.[id]?.length).flatMap(id=>{
+    const places=KSMEngine.placesToCarry(ksmPlacedDraw(rebasedState,id),ksmPlacedDraw(localState,id));
+    if(places.length)ksmPutPlaces(rebasedState,id,places);
+    return places.map(place=>({id,place}));
+  });
+}
+// After the replay: a carried player whose bout has not started on the server copy after all (undone there, or its score
+// refused: another device holds the bout, or its other player changed) leaves the place empty again.
+export function ksmDropUnstartedPlaces(rebasedState?,carried?){
+  carried.filter(({id,place})=>!KSMEngine.carriedPlaceStarted(ksmPlacedDraw(rebasedState,id),place))
+    .forEach(({id,place})=>ksmPutPlaces(rebasedState,id,[{...place,name:'',dojo:''}]));
+}
 // Both copies hold a draw of the same players (a bout or tiebreak added here then comes along).
 export function ksmSameGrandChampionDraw(localState?,rebasedState?,id?){
   const players=st=>{const d=KSMEngine.drawnEntrants({matches:st?.allMatches?.[id],singleElimComps:st?.singleElimComps?.[id],pools:st?.pools?.[id]});return d?JSON.stringify(d.map(e=>e.name+'|'+e.dojo).sort()):null};
