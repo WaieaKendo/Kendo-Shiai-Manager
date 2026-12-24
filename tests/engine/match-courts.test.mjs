@@ -23,7 +23,7 @@ const moved = (st, key, court) => {
   out.allMatches.Open.forEach(m => { if (matchCourtKey(m) === key) m.court = court; });
   return out;
 };
-const merge = ({ base = elim(), local, server, rebased = clone(server), own = [], held = () => false }) => mergeMatchCourts({ base, local, server, rebased, own, held });
+const merge = ({ base = elim(), local, server, rebased = clone(server), own = [], held = () => false, mine = () => false }) => mergeMatchCourts({ base, local, server, rebased, own, held, mine });
 
 test('a substitution or a No Show on the server keeps the moves of the matches it leaves', () => {
   const server = elim();
@@ -84,4 +84,14 @@ test('the node rule, the split presentation and the load\'s clean-up', () => {
   assert.equal(splitByMoves(undefined, 'Open', one.allMatches.Open), false);
   assert.deepEqual(sanitizedMatchCourts({ Open: { a: 'B', b: 'C', c: 1 }, X: 'B', Y: [] }), { Open: { a: 'B' } });
   for (const bad of [null, 'x', 3, ['A']]) assert.equal(sanitizedMatchCourts(bad), undefined);
+});
+
+test('a tie played again between others: this device\'s cleared tiebreak move is not brought back', () => {
+  const tie = (white, red, court) => ({ division: 'Open', pool: 'A', type: 'individual', tiebreak: true, tiebreakSeries: 1, white, red, wdojo: 'X', rdojo: 'X', done: false, wp: [], rp: [], court });
+  const key = matchCourtKey(tie('a', 'b')), st = (matches, matchCourts) => ({ allMatches: { Open: matches }, ...(matchCourts ? { matchCourts } : {}) });
+  const base = st([tie('a', 'b', 'B')], { Open: { [key]: 'B' } }), local = st([tie('a', 'c', 'A')]);
+  const r = merge({ base, local, server: base, rebased: st([tie('a', 'c', 'A')], base.matchCourts) });
+  assert.deepEqual(r, { matchCourts: {}, conflict: false, courts: [] });
+  // Undone and not played again: the move waits for it.
+  assert.deepEqual(merge({ base, local: st([], base.matchCourts), server: base, rebased: st([]) }).matchCourts, base.matchCourts);
 });

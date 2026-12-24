@@ -71,13 +71,19 @@ test('keys: all of a team pairing\'s bouts, later ones, its playoff and kachinuk
   }
 });
 
-test('keys: pool, tiebreak and exhibition matches are told apart, and names do not change pool or tiebreak keys', async () => {
+test('keys: pool, tiebreak and exhibition matches are told apart, names do not change a pool key, and a tiebreak is its two players', async () => {
   const { matchCourtKey } = await mc();
-  const list = [...poolBouts(), tiebreak(1, 0), tiebreak(1, 1), tiebreak(2, 0)];
+  const list = [...poolBouts(), tiebreak(1, 0), tiebreak(1, 1, 'P1', 'P3'), tiebreak(2, 0)];
   const keys = list.map(matchCourtKey);
   assert.ok(keys.every(k => typeof k === 'string' && k), `every match has a key: ${keys}`);
   assert.equal(new Set(keys).size, keys.length, `all different: ${keys}`);
-  assert.deepEqual(list.map(m => matchCourtKey(renamed(m))), keys, 'a substitution keeps the key');
+  assert.deepEqual(poolBouts().map(m => matchCourtKey(renamed(m))), poolBouts().map(matchCourtKey), 'a substitution keeps the key');
+  // A tie played again can be between other players: a tiebreak's place in its series says nothing about who plays it.
+  assert.equal(matchCourtKey(tiebreak(1, 0, 'P2', 'P1')), matchCourtKey(tiebreak(1, 2, 'P1', 'P2')), 'the same two players, whatever side or place');
+  assert.notEqual(matchCourtKey(tiebreak(1, 0, 'P1', 'P3')), matchCourtKey(tiebreak(1, 0, 'P1', 'P2')), 'other players');
+  const daihyosen = (teamWhite, teamRed, white = 'Rep') => ({ ...tiebreak(1, 0, white, 'Rep 2'), type: 'teamPlayoff', roundRobinTiebreak: true, teamPair: 'daihyosen-1-0', teamWhite, teamRed });
+  assert.equal(matchCourtKey(daihyosen('T1', 'T2', 'chosen')), matchCourtKey(daihyosen('T2', 'T1')), 'the same two teams, whoever represents them');
+  assert.notEqual(matchCourtKey(daihyosen('T1', 'T3')), matchCourtKey(daihyosen('T1', 'T2')), 'other teams');
   assert.deepEqual(list.map(m => matchCourtKey({ ...m, court: 'B', done: true, wp: ['M'] })), keys, 'court and result are not part of it');
   const shows = [exhibition('a', 'b'), exhibition('c', 'd')].map(matchCourtKey);
   assert.ok(shows[0] && shows[1] && shows[0] !== shows[1], `exhibitions: ${shows}`);

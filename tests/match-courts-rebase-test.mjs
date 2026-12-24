@@ -143,6 +143,79 @@ run('6 this device drew the division again', () => {
   check(json(r.allMatches.Kids[0].rp) === '["K"]', '6: the other division\'s point is kept');
 });
 
+// ---- A match this device is playing, moved there meanwhile ---------------------------------------
+const patch = (division, index, field, before, after, matchIdentity) => ({ path: ['allMatches', division, index, field], before, after, matchIdentity });
+/** `fields` written on a match by a court action of this device (Court A), not saved yet; Court A is on it. */
+function play(payload, division, index, identity, fields) {
+  const s = payload.state, m = s.allMatches[division][index];
+  const patches = Object.entries(fields).map(([k, v]) => patch(division, index, k, k in m ? m[k] : { __ksmMissing: true }, v, identity));
+  Object.assign(m, clone(fields));
+  s.matches = s.allMatches[division]; s.currentDivision = division;
+  s.courtState.A = { division, index }; s.courtActiveDivision.A = division;
+  s.courtActionHistory.A = [...s.courtActionHistory.A, { format: 'patch-v1', clientId: 'desk', court: 'A', when: new Date().toISOString(), label: 'Point', revision: 10, patches }];
+  return payload;
+}
+const claimOf = clientId => ({ clientId, tabId: 't', name: clientId, at: Date.now() });
+const SF2 = 'elim:Open:SF2', playSF2 = (fields, payload = tournament()) => play(payload, 'Open', 1, SF2, fields);
+for (const [what, fields] of [['started', { wp: ['M'], scoredBy: claimOf('desk') }], ['claimed only', { scoredBy: claimOf('desk') }], ['finished', { wp: ['M', 'K'], done: true }]]) {
+  run(`8 ${what} here, moved there`, () => {
+    const r = rebase(playSF2(fields), move(move(tournament(), 'Open', 'SF2', 'B'), 'Open', 'SF3', 'B')), m = r.allMatches.Open[1];
+    check(m.court === 'A' && entry(r, 'Open', 'SF2') === undefined, `8 ${what}: the match keeps its court (${m.court}, ${json(r.matchCourts)})`);
+    check(json(m.wp) === json(fields.wp || []) && !!m.done === !!fields.done, `8 ${what}: its score is kept`);
+    check(noticed(), `8 ${what}: the notice names "Match court" (${json(toasts)})`);
+    if (!fields.done) check(r.courtState.A.division === 'Open' && r.courtState.A.index === 1, `8 ${what}: Court A stays on it (${json(r.courtState.A)})`);
+    check(entry(r, 'Open', 'SF3') === 'B' && court(r, 'Open', 'SF3') === 'B', `8 ${what}: an unstarted match follows the server's move`);
+  });
+}
+
+run('9 moved here and started, moved back there', () => {
+  const base = move(tournament(), 'Open', 'SF2', 'A');
+  const r = rebase(playSF2({ wp: ['M'] }, clone(base)), move(clone(base), 'Open', 'SF2', 'B'), base);
+  check(entry(r, 'Open', 'SF2') === 'A' && court(r, 'Open', 'SF2') === 'A', `9: this device's entry replaces the server's (${json(r.matchCourts)}, ${court(r, 'Open', 'SF2')})`);
+  check(noticed(), '9: the notice');
+});
+
+run('10 moved there and moved back: the same court', () => {
+  const r = rebase(playSF2({ wp: ['M'] }), move(tournament(), 'Open', 'SF2', 'A'));
+  check(entry(r, 'Open', 'SF2') === 'A' && court(r, 'Open', 'SF2') === 'A' && !noticed(), `10: nothing to tell (${json(toasts)})`);
+});
+
+run('11 started on both', () => {
+  // Another device holds it there: its score is kept, so its court is too.
+  const held = move(tournament(), 'Open', 'SF2', 'B');
+  Object.assign(held.state.allMatches.Open[1], { rp: ['K'], scoredBy: claimOf('other') });
+  let r = rebase(playSF2({ wp: ['M'], scoredBy: claimOf('desk') }), held);
+  check(json(r.allMatches.Open[1].rp) === '["K"]' && !r.allMatches.Open[1].wp.length, '11 held there: the server\'s score');
+  check(entry(r, 'Open', 'SF2') === 'B' && court(r, 'Open', 'SF2') === 'B', `11 held there: the server's court (${json(r.matchCourts)}, ${court(r, 'Open', 'SF2')})`);
+  // Nobody holds it there any more: this device's score is put on it, so it stays on this device's court.
+  const free = move(tournament(), 'Open', 'SF2', 'B');
+  free.state.allMatches.Open[1].rp = ['K'];
+  r = rebase(playSF2({ wp: ['M'], scoredBy: claimOf('desk') }), free);
+  check(json(r.allMatches.Open[1].wp) === '["M"]' && entry(r, 'Open', 'SF2') === undefined && court(r, 'Open', 'SF2') === 'A' && noticed(), `11 free there: this device's (${json(r.matchCourts)}, ${court(r, 'Open', 'SF2')})`);
+});
+
+/** A team pairing of three bouts in division T, on Court A. */
+function teams() {
+  const payload = tournament(), s = payload.state;
+  s.allMatches.T = ['Senpo', 'Chuken', 'Taisho'].map(position => ({ division: 'T', pool: 'Semifinal', white: `a ${position}`, red: `b ${position}`, wdojo: 'TA', rdojo: 'TB', teamWhite: 'TA', teamRed: 'TB', position,
+    teamPair: 'node-SF1', teamNodeId: 'SF1', done: false, wp: [], rp: [], type: 'teamPosition', origin: 'TEMPLATE', court: 'A' }));
+  s.teamBracketNodes = { T: [{ id: 'SF1', round: 'Semifinal', court: 'A', left: { team: 1 }, right: { team: 2 }, winner: null }] };
+  return payload;
+}
+const teamsMoved = () => { const p = teams(); p.state.matchCourts = { T: { 'team:SF1': 'B' } }; p.state.allMatches.T.forEach(m => { m.court = 'B'; }); return p; };
+const senpo = () => play(teams(), 'T', 0, 'team-node:T:SF1:node-SF1:Senpo', { wp: ['M'], done: true });
+run('12 a team pairing under way here, moved there', () => {
+  const r = rebase(senpo(), teamsMoved(), teams());
+  check(json(r.allMatches.T.map(m => m.court)) === '["A","A","A"]' && !r.matchCourts?.T, `12: the whole pairing stays (${r.allMatches.T.map(m => m.court)}, ${json(r.matchCourts)})`);
+  check(r.allMatches.T[0].done && noticed() && r.courtState.A.division === 'T' && r.courtState.A.index === 1, `12: Court A goes on with its next bout, with the notice (${json(r.courtState.A)}, ${json(toasts)})`);
+});
+run('13 the same, held there on its second bout', () => {
+  const server = teamsMoved();
+  server.state.allMatches.T[1].scoredBy = claimOf('other');
+  const r = rebase(senpo(), server, teams());
+  check(r.matchCourts?.T?.['team:SF1'] === 'B' && json(r.allMatches.T.map(m => m.court)) === '["A","B","B"]', `13: the server's court, the bout finished here keeps its own (${r.allMatches.T.map(m => m.court)}, ${json(r.matchCourts)})`);
+});
+
 run('7 no moves: as before', () => {
   const local = changed(tournament(), s => { s.awards = [{ award: 'Spirit', name: 'o1', dojo: 'o1 dojo' }]; });
   const server = changed(tournament(), s => { s.allMatches.Open[0].wp = ['M']; });
