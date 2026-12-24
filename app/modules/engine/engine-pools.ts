@@ -78,7 +78,7 @@ export function ksmNodeCourt(div:string,kind:'elim'|'champ'|'team',node:{id?:str
 /** Whether Court `court` lists the division: its court setting (split and a team event on both), or a match moved there (#13). */
 export function ksmDivisionOnCourt(div:string,court:string):boolean{
   const c=selectDivisionCourts(getState())[div]||'A';
-  return c===court||c==='split'||(isTeamDivision(div)&&(selectDivisionCourts(getState())[div]||'Both')==='Both')||KSMEngine.divisionMovedTo(selectMatchCourts(getState()),div,court);
+  return c===court||c==='split'||(isTeamDivision(div)&&(selectDivisionCourts(getState())[div]||'Both')==='Both')||KSMEngine.divisionMovedTo(selectMatchCourts(getState()),div,court,selectAllMatches(getState())?.[div]);
 }
 /** Whether a single elimination shows each court its own queue: split between the courts, or by moved matches (#13). */
 export function ksmSplitPresentation(div:string):boolean{

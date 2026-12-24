@@ -6,12 +6,15 @@
 // way round: its place in its series says nothing about who plays it, and a tie made again can be between other players, so
 // it is its two players (a round robin's daihyosen: its two teams). No edit renames a tiebreak's players; one that did would
 // leave the bout on its court but forget the move if the bout were made again.
+// `tiebreaks:<pool>` is the one key that names no match: with the rest of a division moved, it is the court of the pool's
+// tiebreaks still to be made (movedCourtFor()). A tiebreak's own entry wins over it.
 // An entry wins over the node's court and the division's court mode; moving back writes the other letter. The court is
 // also on the match itself (`court`), which is what most of the app reads; the bracket syncs write that field again from
 // the draw, so they ask here first. Pure: nothing here changes its inputs.
 import { singleElimCourtFor } from './single-elim.ts';
 import { championshipCourtFor } from './championship.ts';
 import { matchSyncIdentity } from './integrity.ts';
+import { matchBelongsToCourtInState } from './match-helpers.ts';
 
 export type MatchCourt = 'A' | 'B';
 /** `state.matchCourts` as saved. It is read as `unknown` everywhere: a file or another version may hold anything. */
@@ -34,6 +37,12 @@ export function tiebreakSeriesKey(m: object | null | undefined): string {
   if (!x || !x.pool || x.championship || !(x.roundRobinTiebreak || (x.tiebreak && !x.teamPair && !x.teamNodeId && !x.elimNodeId && !x.champNodeId))) return '';
   return `tiebreak:${x.pool}:${x.tiebreakSeries ?? 1}:`;
 }
+
+const TIEBREAK_MARKER = 'tiebreaks:';
+/** The key of a pool's tiebreaks that are not made yet (moved with the rest of the division). */
+export function tiebreakMarkerKey(pool: unknown): string { return `${TIEBREAK_MARKER}${pool}`; }
+/** The pool of a tiebreakMarkerKey(), or null for a key that names a match. */
+export function tiebreakMarkerPool(key: string): string | null { return key.startsWith(TIEBREAK_MARKER) ? key.slice(TIEBREAK_MARKER.length) : null; }
 
 /** The key of what moves with this match; '' when its place cannot be told (it cannot be moved). */
 export function matchCourtKey(m: object | null | undefined): string {
@@ -68,11 +77,23 @@ export function movedCourt(matchCourts: unknown, division: string, key: string):
   return isCourt(court) ? court : undefined;
 }
 
-/** Whether a match of `division` was moved to `court` (the division is then listed there too). */
-export function divisionMovedTo(matchCourts: unknown, division: string, court: string): boolean {
+/** The court a match was moved to: its own entry, else, for a tiebreak, the one its pool's tiebreaks were moved to. */
+export function movedCourtFor(matchCourts: unknown, division: string, m: object | null | undefined): MatchCourt | undefined {
+  return movedCourt(matchCourts, division, matchCourtKey(m)) || (tiebreakSeriesKey(m) ? movedCourt(matchCourts, division, tiebreakMarkerKey((m as KeyedMatch).pool)) : undefined);
+}
+
+/**
+ * Whether a match of `division` was moved to `court` (the division is then listed there too). A pool's entry for tiebreaks
+ * still to be made is no match: it counts once `matches` has such a tiebreak there.
+ */
+export function divisionMovedTo(matchCourts: unknown, division: string, court: string, matches?: readonly (object | null | undefined)[] | null): boolean {
   if (!isRecord(matchCourts) || !Object.hasOwn(matchCourts, division)) return false;
   const entries = matchCourts[division];
-  return isRecord(entries) && isCourt(court) && Object.values(entries).includes(court);
+  if (!isRecord(entries) || !isCourt(court)) return false;
+  return Object.entries(entries).some(([key, to]) => {
+    const pool = tiebreakMarkerPool(key);
+    return to === court && (pool === null || (matches || []).some(m => tiebreakSeriesKey(m) && String((m as KeyedMatch).pool) === pool && (m as { court?: unknown }).court === court));
+  });
 }
 
 /**
@@ -85,7 +106,7 @@ export function applyMatchCourts(matchCourts: unknown, division: string, matches
   (matches || []).forEach((m, index) => {
     const x = m as { done?: unknown; court?: unknown } | null | undefined;
     if (!x || x.done) return;
-    const court = movedCourt(matchCourts, division, matchCourtKey(x));
+    const court = movedCourtFor(matchCourts, division, x);
     if (court && court !== x.court) updates.push({ index, set: { court } });
   });
   return updates;
@@ -96,7 +117,7 @@ export function applyMatchCourts(matchCourts: unknown, division: string, matches
  * presentation (each court's own queue): its bracket alone does not say which bouts are whose.
  */
 export function splitByMoves(matchCourts: unknown, division: string, matches: readonly (object | null | undefined)[] | null | undefined): boolean {
-  if (!divisionMovedTo(matchCourts, division, 'A') && !divisionMovedTo(matchCourts, division, 'B')) return false;
+  if (!divisionMovedTo(matchCourts, division, 'A', matches) && !divisionMovedTo(matchCourts, division, 'B', matches)) return false;
   const courts = new Set((matches || []).filter(m => m && !(m as { done?: unknown }).done).map(m => (m as { court?: unknown }).court));
   return courts.has('A') && courts.has('B');
 }
@@ -137,7 +158,53 @@ export function matchStarted(m: object | null | undefined): boolean {
   return !!x && (!!x.done || !!x.wp?.length || !!x.rp?.length || !!Number(x.wt) || !!Number(x.rt));
 }
 
+/** The pool whose tiebreaks could still be made after this match ('' for a bracket or an exhibition match). */
+export function tiebreakPoolOf(m: object | null | undefined): string {
+  const x = m as (KeyedMatch & { singleElim?: unknown }) | null | undefined;
+  return !x || !x.pool || x.championship || x.singleElim || x.teamNodeId || x.elimNodeId || x.champNodeId || x.type === 'exhibition' ? '' : String(x.pool);
+}
+
+type DrawnNode = CourtNode & { winner?: unknown; left?: unknown; right?: unknown };
+type RestState = NodeState & {
+  allMatches?: Record<string, readonly (KeyedMatch & { division?: unknown; court?: unknown; done?: unknown })[]> | null;
+  singleElimNodes?: unknown; teamBracketNodes?: unknown;
+};
+/** A division's bracket nodes that have a match to play, by key (one side a bye, or a winner already: nothing to play). */
+export function openNodes(st: RestState, division: string): Map<string, { kind: BracketKind; node: DrawnNode }> {
+  const out = new Map<string, { kind: BracketKind; node: DrawnNode }>();
+  for (const [kind, map] of [['elim', st.singleElimNodes], ['champ', st.championshipNodes], ['team', st.teamBracketNodes]] as const) {
+    for (const node of divisionList<DrawnNode>(map, division)) {
+      if (node && !node.winner && node.left !== null && node.right !== null) out.set(matchCourtKeyForNode(kind, node), { kind, node });
+    }
+  }
+  return out;
+}
+
+/**
+ * What "the rest of the division" on `court` moves: the keys of everything there that has not started, bracket nodes whose
+ * bouts are not made yet too, and the tiebreaks still to come of each pool with a match left there. Never what is on the
+ * floor: `current` is that match's index (-1: none), and its whole pairing stays.
+ */
+export function restOfDivisionKeys(st: RestState, division: string, court: string, current: number): string[] {
+  const matches = divisionList<KeyedMatch & { division?: unknown; court?: unknown; done?: unknown }>(st.allMatches, division);
+  const nodes = openNodes(st, division), drawn = new Set(['singleElimNodes', 'championshipNodes', 'teamBracketNodes'].flatMap(k => divisionList<CourtNode>(st[k as keyof RestState], division).map(n => String(n?.id))));
+  const stays = new Set<string>(['', matchCourtKey(matches[current])]), here = new Set<string>(), made = new Set<string>(), pools = new Set<string>();
+  for (const m of matches) {
+    const key = matchCourtKey(m), nodeId = m.elimNodeId || m.champNodeId || m.teamNodeId;
+    made.add(key);
+    // A bracket place nobody plays keeps an empty bout.
+    if (matchStarted(m) || (nodeId && drawn.has(String(nodeId)) && !nodes.has(key))) stays.add(key);
+    if (m.done || !matchBelongsToCourtInState(st as { divisionCourts?: Record<string, unknown> }, m as Parameters<typeof matchBelongsToCourtInState>[1], court)) continue;
+    here.add(key);
+    const pool = tiebreakPoolOf(m);
+    if (pool) pools.add(tiebreakMarkerKey(pool));
+  }
+  for (const [key, { kind, node }] of nodes) if (!made.has(key) && bracketNodeCourt(st, division, kind, node) === court) here.add(key);
+  return [...[...here].filter(key => !stays.has(key)), ...pools];
+}
+
 type MergeState = {
+  grandChampions?: unknown;
   matchCourts?: unknown; divisionCourts?: Record<string, unknown> | null; allMatches?: Record<string, readonly (KeyedMatch & { court?: unknown; done?: unknown })[]> | null;
   pools?: unknown; singleElimComps?: unknown; teamElimTeams?: unknown; brackets?: unknown;
   singleElimNodes?: unknown; championshipNodes?: unknown; teamBracketNodes?: unknown;
@@ -167,6 +234,7 @@ function drawnPlaces(st: MergeState, division: string): Map<string, string> {
  * or empty one place and leave every other match what it was.
  * - a team round robin pairing: it is another match when it is gone or its teams are not the same two (a team's No Show
  *   takes only that team's pairings away);
+ * - a pool's tiebreaks still to come: when the pool is gone, or as any other;
  * - any other: when its own place is gone (no such node or bout), the bracket has other nodes or seeds, or an entrant in
  *   both draws stands on another place (drawn again, or a pool edited). An entrant in only one of them does not count.
  * Drawn again with the same result, it is the same match.
@@ -178,14 +246,21 @@ function drawnElsewhere(mine: MergeState, now: MergeState, division: string, key
     const teams = (m: ReturnType<typeof unit>) => m && JSON.stringify([m.teamWhite, m.teamRed]);
     return !theirs || teams(unit(mine)) !== teams(theirs);
   }
+  const pool = tiebreakMarkerPool(key);
+  if (pool !== null && !divisionList<{ label?: unknown }>(now.pools, division).some(p => String(p?.label) === pool) && !divisionList<KeyedMatch>(now.allMatches, division).some(m => tiebreakPoolOf(m) === pool)) return true;
   const ids = (st: MergeState) => NODE_KEYS.map(k => divisionList<{ id?: unknown }>(st[k], division).map(n => n?.id));
-  if (!theirs && !ids(now).flat().some(id => id && key.endsWith(`:${id}`))) return true;
+  if (pool === null && !theirs && !ids(now).flat().some(id => id && key.endsWith(`:${id}`))) return true;
   if (JSON.stringify(ids(mine)) !== JSON.stringify(ids(now))) return true;
   if (JSON.stringify(divisionList(mine.brackets, division)) !== JSON.stringify(divisionList(now.brackets, division))) return true;
   const here = drawnPlaces(mine, division);
   return [...drawnPlaces(now, division)].some(([who, place]) => here.has(who) && here.get(who) !== place);
 }
 
+/** What a grand champion's row fixes its draw by; '' for any other division. */
+const grandChampionSetup = (st: MergeState, id: string): string => {
+  const row = (Array.isArray(st.grandChampions) ? st.grandChampions : []).find(g => g?.id === id);
+  return row ? JSON.stringify([row.sources, row.format, row.court]) : '';
+};
 /** A bout's points, to tell two devices' results apart. */
 const scoreOf = (m: any): string => JSON.stringify([m.wp || [], m.rp || [], m.wt || 0, m.rt || 0]);
 /**
@@ -194,8 +269,10 @@ const scoreOf = (m: any): string => JSON.stringify([m.wp || [], m.rp || [], m.wt
  * moved the same match, when the server's copy has the match started, finished or held by another device (`held`), and
  * when its draw has another match on that place (drawnElsewhere()). `rebased` is the server's state with this device's
  * court actions and draws already on it; a division in `own` holds this device's draw, so its entries are this device's.
- * An entry this device cleared goes only with what cleared it: its draw (`own`), its Setup court choice, when that was kept,
- * or another tie played in its place.
+ * An entry this device cleared goes only with what cleared it: its draw (`own`), its Setup choice (the court, a grand
+ * champion's divisions), when that was kept, or another tie played in its place.
+ * A tiebreak made on one device while the other moved its pool's tiebreaks (tiebreakMarkerKey()) goes to that court, unless
+ * a device is on it.
  * A match being played here is not taken away: when the server moved it meanwhile and this device's work on it is on `rebased`
  * (a score, a finish, a claim `mine`), the whole unit keeps this device's court and entry (`stayed`: the courts, for the
  * notice). When the server's copy was played too, the court goes with the score on `rebased`: the server's for a bout another
@@ -215,7 +292,9 @@ export function mergeMatchCourts({ server, local, base, rebased, own, held, mine
     const onServer = divisionList<KeyedMatch & { court?: unknown; done?: unknown }>(server.allMatches, division);
     const here = divisionList<KeyedMatch & { court?: unknown; done?: unknown }>(local.allMatches, division);
     const setup = local.divisionCourts?.[division];
-    const cleared = setup !== base.divisionCourts?.[division] && setup === rebased.divisionCourts?.[division];
+    const row = grandChampionSetup(local, division);
+    const cleared = (setup !== base.divisionCourts?.[division] && setup === rebased.divisionCourts?.[division])
+      || (row !== grandChampionSetup(base, division) && row === grandChampionSetup(rebased, division));
     for (const key of new Set([...Object.keys(s), ...Object.keys(l), ...Object.keys(b)])) {
       const is = (m: KeyedMatch) => matchCourtKey(m) === key;
       const played = (m: KeyedMatch) => is(m) && (matchStarted(m) || claimedHere(m)), courtHere = here.find(is)?.court;
@@ -243,6 +322,13 @@ export function mergeMatchCourts({ server, local, base, rebased, own, held, mine
         if (to && m.court !== to) courts.push({ division, index, court: String(to) });
       });
     }
+    matches.forEach((m, index) => {
+      if (!tiebreakSeriesKey(m) || matchStarted(m) || held(m) || claimedHere(m)) return;
+      const key = matchCourtKey(m), marker = tiebreakMarkerKey(m.pool), to = entries[key] ? undefined : entries[marker];
+      // The copy the entry comes from put its own tiebreaks where they belong: only one it has not seen yet moves.
+      const seen = to === s[marker] ? onServer : here;
+      if (to && m.court !== to && !seen.some(x => matchCourtKey(x) === key)) courts.push({ division, index, court: to });
+    });
     if (Object.keys(entries).length) out[division] = entries;
   }
   return { matchCourts: theirs || Object.keys(out).length ? out : undefined, conflict, stayed: [...stayed], courts };

@@ -621,8 +621,9 @@ function ksmKeepDrawnTeamAssignments(st?,serverTeams?,replayed?,conflicts?){
 function ksmMergeMatchCourts(rebased?,localPayload?,basePayload?,serverPayload?,replayed?,court?,conflicts?){
   const local=localPayload?.state,base=basePayload?.state,server=serverPayload?.state||{},st=rebased.state;
   if(!local||!base||!(local.matchCourts||base.matchCourts||server.matchCourts))return [];
-  // This device's draw: replayed, or a grand champion's the server did not have (ksmCarryGrandChampionDraws()).
-  const own=Object.keys(st.allMatches||{}).filter(d=>(Array.isArray(replayed)&&replayed.includes(d))||(!server.allMatches?.[d]?.length&&st.allMatches[d]?.length));
+  // This device's draw: replayed, or a grand champion's the server did not have (ksmCarryGrandChampionDraws()). The server's
+  // moves of an undrawn grand champion wait for its draw: those are merged like any other.
+  const own=Object.keys(st.allMatches||{}).filter(d=>(Array.isArray(replayed)&&replayed.includes(d))||(!server.allMatches?.[d]?.length&&st.allMatches[d]?.length&&!server.matchCourts?.[d]));
   const merged=KSMEngine.mergeMatchCourts({server,local,base,rebased:st,own,held:m=>!!claimHeldByOther(m),mine:m=>claimIsMine(m.scoredBy)&&claimIsFresh(m.scoredBy)});
   if(merged.matchCourts)st.matchCourts=merged.matchCourts;else delete st.matchCourts;
   if(merged.conflict&&!conflicts.includes(KSM_MERGE_LABELS.matchCourts))conflicts.push(KSM_MERGE_LABELS.matchCourts);
@@ -722,7 +723,7 @@ function structuralDivisionNames(...states){const names=new Set();states.forEach
 function structuralDivisionSnapshot(st?,div?){return KSM_STRUCTURAL_DIVISION_KEYS.map(k=>st?.[k]?.[div]??null)}
 /** The same without the courts of its moved matches (#13): a match moved on this device is no structural edit of its division. */
 function ksmStructureWithoutMoves(st?,div?,moves?){
-  return structuralDivisionSnapshot(st,div).map((v,i)=>KSM_STRUCTURAL_DIVISION_KEYS[i]==='allMatches'&&Array.isArray(v)?v.map(m=>moves.some(x=>KSMEngine.movedCourt(x,div,KSMEngine.matchCourtKey(m)))?{...m,court:null}:m):v);
+  return structuralDivisionSnapshot(st,div).map((v,i)=>KSM_STRUCTURAL_DIVISION_KEYS[i]==='allMatches'&&Array.isArray(v)?v.map(m=>moves.some(x=>KSMEngine.movedCourtFor(x,div,m))?{...m,court:null}:m):v);
 }
 function copyStructuralDivision(target?,source?,div?){
   KSM_STRUCTURAL_DIVISION_KEYS.concat(['currentByDivision']).forEach(k=>{

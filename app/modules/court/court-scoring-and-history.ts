@@ -208,7 +208,7 @@ function rebuildCourtViewAfterHistory(){
   const court=currentHistoryCourt();
   let cs=selectCourtState(getState())?.[court]||{division:selectCurrentDivision(getState()),index:selectCurrentIndex(getState())||0};
   // The entry's match was moved to the other court since (#13): this court goes on with its own next match.
-  const at=selectAllMatches(getState())?.[cs?.division]?.[cs?.index],moved=at&&KSMEngine.movedCourt(selectMatchCourts(getState()),cs.division,KSMEngine.matchCourtKey(at));
+  const at=selectAllMatches(getState())?.[cs?.division]?.[cs?.index],moved=at&&KSMEngine.movedCourtFor(selectMatchCourts(getState()),cs.division,at);
   if(moved&&at.court!==court&&!at.done)cs=findNextForCourt(court,cs.division,0);
   if(cs?.division)applyCourtState(court,cs,true);
   renderAll();

@@ -57,7 +57,7 @@ export function ksmReassignDivisionCourt(d?,moved=true){
     if(m.singleElim){const node=elimNodes.find(n=>n.id===m.elimNodeId);court=node?KSMEngine.singleElimCourtFor(mode,node as any)||'A':mode==='split'?'A':mode}
     else if(m.championship)court=championshipCourtFor(d,m.position,m.bracketSlot,roundSize[m.position]||1);
     else court=poolCourtFor(d,m.pool);
-    updates.push({index,set:{court:KSMEngine.movedCourt(moves,d,KSMEngine.matchCourtKey(m))||court}});
+    updates.push({index,set:{court:KSMEngine.movedCourtFor(moves,d,m)||court}});
   });
   ksmUpdateMatches(d,updates);
   // A court on this division goes to its first ready bout (one court/pointersResolved, #15 PR 13a).
