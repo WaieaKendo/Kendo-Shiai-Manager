@@ -36,6 +36,8 @@ from playwright.sync_api import sync_playwright
 from ksm_browser import launch_chromium, load_app
 
 DUMP = '--dump' in sys.argv
+# The steps with a grand champion were recorded again with #210: its bracket is drawn before its sources finish, each place
+# keeps `winnerOf`, and a reopened source empties its place (it cleared the draw).
 EXPECTED_FILE = Path(__file__).parent / 'store/fixtures/match-writes-snapshots-before.json'
 # Counts the dispatches that change the store's bouts (the helpers' actions, an Undo/Redo, a load): window.__matchWrites.
 COUNT_WRITES = r"""() => { const s = window.KSMStore, d = s.dispatch; window.__matchWrites = 0;
@@ -254,7 +256,7 @@ def steps():
         ('GC B played, the grand champion drawn', play('B', 1)),
         ('court B: the Next Match that drew it undone and redone', on('B', 'undo(); redo();')),
         ('the grand champion: a point, undone', on('A', "point('W', 'M'); undo();")),
-        ('a source reopened on a load: the draw cleared', ev("""() => { const p = KSMTest.app.tournamentPayload();
+        ('a source reopened on a load: its place emptied', ev("""() => { const p = KSMTest.app.tournamentPayload();
             p.state.allMatches['GC B'].forEach(m => { m.done = false; m.wp = []; m.rp = []; delete m.completedResult; });
             KSMTest.app.applyTournamentPayload(p, false, {source: 'match writes store test'}); KSMTest.app.renderAll(); }""")),
         ('the tournament closed', ev("() => KSMTest.app.ksmResetTournament()")),

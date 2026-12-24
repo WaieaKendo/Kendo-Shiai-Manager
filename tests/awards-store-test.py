@@ -28,6 +28,8 @@ from playwright.sync_api import sync_playwright
 from ksm_browser import launch_chromium, load_app
 
 DUMP = '--dump' in sys.argv
+# The steps with a grand champion were recorded again with #210: its bracket is drawn before its sources finish, each place
+# keeps `winnerOf`, and a reopened source empties its place (it cleared the draw).
 EXPECTED_FILE = Path(__file__).parent / 'store/fixtures/awards-snapshots-before.json'
 checks = 0
 
@@ -122,8 +124,9 @@ def steps():
         ('Open played', ev(f'() => ({PLAY})("A")')),
         ('Wom played, grand champion drawn', ev(f'() => ({PLAY})("B")')),
         ('name and award after the draw', ev("() => { const id = KSMTest.grandChampions()[0].id; KSMTest.updateGrandChampion(id, {name: 'Drawn GC'}); KSMTest.updateGrandChampion(id, {awardMode: 'top2'}); }")),
-        ('a structure edit after the draw', ev("() => { const id = KSMTest.grandChampions()[0].id; KSMTest.updateGrandChampion(id, {court: 'B'}); KSMTest.removeGrandChampion(id); }")),
         ('grand champion played', ev(f'async () => (await ({PLAY})("B")) || (await ({PLAY})("A"))')),
+        # (refused once it has started, #210; before, once it was drawn)
+        ('a structure edit after the start', ev("() => { const id = KSMTest.grandChampions()[0].id; KSMTest.updateGrandChampion(id, {court: 'B'}); KSMTest.removeGrandChampion(id); }")),
         # Loads
         ('load: 4.0 shape (no grand champions)', load({'awards': []}, drop=('grandChampions',))),
         ('load: grand champions', load({'grandChampions': [gc_row, {**gc_row, 'id': 'gc:second', 'name': 'Second loaded', 'order': 1}]})),

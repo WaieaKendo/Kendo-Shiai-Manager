@@ -33,6 +33,8 @@ from playwright.sync_api import sync_playwright
 from ksm_browser import launch_chromium, load_app
 
 DUMP = '--dump' in sys.argv
+# The steps with a grand champion were recorded again with #210: its bracket is drawn before its sources finish, each place
+# keeps `winnerOf`, and a reopened source empties its place (it cleared the draw).
 EXPECTED_FILE = Path(__file__).parent / 'store/fixtures/court-history-snapshots-before.json'
 checks = 0
 
@@ -196,7 +198,7 @@ def steps():
         ('GC B played, the grand champion drawn', play('B', 1)),
         ('court B: the Next Match that drew it undone and redone', on('B', 'undo(); redo();')),
         ('the grand champion: a point, undone (not started)', on('A', "point('W', 'M'); undo();")),
-        ('a source reopened on a load: the draw cleared, its history forgotten', ev("""() => { const p = KSMTest.app.tournamentPayload();
+        ('a source reopened on a load: its place emptied, its history forgotten', ev("""() => { const p = KSMTest.app.tournamentPayload();
             p.state.allMatches['GC B'].forEach(m => { m.done = false; m.wp = []; m.rp = []; delete m.completedResult; });
             KSMTest.app.applyTournamentPayload(p, false, {source: 'court history store test'}); KSMTest.app.renderAll(); }""")),
         ('court A: undone after the clear', on('A', 'undo(); redo();')),

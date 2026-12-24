@@ -103,7 +103,8 @@ def main():
         print('   Court A toasts:', court.page.evaluate('KSMTest.toasts()'))
         print('4. Problems:', problems or 'none')
         browser.close()
-    want = {'Open': 'done', 'Women': 'done', 'Masters': 'open', 'GrandChampion': []}
+    # #210: the bracket stays drawn; only the place of the reopened division (Masters) is empty again.
+    want = {'Open': 'done', 'Women': 'done', 'Masters': 'open', 'GrandChampion': ['Dee v Ben: open', '? v ?: open']}
     copies = {'server': shape(server, gc), 'Court A': court_shape, 'Director': director_shape}
     assert conflicts >= 1, 'Court A met no save conflict (409), so the rebase was not exercised'
     assert 'Spirit' in json.dumps(record['payload']), "the director's award is not on the server"
