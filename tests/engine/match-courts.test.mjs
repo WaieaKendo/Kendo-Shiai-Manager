@@ -203,3 +203,20 @@ test('a team pairing under way is finished before a moved one', () => {
   assert.deepEqual(engine.matchesAfter(moves, 'T', matches, 3), [matches[4], matches[0], matches[1], matches[5]]);
   assert.deepEqual(engine.matchesAfter(undefined, 'T', matches, 3), matches.slice(4));
 });
+
+test('two pending bracket places are not one entrant: a move survives the other place being filled', () => {
+  // #13 PR 3: {name:'', dojo:'', winnerOf} places have no name to be found by.
+  const slot = winnerOf => ({ name: '', dojo: '', winnerOf });
+  const base = elim();
+  base.singleElimComps.Open = [slot('Kids'), { name: 'b', dojo: 'X' }, slot('Women'), { name: 'd', dojo: 'X' }];
+  base.allMatches.Open = [bout('SF1', '', 'b'), bout('SF2', '', 'd')];
+  const server = clone(base);
+  server.singleElimComps.Open[2] = { name: 'c', dojo: 'X', winnerOf: 'Women' };
+  server.allMatches.Open[1].white = 'c';
+  const local = clone(base);
+  local.matchCourts = { Open: { 'elim:SF2': 'B' } };
+  local.allMatches.Open[1].court = 'B';
+  const r = merge({ base, local, server });
+  assert.deepEqual(r.matchCourts, { Open: { 'elim:SF2': 'B' } });
+  assert.equal(r.conflict, false);
+});

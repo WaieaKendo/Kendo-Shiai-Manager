@@ -61,7 +61,7 @@ Class: **T** tournament data (shared, synced), **D** device/screen state (this d
 | `brackets` | 18 / 5 / 5 | generation, pool editing | Structural. **Moved (PR 12a)** |
 | `championshipNodes` | 21 / 7 / 6 | generation, Edit Pool (the template's nodes; championship advancement writes only matches) | Structural. **Moved (PR 12b)** with the next three: in the draw's actions (`divisionGenerated`, `poolsEdited`, …) |
 | `singleElimNodes` | 33 / 7 / 9 | generation, single-elim advancement, split-court templates | Structural. **Moved (PR 12b)**: a scored bout's winners are `tournament/advancementApplied` |
-| `singleElimComps` | 18 / 4 / 7 | generation, a No Show, the grand champion's stand-in, a Registration edit of a drawn row | Structural. **Moved (PR 12a)** |
+| `singleElimComps` | 18 / 4 / 7 | generation, a No Show, the grand champion's stand-in, a Registration edit of a drawn row | Structural. **Moved (PR 12a)**. #13: an entry with `winnerOf` is a place for a division's winner (section 3 item 12) |
 | `byeWinners` | 9 / 3 / 2 | generation (reset to `{}` only; no code adds an entry) | Structural. **Moved (PR 12a)** |
 | `teamBracketNodes` | 32 / 7 / 12 | generation, team matches | Structural. **Moved (PR 12b)**: `advancementApplied`; a team's No Show `drawEntriesUpdated` |
 | `teamElimTeams` | 19 / 8 / 4 | generation, team matches, sync (load default) | Structural. **Moved (PR 12b)**: Registration's team rows themselves (followed on an edit) |
@@ -619,6 +619,15 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
       `app/modules/engine/structure-store.ts` (`ksmSetDraw()`, `ksmDrawWith()`: one division's entries with the key order a
       `delete` and an assignment left, `ksmEditedPools()`); readers keep `state.x`. A source check
       (`tests/store/structure.test.mjs`) fails on an assignment, a `delete`, a list method or a known in-place write.
+    - **A place "Winner of <division>" (#13)**: an entry `{name: '', dojo: '', winnerOf: '<division key>'}` in
+      `singleElimComps`. It is not a No Show (`null`): its opponent gets no bye and the bout is not ready.
+      `ksmSyncGrandChampions()` puts the division's winner in `name` and `dojo` when it is decided and empties them when it
+      is reopened (`fillWinnerSlots()`, `app/engine/single-elim.ts`); `winnerOf` stays. A place is
+      locked once a started match on its own way through the bracket has its entrant (by place, not by name: one person
+      can hold two places). A source switched off keeps its winner, and a started draw's other places still fill; an
+      unstarted draw is cleared, as any draw with a setup error. The bouts, then one `drawEntriesUpdated` with the entrants and nodes: one notification, none when
+      nothing changes. The fill is no court action, so it is in no Undo entry: an Undo, a Redo or a rebase runs the sync
+      again. No code creates such an entry yet (#210); a save without one is unchanged.
     - **Order, and why no half-drawn division is visible**: `generateDivisionState()` writes the plain parts first
       (`allMatches`, `currentByDivision`, the nodes, `teamElimTeams`), then dispatches the division's draw, then runs what
       reads the new draw from the store (`syncChampionshipTemplate()`, the division court); Generate Tournament resets the

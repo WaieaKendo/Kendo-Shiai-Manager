@@ -1,5 +1,5 @@
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectChampionshipNodes,selectCurrentDivision,selectMatchCourts,selectSingleElimNodes,selectTeamBracketNodes} from '../selectors.ts';
+import {selectAllMatches,selectChampionshipNodes,selectCurrentDivision,selectMatchCourts,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes} from '../selectors.ts';
 import {isTeamMatch,sortIndividualDivisionMatches,sortTeamMatches} from '../court/court-match-order.ts';
 import {teamSideLabel} from '../court/court-queue-and-views.ts';
 import {championshipLabels,firstRoundName,previousRoundName,sourceLabelForRound} from '../engine/engine-championship.ts';
@@ -34,6 +34,8 @@ export function renderPublic(){
 }
 export function tvIndividualSideLabel(match?,side?){
   const direct=side==='white'?match?.white:match?.red;if(direct)return direct;
+  // Before the championship wording: a single elimination bout is a championship bout too (#13).
+  const pending=match&&KSMEngine.pendingMatchSideLabel(match,side,selectSingleElimComps(getState())?.[match.division],selectSingleElimNodes(getState())?.[match.division]);if(pending)return pending;
   if(match?.championship){
     const node=(selectChampionshipNodes(getState())?.[match.division]||[]).find(n=>n.id===match.champNodeId);
     if(node){const source=side==='white'?node.right:node.left;if(source?.seed)return source.seed;if(source?.ref){const prev=(selectChampionshipNodes(getState())?.[match.division]||[]).find(n=>n.id===source.ref);return `Winner of ${prev?.round||'Previous Round'} Match ${(prev?.slot??0)+1}`}}

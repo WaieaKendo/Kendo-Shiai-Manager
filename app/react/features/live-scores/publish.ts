@@ -11,6 +11,7 @@
 // 35-react-court.js and KSMTest.app call ksmUpNext(), and classic code must never call a module
 // function; they move with the court file. Legacy is read only through shared/legacy.ts.
 import { legacy, legacyPublicLive } from '../../shared/legacy.ts';
+import { pendingMatchSideLabel } from '../../../engine/single-elim.ts';
 import {
   LIVE_SCORES_EVENT,
   type LiveCourtInput, type LiveScoresInput, type UpNextInput,
@@ -26,6 +27,11 @@ interface LiveScoresWindow {
 const liveScoresWindow = (): LiveScoresWindow => window as unknown as LiveScoresWindow;
 
 const state = (): TournamentState => legacy('ksmLegacyState')();
+
+/** #13: 'Winner of <division>' for a side whose bracket place waits for that division, else ''. */
+export function ksmPendingSide(m: Match, side: 'white' | 'red'): string {
+  return pendingMatchSideLabel(m, side, state().singleElimComps?.[m.division], state().singleElimNodes?.[m.division]);
+}
 
 /**
  * The idle court's extra fields, only when there is something to say (so other idle courts are
@@ -100,9 +106,9 @@ export function ksmLiveScoresCourt(court: Court): LiveCourtInput {
   const letters = (arr: ReadonlyArray<unknown> | null | undefined): string[] => (arr || []).map(x => (x == null ? '' : String(x)));
   return {
     ...base, kind: 'individual',
-    white: { name: text(m.white || 'TBD'), dojo: text(m.wdojo || '') }, red: { name: text(m.red || 'TBD'), dojo: text(m.rdojo || '') },
+    white: { name: text(m.white || ksmPendingSide(m, 'white') || 'TBD'), dojo: text(m.wdojo || '') }, red: { name: text(m.red || ksmPendingSide(m, 'red') || 'TBD'), dojo: text(m.rdojo || '') },
     points: { W: letters(pts.W), R: letters(pts.R) }, hansoku: legacy('ksmHansokuCounts')(m),
-    next: next ? { white: text(next.white || 'TBD'), red: text(next.red || 'TBD') } : null,
+    next: next ? { white: text(next.white || ksmPendingSide(next, 'white') || 'TBD'), red: text(next.red || ksmPendingSide(next, 'red') || 'TBD') } : null,
   };
 }
 

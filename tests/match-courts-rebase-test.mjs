@@ -324,5 +324,25 @@ run('7 no moves: as before', () => {
   check(r.awards.length === 1 && !toasts.length, `7: this device's edit is kept, no notice (${json(toasts)})`);
 });
 
+// ---- A pending bracket place "Winner of <division>" (#13 PR 3) -------------------------------------------------
+const PENDING = { name: '', dojo: '', winnerOf: 'Kids' };
+function slotted() {
+  const payload = tournament(), s = payload.state;
+  // SF3's left side is entrant 5, and the left side is `red`.
+  s.singleElimComps.Open[4] = { ...PENDING };
+  Object.assign(s.allMatches.Open[2], { red: '', rdojo: '', white: 'o6', wdojo: 'o6 dojo', ready: false });
+  return payload;
+}
+run('20 a pending place survives a save conflict', () => {
+  let r = rebase(move(slotted(), 'Open', 'SF2', 'B'), changed(slotted(), s => { s.allMatches.Open[0].wp = ['M']; }), slotted());
+  check(json(r.singleElimComps.Open[4]) === json(PENDING), `20: the place is kept (${json(r.singleElimComps.Open[4])})`);
+  check(r.allMatches.Open[2].red === '' && r.allMatches.Open[2].ready === false, `20: its bout still waits (${json(r.allMatches.Open[2])})`);
+  check(court(r, 'Open', 'SF2') === 'B' && json(r.allMatches.Open[0].wp) === '["M"]' && !noticed(), `20: the move and the score are kept (${json(toasts)})`);
+  // Filled there while this device saved something else: the server's fill is kept, winnerOf with it.
+  const filled = { name: 'k1', dojo: 'k1 dojo', winnerOf: 'Kids' };
+  r = rebase(move(slotted(), 'Open', 'SF2', 'B'), changed(slotted(), s => { s.singleElimComps.Open[4] = { ...filled }; Object.assign(s.allMatches.Open[2], { red: 'k1', rdojo: 'k1 dojo', ready: true }); }), slotted());
+  check(json(r.singleElimComps.Open[4]) === json(filled) && r.allMatches.Open[2].red === 'k1', `20 filled there: kept (${json(r.singleElimComps.Open[4])}, ${r.allMatches.Open[2].red})`);
+});
+
 if (failed) process.exit(1);
 console.log(`PASS matches moved to the other court through save conflicts: ${count} checks`);

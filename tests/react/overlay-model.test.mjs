@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { overlayLayout, overlayView, parseOverlayParams, DEFAULT_BAND_Y } from '../../app/react/features/overlay/overlay-model.ts';
-import { selectCourtMatch } from '../../app/react/features/overlay/court-match.ts';
+import { individualSideLabel, selectCourtMatch } from '../../app/react/features/overlay/court-match.ts';
 
 const ind = (white, red, extra = {}) => ({ division: 'Open', type: 'individual', white, red, wdojo: `${white} Dojo`, rdojo: `${red} Dojo`, wp: [], rp: [], done: false, pool: 'A', ...extra });
 const stateWith = (matches, extra = {}) => ({
@@ -94,4 +94,35 @@ test('team division overlay labels use names for active and idle courts without 
   assert.equal(overlayView(state,'A').division,'Adult Open');
   match.done=true;
   assert.equal(overlayView(state,'A').division,'Adult Open');
+});
+
+// ---- A pending bracket place "Winner of <division>" (#13 PR 3) ----
+const champions = () => {
+  const bout = (node, red, white, position) => ({ division: 'gc:1', type: 'individual', singleElim: true, championship: true, pool: 'Championship', elimNodeId: node, position, red, white, rdojo: '', wdojo: '', wp: [], rp: [], done: false });
+  return {
+    allMatches: { 'gc:1': [bout('SF1', 'Ari', 'Bo', 'Semifinal'), bout('F', '', '', 'Final')] },
+    divisionCourts: { 'gc:1': 'A' }, courtState: { A: { division: 'gc:1', index: 0 }, B: { division: null, index: 0 } }, courtActiveDivision: { A: 'gc:1', B: null },
+    singleElimComps: { 'gc:1': [{ name: 'Ari', dojo: '' }, { name: 'Bo', dojo: '' }, { name: '', dojo: '', winnerOf: 'Masters' }] },
+    singleElimNodes: { 'gc:1': [{ id: 'SF1', round: 'Semifinal', left: { team: 1 }, right: { team: 2 }, winner: null }, { id: 'F', round: 'Final', left: { ref: 'SF1' }, right: { team: 3 }, winner: null }] },
+  };
+};
+
+test('a pending bracket place before the Final: as the next match and as the current one', () => {
+  // Single elimination bouts are championship bouts too: the feeding round's wording must not come first.
+  const s = champions();
+  s.singleElimComps['gc:1'] = [{ name: 'Ari', dojo: '' }, { name: 'Bo', dojo: '' }, { name: '', dojo: '', winnerOf: 'Masters' }, { name: '', dojo: '', winnerOf: 'Women' }];
+  s.singleElimNodes['gc:1'] = [{ id: 'SF1', round: 'Semifinal', left: { team: 1 }, right: { team: 2 } }, { id: 'SF2', round: 'Semifinal', left: { team: 3 }, right: { team: 4 } }, { id: 'F', round: 'Final', left: { ref: 'SF1' }, right: { ref: 'SF2' } }];
+  const [sf1, final] = s.allMatches['gc:1'];
+  s.allMatches['gc:1'] = [sf1, { ...final, elimNodeId: 'SF2', position: 'Semifinal', bracketSlot: 1 }, final];
+  assert.equal(overlayView(s, 'A').next, 'Winner of Women vs Winner of Masters');
+  s.allMatches['gc:1'] = s.allMatches['gc:1'].slice(1);
+  const v = overlayView(s, 'A');
+  assert.deepEqual([v.kind, v.white?.name, v.red?.name], ['match', 'Winner of Women', 'Winner of Masters']);
+});
+
+test('a pending bracket place reads "Winner of <division>" in the upcoming match', () => {
+  const s = champions(), final = s.allMatches['gc:1'][1];
+  assert.equal(individualSideLabel(s, final, 'white'), 'Winner of Masters');
+  assert.equal(individualSideLabel(s, final, 'red'), 'Winner SF1', 'a feeder keeps its wording');
+  assert.equal(overlayView(s, 'A').next, 'Winner of Masters vs Winner SF1');
 });

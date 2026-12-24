@@ -3,7 +3,7 @@
 // through ksmText()/ksmDivisionName() as before. Legacy is read only through shared/legacy.ts.
 import { legacy, setupSetting } from '../../shared/legacy.ts';
 import { LIVE_SCORES_EVENT } from '../live-scores/live-scores-model.ts';
-import { ksmLiveScoresCourt } from '../live-scores/publish.ts';
+import { ksmLiveScoresCourt, ksmPendingSide } from '../live-scores/publish.ts';
 import type { OverviewCourtInput, OverviewInput, OverviewMatchInput, OverviewProgressInput } from './overview-model.ts';
 
 export const OVERVIEW_EVENT = 'ksm:overview';
@@ -21,7 +21,7 @@ const overviewWindow = (): OverviewWindow => window as unknown as OverviewWindow
 export function ksmOverviewMatch(m: Match | null | undefined): OverviewMatchInput | null {
   if (!m) return null;
   const text = legacy('ksmText');
-  const out: OverviewMatchInput = { white: text(m.white || '—'), red: text(m.red || '—') };
+  const out: OverviewMatchInput = { white: text(m.white || ksmPendingSide(m, 'white') || '—'), red: text(m.red || ksmPendingSide(m, 'red') || '—') };
   // #209: a match from the court's next division, or an undrawn grand champion's placeholder (courtSummaryFor()).
   const ahead = m as Match & { lookaheadDivision?: string; lookaheadNote?: string };
   if (ahead.lookaheadDivision) out.division = text(ahead.lookaheadDivision);

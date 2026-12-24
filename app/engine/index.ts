@@ -48,6 +48,7 @@ export type {
 export {
   singleElimBracketSize, protectedSeedQuadrant, singleElimSlotInfo, chooseBestSeedSlot, placeIndividualsForSingleElim,
   singleElimCourtFor, buildIndividualSingleElimMatches, indivSide, syncIndividualSingleElim, sideLabelGeneric,
+  isPendingPlace, hasWinnerSlots, fillWinnerSlots, pendingMatchSideLabel,
 } from './single-elim.ts';
 export type {
   SingleElimSource, SingleElimTemplateNode, SingleElimNode, SingleElimWinner, SingleElimEntrant, SlotInfo,
