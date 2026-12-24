@@ -94,10 +94,13 @@ export function courtSummaryFor(court?){
   const div=cs.division||selectCourtActiveDivision(getState())?.[court]||null;
   const all=div?(selectAllMatches(getState())?.[div]||[]):[];
   const relevant=all.filter(m=>matchBelongsToCourt(m,court));
-  const pending=relevant.filter(m=>!m.done),startable=pending.filter(m=>!KSMEngine.waitsForPlayers(m));
+  // A draw with "Winner of <division>" places (#210): a match whose players are not both known is not the current one. (An
+  // ordinary bracket still shows its waiting match with its label.)
+  const waits=m=>KSMEngine.waitsForPlayers(m)&&KSMEngine.hasWinnerSlots(selectSingleElimComps(getState())?.[div!]);
+  const pending=relevant.filter(m=>!m.done),startable=pending.filter(m=>!waits(m));
   let current=null;
   if(div&&Number.isInteger(cs.index))current=all[cs.index]||null;
-  if(!current||current.done||KSMEngine.waitsForPlayers(current)||!matchBelongsToCourt(current,court)){
+  if(!current||current.done||waits(current)||!matchBelongsToCourt(current,court)){
     const open=current;current=startable[0]||null;
     if(current&&selectMatchCourts(getState()))current=all[ksmKeepOpenMatch(court,{division:div,index:all.indexOf(current)},open||undefined).index]!;
   }
