@@ -392,7 +392,13 @@ export function ksmLineupRedoRefusal(entry?,undoLog?,targetState?){
   const target=historyEntryIdentity(entry);
   const kept=[...(undoLog||[])].reverse().find(e=>e?.kind==='UNDO'&&e.target===target)?.lineup;
   const left=new Map<string,any>((kept||[]).map(b=>[b.id,b]));
-  if(!kept)for(const {patch,path,identity} of ksmLineupPatchBouts(entry,targetState))if(identity&&KSM_LINEUP_FIELDS.includes(path[3]))left.set(identity,{...left.get(identity),[path[3]]:patch.before});
+  if(!kept)for(const {patch,path,identity,local} of ksmLineupPatchBouts(entry,targetState)){
+    if(!identity||!KSM_LINEUP_FIELDS.includes(path[3]))continue;
+    const was={...left.get(identity)},slot=path[4]; // a kachinuki lineup's patch is one slot of its list
+    if(slot===undefined)was[path[3]]=patch.before;
+    else{was[path[3]]=[...(was[path[3]]||local?.[path[3]]||[])];was[path[3]][slot]=patch.before}
+    left.set(identity,was);
+  }
   const allMatches={...targetState?.allMatches};
   for(const div of new Set<string>(ksmLineupPatchBouts(entry,targetState).map(b=>b.div)))
     if(Array.isArray(allMatches[div]))allMatches[div]=allMatches[div].map(m=>{const was=m&&left.get(matchSyncIdentity(m));if(!was)return m;const {id,...fields}=was;return {...m,...fields}});
