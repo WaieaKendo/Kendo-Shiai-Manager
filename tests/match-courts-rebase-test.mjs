@@ -637,5 +637,18 @@ run('37 a carried place leaves courts and finished matches alone', () => {
   check(json(played) === json(there.state.allMatches[GC][1]), `37: the finished pool match (${json(played)})`);
 });
 
+run('38 a Redo for a player another device replaced is forgotten', () => {
+  // o1's point was taken back here (it is on the Redo list); Open is corrected to o2, or reopened, elsewhere.
+  const k = KINDS[0], base = k.draw(ALL), undone = scoreFirst(k, clone(base));
+  Object.assign(undone.state.allMatches[GC][0], { rp: [] }); delete undone.state.allMatches[GC][0].scoredBy;
+  undone.state.courtRedoHistory.A = undone.state.courtActionHistory.A; undone.state.courtActionHistory.A = [];
+  const redo = r => r.courtRedoHistory.A.flatMap(e => e.patches || []).filter(p => p.path[0] === 'allMatches' && p.path[1] === GC).length;
+  for (const [what, there] of [['corrected', { ...ALL, Open: 'o2' }], ['reopened', NOT_OPEN]]) {
+    const r = rebase(undone, k.draw(there), base);
+    check(!redo(r) && json(r.allMatches[GC][0].rp) === '[]', `38 ${what}: ${redo(r)} patches left`);
+  }
+  check(redo(rebase(undone, k.draw(ALL), base)) > 0, '38: the same players, the Redo stays');
+});
+
 if (failed) process.exit(1);
 console.log(`PASS matches moved to the other court through save conflicts: ${count} checks`);
