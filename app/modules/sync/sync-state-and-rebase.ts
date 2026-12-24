@@ -399,10 +399,11 @@ export function ksmLineupRedoRefusal(entry?,undoLog?,targetState?){
     else{was[path[3]]=[...(was[path[3]]||local?.[path[3]]||[])];was[path[3]][slot]=patch.before}
     left.set(identity,was);
   }
-  const allMatches={...targetState?.allMatches};
-  for(const div of new Set<string>(ksmLineupPatchBouts(entry,targetState).map(b=>b.div)))
-    if(Array.isArray(allMatches[div]))allMatches[div]=allMatches[div].map(m=>{const was=m&&left.get(matchSyncIdentity(m));if(!was)return m;const {id,...fields}=was;return {...m,...fields}});
-  return ksmLineupReplayRefusal(entry,{allMatches},targetState,new Map());
+  // The divisions' bouts as this device left them (copies, only to compare with).
+  const asLeft=m=>{const was=m&&left.get(matchSyncIdentity(m));if(!was)return m;const {id,...fields}=was;return {...m,...fields}};
+  const divisions=[...new Set<string>(ksmLineupPatchBouts(entry,targetState).map(b=>b.div))];
+  const known=Object.fromEntries(divisions.map(div=>[div,(targetState?.allMatches?.[div]||[]).map(asLeft)]));
+  return ksmLineupReplayRefusal(entry,{allMatches:known},targetState,new Map());
 }
 export function ksmNoteLineupsRefused(refused?){
   if(!refused?.length)return;
