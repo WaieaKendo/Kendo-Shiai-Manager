@@ -163,3 +163,29 @@ test('restOfDivisionKeys: the open bout\'s whole team pairing stays', () => {
     teamBracketNodes: { T: [{ id: 'SF1', court: 'A' }, { id: 'SF2', court: 'A' }, { id: 'F', court: 'A' }] } };
   assert.deepEqual(engine.restOfDivisionKeys(st, 'T', 'A', 0).sort(), ['team:F', 'team:SF2']);
 });
+
+test('keepOpenMatch: the open match, when the one that would replace it is there by a move', () => {
+  const list = [poolBout('a', 'b'), poolBout('c', 'd'), poolBout('a', 'c')], [first, , third] = list;
+  const st = (matches, entries) => ({ allMatches: { Open: matches }, ...(entries ? { matchCourts: { Open: entries } } : {}) });
+  const keep = (state, open, next = 0) => engine.keepOpenMatch(state, 'Open', 'A', next, open);
+  assert.equal(keep(st(list), [third]), 0, 'no moves');
+  assert.equal(keep(st(list, { [matchCourtKey(third)]: 'A' }), [third]), 0, 'the next one was not moved');
+  const entries = { [matchCourtKey(first)]: 'A' };
+  assert.equal(keep(st(list, entries), [third]), 2);
+  assert.equal(keep(st(list, entries), [null, undefined, third]), 2);
+  assert.equal(keep(st(list, entries), []), 0, 'no open match');
+  assert.equal(keep(st(list, entries), [third], 3), 3, 'nothing ready');
+  assert.equal(keep(st([first, list[1], { ...third, done: true }], entries), [third]), 0, 'finished');
+  assert.equal(keep(st([first, list[1], { ...third, court: 'B' }], entries), [third]), 0, 'moved away');
+  assert.equal(keep(st([first, list[1], { ...third, wp: ['M'] }], entries), []), 2, 'half played, though the court had left it');
+  assert.equal(keep(st([first, third, list[1]], entries), [{ ...third, poolOrder: 9 }]), 1, 'found by its place in the draw after a rebuild');
+});
+
+test('matchesAfter: a moved match that comes earlier is played next', () => {
+  const list = [poolBout('a', 'b'), poolBout('c', 'd'), poolBout('a', 'c'), poolBout('b', 'd')];
+  assert.deepEqual(engine.matchesAfter(undefined, 'Open', list, 1), list.slice(2));
+  const courts = { Open: { [matchCourtKey(list[0])]: 'A', [matchCourtKey(list[3])]: 'A' } };
+  assert.deepEqual(engine.matchesAfter(courts, 'Open', list, 2), [list[0], list[3]]);
+  assert.deepEqual(engine.matchesAfter(courts, 'Open', [{ ...list[0], done: true }, ...list.slice(1)], 2), [list[3]]);
+  assert.deepEqual(engine.matchesAfter(courts, 'Open', list, -1), list);
+});

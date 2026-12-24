@@ -156,6 +156,32 @@ def small_screens(browser, problems):
         app.page.context.close()
 
 
+def undrawn_grand_champion(browser, problems):
+    """An undrawn grand champion waits on the court its matches were moved to only when all of them were."""
+    names = ['X', 'Y', 'Z']
+    for fmt, count in (('Round Robin', 3), ('Single Elimination', 2)):
+        for moved, waits in ((1, 'A'), (count, 'B')):
+            app = device(browser, problems, [{'name': d, 'format': 'Single Elimination', 'court': 'A', 'entrants': entrants(d, 2)} for d in names])
+            app.page.evaluate('KSMTest.app.setDraw({generated:false})')
+            gc = app.page.evaluate("([names, format]) => KSMTest.addGrandChampion(names, {court: 'A', name: 'GC', format})", [names, fmt])
+            app.page.evaluate('KSMTest.app.generatePools({validated:true})')
+            for d in names:
+                app.open_court('A')
+                app.switch_division(d)
+                app.page.evaluate("KSMTest.play([['W', 'M']])")
+            st = state_of(app)
+            nodes = [f"elim:{x['id']}" for x in st['singleElimNodes'].get(gc, []) if x['left'] and x['right']]
+            keys = nodes or [mv.key_of(app, m) for m in st['allMatches'][gc]]
+            assert len(keys) == count, keys
+            assert mv.run(app, 'moveMatches', gc, keys[-moved:], 'B') == {'ok': True}
+            app.open_court('A')
+            app.undo()
+            app.wait_for(lambda: not state_of(app)['allMatches'].get(gc), message='the grand champion undrawn')
+            shown = [c for c in 'AB' if 'Waiting for' in app.page.evaluate('c => JSON.stringify(KSMTest.app.courtSummaryFor(c))', c)]
+            assert shown == [waits], f'{fmt}, {moved} of {count} moved: waits on {shown}, not {waits}'
+            app.page.context.close()
+
+
 def main():
     problems = []
     with sync_playwright() as p:
@@ -170,6 +196,7 @@ def main():
         team_pairing(browser, problems)
         only_the_open_match(browser, problems)
         small_screens(browser, problems)
+        undrawn_grand_champion(browser, problems)
         assert not problems, '\n'.join(problems)
         browser.close()
     print('PASS Overview moves a match, a pairing or the rest of a division to the other court and back')
