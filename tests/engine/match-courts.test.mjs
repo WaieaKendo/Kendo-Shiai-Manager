@@ -31,7 +31,7 @@ test('a substitution or a No Show on the server keeps the moves of the matches i
   server.singleElimComps.Open[1] = null;
   server.managementRevision = 1;
   const r = merge({ local: moved(elim(), 'elim:SF2', 'B'), server });
-  assert.deepEqual(r, { matchCourts: { Open: { 'elim:SF2': 'B' } }, conflict: false, courts: [{ division: 'Open', index: 1, court: 'B' }] });
+  assert.deepEqual(r, { matchCourts: { Open: { 'elim:SF2': 'B' } }, conflict: false, stayed: [], courts: [{ division: 'Open', index: 1, court: 'B' }] });
   // A pool's No Show: C leaves, A-B stays on its moved court, a bout of C is gone.
   const four = pool([['a', 'A'], ['b', 'B'], ['c', 'C'], ['d', 'D']]), three = pool([['d', 'D'], ['b', 'B'], ['a', 'A']]);
   const kept = merge({ base: four, local: moved(four, 'pool:A:A-B', 'B'), server: three });
@@ -63,14 +63,14 @@ test('the division\'s court chosen in Setup here clears its moves; a clear that 
   const rebased = clone(base);
   rebased.divisionCourts.Open = 'B';
   assert.deepEqual(merge({ base: moved(elim(), 'elim:SF2', 'A'), local, server: moved(elim(), 'elim:SF2', 'A'), rebased: { ...moved(elim(), 'elim:SF2', 'A'), divisionCourts: { Open: 'B' } } }),
-    { matchCourts: {}, conflict: false, courts: [{ division: 'Open', index: 1, court: 'B' }] });
+    { matchCourts: {}, conflict: false, stayed: [], courts: [{ division: 'Open', index: 1, court: 'B' }] });
   assert.deepEqual(merge({ base, local, server: base }).matchCourts, { Open: { 'elim:SF2': 'B' } });
 });
 
 test('a division in `own` takes this device\'s entries; nothing moved anywhere is nothing to write', () => {
   const base = moved(elim(), 'elim:SF1', 'B'), local = moved(elim(), 'elim:SF2', 'B');
-  assert.deepEqual(merge({ base, local, server: base, rebased: local, own: ['Open'] }), { matchCourts: { Open: { 'elim:SF2': 'B' } }, conflict: false, courts: [] });
-  assert.deepEqual(merge({ local: elim(), server: elim() }), { matchCourts: undefined, conflict: false, courts: [] });
+  assert.deepEqual(merge({ base, local, server: base, rebased: local, own: ['Open'] }), { matchCourts: { Open: { 'elim:SF2': 'B' } }, conflict: false, stayed: [], courts: [] });
+  assert.deepEqual(merge({ local: elim(), server: elim() }), { matchCourts: undefined, conflict: false, stayed: [], courts: [] });
 });
 
 test('the node rule, the split presentation and the load\'s clean-up', () => {
@@ -91,7 +91,7 @@ test('a tie played again between others: this device\'s cleared tiebreak move is
   const key = matchCourtKey(tie('a', 'b')), st = (matches, matchCourts) => ({ allMatches: { Open: matches }, ...(matchCourts ? { matchCourts } : {}) });
   const base = st([tie('a', 'b', 'B')], { Open: { [key]: 'B' } }), local = st([tie('a', 'c', 'A')]);
   const r = merge({ base, local, server: base, rebased: st([tie('a', 'c', 'A')], base.matchCourts) });
-  assert.deepEqual(r, { matchCourts: {}, conflict: false, courts: [] });
+  assert.deepEqual(r, { matchCourts: {}, conflict: false, stayed: [], courts: [] });
   // Undone and not played again: the move waits for it.
   assert.deepEqual(merge({ base, local: st([], base.matchCourts), server: base, rebased: st([]) }).matchCourts, base.matchCourts);
 });

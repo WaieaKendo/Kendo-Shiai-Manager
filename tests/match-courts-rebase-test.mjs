@@ -1,7 +1,8 @@
 // A court per match (#13): two devices saving at once (HTTP 409 rebase) and state.matchCourts.
 // A move made here and scores saved there are both kept; two different moves are both kept; one
 // match moved two ways keeps the server's ("Match court" notice); a move of a match the server copy
-// has started, claimed or finished, or of a division it drew again, is dropped with the notice.
+// has started, claimed or finished, or of a division it drew again, is dropped with the notice. A match played here
+// that was moved there stays here, with its own notice.
 // Runs the app's rebaseLocalPayloadOnRecord() in a vm on hand-made payloads, as
 // split-court-rebase-test.mjs does, with the app's own three-way merge and structural replay.
 import vm from 'node:vm';
@@ -24,9 +25,9 @@ const context = {
   confirm: message => { throw new Error(`unexpected confirm: ${message}`); },
   applyCourtState() {}, renderAll() {}, updateUndoButton() {}, updateSaveStatus() {}, criticalAutoSave() {},
 };
-const { load } = vmStore(context, { currentCourt: 'A' });
+const { load, store } = vmStore(context, { currentCourt: 'A' });
 vm.createContext(context);
-const code = [matchWritesSource, extractFunction(html, 'rebaseLocalPayloadOnRecord')].join('\n');
+const code = [matchWritesSource, ...['rebaseLocalPayloadOnRecord', 'performCourtAction', 'undo', 'redo', 'ksmPutMatchCourts', 'ksmClearMatchCourts'].map(n => extractFunction(html, n))].join('\n');
 vm.runInContext(withDependencies(html, code, { exclude: Object.keys(context) }), context);
 
 const bout = (division, node, white, red, court) => ({
@@ -74,6 +75,9 @@ function rebase(local, server, base = tournament()) {
 const court = (state, division, id) => state.allMatches[division].find(m => m.elimNodeId === id).court;
 const entry = (state, division, id) => state.matchCourts?.[division]?.[`elim:${id}`];
 const noticed = () => toasts.some(t => t.includes('Match court'));
+const STAYED = 'Match stayed on Court A: it was already being played.';
+/** Only the notice that the match stayed: nothing says the other device's version was kept. */
+const stayed = () => json(toasts) === json([STAYED]);
 const run = (name, fn) => { try { fn(); } catch (e) { check(false, `${name}: ${e.message}`); } };
 
 run('1 move here, scores there', () => {
@@ -143,6 +147,28 @@ run('6 this device drew the division again', () => {
   check(json(r.allMatches.Kids[0].rp) === '["K"]', '6: the other division\'s point is kept');
 });
 
+// ---- Undo and Redo change only the moves of their own action ---------------------------------------
+// A division cleared as a whole (a grand champion's here) and a division's first move: per match, both ways.
+run('7 Undo and Redo of a whole division', () => {
+  const put = m => context.ksmPutMatchCourts(m), map = () => clone(store.getState().tournament.matchCourts), GC = 'gc:x', later = { Kids: { 'elim:SF1': 'A' } };
+  const is = (want, name) => check(isDeepStrictEqual(map(), want), `7 ${name}: ${json(map())}, not ${json(want)}`);
+  load(clone(tournament().state));
+  put({ [GC]: { 'elim:F': 'B', 'elim:SF1': 'B' } });
+  context.performCourtAction('Clear', () => context.ksmClearMatchCourts(GC));
+  is({}, 'cleared');
+  put(later); context.undo(); is({ ...later, [GC]: { 'elim:F': 'B', 'elim:SF1': 'B' } }, 'Undo of the clear');
+  context.redo(); is(later, 'Redo leaves no empty division');
+  context.undo(); put({ ...later, [GC]: { 'elim:F': 'A', 'elim:SF1': 'B' } });
+  context.redo(); is({ ...later, [GC]: { 'elim:F': 'A' } }, 'moved between the Undo and the Redo');
+  put(later);
+  context.performCourtAction('Move', () => put({ ...later, [GC]: { 'elim:F': 'B' } }));
+  put({ ...later, [GC]: { 'elim:F': 'B', 'elim:SF2': 'B' } });
+  context.undo(); is({ ...later, [GC]: { 'elim:SF2': 'B' } }, 'Undo of the first move');
+  context.redo(); is({ ...later, [GC]: { 'elim:F': 'B', 'elim:SF2': 'B' } }, 'Redo of the first move');
+  put({ ...later, [GC]: { 'elim:F': 'A' } });
+  context.undo(); is({ ...later, [GC]: { 'elim:F': 'A' } }, 'Undo of a move changed since');
+});
+
 // ---- A match this device is playing, moved there meanwhile ---------------------------------------
 const patch = (division, index, field, before, after, matchIdentity) => ({ path: ['allMatches', division, index, field], before, after, matchIdentity });
 /** `fields` written on a match by a court action of this device (Court A), not saved yet; Court A is on it. */
@@ -162,7 +188,7 @@ for (const [what, fields] of [['started', { wp: ['M'], scoredBy: claimOf('desk')
     const r = rebase(playSF2(fields), move(move(tournament(), 'Open', 'SF2', 'B'), 'Open', 'SF3', 'B')), m = r.allMatches.Open[1];
     check(m.court === 'A' && entry(r, 'Open', 'SF2') === undefined, `8 ${what}: the match keeps its court (${m.court}, ${json(r.matchCourts)})`);
     check(json(m.wp) === json(fields.wp || []) && !!m.done === !!fields.done, `8 ${what}: its score is kept`);
-    check(noticed(), `8 ${what}: the notice names "Match court" (${json(toasts)})`);
+    check(stayed(), `8 ${what}: the notice says it stayed (${json(toasts)})`);
     if (!fields.done) check(r.courtState.A.division === 'Open' && r.courtState.A.index === 1, `8 ${what}: Court A stays on it (${json(r.courtState.A)})`);
     check(entry(r, 'Open', 'SF3') === 'B' && court(r, 'Open', 'SF3') === 'B', `8 ${what}: an unstarted match follows the server's move`);
   });
@@ -172,12 +198,12 @@ run('9 moved here and started, moved back there', () => {
   const base = move(tournament(), 'Open', 'SF2', 'A');
   const r = rebase(playSF2({ wp: ['M'] }, clone(base)), move(clone(base), 'Open', 'SF2', 'B'), base);
   check(entry(r, 'Open', 'SF2') === 'A' && court(r, 'Open', 'SF2') === 'A', `9: this device's entry replaces the server's (${json(r.matchCourts)}, ${court(r, 'Open', 'SF2')})`);
-  check(noticed(), '9: the notice');
+  check(stayed(), `9: the notice says it stayed (${json(toasts)})`);
 });
 
 run('10 moved there and moved back: the same court', () => {
   const r = rebase(playSF2({ wp: ['M'] }), move(tournament(), 'Open', 'SF2', 'A'));
-  check(entry(r, 'Open', 'SF2') === 'A' && court(r, 'Open', 'SF2') === 'A' && !noticed(), `10: nothing to tell (${json(toasts)})`);
+  check(entry(r, 'Open', 'SF2') === 'A' && court(r, 'Open', 'SF2') === 'A' && !toasts.length, `10: nothing to tell (${json(toasts)})`);
 });
 
 run('11 started on both', () => {
@@ -191,7 +217,7 @@ run('11 started on both', () => {
   const free = move(tournament(), 'Open', 'SF2', 'B');
   free.state.allMatches.Open[1].rp = ['K'];
   r = rebase(playSF2({ wp: ['M'], scoredBy: claimOf('desk') }), free);
-  check(json(r.allMatches.Open[1].wp) === '["M"]' && entry(r, 'Open', 'SF2') === undefined && court(r, 'Open', 'SF2') === 'A' && noticed(), `11 free there: this device's (${json(r.matchCourts)}, ${court(r, 'Open', 'SF2')})`);
+  check(json(r.allMatches.Open[1].wp) === '["M"]' && entry(r, 'Open', 'SF2') === undefined && court(r, 'Open', 'SF2') === 'A' && stayed(), `11 free there: this device's (${json(r.matchCourts)}, ${court(r, 'Open', 'SF2')})`);
 });
 
 /** A team pairing of three bouts in division T, on Court A. */
@@ -207,13 +233,32 @@ const senpo = () => play(teams(), 'T', 0, 'team-node:T:SF1:node-SF1:Senpo', { wp
 run('12 a team pairing under way here, moved there', () => {
   const r = rebase(senpo(), teamsMoved(), teams());
   check(json(r.allMatches.T.map(m => m.court)) === '["A","A","A"]' && !r.matchCourts?.T, `12: the whole pairing stays (${r.allMatches.T.map(m => m.court)}, ${json(r.matchCourts)})`);
-  check(r.allMatches.T[0].done && noticed() && r.courtState.A.division === 'T' && r.courtState.A.index === 1, `12: Court A goes on with its next bout, with the notice (${json(r.courtState.A)}, ${json(toasts)})`);
+  check(r.allMatches.T[0].done && stayed() && r.courtState.A.division === 'T' && r.courtState.A.index === 1, `12: Court A goes on with its next bout, with the notice (${json(r.courtState.A)}, ${json(toasts)})`);
 });
 run('13 the same, held there on its second bout', () => {
   const server = teamsMoved();
   server.state.allMatches.T[1].scoredBy = claimOf('other');
   const r = rebase(senpo(), server, teams());
   check(r.matchCourts?.T?.['team:SF1'] === 'B' && json(r.allMatches.T.map(m => m.court)) === '["A","B","B"]', `13: the server's court, the bout finished here keeps its own (${r.allMatches.T.map(m => m.court)}, ${json(r.matchCourts)})`);
+});
+
+run('14 finished on both', () => {
+  // Nobody holds it there: this device's score replaces the server's, so the match is where that was scored.
+  const there = (fields, payload = move(tournament(), 'Open', 'SF2', 'B')) => { Object.assign(payload.state.allMatches.Open[1], { done: true, ...fields }); return payload; };
+  let r = rebase(playSF2({ wp: ['M', 'K'], done: true }), there({ rp: ['D'] })), m = r.allMatches.Open[1];
+  check(json(m.wp) === '["M","K"]' && m.court === 'A' && entry(r, 'Open', 'SF2') === undefined && stayed(), `14: this device's score and court (${json(m)}, ${json(r.matchCourts)}, ${json(toasts)})`);
+  // The same score on both: nothing was replaced, the server's court stays.
+  r = rebase(playSF2({ wp: ['M', 'K'], done: true }), there({ wp: ['M', 'K'] }));
+  check(court(r, 'Open', 'SF2') === 'B' && entry(r, 'Open', 'SF2') === 'B', `14 same score: the server's court (${court(r, 'Open', 'SF2')}, ${json(r.matchCourts)})`);
+  // Moved here and finished; finished there where it was.
+  r = rebase(playSF2({ wp: ['M', 'K'], done: true }, move(tournament(), 'Open', 'SF2', 'B')), there({ rp: ['D'] }, tournament()));
+  check(court(r, 'Open', 'SF2') === 'B' && entry(r, 'Open', 'SF2') === 'B' && !toasts.length, `14 moved here: this device's court (${court(r, 'Open', 'SF2')}, ${json(r.matchCourts)}, ${json(toasts)})`);
+});
+
+run('15 one match stays here, another is kept as there', () => {
+  const local = playSF2({ wp: ['M'] }, move(tournament(), 'Open', 'SF3', 'B'));
+  rebase(local, move(move(tournament(), 'Open', 'SF2', 'B'), 'Open', 'SF3', 'A'));
+  check(toasts.length === 1 && noticed() && toasts[0].endsWith(STAYED), `15: one notice says both (${json(toasts)})`);
 });
 
 run('7 no moves: as before', () => {

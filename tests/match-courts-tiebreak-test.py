@@ -1,6 +1,7 @@
 """A court per match (#13): moved pool tiebreaks that are made again (Undo, Next Match) are on their moved court from the
 start, and an Undo of a point never moves a match that is being scored. When the tie is then between other players, the old
-move is forgotten. Offline, one device: a pool of 5 on Court A, whose last match decides who is tied.
+move is forgotten. An Undo or Redo of the Next Match that forgot it changes only those entries: a move made since stays.
+Offline, one device: pools on Court A, whose last match decides who is tied.
 """
 from playwright.sync_api import sync_playwright
 from ksm_app import KsmApp
@@ -53,6 +54,82 @@ def move_all(app):
       KSMTest.payload().state.allMatches[d].filter(m => m.tiebreak).map(a.matchCourtKey), 'B'); }""", DIV)
     assert not reason, reason
     assert set(courts(app)) == {'B'}, courts(app)
+
+
+def moves(app):
+    return state_of(app).get('matchCourts', {}).get(DIV, {})
+
+
+def move(app, key, court):
+    reason = app.page.evaluate('([d, k, c]) => KSMTest.app.ksmSetMatchCourts(d, [k], c)', [DIV, key, court])
+    assert not reason, reason
+
+
+def key_of(app, bout):
+    return app.page.evaluate('m => KSMTest.app.matchCourtKey(m)', bout)
+
+
+def another_tie(app, size, beats):
+    """A tie whose matches are moved to Court B, then taken back; the last match won by the other player makes another tie."""
+    app.configure([{'name': DIV, 'format': 'Round Robin', 'court': 'A', 'entrants': [
+        {'name': f'P{i}', 'dojo': f'D{i}', 'seed': '', 'status': 'Checked'} for i in range(1, size + 1)]}])
+    show(app, 'A')
+    play_pool(app, beats(state_of(app)))
+    first = pairs(app)
+    move_all(app)
+    old = moves(app)
+    show(app, 'A')
+    app.undo()
+    app.wait_for(lambda: not tiebreaks(app), message='the tiebreaks taken back')
+    last = state_of(app)['allMatches'][DIV][state_of(app)['courtState']['A']['index']]
+    app.undo()
+    app.score_point('W' if last['white'] == max(last['white'], last['red']) else 'R', 'M')
+    app.next_match(settle=True)
+    app.wait_for(lambda: tiebreaks(app), message='another tie')
+    assert pairs(app) != first and not moves(app), (pairs(app), moves(app))
+    return old
+
+
+def undo_redo(app):
+    app.undo()
+    app.wait_for(lambda: not tiebreaks(app), message='the other tie taken back')
+    undone = moves(app)
+    app.redo()
+    app.wait_for(lambda: tiebreaks(app), message='the other tie again')
+    return undone
+
+
+def later_moves(app):
+    # A match of the division moved after that Next Match stays there through its Undo, Next Match again, Undo and Redo.
+    def beats(s):
+        q = sorted(x['name'] for x in s['pools'][DIV][0]['players'])
+        return {frozenset((q[0], q[2])): q[2]}
+    old = another_tie(app, 8, beats)
+    final = lambda: [m for m in state_of(app)['allMatches'][DIV] if m.get('championship')][-1]
+    key = key_of(app, final())
+    move(app, key, 'B')
+    app.undo()
+    app.wait_for(lambda: not tiebreaks(app), message='the other tie taken back')
+    assert moves(app) == {**old, key: 'B'}, f'the Undo: {moves(app)}'
+    app.next_match(settle=True)
+    app.wait_for(lambda: tiebreaks(app), message='the other tie again')
+    assert moves(app) == {key: 'B'} and final()['court'] == 'B', (moves(app), final()['court'])
+    assert undo_redo(app) == {**old, key: 'B'}, 'the second Undo'
+    assert moves(app) == {key: 'B'} and final()['court'] == 'B', (moves(app), final()['court'])
+
+    # The new tiebreak itself moved, on a key the old tie had too: Undo and Redo, twice, keep it.
+    old = another_tie(app, 4, lambda s: {frozenset(('P1', 'P3')): 'P3'})
+    key = key_of(app, tiebreaks(app)[0])
+    assert key in old, (key, old)
+    move(app, key, 'B')
+    for _ in range(2):
+        assert undo_redo(app) == old, 'the Undo gives the old moves back'
+        assert moves(app) == {key: 'B'} and courts(app) == ['B'], (moves(app), courts(app))
+    # And on a court the old tie was not on.
+    old = another_tie(app, 4, lambda s: {frozenset(('P1', 'P3')): 'P3'})
+    move(app, key, 'A')
+    assert undo_redo(app) == {**old, key: 'A'}, 'the later move wins over the old one'
+    assert moves(app) == {key: 'A'} and courts(app) == ['A'], (moves(app), courts(app))
 
 
 def main():
@@ -129,9 +206,11 @@ def main():
         app.wait_for(lambda: tiebreaks(app), message='made again')
         assert pairs(app) == second and set(courts(app)) == {'A'}, tiebreaks(app)
 
+        later_moves(app)
+
         assert not problems, '\n'.join(problems)
         browser.close()
-    print('PASS moved tiebreaks made again are on their court from the start, a point undone moves nothing, another tie starts unmoved')
+    print('PASS moved tiebreaks made again are on their court from the start, a point undone moves nothing, another tie starts unmoved, Undo/Redo keep the moves made since')
 
 
 if __name__ == '__main__':
