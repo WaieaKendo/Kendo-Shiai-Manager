@@ -4,7 +4,7 @@ import { ksmOverviewInputData, ksmOverviewMatch, startOverviewInput } from '../.
 import { fakeSettingsStore } from './settings-store-fake.mjs';
 
 // A fake `window` with the legacy functions publish.ts reads through shared/legacy.ts.
-function fakeWindow({ courts = {}, summary, name, tournamentId, problems = [], staff = false, moves = {} } = {}) {
+function fakeWindow({ courts = {}, summary, name, tournamentId, problems = [], staff = false, moves = {}, state = {} } = {}) {
   const listeners = new Map();
   const win = {
     ksmText: s => String(s || ''),
@@ -17,7 +17,7 @@ function fakeWindow({ courts = {}, summary, name, tournamentId, problems = [], s
     tournamentSummary: () => summary ?? { completed: 0, total: 0, remaining: 0, variable: false },
     courtSummaryFor: c => courts[c] ?? { court: c, division: null, round: '', completed: 0, total: 0, remaining: 0, variable: false, current: null, onDeck: null, following: null },
     // #193: the live score of each court's current match (Live Scores' court data) and the court page's address.
-    ksmLegacyState: () => ({}),
+    ksmLegacyState: () => state,
     courtCurrentMatch: () => null,
     ksmBetweenMatches: () => ({ reason: null, upNext: null }),
     ksmLegacyCloudSession: () => ({ tournamentId: tournamentId ?? null }),
@@ -112,4 +112,16 @@ test('#13: only a session that can write gets the move options', () => {
   assert.ok(ksmOverviewInputData().courts.every(c => !('move' in c)), 'a spectator');
   fakeWindow({ moves, staff: true });
   assert.deepEqual(ksmOverviewInputData().courts.map(c => c.move), [moves.A, moves.B]);
+});
+
+test('a pending bracket place reads "Winner of <division>"; any other missing name stays a dash', () => {
+  // #13 PR 3.
+  const state = {
+    singleElimComps: { gc: [{ name: '', dojo: '', winnerOf: 'Masters' }, { name: 'Bo', dojo: '' }] },
+    singleElimNodes: { gc: [{ id: 'F', left: { team: 1 }, right: { team: 2 } }] },
+  };
+  const final = { division: 'gc', singleElim: true, elimNodeId: 'F', red: '', white: 'Bo' };
+  fakeWindow({ state });
+  assert.deepEqual(ksmOverviewMatch(final), { white: 'Bo', red: 'Winner of Masters' });
+  assert.deepEqual(ksmOverviewMatch({ ...final, white: '', elimNodeId: 'other' }), { white: '—', red: '—' });
 });

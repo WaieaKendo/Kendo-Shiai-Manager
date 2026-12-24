@@ -177,3 +177,16 @@ test('startLiveScoresInput: computes on each event, and on start only after an e
   startLiveScoresInput();
   assert.equal(win.ksmLiveScoresInput.kind, 'courts', 'a signal before the module ran: computed on start');
 });
+
+test('a pending bracket place in "Next" reads "Winner of <division>"; any other missing name stays "TBD"', () => {
+  // #13 PR 3.
+  const state = {
+    singleElimComps: { gc: [{ name: '', dojo: '', winnerOf: 'Masters' }, { name: 'Bo', dojo: '' }] },
+    singleElimNodes: { gc: [{ id: 'F', left: { team: 1 }, right: { team: 2 } }] },
+  };
+  const final = { division: 'gc', type: 'individual', singleElim: true, elimNodeId: 'F', red: '', white: 'Bo' };
+  fake({ state, current: { A: { match: individual, next: final } } });
+  assert.deepEqual(ksmLiveScoresCourt('A').next, { white: 'Bo', red: 'Winner of Masters' });
+  fake({ state, current: { A: { match: individual, next: { ...final, white: '', elimNodeId: 'other' } } } });
+  assert.deepEqual(ksmLiveScoresCourt('A').next, { white: 'TBD', red: 'TBD' });
+});
