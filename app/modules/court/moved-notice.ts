@@ -24,13 +24,14 @@ type OwnMove={division:string,key:string,court:string,from:string,before:string|
 type Kept='device'|'tab';
 // Looked up inside the try: a browser can refuse storage altogether.
 function storageOf(kept:Kept):Storage{return kept==='device'?localStorage:sessionStorage}
-function storedList(kept:Kept,key:string):any[]|null{try{const list=JSON.parse(storageOf(kept).getItem(key)||'null');return Array.isArray(list)?list:null}catch(_){return null}}
-function storeList(kept:Kept,key:string,list:unknown[]){try{storageOf(kept).setItem(key,JSON.stringify(list))}catch(_){/* storage full or blocked: the notice shows again */}}
+/** The lists the browser would not keep, by storage key: they last as long as the page. */
+const unkeptLists=new Map<string,unknown[]>();
+function storedList(kept:Kept,key:string):any[]|null{try{const unkept=unkeptLists.get(key);if(unkept)return unkept;const list=JSON.parse(storageOf(kept).getItem(key)||'null');return Array.isArray(list)?list:null}catch(_){return null}}
+function storeList(kept:Kept,key:string,list:unknown[]){try{storageOf(kept).setItem(key,JSON.stringify(list));unkeptLists.delete(key)}catch(_){unkeptLists.set(key,list)/* storage full or blocked: kept until the page is reloaded; the moves there then count as seen */}}
 function seenKey(court:string){return `ksm.movedSeen.v1:${cloudSession.tournamentId}:${court}`}
 function ownMovesKey(){return `ksm.ownMoves.v1:${cloudSession.tournamentId}`}
 function ownMoves():OwnMove[]{return storedList('tab',ownMovesKey())||[]}
 function moveId(division:string,key:string){return JSON.stringify([division,key])}
-function movedEntry(m:OwnMove){return KSMEngine.movedCourt(selectMatchCourts(getState()),m.division,m.key)}
 /** The matches moved to `court`, as moveId()s. */
 function movedTo(court:string):string[]{return Object.entries(selectMatchCourts(getState())||{}).flatMap(([division,entries])=>Object.entries(entries).filter(([key,to])=>to===court&&KSMEngine.tiebreakMarkerPool(key)===null).map(([key])=>moveId(division,key)))}
 
@@ -94,22 +95,31 @@ export function ksmNoteOwnMoves(moves:OwnMove[]){
   ksmForgetSeenMoves();
 }
 /**
- * After the tournament is loaded or updated from elsewhere (applyTournamentPayload()): moves that are gone are forgotten. A
- * live update that took this tab's own move back because the match had begun says so; a conflict in this device's own save
- * has its own notice (noteMergeConflicts()).
+ * This tab's own moves that do not hold in `st` are forgotten. Returns what to tell of those that were refused because the
+ * match had begun, '' when there are none: the entry is back to what it was, and the match has started on its old court.
+ */
+export function ksmTakeRefusedMoves(st:Pick<TournamentState,'matchCourts'|'allMatches'>):string{
+  if(!cloudSession.tournamentId)return '';
+  const own=ownMoves(),holds=(m:OwnMove)=>KSMEngine.movedCourt(st.matchCourts,m.division,m.key),kept=own.filter(m=>holds(m)===m.court);
+  if(kept.length===own.length)return '';
+  storeList('tab',ownMovesKey(),kept);
+  const refused=own.filter(m=>!kept.includes(m)&&(holds(m)??null)===m.before
+    &&(st.allMatches?.[m.division]||[]).some(x=>KSMEngine.matchCourtKey(x)===m.key&&x.court===m.from&&(KSMEngine.matchStarted(x)||claimIsFresh(x.scoredBy))));
+  if(!refused.length)return '';
+  const from=[...new Set(refused.map(m=>m.from))].join(' and '),one=refused.length===1,what=one?`${refused[0]!.white} vs ${refused[0]!.red}`:`${refused.length} matches`;
+  // A match that had an entry before may as well have been moved back by another device, and started then: nothing tells the
+  // two apart, so the words fit both.
+  if(refused.some(m=>m.before))return `Not on Court ${[...new Set(refused.map(m=>m.court))].join(' and ')}: ${what} ${one?'is':'are'} being played on Court ${from}.`;
+  return `Not moved: ${what} ${one?'was':'were'} already being played on Court ${from}.`;
+}
+/**
+ * After the tournament is loaded or updated from elsewhere (applyTournamentPayload()): moves that are gone are forgotten, and
+ * an update of the open tournament says which of this tab's moves were refused. A save conflict's rebase has said it
+ * already, in its own notice (noteMergeConflicts()), and has forgotten them.
  */
 export function ksmMovesAfterLoad(source?:string){
   if(!cloudSession.tournamentId)return;
   ksmForgetSeenMoves();
-  const own=ownMoves(),kept=own.filter(m=>movedEntry(m)===m.court);
-  if(kept.length===own.length)return;
-  storeList('tab',ownMovesKey(),kept);
-  if(source!=='live sync')return;
-  const refused=own.filter(m=>{
-    if(kept.includes(m)||(movedEntry(m)??null)!==m.before)return false;
-    return (selectAllMatches(getState())?.[m.division]||[]).some(x=>KSMEngine.matchCourtKey(x)===m.key&&x.court===m.from&&(KSMEngine.matchStarted(x)||claimIsFresh(x.scoredBy)));
-  });
-  if(!refused.length)return;
-  const from=[...new Set(refused.map(m=>m.from))].join(' and ');
-  showKsmToast(`Not moved: ${refused.length===1?`${refused[0]!.white} vs ${refused[0]!.red} was`:`${refused.length} matches were`} already being played on Court ${from}.`,8000,true);
+  const refused=ksmTakeRefusedMoves({matchCourts:selectMatchCourts(getState()),allMatches:selectAllMatches(getState())});
+  if(refused&&['live sync','concurrent rebase','queued work merge','outbox flush'].includes(source||''))showKsmToast(refused,8000,true);
 }
