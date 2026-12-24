@@ -50,6 +50,10 @@ const hasMatch = (): boolean => Boolean(courtWindow().ksmCourtScoreboardInput?.m
 /** The published scoreboard (a new object each publish): Next Match follows the live score (#38). */
 const scoreboard = (): ScoreboardInput => courtWindow().ksmCourtScoreboardInput ?? EMPTY_SCOREBOARD;
 
+/** #210: the court waits on a grand champion, so nothing can be scored: the scoring buttons are off, and look it. */
+const isWaiting = (): boolean => Boolean(courtWindow().ksmCourtScoreboardInput?.waiting);
+const useWaiting = (): boolean => useSyncExternalStore(subscribeMatch, isWaiting, () => false);
+
 function press(b: ScoreButton) {
   const w = courtWindow();
   if (b.kind === 'point') w.point?.(b.side, b.letter);
@@ -61,12 +65,12 @@ function useClaim() {
 }
 
 function Panel({ side }: { side: Side }) {
-  const held = useClaim() !== null;
+  const held = useClaim() !== null, waiting = useWaiting();
   return (
     <div className={`control-panel ${side === 'W' ? 'white' : 'red'}-control-panel`}>
       <div className="score-buttons sk-score-buttons">
         {scoreButtons(side).map(b => (
-          <button key={b.testId} onClick={() => press(b)} disabled={held} data-testid={b.testId}>
+          <button key={b.testId} className={waiting ? 'court-waits' : undefined} onClick={() => press(b)} disabled={held || waiting} data-testid={b.testId}>
             <span className="point-letter">{b.letter}</span><span className="point-name">{b.name}</span>
           </button>
         ))}
@@ -103,7 +107,7 @@ export function CourtActions({ icons = DEFAULT_COURT_ACTION_ICONS }: { icons?: C
   const scoreInput = useSyncExternalStore(subscribeMatch, scoreboard, () => EMPTY_SCOREBOARD);
   const next = nextMatchView(scoreInput);
   const w = courtWindow;
-  const held = view.claim !== null;
+  const held = view.claim !== null, waits = useWaiting() ? ' court-waits' : '';
   return (
     <>
       {view.moved && (
@@ -137,7 +141,7 @@ export function CourtActions({ icons = DEFAULT_COURT_ACTION_ICONS }: { icons?: C
         <UndoIcon icon={icons.undo} mirrored={true} />
         <span className="action-label">{view.redo.label}</span>
       </button>
-      <button className="action-btn fusen-action" onClick={() => w().openFusenDialog?.()} disabled={fusen.disabled || held} data-testid="fusen-gachi">
+      <button className={`action-btn fusen-action${waits}`} onClick={() => w().openFusenDialog?.()} disabled={fusen.disabled || held} data-testid="fusen-gachi">
         <span className="action-symbol flag-symbol" aria-hidden="true">{icons.fusen}</span>
         <span>{fusen.label}</span>
       </button>
@@ -151,7 +155,7 @@ export function CourtActions({ icons = DEFAULT_COURT_ACTION_ICONS }: { icons?: C
           <span>Award fusen to {view.lineupFusen.opponent}</span>
         </button>
       )}
-      <button className="primary next-match-btn action-btn" onClick={() => w().nextMatch?.()} disabled={next.disabled || held} data-testid="next-match">
+      <button className={`primary next-match-btn action-btn${waits}`} onClick={() => w().nextMatch?.()} disabled={next.disabled || held} data-testid="next-match">
         <span className="action-symbol next-symbol" aria-hidden="true">{icons.next}</span>
         <span>
           {next.label === HIKIWAKE_NEXT_LABEL ? <>Next Match <small className="next-sub">(Hikiwake)</small></> : next.label}

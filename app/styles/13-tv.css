@@ -124,7 +124,7 @@ body.ksm-tv .tv-empty{display:grid!important;place-items:center!important;text-a
 /* KSM v3.15.9 — fixed picture-like TV canvas and court action history controls */
 .bottom-action-row{grid-template-columns:repeat(4,minmax(0,1fr)) !important}
 .bottom-action-row .redo-action{background:#fffdf8 !important;color:#071f33 !important;border-color:rgba(255,255,255,.42) !important;box-shadow:none !important}
-.bottom-action-row .redo-action:disabled,.bottom-action-row .undo-action:disabled{opacity:.42 !important;cursor:not-allowed !important}
+#score button.court-waits:disabled,.bottom-action-row .redo-action:disabled,.bottom-action-row .undo-action:disabled{opacity:.42 !important;cursor:not-allowed !important}
 
 /* TV is a fixed 1920×1080 picture. Browser zoom scales the whole picture naturally. */
 html:has(body.ksm-tv),body.ksm-tv{width:100%;height:auto;min-height:100%;margin:0!important;padding:0!important;overflow:auto!important;background:#061b2c!important}

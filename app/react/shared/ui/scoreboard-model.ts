@@ -90,6 +90,7 @@ export function isTied(score: ActiveScore): boolean {
 /** #38: Next Match for the court's bout: disabled while a winner-required bout is tied; "(Hikiwake)" while a draw would be recorded. */
 export function nextMatchView(input: ScoreboardInput): NextMatchView {
   const m = input.match;
+  if (input.waiting) return { disabled: true, label: 'Next Match' }; // no match to finish: a grand champion waits (#210)
   if (!m || !isTied(input.score)) return { disabled: false, label: 'Next Match' };
   if (m.requiresWinner) return { disabled: true, label: 'Next Match' };
   return { disabled: false, label: HIKIWAKE_NEXT_LABEL };
