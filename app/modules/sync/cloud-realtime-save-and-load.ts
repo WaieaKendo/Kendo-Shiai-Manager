@@ -28,6 +28,7 @@ import {ksmStartupHasCache,ksmStartupLoadFailed,ksmTournamentEpoch} from '../ses
 import {analyzeCourtActionHistory,analyzeTournamentSnapshot,formatDiagnosticTime,formatSnapshotBytes,payloadByteSize,readCloudDiagnosticsState,writeCloudDiagnosticsState} from './cloud-diagnostics.ts';
 import {applySetupSnapshot,autoSaveTournament,clearOutbox,cloudSession,ksmSessionRole,ksmSetting,ksmStoreAutosave,markLocalSave,persistCloudSession,preserveRecovery,readOutbox,renderPersistentSaveStatus,setConnectionStatus,tournamentPayload,updateSaveStatus,writeOutbox} from './cloud-session-and-autosave.ts';
 import {KSM_SAVE_KEY,applyDeferredSyncRecord,clearLocalCourtDivisions,cloudBaseFor,deferRemoteRecord,ksmKnownRestoredRevision,localChangesPending,localCourtDivision,normalizeCourt,pinCourtLocally,pinnedCourt,rebaseLocalPayloadOnRecord,rememberCloudBase,rememberLocalCourtDivision,restorePinnedCourt,setLocalCourtDivision,sanitizeLoadedTournamentState} from './sync-state-and-rebase.ts';
+import {ksmHoldCloudForLocalTv,ksmPostToLocalTv,ksmTvShowsLocalCopy} from './local-tv.ts';
 import {KSM_REPLACE_BACKUP_PREFIX,KSM_TAB_ID,ksmDropOutboxesFor,ksmMarkOutboxMerged,ksmOutboxKey,ksmRetagHistory,ksmSendAdoptedOutbox,ksmTakeOrphanNow,ksmWriterId} from './two-tabs.ts';
 import {ksmClearRestoreMark,ksmDropQueuedWorkBeforeRestore,ksmDropWorkBeforeRestore,ksmRestoredSince,ksmSetRestoreMark,setKsmRestorePoint} from './undo-regenerate.ts';
 import * as KSMEngine from '../../engine/index.ts';
@@ -226,7 +227,10 @@ export function applyRemoteCloudRecord(record?,allowWhileEditing=false,forceAppl
   const restoredHere=ksmRestoredSince(record);
   if(restoredHere&&canCloudWrite()&&!ksmCloudSaveInFlight&&localChangesPending())ksmDropWorkBeforeRestore(record);
   if(!forceApply&&canCloudWrite()&&localChangesPending())return deferRemoteRecord(record,`Revision ${incomingRevision} arrived while local Court ${pinnedCourt()||selectCurrentCourt(getState())||'—'} changes were pending`);
-  if(!forceApply&&incomingRevision<=Number(cloudSession.revision||0)){updateTvRealtimeDiagnostics({ignored:ksmTvRealtimeDiagnostics.ignored+1,lastReason:`Ignored old revision ${incomingRevision}`});return false}
+  // #214: a TV that shows a court tab's copy goes back to the cloud's, also at the revision it already has.
+  const localShown=ksmTvShowsLocalCopy();
+  if(!forceApply&&(localShown?incomingRevision<Number(cloudSession.revision||0):incomingRevision<=Number(cloudSession.revision||0))){updateTvRealtimeDiagnostics({ignored:ksmTvRealtimeDiagnostics.ignored+1,lastReason:`Ignored old revision ${incomingRevision}`});return false}
+  if(localShown&&ksmHoldCloudForLocalTv(record)){updateTvRealtimeDiagnostics({lastReason:`Revision ${incomingRevision} waits for the court tab's save`});return false}
   // Staff pages ignore their own echoed save. Spectator/TV pages must apply it even when
   // they share the same browser-level client ID with the Staff tab.
   // F36: the saving tab, not the device: another tab's save (same clientId) is a remote update.
@@ -321,7 +325,7 @@ if(err?.code==='transition-cancelled')return false;if(err?.code==='tournament-de
   }finally{
     ksmCloudSaveInFlight=false;
     await runPendingCloudSave();
-    if(!localChangesPending())applyDeferredSyncRecord();
+    if(!localChangesPending())applyDeferredSyncRecord();else ksmPostToLocalTv();
   }
 }
 // After a link reload the device is read-only and follows the cloud copy, so staff work queued

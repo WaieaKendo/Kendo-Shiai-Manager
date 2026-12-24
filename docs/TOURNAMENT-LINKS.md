@@ -55,6 +55,7 @@ These forms work with either a slug or `/t/<id>`:
 - `/live`: Live Scores.
 - `/court/a` and `/court/b`: a court assignment.
 - `/tv/a` and `/tv/b`: TV for the chosen court.
+  A TV tab in the same browser as that court's tab shows its changes at once, also offline; the cloud's version replaces them when it arrives. A TV on another device follows the cloud.
 - `/overlay/a` and `/overlay/b`: the live stream overlay.
 - `/overview` and `/brackets`: spectator-accessible app screens. Brackets is the Results screen
   (internally still `results`); `/results` from older links opens it and moves to `/brackets`.

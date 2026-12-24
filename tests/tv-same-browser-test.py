@@ -53,6 +53,17 @@ def names(screen):
     return screen['white'], screen['red']
 
 
+def fetch_revision_after(base, tid, revision):
+    """The first server revision after `revision` (a released save needs a moment)."""
+    deadline = time.time() + 3
+    while time.time() < deadline:
+        now = fetch_record(base, tid)['revision']
+        if now > revision:
+            return now
+        time.sleep(.03)
+    raise AssertionError('the released save did not reach the server')
+
+
 def refuse_puts(app):
     app.page.route(KsmApp._SAVE_URL, lambda route: route.abort() if route.request.method == 'PUT' else route.continue_())
 
@@ -75,6 +86,7 @@ def main():
 
         # 1. at once, before the cloud has it
         shown = a.current_match()
+        revision = fetch_record(base, tid)['revision']
         a.hold_next_save()
         a.score_point('W', 'M')
         shows(tv, 'M', blank, message='a point, before the save')
@@ -85,31 +97,34 @@ def main():
         # 5. the TV's own autosave leaves the browser's copy alone
         saved = "() => localStorage.getItem('ksm.local.autosave.v3_1')"
         before = a.page.evaluate(saved)
-        tv.page.evaluate("KSMTest.app.autoSaveTournament('TV')")
+        tv.page.evaluate("window.dispatchEvent(new Event('beforeunload'))")  # one of its autosave moments
         assert a.page.evaluate(saved) == before, 'the TV wrote the court tab\'s copy to the autosave'
         # 3. a TV reloaded while the court is still saving
         tv.page.reload(wait_until='domcontentloaded'); ready(tv)
         shows(tv, 'M', blank, timeout=3, message='a TV reloaded while the court has unsaved work')
 
-        # 4. another device's save while the court's save is held
-        b_shown = b.current_match()
-        b.score_point('R', 'K'); b.save_now(); b.wait_idle()
-        revision = fetch_record(base, tid)['revision']
-        far.wait_revision(revision)
-        assert score(tv) == ('M', blank), 'the point must not vanish the moment another court saves'
+        # 4. the court's save is still held: the cloud version (the reload's check) replaces its point
         shows(tv, *empty, timeout=8, message='the cloud version replaces a change that is still not saved')
-        assert tv.page.evaluate('KSMTest.revision()') >= revision
+        # another device's save arrives just after the court tab's next point
+        b_shown = b.current_match()
+        b.hold_next_save()
+        b.score_point('R', 'K'); b.save_now(); b.wait_held_save()
+        a.score_point('R', 'D')
+        shows(tv, 'M', 'D', message='the next point, with the first still not saved')
+        b.release_save()
+        far.wait_revision(fetch_revision_after(base, tid, revision), timeout=3)
+        assert score(tv) == ('M', 'D'), 'the points must not vanish the moment another court saves'
+        shows(tv, *empty, timeout=8, message="another court's save replaces changes that are still not saved")
+        assert tv.page.evaluate('KSMTest.revision()') > revision
         a.release_save()
         a.wait_idle()
-        shows(tv, 'M', blank, timeout=10, message='the saved point'); shows(far, 'M', blank, timeout=10)
+        shows(tv, 'M', 'D', timeout=10, message='the saved points'); shows(far, 'M', 'D', timeout=10)
         assert_points(converge(base, tid, [a, b, tv, far]), 'B', b_shown, [], ['K'])
 
         # 2. offline on that device
         a.page.context.set_offline(True)
-        a.score_point('R', 'D')
-        shows(tv, 'M', 'D', message='offline point')
         a.score_point('W', 'K')
-        a.wait_for(lambda: score(tv)[0] in ('MK', 'KM'), timeout=AT_ONCE, interval=.03, message='offline second point')
+        a.wait_for(lambda: score(tv)[0] in ('MK', 'KM'), timeout=AT_ONCE, interval=.03, message='offline point')
         first = names(tv.tv_screen())
         a.next_match(settle=True)
         tv.wait_for(lambda: names(tv.tv_screen()) != first, timeout=AT_ONCE, interval=.03, message='offline next match')
@@ -117,7 +132,7 @@ def main():
         tv.wait_for(lambda: names(tv.tv_screen()) == first, timeout=AT_ONCE, interval=.03, message='offline undo')
         a.redo()
         tv.wait_for(lambda: names(tv.tv_screen()) != first, timeout=AT_ONCE, interval=.03, message='offline redo')
-        assert names(far.tv_screen()) == first and score(far) == ('M', blank), 'the other device waits for the cloud'
+        assert names(far.tv_screen()) == first and score(far) == ('M', 'D'), 'the other device waits for the cloud'
         a.page.context.set_offline(False)
         a.page.wait_for_function("KSMTest.pendingReason().socket === 'open'")
         a.wait_idle()
