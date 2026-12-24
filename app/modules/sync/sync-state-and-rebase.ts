@@ -3,11 +3,11 @@ import {DIVISION_PRESETS} from '../app-state.ts';
 import {ksmSetCurrentCourt,ksmSetPublicCourt} from '../device-actions.ts';
 import {deviceSlice,dispatch,getState} from '../../store/index.ts';
 import {KSM_UNDO_LOG_LIMIT} from '../court/court-scoring-and-history.ts';
-import {ksmAppendMatches,ksmDeleteDivisionMatches,ksmSetAllMatches,ksmSetDivisionMatches,ksmWriteMatchPaths} from '../court/match-writes.ts';
+import {ksmAppendMatches,ksmDeleteDivisionMatches,ksmSetAllMatches,ksmSetDivisionMatches,ksmUpdateMatches,ksmWriteMatchPaths} from '../court/match-writes.ts';
 import {repairCompletedMatchResults} from '../engine/engine-result-integrity.ts';
 import {isIndividualPoolTiebreakMatch,normalizeAllIndividualPoolTiebreakOrder,normalizeIndividualPoolTiebreakOrderInState} from '../engine/engine-standings-and-tiebreaks.ts';
 import {ksmLinkParams} from '../links/path-urls.ts';
-import {claimHeldByOther} from '../court/match-claim.ts';
+import {claimHeldByOther,claimIsFresh,claimIsMine} from '../court/match-claim.ts';
 import {ksmCarryGrandChampionDraws,ksmNoteGrandChampionPatchDropped,ksmSameGrandChampionDraw} from '../registration/grand-champion.ts';
 import {ksmTeamDivisionPayload,ksmTeamInDrawOf} from '../registration/team-divisions.ts';
 import {writeCloudDiagnosticsState} from './cloud-diagnostics.ts';
@@ -249,6 +249,8 @@ function resolveRebasePatch(localState?,rebasedState?,patch?){
   return {...patch,path:[path[0],div,remoteIndex,...path.slice(3)]};
 }
 export function sanitizeLoadedTournamentState(targetState?,source='load'){
+  // Moved matches (#13): what is not a court is left out; a save without the field stays without it.
+  if(targetState?.matchCourts!==undefined){const courts=KSMEngine.sanitizedMatchCourts(targetState.matchCourts);if(courts)targetState.matchCourts=courts;else delete targetState.matchCourts}
   const all=targetState?.allMatches;
   if(!all||typeof all!=='object')return {repaired:0,divisions:[]};
   let repaired=0;const divisions=[];
@@ -478,7 +480,7 @@ function mergeCourtHistoryStacks(rebasedState?,localState?,court?,ownOnly=false)
 // edits) are replayed division by division instead (F10, replayStructuralEdit() below); the
 // registration half of such an edit merges only when its structure was replayed.
 const KSM_MERGED_STATE_KEYS=['teamDivisions','grandChampions','hiddenPresets','divisionOrder','divisions','divisionTypes','divisionCourts','competitors','teams','exhibitions','awards','teamAwardMode'];
-export const KSM_MERGE_LABELS={teamDivisions:'Team divisions',hiddenPresets:'Removed standard divisions',divisionOrder:'Division order',grandChampions:'Grand champion',teamDivisionId:'Team division assignment',teamDivisionRemoved:'Team division assignment (division removed)',tName:'Tournament name',tHost:'Host',tDate:'Date',tLocation:'Location',tCourts:'Courts',teamEnabled:'Team tournament',teamFormat:'Team format',teamTournamentFormat:'Team tournament format',teamCourt:'Team court',teamAwardMode:'Team awards',exhibitionEnabled:'Exhibition matches',court1Refs:'Court A referees',court2Refs:'Court B referees',court1RedSide:'Court A red side',court2RedSide:'Court B red side',court1TvRedSide:'Court A TV red side',court2TvRedSide:'Court B TV red side',timeRegular:'Regular match time',timeQuarterfinal:'Quarterfinal match time',timeSemifinal:'Semifinal match time',timeFinal:'Final match time',timeTeam:'Team match time',timeEncho:'Encho time',court1TimerSound:'Court A timer sound',court2TimerSound:'Court B timer sound',divisions:'Divisions',divisionTypes:'Division formats',divisionCourts:'Division courts',competitors:'Registration',teams:'Teams',exhibitions:'Exhibitions',awards:'Awards'};
+export const KSM_MERGE_LABELS={teamDivisions:'Team divisions',hiddenPresets:'Removed standard divisions',divisionOrder:'Division order',grandChampions:'Grand champion',teamDivisionId:'Team division assignment',teamDivisionRemoved:'Team division assignment (division removed)',tName:'Tournament name',tHost:'Host',tDate:'Date',tLocation:'Location',tCourts:'Courts',teamEnabled:'Team tournament',teamFormat:'Team format',teamTournamentFormat:'Team tournament format',teamCourt:'Team court',teamAwardMode:'Team awards',exhibitionEnabled:'Exhibition matches',court1Refs:'Court A referees',court2Refs:'Court B referees',court1RedSide:'Court A red side',court2RedSide:'Court B red side',court1TvRedSide:'Court A TV red side',court2TvRedSide:'Court B TV red side',timeRegular:'Regular match time',timeQuarterfinal:'Quarterfinal match time',timeSemifinal:'Semifinal match time',timeFinal:'Final match time',timeTeam:'Team match time',timeEncho:'Encho time',court1TimerSound:'Court A timer sound',court2TimerSound:'Court B timer sound',divisions:'Divisions',divisionTypes:'Division formats',divisionCourts:'Division courts',matchCourts:'Match court',competitors:'Registration',teams:'Teams',exhibitions:'Exhibitions',awards:'Awards'};
 /** The cloud copy the local state was last reconciled with (merge base), by revision. */
 export const KSM_CLOUD_BASE={revision:-1,payload:null};
 function cloudBaseSubset(payload?){
@@ -486,8 +488,8 @@ function cloudBaseSubset(payload?){
   const st=KSMEngine.migrateTeamDivisions(payload.state||{},payload.setup||{});
   // F10: also each division's structure (pools, matches, brackets), to tell which divisions a
   // structural edit changed and whether the server copy changed them too. Issue #25: and the
-  // division renames, to tell which renames are new on either side.
-  return {setup:cloneJson(payload.setup||{}),state:Object.fromEntries(KSM_MERGED_STATE_KEYS.concat(KSM_STRUCTURAL_DIVISION_KEYS,['divisionRenames']).filter(k=>st[k]!==undefined).map(k=>[k,cloneJson(st[k])]).concat([['managementRevision',st.managementRevision||0]]))};
+  // division renames, to tell which renames are new on either side. #13: and the moved matches (ksmMergeMatchCourts()).
+  return {setup:cloneJson(payload.setup||{}),state:Object.fromEntries(KSM_MERGED_STATE_KEYS.concat(KSM_STRUCTURAL_DIVISION_KEYS,['divisionRenames','matchCourts']).filter(k=>st[k]!==undefined).map(k=>[k,cloneJson(st[k])]).concat([['managementRevision',st.managementRevision||0]]))};
 }
 export function rememberCloudBase(record?){if(!record?.payload)return;KSM_CLOUD_BASE.revision=Number(record.revision||0);KSM_CLOUD_BASE.payload=cloudBaseSubset(record.payload);ksmKnownRestore={tournamentId:String(record.tournamentId||''),revision:Number(record.restored?.revision||0)}}
 // #129: the last Undo regenerate named by the newest server record this tab has (every later record carries it).
@@ -610,11 +612,42 @@ function ksmKeepDrawnTeamAssignments(st?,serverTeams?,replayed?,conflicts?){
     if(!conflicts.includes(label))conflicts.push(label);
   });
 }
-function noteMergeConflicts(conflicts?){
-  if(!conflicts.length)return;
-  const message=`Changed on another device at the same time, their version was kept: ${conflicts.join(', ')}`;
-  writeCloudDiagnosticsState({stage:'Edit conflict: server version kept',mergeConflicts:conflicts});
-  showKsmToast(message,10000,true);
+/**
+ * The moved matches (#13) through a save conflict, after everything else is merged: KSMEngine.mergeMatchCourts() decides per
+ * match; its courts are written on the rebased matches and a court left on a match that is now elsewhere gets its next one.
+ * `replayed`: the divisions replayStructuralEdit() copied over from this device, or false. Nothing is written without moves.
+ */
+/** Returns the courts on which a match being played here stayed, though the server had moved it (noteMergeConflicts()). */
+function ksmMergeMatchCourts(rebased?,localPayload?,basePayload?,serverPayload?,replayed?,court?,conflicts?){
+  const local=localPayload?.state,base=basePayload?.state,server=serverPayload?.state||{},st=rebased.state;
+  if(!local||!base||!(local.matchCourts||base.matchCourts||server.matchCourts))return [];
+  // This device's draw: replayed, or a grand champion's the server did not have (ksmCarryGrandChampionDraws()).
+  const own=Object.keys(st.allMatches||{}).filter(d=>(Array.isArray(replayed)&&replayed.includes(d))||(!server.allMatches?.[d]?.length&&st.allMatches[d]?.length));
+  const merged=KSMEngine.mergeMatchCourts({server,local,base,rebased:st,own,held:m=>!!claimHeldByOther(m),mine:m=>claimIsMine(m.scoredBy)&&claimIsFresh(m.scoredBy)});
+  if(merged.matchCourts)st.matchCourts=merged.matchCourts;else delete st.matchCourts;
+  if(merged.conflict&&!conflicts.includes(KSM_MERGE_LABELS.matchCourts))conflicts.push(KSM_MERGE_LABELS.matchCourts);
+  const touched=[...new Set(merged.courts.map(c=>c.division))];
+  touched.forEach(d=>ksmUpdateMatches(d,merged.courts.filter(c=>c.division===d).map(c=>({index:c.index,set:{court:c.court as Court}})),st));
+  ['A','B'].forEach(c=>{
+    const cs=st.courtState?.[c];if(!cs||!touched.includes(cs.division))return;
+    const m=st.allMatches[cs.division]?.[cs.index];
+    // This device's court was put on its next match before the moves were known (preserveOwnedCourtRuntimeState()). It stays on
+    // the match it is playing.
+    const at=c===court&&local.courtState?.[c]?.division===cs.division?local.allMatches?.[cs.division]?.[local.courtState[c].index]:null;
+    const playing=at&&!at.done?st.allMatches[cs.division].findIndex(x=>matchHasSyncIdentity(x,matchSyncIdentity(at))&&!x.done&&matchBelongsToCourtInState(st,x,c)&&(KSMEngine.matchStarted(x)||claimIsMine(x.scoredBy))):-1;
+    if(playing>=0)st.courtState[c]={...cs,index:playing};
+    else if(c===court||(m&&!m.done&&!matchBelongsToCourtInState(st,m,c)))st.courtState[c]={...cs,index:nextReadyIndexInState(st,cs.division,c)};
+  });
+  return merged.stayed;
+}
+function noteMergeConflicts(conflicts?,stayed=[]){
+  // One toast: a second one would replace the first.
+  const messages=stayed.map(c=>`Match stayed on Court ${c}: it was already being played.`);
+  if(conflicts.length){
+    messages.unshift(`Changed on another device at the same time, their version was kept: ${conflicts.join(', ')}${stayed.length?'.':''}`);
+    writeCloudDiagnosticsState({stage:'Edit conflict: server version kept',mergeConflicts:conflicts});
+  }
+  if(messages.length)showKsmToast(messages.join(' '),10000,true);
 }
 // Issue #25: a division rename touches divisions, divisionTypes, divisionCourts and competitors,
 // which the merge above treats as separate values: merged one by one, a rename could be split (the
@@ -687,6 +720,10 @@ function noteDivisionRenamesRefused(refused?){
 const KSM_STRUCTURAL_DIVISION_KEYS=['pools','teamPools','allMatches','teamBracketNodes','singleElimNodes','singleElimComps','teamElimTeams','brackets','championshipNodes','byeWinners'];
 function structuralDivisionNames(...states){const names=new Set();states.forEach(st=>KSM_STRUCTURAL_DIVISION_KEYS.forEach(k=>Object.keys(st?.[k]||{}).forEach(d=>names.add(d))));return [...names]}
 function structuralDivisionSnapshot(st?,div?){return KSM_STRUCTURAL_DIVISION_KEYS.map(k=>st?.[k]?.[div]??null)}
+/** The same without the courts of its moved matches (#13): a match moved on this device is no structural edit of its division. */
+function ksmStructureWithoutMoves(st?,div?,moves?){
+  return structuralDivisionSnapshot(st,div).map((v,i)=>KSM_STRUCTURAL_DIVISION_KEYS[i]==='allMatches'&&Array.isArray(v)?v.map(m=>moves.some(x=>KSMEngine.movedCourt(x,div,KSMEngine.matchCourtKey(m)))?{...m,court:null}:m):v);
+}
 function copyStructuralDivision(target?,source?,div?){
   KSM_STRUCTURAL_DIVISION_KEYS.concat(['currentByDivision']).forEach(k=>{
     const value=source?.[k]?.[div];
@@ -712,7 +749,8 @@ function replayStructuralEdit(rebased?,localPayload?,basePayload?,serverPayload?
   if(baseState.allMatches===undefined){noteStructuralEditDropped([]);return false}
   // #86: a grand champion's draw is derived from its sources: the server's is kept and the app redraws
   // it after the rebase if the replayed sources call for it (01-grand-champion.js).
-  const changed=structuralDivisionNames(localState,baseState).filter(d=>!KSMEngine.isGrandChampionId(d)&&!sameJsonValue(structuralDivisionSnapshot(localState,d),structuralDivisionSnapshot(baseState,d)));
+  const moves=[localState.matchCourts,baseState.matchCourts];
+  const changed=structuralDivisionNames(localState,baseState).filter(d=>!KSMEngine.isGrandChampionId(d)&&!sameJsonValue(ksmStructureWithoutMoves(localState,d,moves),ksmStructureWithoutMoves(baseState,d,moves)));
   const structuralConflicts=changed.filter(d=>!sameJsonValue(structuralDivisionSnapshot(serverState,d),structuralDivisionSnapshot(baseState,d)));
   // F32: the other device also changed the registration entries of a division this edit rebuilt.
   const conflicting=structuralConflicts.concat(registrationConflictDivisions(serverState,localState,baseState,changed).filter(d=>!structuralConflicts.includes(d)));
@@ -767,7 +805,10 @@ export function rebaseLocalPayloadOnRecord(localPayload?,serverRecord?,originalB
   otherCourts.forEach(c=>{rebased.state.courtActionHistory[c]=rebased.state.courtActionHistory[c]||[];rebased.state.courtRedoHistory[c]=rebased.state.courtRedoHistory[c]||[];mergeCourtHistoryStacks(rebased.state,localState,c,true)});
   Object.entries(lineupsRefused).forEach(([c,ids])=>{if(!ids?.length)return;const drop=new Set(ids),keep=e=>!drop.has(historyEntryIdentity(e));
     for(const key of ['courtActionHistory','courtRedoHistory'])if(rebased.state[key]?.[c])rebased.state[key][c]=rebased.state[key][c].filter(keep)});
-  {const renames=rebaseDivisionRenamesForMerge(rebased,localPayload,basePayload,serverRecord.payload);noteMergeConflicts(mergeLocalEditsThreeWay(rebased,renames.local,renames.base,!renames.blocked.length&&(replayStructuralEdit(rebased,renames.local,renames.base,renames.server) as any)));noteDivisionRenamesRefused(renames.refused);noteStructuralEditBlockedByRename(renames.blocked);dropOrphanedDivisionStructure(rebased,serverRecord.payload);}
+  {const renames=rebaseDivisionRenamesForMerge(rebased,localPayload,basePayload,serverRecord.payload);
+    const replayed=!renames.blocked.length&&(replayStructuralEdit(rebased,renames.local,renames.base,renames.server) as any),conflicts=mergeLocalEditsThreeWay(rebased,renames.local,renames.base,replayed);
+    const stayed=ksmMergeMatchCourts(rebased,renames.local,renames.base,renames.server,replayed,court,conflicts);noteMergeConflicts(conflicts,stayed);
+    noteDivisionRenamesRefused(renames.refused);noteStructuralEditBlockedByRename(renames.blocked);dropOrphanedDivisionStructure(rebased,serverRecord.payload);}
   rebased.savedAt=new Date().toISOString();
   return rebased;
 }

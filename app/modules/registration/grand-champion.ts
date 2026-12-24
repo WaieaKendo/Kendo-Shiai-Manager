@@ -9,6 +9,7 @@ import {ksmResolveCourts} from '../court/court-pointers-store.ts';
 import {ksmDeleteDivisionMatches,ksmUpdateMatch,ksmUpdateMatches} from '../court/match-writes.ts';
 import {enforceUniqueIndividualMatches,maybeAdvanceChampionship,maybeCreateChampionship} from '../engine/engine-championship.ts';
 import {generateDivisionState} from '../engine/engine-generation.ts';
+import {ksmClearMatchCourts} from '../court/match-courts-store.ts';
 import {KSM_DRAW_KEYS,ksmDrawWith,ksmEditedPools,ksmSetDraw} from '../engine/structure-store.ts';
 import {completedResultSnapshot} from '../engine/engine-result-integrity.ts';
 import {maybeAdvanceIndividualSingleElim} from '../engine/engine-single-elim.ts';
@@ -168,6 +169,7 @@ function ksmClearGrandChampionStructure(id?,keepCourts=false){return holdNotific
     for(const c of courts){const cs=findNextForCourt(c,null,0);courtState[c]=cs;courtActiveDivision[c]=cs.division}
     Object.assign(draw,{courtState,courtActiveDivision});courts.length=0;
   }
+  ksmClearMatchCourts(id);// its moved matches (#13) went with the draw
   ksmSetDraw('divisionCleared',draw);
   if(had)ksmForgetGrandChampionHistory(id);
   if(courts.length)ksmResolveCourts(courts,c=>findNextForCourt(c,null,0));

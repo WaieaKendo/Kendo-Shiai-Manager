@@ -1,6 +1,6 @@
 import {getState} from '../../store/index.ts';
 import {selectCurrentDivision} from '../selectors.ts';
-import {divisionCourtMode} from '../engine/engine-pools.ts';
+import {ksmSplitPresentation} from '../engine/engine-pools.ts';
 import * as KSMEngine from '../../engine/index.ts';
 // ---------- KSM v3.9.1 Grouped court queue ----------
 export function normalizeQueueGroupLabel(label:string){return KSMEngine.normalizeQueueGroupLabel(label);// moved to app/engine/labels.ts
@@ -50,7 +50,7 @@ export function setCourtSupportMode(mode:string){
   const queueCard=document.querySelector('#score .sk-queue-card');
   if(!grid||!queueCard)return;
   const single=mode==='singleElim';
-  const splitSingle=single&&divisionCourtMode(selectCurrentDivision(getState()))==='split';
+  const splitSingle=single&&ksmSplitPresentation(selectCurrentDivision(getState()));
   grid.classList.toggle('single-elim-mode',single&&!splitSingle);
   queueCard.classList.toggle('hidden',single&&!splitSingle);
 }

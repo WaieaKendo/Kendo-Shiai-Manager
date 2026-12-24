@@ -10,16 +10,16 @@ Release 4.1.0 before the spring tournament.
 ## In progress
 
 - [ ] #261 Automatic backups and restore points (#288: nightly off-site copy; then admin-only Export/Import)
+- [ ] #13 Pending slots ("Winner of X") and a court that belongs to a match, not a division (the court is saved per match; left: moving matches on Overview, then pending slots)
 
 ## Next, in order
 
 1. #91 Rename the production Worker. Needs a backup first.
-2. #13 Pending slots ("Winner of X") and a court that belongs to a match, not a division
-3. #210 Grand champion: show it early and start ready bouts. Needs #13.
-4. #208 Grand champion split across both courts. Needs #13.
-5. #119 Center court for finals. Needs #13.
-6. #218 Bracket tree view (one layout shared with #217 and #63)
-7. #184 Replay a real tournament day
+2. #210 Grand champion: show it early and start ready bouts. Needs #13.
+3. #208 Grand champion split across both courts. Needs #13.
+4. #119 Center court for finals. Needs #13.
+5. #218 Bracket tree view (one layout shared with #217 and #63)
+6. #184 Replay a real tournament day
 
 ## 4.1.0, not yet ordered
 

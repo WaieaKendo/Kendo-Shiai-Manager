@@ -1,5 +1,5 @@
 import {getState} from '../../store/index.ts';
-import {selectCompetitors,selectDivisionCourts,selectDivisionTypes,selectPools,selectTeamDivisions,selectTeamElimTeams,selectTeams} from '../selectors.ts';
+import {selectAllMatches,selectChampionshipNodes,selectMatchCourts,selectCompetitors,selectDivisionCourts,selectDivisionTypes,selectPools,selectTeamDivisions,selectTeamElimTeams,selectTeams} from '../selectors.ts';
 import {ksmTeamDivision} from '../registration/team-divisions.ts';
 import {ksmDrawHolds,ksmEditedPools,ksmSetDraw} from './structure-store.ts';
 import * as KSMEngine from '../../engine/index.ts';
@@ -67,6 +67,22 @@ export function poolCourtFor(div:string,poolLabel:string,pools:Pool[]=selectPool
 function ksmKeepPoolCourt(div:string,pool:Pool,court:Court){
   if(ksmDrawHolds(div,pool))ksmSetDraw('drawEntriesUpdated',ksmEditedPools(div,p=>p===pool?{...p,court}:p));
   else if(!Object.isFrozen(pool))pool.court=court;
+}
+/**
+ * The court of a bracket node's bout, moved (#13) or drawn (KSMEngine.bracketNodeCourt(), the one rule every screen uses); a
+ * championship slot without a node is given as {round, slot}, with how many are in its round.
+ */
+export function ksmNodeCourt(div:string,kind:'elim'|'champ'|'team',node:{id?:string,round?:string,slot?:number,court?:string},inRound?:number):Court|undefined{
+  return KSMEngine.bracketNodeCourt({divisionCourts:selectDivisionCourts(getState()),matchCourts:selectMatchCourts(getState()),championshipNodes:selectChampionshipNodes(getState())},div,kind,node,inRound) as Court|undefined;
+}
+/** Whether Court `court` lists the division: its court setting (split and a team event on both), or a match moved there (#13). */
+export function ksmDivisionOnCourt(div:string,court:string):boolean{
+  const c=selectDivisionCourts(getState())[div]||'A';
+  return c===court||c==='split'||(isTeamDivision(div)&&(selectDivisionCourts(getState())[div]||'Both')==='Both')||KSMEngine.divisionMovedTo(selectMatchCourts(getState()),div,court);
+}
+/** Whether a single elimination shows each court its own queue: split between the courts, or by moved matches (#13). */
+export function ksmSplitPresentation(div:string):boolean{
+  return divisionCourtMode(div)==='split'||KSMEngine.splitByMoves(selectMatchCourts(getState()),div,selectAllMatches(getState())?.[div]);
 }
 export function championshipCourtFor(div:string,round:RoundName,slot:number,totalInRound:number):Court{
   return KSMEngine.championshipCourtFor(divisionCourtMode(div),round,slot,totalInRound) as Court;

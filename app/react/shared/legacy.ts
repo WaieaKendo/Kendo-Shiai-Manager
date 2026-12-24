@@ -151,7 +151,6 @@ export interface LegacyGlobals {
   matchRequiresWinner: (m: Match) => boolean;
   teamRoster: (team: string | undefined, div?: string) => string[];
   canModifyRepresentative: (m: Match | undefined) => boolean;
-  divisionCourtMode: (div: string) => CourtMode;
   poolDisplayComplete: (div: string, poolLabel: string) => boolean;
   enforceUniqueIndividualMatches: (div: string) => Match[];
   dedupeSingleElimMatches: (div: string) => Match[];
@@ -162,7 +161,10 @@ export interface LegacyGlobals {
   firstRoundName: (count: number) => string;
   roundSequenceFromFirst: (first: string) => string[];
   expectedRoundCount: (div: string, round: string) => number;
-  championshipCourtFor: (div: string, round: string, slot: number, total: number) => Court;
+  /** The court of a bracket node's bout (or of a championship slot without a node), moved (#13) or drawn. */
+  ksmNodeCourt: (div: string, kind: 'elim' | 'champ' | 'team', node: { id?: string; round?: string; slot?: number; court?: string }, inRound?: number) => Court | undefined;
+  /** Whether a single elimination shows each court its own queue: split, or by moved matches (#13). */
+  ksmSplitPresentation: (div: string) => boolean;
   champMatchBySlot: (div: string, round: string, slot: number) => Match | undefined;
   seedNameForLabel: (div: string, label: string | undefined, onlyFinalized?: boolean) => { name: string } | null;
   previousRoundName: (round: string) => string;

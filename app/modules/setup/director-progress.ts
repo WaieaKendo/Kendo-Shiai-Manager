@@ -1,10 +1,10 @@
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectCourtActiveDivision,selectGrandChampions,selectCourtState,selectDivisionCourts,selectPools,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes,selectTeams} from '../selectors.ts';
+import {selectAllMatches,selectChampionshipNodes,selectCourtActiveDivision,selectGrandChampions,selectCourtState,selectDivisionCourts,selectPools,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes,selectTeams} from '../selectors.ts';
 import {individualMatchReady,individualMatchesInOrder,isTeamMatch,sortTeamMatches} from '../court/court-match-order.ts';
 import {ksmNextCourtDivision} from '../react-bridges/court.ts';
 import {championshipLabels,firstRoundName,nextRoundFromName} from '../engine/engine-championship.ts';
 import {matchBelongsToCourt} from '../engine/engine-generation.ts';
-import {championshipCourtFor,isTeamDivision} from '../engine/engine-pools.ts';
+import {isTeamDivision,ksmNodeCourt} from '../engine/engine-pools.ts';
 import {ksmRenderOverview} from '../react-bridges/overview.ts';
 import {ksmDivisionName,ksmTeamSettings} from '../registration/team-divisions.ts';
 import * as KSMEngine from '../../engine/index.ts';
@@ -32,13 +32,14 @@ function directorPoolTotal(div?,court=null){
   const belongs=m=>!court||matchBelongsToCourt(m,court);
   const poolBouts=all.filter(m=>belongs(m)&&m.type==='individual'&&!m.championship).length;
   const firstRound=championshipLabels(div).length;
+  const nodes=selectChampionshipNodes(getState())?.[div]||[];
   let championshipBouts=0;
-  if(firstRound){let round=firstRoundName(firstRound),count=firstRound;while(count>=1){for(let slot=0;slot<count;slot++){let assigned=championshipCourtFor(div,round,slot,count);if(!court||assigned===court)championshipBouts++;}if(round==='Final')break;round=nextRoundFromName(round);count=Math.ceil(count/2)}}
+  if(firstRound){let round=firstRoundName(firstRound),count=firstRound;while(count>=1){for(let slot=0;slot<count;slot++){if(!court||ksmNodeCourt(div,'champ',nodes.find(n=>n.round===round&&n.slot===slot)||{round,slot},count)===court)championshipBouts++;}if(round==='Final')break;round=nextRoundFromName(round);count=Math.ceil(count/2)}}
   return poolBouts+championshipBouts;
 }
 export function directorSingleElimTotal(div?,court=null){
   const nodes=selectSingleElimNodes(getState())?.[div]||[];
-  if(nodes.length){return nodes.filter(node=>node.left&&node.right&&(!court||(selectDivisionCourts(getState())?.[div]==='split'?(node.round==='Final'?'A':node.court):(selectDivisionCourts(getState())?.[div]||'A'))===court)).length}
+  if(nodes.length){return nodes.filter(node=>node.left&&node.right&&(!court||ksmNodeCourt(div,'elim',node)===court)).length}
   const entrants=(selectSingleElimComps(getState())?.[div]||[]).filter(Boolean).length;
   if(!court||court===(selectDivisionCourts(getState())?.[div]||'A'))return Math.max(0,entrants-1);
   return 0;
@@ -49,7 +50,7 @@ function directorTeamPairCount(div?,court=null){
     return nodes.filter(node=>{
       if(!node.left||!node.right)return false;
       if(!court)return true;
-      return (node.court||'A')===court;
+      return (ksmNodeCourt(div,'team',node)||'A')===court;
     }).length;
   }
   const pairs=new Set((selectAllMatches(getState())?.[div]||[])

@@ -276,12 +276,13 @@ export function ksmQueueGroups(): { groups: QueueGroupInput[]; add: (label: stri
 export function ksmChampionshipQueueGroups(div: string, court: Court, onFloor: Match | null = null): QueueGroupInput[] {
   const labels = legacy('championshipLabels')(div);
   if (!labels.length) return [];
+  const nodes = legacy('ksmLegacyState')().championshipNodes?.[div] || [];
   const first = legacy('firstRoundName')(labels.length), out = ksmQueueGroups();
   legacy('roundSequenceFromFirst')(first).forEach(round => {
     const expected = legacy('expectedRoundCount')(div, round);
     if (!expected) return;
     for (let i = 0; i < expected; i++) {
-      if (legacy('championshipCourtFor')(div, round, i, expected) !== court) continue;
+      if (legacy('ksmNodeCourt')(div, 'champ', nodes.find(n => n.round === round && n.slot === i) || { round, slot: i }, expected) !== court) continue;
       const m = legacy('champMatchBySlot')(div, round, i);
       if (m && (m.done || m === onFloor)) continue;
       if (m) { if (legacy('matchBelongsToCourt')(m, court)) out.add(round, ksmQueueRow(m)); continue; }
@@ -322,7 +323,7 @@ export function ksmTeamQueueGroups(div: string, court: Court, current: Match | n
     add(round, row);
   });
   (state.teamBracketNodes?.[div] || []).forEach(node => {
-    if (node.winner || node.court !== court) return;
+    if (node.winner || legacy('ksmNodeCourt')(div, 'team', node) !== court) return;
     const pair = legacy('nodePairId')(node);
     if (pair === currentPair || seenPairs.has(pair)) return;
     if (all.find(m => isTeamMatch(m) && m.teamNodeId === node.id && !m.done)) return;
@@ -343,16 +344,17 @@ export function ksmOwnQueuePanelInput(): CourtQueueInput {
   const div = state.currentDivision, court = state.currentCourt || 'A';
   if (!div) return { kind: 'empty' };
   if (legacy('divisionComplete')(div)) return { kind: 'empty' };
-  const divisionCourtMode = legacy('divisionCourtMode');
+  // Each court its own queue: split between the courts, or matches moved to the other one (#13).
+  const split = legacy('ksmSplitPresentation')(div);
   const groupsOr = (groups: QueueGroupInput[], fallback: CourtQueueInput): CourtQueueInput => groups.length ? { kind: 'groups', groups } : fallback;
-  if ((state.singleElimNodes?.[div] || []).length && divisionCourtMode(div) === 'split') {
+  if ((state.singleElimNodes?.[div] || []).length && split) {
     const held = state.matches?.[state.current] || null;
     const nodes = state.singleElimNodes?.[div] || [], arr = legacy('enforceUniqueIndividualMatches')(div), out = ksmQueueGroups();
     // enforceUniqueIndividualMatches() writes the division's list: the current bout is found again in it (by sync
     // identity, the held index on a tie), not compared with the object read before (#15, before 13c).
     const current = held ? findMatchAgain(arr, held, state.current) : null;
     nodes.forEach(node => {
-      const nodeCourt = divisionCourtMode(div) === 'split' ? (node.round === 'Final' ? 'A' : node.court) : (state.divisionCourts?.[div] || 'A');
+      const nodeCourt = legacy('ksmNodeCourt')(div, 'elim', node);
       if (nodeCourt !== court) return;
       const m = arr.find(x => x.singleElim && x.elimNodeId === node.id);
       if (m?.done || m === current || node.winner) return;
@@ -365,9 +367,9 @@ export function ksmOwnQueuePanelInput(): CourtQueueInput {
   const all = state.allMatches?.[div] || [];
   const done = legacy('ksmFinalResults')(div);
   const doneOr = (message: string): CourtQueueInput => done || { kind: 'message', text: message };
-  if ((current?.singleElim || (current?.championship && current?.pool === 'Championship' && !(state.pools?.[div] || []).length)) && divisionCourtMode(div) !== 'split') return { kind: 'empty' };
+  if ((current?.singleElim || (current?.championship && current?.pool === 'Championship' && !(state.pools?.[div] || []).length)) && !split) return { kind: 'empty' };
   if (legacy('eliminationFinalDone')(div)) return doneOr('Division complete.');
-  if (all.some(m => m.singleElim) && divisionCourtMode(div) === 'split') {
+  if (all.some(m => m.singleElim) && split) {
     const out = ksmQueueGroups();
     const list = legacy('dedupeSingleElimMatches')(div), currentHere = current ? findMatchAgain(list, current, state.current) : null;
     list.filter(m => !m.done && legacy('matchBelongsToCourt')(m, court) && m !== currentHere)

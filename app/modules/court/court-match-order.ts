@@ -1,5 +1,5 @@
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectBrackets,selectCourtActiveDivision,selectCourtState,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectDivisionCourts,selectDivisions,selectMatches,selectPoolViewDivision,selectTeamBracketNodes} from '../selectors.ts';
+import {selectAllMatches,selectBrackets,selectCourtActiveDivision,selectCourtState,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectDivisions,selectMatches,selectPoolViewDivision,selectTeamBracketNodes} from '../selectors.ts';
 import {ksmClearHistory,ksmEmptyScore,ksmSetCurrentCourt,ksmSetPoolViewDivision,ksmSetPublicCourt,ksmSetScore,ksmShowDivision,ksmShowMatch} from '../device-actions.ts';
 import {ksmDefaultDivisionCourts,ksmInRunningOrder} from '../setup/divisions-store.ts';
 import {loadScoreFromMatch} from './court-scoring-and-history.ts';
@@ -8,7 +8,7 @@ import {ksmSetDivisionMatches,ksmSortDivisionMatches} from './match-writes.ts';
 import {renderScore} from './scorekeeper-screen.ts';
 import {championshipLabels,firstRoundName,roundSequenceFromFirst} from '../engine/engine-championship.ts';
 import {matchBelongsToCourt} from '../engine/engine-generation.ts';
-import {isTeamDivision} from '../engine/engine-pools.ts';
+import {ksmDivisionOnCourt} from '../engine/engine-pools.ts';
 import {singleElimOrderMap} from '../engine/engine-single-elim.ts';
 import {esc} from '../html-text.ts';
 import {show} from '../navigation.ts';
@@ -152,7 +152,7 @@ export function renderDivisions(){
   if(window.scoreDiv){
     let court=selectCurrentCourt(getState())||'A';
     let all=ksmInRunningOrder([...new Set([...selectDivisions(getState()),...Object.keys(selectAllMatches(getState())||{})])]);
-    let opts=all.filter(d=>{let c=selectDivisionCourts(getState())[d]||'A';return c===court||c==='split'||(isTeamDivision(d)&&(selectDivisionCourts(getState())[d]||'Both')==='Both')});
+    let opts=all.filter(d=>ksmDivisionOnCourt(d,court));
     // The React court header (35-react-court.js) draws the court title and the select.
     ksmSignalCourtHeader({court,divisions:opts,currentDivision:selectCurrentDivision(getState())||''});
   }

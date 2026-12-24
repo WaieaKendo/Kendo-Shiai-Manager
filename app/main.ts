@@ -9,6 +9,7 @@
 // modules make them replaceable (app/modules/replaceable.js) and define window.NAME themselves.
 
 import * as KSMEngine from './engine/index.ts';
+import {matchCourtKey} from './engine/match-courts.ts';
 import {setStoreStrict,store as KSMStore} from './store/index.ts';
 import {state} from './modules/app-state.ts';
 import {ksmSetCurrentCourt,ksmSetPoolViewDivision,ksmSetPublicCourt,ksmSetScore,ksmShowDivision,ksmShowMatch} from './modules/device-actions.ts';
@@ -26,7 +27,7 @@ import {applyLineup,awardLineupFusen,closeLineupDialog,openLineupDialog} from '.
 import {contextDivisionForCourt,renderContext,renderQueue,setCourtCompletePresentation,syncIndividualSingleElim} from './modules/court/split-court-templates.ts';
 import {buildChampionshipTemplateMatches,champMatchBySlot,championshipLabels,championshipTemplateForTotal,enforceUniqueIndividualMatches,expectedRoundCount,firstRoundName,individualLogicalMatchKey,maybeAdvanceChampionship,maybeCreateChampionship,poolSeedResolution,previousRoundName,recomputeChampionshipAdvancement,requiredSeedPlaces,roundSequenceFromFirst,seedNameForLabel,sourceLabelForRound,syncChampionshipTemplate} from './modules/engine/engine-championship.ts';
 import {applyDrawUpdate,applyIndividualNoShow,applyWholeTeamNoShow,eliminationFinalDone,generateDivisionState,generatePools,matchBelongsToCourt,regenerateSingleDivision,renderPools,selectScorekeeperDivision,setActiveDivision} from './modules/engine/engine-generation.ts';
-import {buildPoolMatches,championshipCourtFor,divisionCourtMode,eligibleIndividuals,eligibleTeams,isTeamDivision,poolMatchPairs,poolPlayerSlot,poolPlayerSlotLetter} from './modules/engine/engine-pools.ts';
+import {buildPoolMatches,championshipCourtFor,divisionCourtMode,eligibleIndividuals,eligibleTeams,isTeamDivision,ksmNodeCourt,ksmSplitPresentation,poolMatchPairs,poolPlayerSlot,poolPlayerSlotLetter} from './modules/engine/engine-pools.ts';
 import {winnerOf} from './modules/engine/engine-result-integrity.ts';
 import {dedupeSingleElimMatches,maybeAdvanceIndividualSingleElim,sideLabelGeneric,specificMatchSideLabel} from './modules/engine/engine-single-elim.ts';
 import {APPROVED_DYNAMIC_MATCH_TYPES,appendApprovedDynamicMatches,isTeamRoundRobinDivision,ksmAddDaihyosenForTeamAwards,makeTiebreakMatch,maybeCreateTeamTiebreak,maybeCreateTiebreaks,teamPairSummary,teamRoundRobinProgress,teamStandings,tiebreakMatchesForGroup,unresolvedRequiredTiebreakGroup} from './modules/engine/engine-standings-and-tiebreaks.ts';
@@ -68,6 +69,7 @@ import {ksmReplaceDivisions} from './modules/setup/divisions-store.ts';
 import {ksmLoadPeople} from './modules/registration/people-store.ts';
 import {ksmLoadAwards,ksmSetAward} from './modules/results/awards-store.ts';
 import {ksmDrawWith,ksmSetDraw} from './modules/engine/structure-store.ts';
+import {ksmSetMatchCourts} from './modules/court/match-courts-store.ts';
 import {ksmSetAllMatches,ksmSetDivisionMatches,ksmUpdateMatch,ksmUpdateMatches} from './modules/court/match-writes.ts';
 import {downloadActionHistorySample,downloadSnapshotAnalysis,readCloudDiagnosticsState,resetLegacyTournamentDataOnce,writeCloudDiagnosticsState} from './modules/sync/cloud-diagnostics.ts';
 import {applyRemoteCloudRecord,applyTournamentPayload,closeCloudModal,cloudDiagnostics,confirmTournamentFileLoad,copyTextValue,copyTournamentId,disconnectCloudSocket,flushCloudOutbox,initCloudRealtime,isTvSession,ksmApplyingRemoteSnapshot,ksmCancelReplace,ksmCloudReconnectTimer,ksmCloudSaveInFlight,ksmCloudSavePending,ksmCloudSocket,ksmCloudTimer,ksmConfirmedMutationVersion,ksmDeferredRemoteRecord,ksmFileReplace,ksmLastSuccessfulSaveAt,ksmLocalMutationVersion,ksmPendingTournamentFile,ksmQueuedSaveRetryTimer,ksmReplaceAnyway,ksmSaveStatusMode,ksmSaveTimer,ksmSendCourtClock,ksmSendTieFlash,ksmTieFlashConnected,loadRecoveryFile,loadTournamentFromFile,manualSaveTournament,queueUnsyncedStaffWorkBeforeUnload,reconnectTvRealtime,renderCloudPresence,replaceTournamentFromFile,retryQueuedCloudSave,saveTournamentToCloudWithReason,setKsmApplyingRemoteSnapshot,setKsmCloudReconnectTimer,setKsmCloudSaveInFlight,setKsmCloudSavePending,setKsmCloudSocket,setKsmCloudTimer,setKsmConfirmedMutationVersion,setKsmDeferredRemoteRecord,setKsmLastSuccessfulSaveAt,setKsmLocalMutationVersion,setKsmPendingTournamentFile,setKsmSaveStatusMode,setKsmSaveTimer,showKsmToast,tournamentFilePayload,triggerLoadRecoveryFile,triggerLoadTournament,tvLink} from './modules/sync/cloud-realtime-save-and-load.ts';
@@ -218,6 +220,8 @@ Object.assign(window, {
   ksmDrawWith,ksmSetDraw,
   // app/modules/court/match-writes.js: the bouts, one action per call (tests/lib/ksm-test-api.js)
   ksmSetAllMatches,ksmSetDivisionMatches,ksmUpdateMatch,ksmUpdateMatches,
+  // app/modules/court/match-courts-store.ts, app/engine/match-courts.ts: a court per match (#13)
+  ksmSetMatchCourts,matchCourtKey,
   // app/modules/session/tournament-switcher.js, app/modules/app-state.ts
   ksmEmptyState, state,
   // app/modules/registration/team-divisions.js
@@ -237,7 +241,7 @@ Object.assign(window, {
   // app/modules/engine/engine-pools.js
   isTeamDivision,
   // app/modules/engine/engine-pools.js
-  buildPoolMatches, championshipCourtFor, divisionCourtMode, eligibleIndividuals, eligibleTeams, poolMatchPairs, poolPlayerSlot,
+  buildPoolMatches, championshipCourtFor, divisionCourtMode, eligibleIndividuals, eligibleTeams, ksmNodeCourt, ksmSplitPresentation, poolMatchPairs, poolPlayerSlot,
   poolPlayerSlotLetter,
   // app/modules/engine/engine-team-matches.js
   teamSlots,

@@ -1,5 +1,5 @@
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectTeamBracketNodes} from '../selectors.ts';
+import {selectMatchCourts,selectAllMatches,selectTeamBracketNodes} from '../selectors.ts';
 import {sortTeamMatches} from '../court/court-match-order.ts';
 import {ksmAppendMatches,ksmSetDivisionMatches} from '../court/match-writes.ts';
 import {ksmTeamSettings} from '../registration/team-divisions.ts';
@@ -33,7 +33,10 @@ export function teamSlots(div):TeamPosition[]{
  */
 export function syncTeamBracket(div:string,arr:Match[],teams:Team[],draft?:{teamBracketNodes?:any[]}){
   const nodes=(draft?draft.teamBracketNodes:selectTeamBracketNodes(getState())?.[div])||[],current=selectAllMatches(getState())[div];
-  const plan=KSMEngine.syncTeamBracket(div,nodes,arr,teams,ksmTeamSettings(div).teamFormat,current===arr?undefined:(current||[]));
+  // A moved pairing's (#13) bouts are made on its court: only the plan sees it, the stored nodes keep the drawn court.
+  const moves=selectMatchCourts(getState());
+  const played=nodes.map(n=>({...n,court:KSMEngine.movedCourt(moves,div,KSMEngine.matchCourtKeyForNode('team',n))||n.court}));
+  const plan=KSMEngine.syncTeamBracket(div,played,arr,teams,ksmTeamSettings(div).teamFormat,current===arr?undefined:(current||[]));
   const next=ksmNodesWithWinners(nodes,plan.winners);
   if(current!==arr)ksmSetDivisionMatches(div,arr);
   ksmAppendMatches(div,(plan.added as Match[]));sortTeamMatches(div,next);

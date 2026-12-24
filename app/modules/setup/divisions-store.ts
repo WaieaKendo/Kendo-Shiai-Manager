@@ -8,6 +8,7 @@
 // equal after every action); a court change for that key is the Setup's (ksmSetTeamCourt()), never a division action.
 import {selectDivisionCourts,selectDivisionOrder,selectDivisionRenames,selectDivisionTypes,selectDivisions,selectHiddenPresets,selectTeamDivisions} from '../selectors.ts';
 import {dispatch,getState,tournamentSlice} from '../../store/index.ts';
+import {ksmClearMatchCourts} from '../court/match-courts-store.ts';
 import {ksmSetTeamCourt} from '../registration/team-divisions.ts';
 import {settingsMeta} from '../sync/cloud-session-and-autosave.ts';
 import * as KSMEngine from '../../engine/index.ts';
@@ -30,7 +31,10 @@ export function ksmOfferDivision(division:string){if(!(selectDivisions(getState(
  * A division taken out of the running order, at `index` (removeDivision(i)) or wherever it is; its format and court
  * are forgotten unless `keepSettings` (a preset switched off).
  */
-export function ksmRemoveDivision(division:string,options:{index?:number,keepSettings?:boolean}={}){divisionAction('divisionRemoved',KSMEngine.removedDivision(lists(),division,options))}
+export function ksmRemoveDivision(division:string,options:{index?:number,keepSettings?:boolean}={}){
+  divisionAction('divisionRemoved',KSMEngine.removedDivision(lists(),division,options));
+  if(!options.keepSettings)ksmClearMatchCourts(division);// its moved matches (#13)
+}
 /**
  * A division or team event one place up or down in the running order (#31, #200), past the nearest of `visible` (the rows of
  * the table whose button was pressed). Returns whether it moved.
