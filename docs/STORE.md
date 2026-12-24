@@ -1083,8 +1083,12 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
       a tie made again between others forgets the moves of its series.
     - Undo/Redo puts bouts back with the court they were recorded with; the entry's batch then writes the moved court on
       those. A bout that was there already keeps the court it is on, so an Undo never moves a match being scored.
+      The entry records `matchCourts` match by match, never as a whole division, and its Undo/Redo leaves a match that was
+      moved since on its court (`ksmMovedSince()`). A grand champion's draw follows its sources after the action, so its
+      moves are never part of an entry.
     - Save conflicts: after the other merges, per match. A match played here stays here when the server moved it meanwhile;
-      played on both, its court goes with the score that is kept. The rules are at `mergeMatchCourts()`.
+      played or finished on both, its court goes with the score that is kept. The scorer is told that it stayed. The rules are
+      at `mergeMatchCourts()`.
 14. **`state` retired**: drop the dead fields (`history`, `contextMode`, `teamBracketState`; with a load-time drop,
     owner OK on the format), `app-state.ts` keeps only the getters until the reads are converted, then goes;
     `ksm:state-changed` → `store.subscribe`.

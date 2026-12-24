@@ -87,6 +87,8 @@ function buildHistoryPatches(before?,after?,path=[],patches=[]){
   if(historyValuesEqual(before,after))return patches;
   const beforeMissing=before&&before.__ksmMissing===true;
   const afterMissing=after&&after.__ksmMissing===true;
+  // #13: the moved matches are recorded one by one, also a division's first or last ones, so moves made later are not overwritten.
+  if(path[0]==='matchCourts'&&path.length<3&&(beforeMissing||afterMissing))return buildHistoryPatches(beforeMissing?{}:before,afterMissing?{}:after,path,patches);
   if(beforeMissing||afterMissing){patches.push({path:[...path],before:cloneHistoryValue(before),after:cloneHistoryValue(after)});return patches}
   const beforeArray=Array.isArray(before),afterArray=Array.isArray(after);
   const beforeObject=before!==null&&typeof before==='object',afterObject=after!==null&&typeof after==='object';
@@ -167,6 +169,7 @@ function applyHistoryPatch(patch?,direction?){
     // The key's copy: the one an earlier patch of this entry made, else the store's value.
     const owned={[key]:Object.hasOwn(values,key)?values[key]:JSON.parse(JSON.stringify(storeValueOf(key)??null))};
     writeHistoryValue(owned,path,value,missing);
+    if(key==='matchCourts'&&!Object.keys(owned[key][path[1]]).length)delete owned[key][path[1]];
     values[key]=owned[key];
   }
 }
@@ -370,7 +373,7 @@ function invertCourtMatchOps(op?){
  * moved to since. A bout that is there already, on the pad or not, stays on the court it is on.
  */
 function ksmMovedCourtWrites(writes,divisions:string[]){
-  // The map as this entry leaves it: a Next Match can have cleared entries (a tie between others, a grand champion drawn again).
+  // The map as this entry leaves it: a Next Match can have cleared entries (a tie between others).
   const pending=historyStoreValues(),moves:any=Object.hasOwn(pending,'matchCourts')?pending.matchCourts:selectMatchCourts(getState());
   const moved=divisions.filter(div=>Object.hasOwn(moves||{},div));
   if(!moved.length)return [];
@@ -382,6 +385,17 @@ function ksmMovedCourtWrites(writes,divisions:string[]){
       return court===m.court?[]:[{path:['allMatches',div,u.index,'court'],value:court,missing:false,how:'history'}];
     });
   });
+}
+/**
+ * A match of `action` was moved since (#13), so its Undo/Redo leaves that move: its entry is not what the action left (the Undo
+ * left), or the Undo itself left it alone (the Undo log has the patches it applied) and the Redo must too.
+ */
+function ksmMovedSince(action,patch,direction){
+  const [,div,key]=patch.path,was=patch[direction==='before'?'after':'before'];
+  if(selectMatchCourts(getState())?.[div]?.[key]!==(was?.__ksmMissing?undefined:was))return true;
+  if(direction==='before')return false;
+  const undone=[...(selectTournamentField(getState(),'courtUndoLog')?.[action.court]||[])].reverse().find(e=>e.kind==='UNDO'&&e.target===historyEntryIdentity(action));
+  return !!undone&&!undone.patches.some(p=>p.path[0]==='matchCourts'&&p.path[1]===div&&p.path[2]===key);
 }
 let ksmLastHistoryOutcome=null,ksmLastHistorySkipped=0;
 /**
@@ -436,7 +450,7 @@ function applyCourtHistoryEntry(action?,direction?){
     if(div==null){
       if(patch.indexRefs?.[direction])indexFields.push(patch);
       else if(path[0]==='allMatches')batch(historyWrite(patch,path),()=>patch);
-      else{applyHistoryPatch(patch,direction);applied.push(patch)}
+      else if(path[0]!=='matchCourts'||!ksmMovedSince(action,patch,direction)){applyHistoryPatch(patch,direction);applied.push(patch)}
       return;
     }
     if(mode[div]==='ops')return;

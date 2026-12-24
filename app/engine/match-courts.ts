@@ -186,6 +186,8 @@ function drawnElsewhere(mine: MergeState, now: MergeState, division: string, key
   return [...drawnPlaces(now, division)].some(([who, place]) => here.has(who) && here.get(who) !== place);
 }
 
+/** A bout's points, to tell two devices' results apart. */
+const scoreOf = (m: any): string => JSON.stringify([m.wp || [], m.rp || [], m.wt || 0, m.rt || 0]);
 /**
  * A save conflict's `matchCourts` (#13): this device's moves since `base` put on the server's, entry by entry.
  * Two devices moving different matches keep both. The server's entry is kept (`conflict`: the director is told) when both
@@ -195,15 +197,16 @@ function drawnElsewhere(mine: MergeState, now: MergeState, division: string, key
  * An entry this device cleared goes only with what cleared it: its draw (`own`), its Setup court choice, when that was kept,
  * or another tie played in its place.
  * A match being played here is not taken away: when the server moved it meanwhile and this device's work on it is on `rebased`
- * (a score, a finish, a claim `mine`), the whole unit keeps this device's court and entry, with the conflict told. When the
- * server's copy was played too, the court goes with the score: a bout finished or held there keeps the server's score
- * (resolveRebasePatch()) and so its court; otherwise this device's score is on it, and its court.
+ * (a score, a finish, a claim `mine`), the whole unit keeps this device's court and entry (`stayed`: the courts, for the
+ * notice). When the server's copy was played too, the court goes with the score on `rebased`: the server's for a bout another
+ * device holds (resolveRebasePatch()), this device's for one it replaced, also when both finished it.
  * A bout finished only on this device was played on this device's court, whatever the entry then says about the rest.
  * `courts`: the courts to write on `rebased`'s matches, so that they agree with the merged map.
  */
-export function mergeMatchCourts({ server, local, base, rebased, own, held, mine: claimedHere }: { server: MergeState; local: MergeState; base: MergeState; rebased: MergeState; own: readonly string[]; held: (m: any) => boolean; mine: (m: any) => boolean }): { matchCourts: MatchCourts | undefined; conflict: boolean; courts: { division: string; index: number; court: string }[] } {
+export function mergeMatchCourts({ server, local, base, rebased, own, held, mine: claimedHere }: { server: MergeState; local: MergeState; base: MergeState; rebased: MergeState; own: readonly string[]; held: (m: any) => boolean; mine: (m: any) => boolean }): { matchCourts: MatchCourts | undefined; conflict: boolean; stayed: string[]; courts: { division: string; index: number; court: string }[] } {
   const theirs = sanitizedMatchCourts(server.matchCourts), mine = sanitizedMatchCourts(local.matchCourts) || {}, before = sanitizedMatchCourts(base.matchCourts) || {};
   const out: MatchCourts = {}, courts: { division: string; index: number; court: string }[] = [];
+  const stayed = new Set<string>();
   let conflict = false;
   for (const division of new Set([...Object.keys(theirs || {}), ...Object.keys(mine), ...Object.keys(before)])) {
     const matches = divisionList<KeyedMatch & { court?: unknown; done?: unknown }>(rebased.allMatches, division);
@@ -217,12 +220,15 @@ export function mergeMatchCourts({ server, local, base, rebased, own, held, mine
       const is = (m: KeyedMatch) => matchCourtKey(m) === key;
       const played = (m: KeyedMatch) => is(m) && (matchStarted(m) || claimedHere(m)), courtHere = here.find(is)?.court;
       let entry = s[key], ours = false;
+      // Finished on both: this device's result was replayed over the server's (`m` is `rebased`'s bout).
+      const replaced = (m: KeyedMatch & { done?: unknown }) => !!m.done && onServer.some(x => x.done && !held(x) && is(x) && matchSyncIdentity(x) === matchSyncIdentity(m) && scoreOf(x) !== scoreOf(m));
+      const theirsOnIt = (x: KeyedMatch & { done?: unknown }) => held(x) || (!!x.done && !matches.some(m => is(m) && matchSyncIdentity(m) === matchSyncIdentity(x) && replaced(m)));
       const playedHere = s[key] !== b[key] && s[key] !== l[key] && here.some(played) && matches.some(played)
-        && !onServer.some(m => is(m) && (m.done || held(m))) && !drawnElsewhere(local, rebased, division, key);
-      if (playedHere && matches.some(m => is(m) && m.court !== courtHere)) { ours = conflict = true; entry = l[key]; }
+        && !onServer.some(m => is(m) && theirsOnIt(m)) && !drawnElsewhere(local, rebased, division, key);
+      if (playedHere && matches.some(m => is(m) && m.court !== courtHere)) { ours = true; stayed.add(String(courtHere)); entry = l[key]; }
       else if (l[key] !== b[key] && l[key] !== s[key]) {
         if (!l[key]) ours = cleared || (s[key] === b[key] && here.some(m => { const series = tiebreakSeriesKey(m); return !!series && key.startsWith(series); }));
-        else if (s[key] !== b[key] || onServer.some(m => is(m) && (matchStarted(m) || held(m))) || drawnElsewhere(local, rebased, division, key)) conflict = true;
+        else if (s[key] !== b[key] || onServer.some(m => is(m) && (m.done ? theirsOnIt(m) : matchStarted(m) || held(m))) || drawnElsewhere(local, rebased, division, key)) conflict = true;
         else ours = true;
         if (ours) entry = l[key];
       }
@@ -232,12 +238,12 @@ export function mergeMatchCourts({ server, local, base, rebased, own, held, mine
       matches.forEach((m, index) => {
         if (!is(m)) return;
         const id = m.done ? matchSyncIdentity(m) : '', same = (x: KeyedMatch) => is(x) && matchSyncIdentity(x) === id;
-        const finishedHere = m.done ? !onServer.some(x => x.done && same(x)) && here.find(x => x.done && same(x)) : null;
+        const finishedHere = m.done ? (replaced(m) || !onServer.some(x => x.done && same(x))) && here.find(x => x.done && same(x)) : null;
         const to = m.done ? finishedHere && finishedHere.court : court;
         if (to && m.court !== to) courts.push({ division, index, court: String(to) });
       });
     }
     if (Object.keys(entries).length) out[division] = entries;
   }
-  return { matchCourts: theirs || Object.keys(out).length ? out : undefined, conflict, courts };
+  return { matchCourts: theirs || Object.keys(out).length ? out : undefined, conflict, stayed: [...stayed], courts };
 }

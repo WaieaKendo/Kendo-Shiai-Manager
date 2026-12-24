@@ -617,9 +617,10 @@ function ksmKeepDrawnTeamAssignments(st?,serverTeams?,replayed?,conflicts?){
  * match; its courts are written on the rebased matches and a court left on a match that is now elsewhere gets its next one.
  * `replayed`: the divisions replayStructuralEdit() copied over from this device, or false. Nothing is written without moves.
  */
+/** Returns the courts on which a match being played here stayed, though the server had moved it (noteMergeConflicts()). */
 function ksmMergeMatchCourts(rebased?,localPayload?,basePayload?,serverPayload?,replayed?,court?,conflicts?){
   const local=localPayload?.state,base=basePayload?.state,server=serverPayload?.state||{},st=rebased.state;
-  if(!local||!base||!(local.matchCourts||base.matchCourts||server.matchCourts))return;
+  if(!local||!base||!(local.matchCourts||base.matchCourts||server.matchCourts))return [];
   // This device's draw: replayed, or a grand champion's the server did not have (ksmCarryGrandChampionDraws()).
   const own=Object.keys(st.allMatches||{}).filter(d=>(Array.isArray(replayed)&&replayed.includes(d))||(!server.allMatches?.[d]?.length&&st.allMatches[d]?.length));
   const merged=KSMEngine.mergeMatchCourts({server,local,base,rebased:st,own,held:m=>!!claimHeldByOther(m),mine:m=>claimIsMine(m.scoredBy)&&claimIsFresh(m.scoredBy)});
@@ -637,12 +638,16 @@ function ksmMergeMatchCourts(rebased?,localPayload?,basePayload?,serverPayload?,
     if(playing>=0)st.courtState[c]={...cs,index:playing};
     else if(c===court||(m&&!m.done&&!matchBelongsToCourtInState(st,m,c)))st.courtState[c]={...cs,index:nextReadyIndexInState(st,cs.division,c)};
   });
+  return merged.stayed;
 }
-function noteMergeConflicts(conflicts?){
-  if(!conflicts.length)return;
-  const message=`Changed on another device at the same time, their version was kept: ${conflicts.join(', ')}`;
-  writeCloudDiagnosticsState({stage:'Edit conflict: server version kept',mergeConflicts:conflicts});
-  showKsmToast(message,10000,true);
+function noteMergeConflicts(conflicts?,stayed=[]){
+  // One toast: a second one would replace the first.
+  const messages=stayed.map(c=>`Match stayed on Court ${c}: it was already being played.`);
+  if(conflicts.length){
+    messages.unshift(`Changed on another device at the same time, their version was kept: ${conflicts.join(', ')}${stayed.length?'.':''}`);
+    writeCloudDiagnosticsState({stage:'Edit conflict: server version kept',mergeConflicts:conflicts});
+  }
+  if(messages.length)showKsmToast(messages.join(' '),10000,true);
 }
 // Issue #25: a division rename touches divisions, divisionTypes, divisionCourts and competitors,
 // which the merge above treats as separate values: merged one by one, a rename could be split (the
@@ -802,7 +807,7 @@ export function rebaseLocalPayloadOnRecord(localPayload?,serverRecord?,originalB
     for(const key of ['courtActionHistory','courtRedoHistory'])if(rebased.state[key]?.[c])rebased.state[key][c]=rebased.state[key][c].filter(keep)});
   {const renames=rebaseDivisionRenamesForMerge(rebased,localPayload,basePayload,serverRecord.payload);
     const replayed=!renames.blocked.length&&(replayStructuralEdit(rebased,renames.local,renames.base,renames.server) as any),conflicts=mergeLocalEditsThreeWay(rebased,renames.local,renames.base,replayed);
-    ksmMergeMatchCourts(rebased,renames.local,renames.base,renames.server,replayed,court,conflicts);noteMergeConflicts(conflicts);
+    const stayed=ksmMergeMatchCourts(rebased,renames.local,renames.base,renames.server,replayed,court,conflicts);noteMergeConflicts(conflicts,stayed);
     noteDivisionRenamesRefused(renames.refused);noteStructuralEditBlockedByRename(renames.blocked);dropOrphanedDivisionStructure(rebased,serverRecord.payload);}
   rebased.savedAt=new Date().toISOString();
   return rebased;
