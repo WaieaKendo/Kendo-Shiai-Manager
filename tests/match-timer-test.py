@@ -43,6 +43,89 @@ def check_layout(app):
     assert all(b['x'] >= timer['x'] - 1 and b['right'] <= timer['right'] + 1 for b in layout['buttons']), layout
 
 
+def bout(app):
+    return app.page.evaluate("() => { const m = KSMTest.prepareCourt('A'); return [m.type, m.position || '']; }")
+
+
+def check_team_time(browser):
+    """#211: a set Team match time is every team bout's clock, in every round."""
+    page = browser.new_page()
+    page.clock.install()
+    team = KsmApp.local(page, 'Team time')
+    team.set_timer_lengths(timeFinal='5:00', timeEncho='1:30')
+    team.configure([{'team': True, 'format': '3-Person Team', 'tournament': 'Single Elimination', 'teams': 2, 'court': 'A'}])
+    team.open_court('A')
+    check(team, '5:00')  # blank: the Final's own time, as before
+    team.set_timer_lengths(timeTeam='4')
+    team.open_court('A')
+    assert bout(team)[0] == 'teamPosition'
+    check(team, '4:00')  # an unstarted clock picks it up, over the Final time
+    team.timer_now = datetime.now()
+    page.clock.set_fixed_time(team.timer_now)
+    team.click('timer-toggle')
+    advance(team, 5000)
+    check(team, '3:55', 'Running')
+    team.click('timer-toggle')
+    team.set_timer_lengths(timeTeam='2:00')
+    team.open_court('A')
+    check(team, '3:55')  # a started clock keeps its length
+    for _ in range(3):  # three drawn bouts: a team playoff decides the Final
+        team.next_match(settle=True)
+    assert bout(team) == ['teamPlayoff', 'Team Playoff']
+    check(team, '2:00')
+    team.click('timer-toggle')
+    advance(team, 121000, sleeping=True)
+    check(team, '0:00', 'TIME', True)  # a tied playoff offers Encho
+    team.click('timer-encho')
+    check(team, '1:30', 'Running')  # Encho stays timeEncho
+    team.close()
+
+    stages = dict(timeQuarterfinal='0:40', timeSemifinal='0:50', timeFinal='1:00', timeTeam='2:00')
+    for fmt, teams, kind in [('3-Person Team', 8, 'teamPosition'), ('5-Person Team', 4, 'teamPosition'), ('Kachinuki', 2, 'kachinuki')]:
+        app = KsmApp.local(browser.new_page(), f'{fmt} {teams}')
+        app.set_timer_lengths(**stages)
+        app.configure([{'team': True, 'format': fmt, 'tournament': 'Single Elimination', 'teams': teams, 'court': 'A'}])
+        app.open_court('A')
+        assert bout(app)[0] == kind
+        check(app, '2:00')
+        app.close()
+
+    robin = KsmApp.local(browser.new_page(), 'Daihyosen time')
+    robin.answers['Create Staff password'] = ''  # offline harness: saves stay local
+    robin.set_timer_lengths(timeTeam='2:00')
+    robin.configure([{'team': True, 'format': '3-Person Team', 'tournament': 'Round Robin', 'teams': 3, 'court': 'A'}])
+    wins = {frozenset(pair): pair[0] for pair in [('Team A', 'Team B'), ('Team B', 'Team C'), ('Team C', 'Team A')]}
+    for _ in range(9):  # three teams level (as daihyosen-label-test.py)
+        m = robin.page.evaluate("() => { const m = KSMTest.prepareCourt('A'); return [m.teamWhite, m.teamRed, m.position]; }")
+        pts = [['W' if wins[frozenset(m[:2])] == m[0] else 'R', 'M']] if m[2] == 'Senpo' else []
+        robin.page.evaluate('pts => KSMTest.play(pts)', pts)
+    robin.open_court('A')
+    assert bout(robin) == ['teamPlayoff', 'Daihyosen']
+    check(robin, '2:00')
+    robin.close()
+
+
+def check_exhibition_time(browser):
+    """#211: an exhibition keeps the Regular time when a Team match time is set."""
+    app = KsmApp.local(browser.new_page(), 'Exhibition time')
+    app.set_timer_lengths(timeTeam='2:00')
+    app.configure([{'name': 'Open', 'format': 'Round Robin', 'court': 'A', 'entrants': people('E')}])
+    app.nav('setup')
+    app.page.select_option(sel('exhibition-enabled'), label='Enabled')
+    app.nav('registration')
+    app.click('reg-tab-exhibition')
+    app.click('exhibition-add')
+    row = app.page.locator(sel('exhibition-row')).last
+    for side, person in (('white', 'Sensei Ono'), ('red', 'Sensei Ida')):
+        row.locator(sel(f'exhibition-{side}')).fill(person)
+        row.locator(sel(f'exhibition-{side}')).press('Tab')
+    app.generate()
+    app.open_court('B')
+    assert app.page.evaluate("KSMTest.prepareCourt('B').type") == 'exhibition'
+    check(app, '3:00')
+    app.close()
+
+
 def main():
     problems = []
     with local_worker() as base, sync_playwright() as p:
@@ -53,13 +136,13 @@ def main():
             {'name': 'Pool', 'format': 'Round Robin', 'court': 'A', 'entrants': people('P')},
             {'name': 'Final', 'format': 'Single Elimination', 'court': 'B', 'entrants': people('F', 2)},
         ])
-        defaults = {'timeRegular': '3:00', 'timeQuarterfinal': '', 'timeSemifinal': '', 'timeFinal': '', 'timeEncho': '3:00', 'court1TimerSound': 'whistle01', 'court2TimerSound': 'whistle02', 'court1TimerEnabled': 'On', 'court2TimerEnabled': 'On'}
+        defaults = {'timeRegular': '3:00', 'timeQuarterfinal': '', 'timeSemifinal': '', 'timeFinal': '', 'timeTeam': '', 'timeEncho': '3:00', 'court1TimerSound': 'whistle01', 'court2TimerSound': 'whistle02', 'court1TimerEnabled': 'On', 'court2TimerEnabled': 'On'}
         assert all(director.payload()['setup'][k] == v for k, v in defaults.items())
         # Shorthand is accepted (it used to be cleared): "5" is 5:00, "2:3" is 2:03, "4:" is 4:00.
-        director.set_timer_lengths(timeQuarterfinal='5', timeSemifinal='2:3', timeFinal='4:')
-        shorthand = {k: director.page.input_value(sel(f'setup-{k}')) for k in ('timeQuarterfinal', 'timeSemifinal', 'timeFinal')}
-        assert shorthand == {'timeQuarterfinal': '5:00', 'timeSemifinal': '2:03', 'timeFinal': '4:00'}, shorthand
-        lengths = dict(timeRegular='0:30', timeQuarterfinal='0:40', timeSemifinal='0:50', timeFinal='1:00', timeEncho='')
+        director.set_timer_lengths(timeQuarterfinal='5', timeSemifinal='2:3', timeFinal='4:', timeTeam='4')
+        shorthand = {k: director.page.input_value(sel(f'setup-{k}')) for k in ('timeQuarterfinal', 'timeSemifinal', 'timeFinal', 'timeTeam')}
+        assert shorthand == {'timeQuarterfinal': '5:00', 'timeSemifinal': '2:03', 'timeFinal': '4:00', 'timeTeam': '4:00'}, shorthand
+        lengths = dict(timeRegular='0:30', timeQuarterfinal='0:40', timeSemifinal='0:50', timeFinal='1:00', timeTeam='0:45', timeEncho='')  # individuals ignore timeTeam
         director.set_timer_lengths(**lengths)
         director.configure_timer_sound('A', 'whistle02')
         director.configure_timer_sound('B', 'whistle01')
@@ -234,6 +317,8 @@ def main():
             stage.open_court('A')
             check(stage, expected)
             stage.close()
+        check_team_time(browser)
+        check_exhibition_time(browser)
         assert not problems, '\n'.join(problems)
         browser.close()
     print('PASS match timer: controls, reset, reload, sleep, point/hansoku, TIME and court TV flashes, unlimited encho, final fallback, local-only runtime, Setup sync and legacy defaults')
