@@ -27,6 +27,11 @@ export function individualMatchReady(m: HelperMatch | null | undefined): boolean
   return !!(m.white && m.red);
 }
 
+/** A single elimination bout whose players are not both known yet (or a bye's): no court opens it or stays on it (#210). */
+export function waitsForPlayers(m: HelperMatch & { singleElim?: unknown } | null | undefined): boolean {
+  return !!m && !!m.singleElim && !m.done && !individualMatchReady(m);
+}
+
 /** Whether `match` is an individual pool tiebreak (not a championship match). */
 export function isIndividualPoolTiebreakMatch(match: HelperMatch | null | undefined): boolean {
   return !!(match && match.type === 'individual' && match.tiebreak && !match.championship && match.pool);

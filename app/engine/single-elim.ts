@@ -307,6 +307,12 @@ export function sideLabelGeneric(side: SingleElimSource | null | undefined, comp
   return 'TBD';
 }
 
+/** The divisions (keys) whose winners a match waits for on its own sides, Red's first; [] when none. */
+export function pendingMatchSources(match: { singleElim?: boolean | undefined; elimNodeId?: string | undefined }, comps: readonly (SingleElimEntrant | null | undefined)[], nodes: readonly SingleElimNode[]): string[] {
+  const node = match.singleElim ? nodes.find(n => n.id === match.elimNodeId) : null;
+  return [node?.left, node?.right].flatMap(s => { const c = s?.team ? comps[s.team - 1] : null; return isPendingPlace(c) ? [c!.winnerOf!] : []; });
+}
+
 /** 'Winner of <division>' for a match's side that is a pending place ('white': its node's right side), '' for any other. */
 export function pendingMatchSideLabel(match: { singleElim?: boolean | undefined; elimNodeId?: string | undefined }, side: 'white' | 'red', comps: readonly (SingleElimEntrant | null | undefined)[] | null | undefined, nodes: readonly SingleElimNode[] | null | undefined): string {
   const node = match.singleElim ? nodes?.find(n => n.id === match.elimNodeId) : null, source = side === 'white' ? node?.right : node?.left;

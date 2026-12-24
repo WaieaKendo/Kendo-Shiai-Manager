@@ -10,7 +10,7 @@
 import { Fragment, useEffect, useState, useSyncExternalStore } from 'react';
 import {
   EMPTY_GRAND_CHAMPION_SETUP, GC_AWARD_OPTIONS, GC_COURT_OPTIONS, GC_FORMAT_OPTIONS, GC_MULTIPLE, GC_TEXTS,
-  gcMoveLabel, gcRemoveLabel, gcSourceRemoveLabel, gcSwapLabel, grandChampionBracket, grandChampionControls, grandChampionSourceOptions, grandChampionStatus,
+  gcMoveLabel, gcRemoveLabel, gcSourceRemoveLabel, gcSwapLabel, grandChampionBracket, grandChampionControls, grandChampionFixed, grandChampionFixedTip, grandChampionSourceOptions, grandChampionStatus,
   type GcBracketSide, type GrandChampionRowInput, type GrandChampionSetupInput,
 } from './grand-champion-model.ts';
 
@@ -38,9 +38,9 @@ const snapshot = () => gcWindow().ksmGrandChampionSetupInput ?? EMPTY_GRAND_CHAM
 /**
  * The bracket the draw makes from the divisions' order (same template as the draw). Tap a division,
  * then another, to swap their places (ksmSwapGrandChampionSources); tapping the picked one again
- * cancels. Fixed (plain text) once drawn or read-only. Each slot shows who plays for it once known.
+ * cancels. Fixed (plain text) once started or read-only. Each slot shows who plays for it once known.
  */
-function Bracket({ input, row, editable, drawnTip, run }: { input: GrandChampionSetupInput; row: GrandChampionRowInput; editable: boolean; drawnTip?: string | undefined; run: (r: string | null | undefined) => void }) {
+function Bracket({ input, row, editable, fixedTip, run }: { input: GrandChampionSetupInput; row: GrandChampionRowInput; editable: boolean; fixedTip?: string | undefined; run: (r: string | null | undefined) => void }) {
   const [picked, setPicked] = useState<string | null>(null);
   // What the live hint says after a swap (until the next tap).
   const [swapped, setSwapped] = useState<string | null>(null);
@@ -66,7 +66,7 @@ function Bracket({ input, row, editable, drawnTip, run }: { input: GrandChampion
     if (s.kind === 'winner') return <div key={i} className="setup-gc-slot setup-gc-slot-from">Winner {s.ref}</div>;
     if (s.kind === 'bye') return <div key={i} className="setup-gc-slot setup-gc-slot-from">{GC_TEXTS.bracketBye}</div>;
     const body = <><span className="setup-gc-slot-num">{s.index + 1}</span><span className="setup-gc-slot-name">{s.name}</span>{s.player && <span className="setup-gc-slot-player">{s.player}</span>}</>;
-    if (!editable) return <div key={i} className="setup-gc-slot" title={drawnTip} data-testid="grand-champion-slot" data-division={s.key}>{body}</div>;
+    if (!editable) return <div key={i} className="setup-gc-slot" title={fixedTip} data-testid="grand-champion-slot" data-division={s.key}>{body}</div>;
     return (
       <button key={i} type="button" className={`setup-gc-slot${pick === s.key ? ' setup-gc-slot-picked' : ''}`} aria-pressed={pick === s.key}
         aria-label={gcSwapLabel({ number: s.index + 1, match, division: s.name, player: s.player }, pick ? nameOf(pick) : null)} onClick={() => tap(s.key)} data-testid="grand-champion-slot" data-division={s.key}>{body}</button>
@@ -96,7 +96,7 @@ function Card({ input, row }: { input: GrandChampionSetupInput; row: GrandChampi
   const [error, setError] = useState<string | null>(null);
   const can = grandChampionControls(input, row), status = grandChampionStatus(row), w = gcWindow();
   const run = (result: string | null | undefined) => setError(result || null);
-  const drawnTip = row.drawn && !input.readOnly ? GC_TEXTS.drawnTip : undefined;
+  const fixedTip = grandChampionFixed(row) && !input.readOnly ? grandChampionFixedTip(row) : undefined;
   const select = (field: 'format' | 'court' | 'awardMode', label: string, options: readonly (readonly [string, string])[], enabled: boolean, tip?: string) => (
     <div className="field">
       <label>{label}</label>
@@ -117,8 +117,8 @@ function Card({ input, row }: { input: GrandChampionSetupInput; row: GrandChampi
             onBlur={e => { if (e.target.value !== row.name) run(w.ksmUpdateGrandChampion?.(row.id, { name: e.target.value })); }}
             onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
         </div>
-        {select('format', 'Format', GC_FORMAT_OPTIONS, can.format, drawnTip || (row.sources.length <= 2 ? GC_TEXTS.formatTwoTip : undefined))}
-        {select('court', 'Court', GC_COURT_OPTIONS, can.court, drawnTip)}
+        {select('format', 'Format', GC_FORMAT_OPTIONS, can.format, fixedTip || (row.sources.length <= 2 ? GC_TEXTS.formatTwoTip : undefined))}
+        {select('court', 'Court', GC_COURT_OPTIONS, can.court, fixedTip)}
         {select('awardMode', 'Awards', GC_AWARD_OPTIONS, can.awards)}
       </div>
       <div className="field">
@@ -127,12 +127,12 @@ function Card({ input, row }: { input: GrandChampionSetupInput; row: GrandChampi
           {chosen.map(o => (
             <span key={o.key} className={`setup-gc-chip${o.missing ? ' setup-gc-missing' : ''}`} data-testid="grand-champion-chip" data-division={o.key}>
               {o.name}{o.missing ? ` ${GC_TEXTS.missing}` : ''}
-              <button type="button" disabled={!can.sources} title={!can.sources ? drawnTip : undefined} aria-label={gcSourceRemoveLabel(o.name, row.name)}
+              <button type="button" disabled={!can.sources} title={!can.sources ? fixedTip : undefined} aria-label={gcSourceRemoveLabel(o.name, row.name)}
                 onClick={() => run(w.ksmToggleGrandChampionSource?.(row.id, o.key, false))} data-testid="grand-champion-source-remove">×</button>
             </span>
           ))}
           {open.length > 0 && (
-            <select value="" disabled={!can.sources} title={!can.sources ? drawnTip : undefined} aria-label={`${GC_TEXTS.sourceAdd} — ${row.name}`} data-testid="grand-champion-source-add"
+            <select value="" disabled={!can.sources} title={!can.sources ? fixedTip : undefined} aria-label={`${GC_TEXTS.sourceAdd} — ${row.name}`} data-testid="grand-champion-source-add"
               onChange={e => { if (e.target.value) run(w.ksmToggleGrandChampionSource?.(row.id, e.target.value, true)); }}>
               <option value="">{GC_TEXTS.sourceAdd}</option>
               {open.map(o => <option key={o.key} value={o.key}>{o.name}</option>)}
@@ -140,14 +140,14 @@ function Card({ input, row }: { input: GrandChampionSetupInput; row: GrandChampi
           )}
         </div>
       </div>
-      <Bracket input={input} row={row} editable={can.sources} drawnTip={drawnTip} run={run} />
+      <Bracket input={input} row={row} editable={can.sources} fixedTip={fixedTip} run={run} />
       {GC_MULTIPLE && (
         <span className="setup-division-moves">
           <button type="button" className="setup-move-btn" disabled={input.readOnly || !row.move.up} aria-label={gcMoveLabel(row.name, 'up')} title={gcMoveLabel(row.name, 'up')}
             onClick={() => w.ksmMoveGrandChampion?.(row.id, 'up')} data-testid="grand-champion-up">↑</button>
           <button type="button" className="setup-move-btn" disabled={input.readOnly || !row.move.down} aria-label={gcMoveLabel(row.name, 'down')} title={gcMoveLabel(row.name, 'down')}
             onClick={() => w.ksmMoveGrandChampion?.(row.id, 'down')} data-testid="grand-champion-down">↓</button>
-          <button type="button" className="setup-move-btn" disabled={!can.remove} aria-label={gcRemoveLabel(row.name)} title={!can.remove ? drawnTip : gcRemoveLabel(row.name)}
+          <button type="button" className="setup-move-btn" disabled={!can.remove} aria-label={gcRemoveLabel(row.name)} title={!can.remove ? fixedTip : gcRemoveLabel(row.name)}
             onClick={() => w.ksmRemoveGrandChampion?.(row.id)} data-testid="grand-champion-remove">{GC_TEXTS.remove}</button>
         </span>
       )}
@@ -161,9 +161,9 @@ function Card({ input, row }: { input: GrandChampionSetupInput; row: GrandChampi
   );
 }
 
-/** One grand champion (GC_MULTIPLE false): Enabled adds the match, Disabled removes it (not once drawn). */
+/** One grand champion (GC_MULTIPLE false): Enabled adds the match, Disabled removes it (not once it has started, or a pool is drawn). */
 function EnabledSwitch({ input }: { input: GrandChampionSetupInput }) {
-  const w = gcWindow(), on = input.rows.length > 0, drawn = input.rows.some(r => r.drawn);
+  const w = gcWindow(), on = input.rows.length > 0, fixed = input.rows.some(grandChampionFixed);
   const change = (value: string) => {
     if (value === GC_TEXTS.enabled && !on) w.ksmAddGrandChampion?.();
     if (value === GC_TEXTS.disabled) input.rows.forEach(r => w.ksmRemoveGrandChampion?.(r.id));
@@ -171,7 +171,7 @@ function EnabledSwitch({ input }: { input: GrandChampionSetupInput }) {
   return (
     <div className="field">
       <label>{GC_TEXTS.enabledLabel}</label>
-      <select value={on ? GC_TEXTS.enabled : GC_TEXTS.disabled} disabled={input.readOnly || drawn} title={drawn && !input.readOnly ? GC_TEXTS.enabledDrawnTip : undefined}
+      <select value={on ? GC_TEXTS.enabled : GC_TEXTS.disabled} disabled={input.readOnly || fixed} title={fixed && !input.readOnly ? GC_TEXTS.enabledFixedTip : undefined}
         onChange={e => change(e.target.value)} data-testid="grand-champion-enabled">
         <option>{GC_TEXTS.enabled}</option>
         <option>{GC_TEXTS.disabled}</option>

@@ -42,7 +42,7 @@ export interface GrandChampionRowInput {
 }
 
 export interface GrandChampionSetupInput {
-  /** Some row is drawn (its divisions, format and court are fixed): the Setup note says so. */
+  /** Some row has started, or is a drawn pool (its divisions, format and court are fixed): the Setup note says so. */
   locked: boolean;
   readOnly: boolean;
   /** The enabled individual divisions, in running order: the possible sources. */
@@ -61,11 +61,11 @@ export const GC_TEXTS = {
   decide: 'Decide…',
   remove: '×',
   missing: '(not in use)',
-  locked: 'A drawn grand champion match is fixed: its divisions, format and court. Its name and awards can still change.',
+  locked: 'A grand champion match that has started is fixed: its divisions, format and court. Its name and awards can still change.',
   enabledLabel: 'Grand champion',
   enabled: 'Enabled',
   disabled: 'Disabled',
-  enabledDrawnTip: 'The grand champion match is drawn: it can no longer be switched off.',
+  enabledFixedTip: 'The grand champion match has started: it can no longer be switched off.',
   sourcesLabel: 'Divisions',
   bracketLabel: 'Bracket',
   bracketHint: 'Tap a division, then another to swap their places.',
@@ -73,7 +73,8 @@ export const GC_TEXTS = {
   bracketBye: 'Bye',
   bracketSwapped: (a: string, b: string) => `Swapped ${a} and ${b}.`,
   sourceAdd: '＋ Add division',
-  drawnTip: 'Fixed: this grand champion match is drawn (its divisions finished). Its name and awards can still change.',
+  fixedTip: 'Fixed: this grand champion match has started. Its name and awards can still change.',
+  fixedPoolTip: 'Fixed: this grand champion match is drawn (its divisions finished). Its name and awards can still change.',
   formatTwoTip: 'Two divisions always play one match: the format matters from three.',
 } as const;
 /**
@@ -96,10 +97,16 @@ export interface GrandChampionControls {
   remove: boolean;
 }
 
+type Fixable = Pick<GrandChampionRowInput, 'sources' | 'format' | 'drawn' | 'started'>;
+const isPool = (row: Pick<GrandChampionRowInput, 'sources' | 'format'>) => row.format === 'Round Robin' && row.sources.length > 2;
+/** The divisions, format and court are fixed: a bracket once its first match has started (#210), a pool of winners once it is drawn. */
+export const grandChampionFixed = (row: Fixable): boolean => row.started || (row.drawn && isPool(row));
+/** Why a fixed row's controls are disabled. */
+export const grandChampionFixedTip = (row: Fixable): string => row.started ? GC_TEXTS.fixedTip : GC_TEXTS.fixedPoolTip;
+
 /** Which controls of a row can be used (true: enabled). */
-export function grandChampionControls(input: Pick<GrandChampionSetupInput, 'readOnly'>, row: Pick<GrandChampionRowInput, 'sources' | 'drawn'>): GrandChampionControls {
-  // A drawn row is fixed (its divisions, format and court); one not drawn yet stays editable after generation.
-  const edit = !input.readOnly, structure = edit && !row.drawn;
+export function grandChampionControls(input: Pick<GrandChampionSetupInput, 'readOnly'>, row: Fixable): GrandChampionControls {
+  const edit = !input.readOnly, structure = edit && !grandChampionFixed(row);
   return { name: edit, sources: structure, format: structure && row.sources.length > 2, court: structure, awards: edit, remove: structure };
 }
 
@@ -121,6 +128,7 @@ export function grandChampionStatus(row: GrandChampionRowInput): { tone: 'info' 
   if (row.complete && row.champion) return { tone: 'done', text: `Grand Champion: ${row.champion}` };
   if (row.unavailable?.length) return { tone: 'warn', text: `${row.unavailable.join(', ')}: the runner-up chosen to play is not there. Choose again (Withdraw a player…).` };
   if (row.duplicates.length) return { tone: 'warn', text: `The same person won ${row.duplicates.join(', ')} and an earlier division: choose who plays.` };
+  if (row.drawn && row.waiting.length) return { tone: 'info', text: `On Court ${row.court}. Waiting for ${row.waiting.join(', ')}` };
   const entrants = row.entrants.filter((e): e is GrandChampionEntrantView => !!e);
   if (row.drawn) return { tone: 'info', text: `${row.started ? 'Playing' : 'Ready'} on Court ${row.court}: ${entrants.map(plays).join(' vs ')}` };
   if (row.waiting.length) {

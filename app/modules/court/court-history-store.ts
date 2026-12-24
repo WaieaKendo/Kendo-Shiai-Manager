@@ -9,6 +9,7 @@ import {storeWrites} from '../app-state.ts';
 import {courtHistoryActions,dispatch,getState} from '../../store/index.ts';
 import {selectTournamentField} from '../selectors.ts';
 import {settingsMeta} from '../sync/cloud-session-and-autosave.ts';
+import {forgetReopenedHistory} from '../../engine/index.ts';
 import type {CourtHistoryEntry,StoreWrite} from '../../store/index.ts';
 type HistoryKey='courtActionHistory'|'courtRedoHistory'|'courtUndoLog';
 /** How many entries each court's Undo and Redo lists keep. */
@@ -54,4 +55,14 @@ export function ksmMoveCourtHistory(kind:'undo'|'redo',court:string,log:CourtHis
 export function ksmSetCourtHistories(type:'historyNormalized'|'historyForgotten',maps:Partial<Record<HistoryKey,Record<string,CourtHistoryEntry[]>>>){
   const writes=Object.entries(maps).map(([key,value])=>({path:['tournament',key],value}));
   if(writes.length)dispatch(courtHistoryActions[type]({writes},meta(null)));
+}
+/** Both courts' Undo and Redo lists lose the parts that touch these bouts of `div` (forgetReopenedHistory(), engine): a reopened match, or a grand champion place with another player. */
+export function ksmForgetBoutHistory(div:string,ids:string[],indexes:number[]){
+  const out:any={};
+  for(const key of ['courtActionHistory','courtRedoHistory'] as const)for(const c of ['A','B']){
+    const map=selectTournamentField(getState(),key as any) as any,stack=map?.[c];if(!Array.isArray(stack))continue;
+    const next=forgetReopenedHistory(stack,div,ids,indexes);
+    if(next!==stack)(out[key]||={...map})[c]=next;
+  }
+  ksmSetCourtHistories('historyForgotten',out);
 }

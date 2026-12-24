@@ -3,13 +3,13 @@
 // staff and scorekeepers (owner decision on #215); never a spectator. Individual single
 // elimination and championship brackets; a team bracket match is refused for now.
 import {getState,holdNotifications} from '../../store/index.ts';
-import {selectTournamentField,selectAllMatches,selectChampionshipNodes,selectSingleElimComps,selectSingleElimNodes} from '../selectors.ts';
-import {forgetReopenedHistory,planReopen,REOPEN_REMOVE,REOPEN_SET} from '../../engine/index.ts';
+import {selectAllMatches,selectChampionshipNodes,selectSingleElimComps,selectSingleElimNodes} from '../selectors.ts';
+import {planReopen,REOPEN_REMOVE,REOPEN_SET} from '../../engine/index.ts';
 import type {ReopenPlan} from '../../engine/index.ts';
 import {ksmSessionRole,criticalAutoSave} from '../sync/cloud-session-and-autosave.ts';
 import {matchSyncIdentity} from '../sync/sync-state-and-rebase.ts';
 import {claimHeldByOther,claimsApply,newClaim} from '../court/match-claim.ts';
-import {ksmSetCourtHistories} from '../court/court-history-store.ts';
+import {ksmForgetBoutHistory} from '../court/court-history-store.ts';
 import {ksmUpdateMatches} from '../court/match-writes.ts';
 import {ksmAdvanceBracket,ksmNodesWithWinners} from '../engine/structure-store.ts';
 import {syncChampionshipTemplate} from '../engine/engine-championship.ts';
@@ -43,16 +43,6 @@ function reopenSummary(div:string,nodeId:string):string{
   const list=found.plan.steps.map(x=>`• ${x.label}: ${x.white||'TBD'} vs ${x.red||'TBD'}${x.inProgress?' (being scored: its points are cleared)':''}`).join('\n');
   return `EDIT A FINISHED RESULT\n\nReopen ${found.plan.steps.length===1?'this match':`these ${found.plan.steps.length} matches`}? Their results are cleared, they must be scored again, and Undo cannot bring them back.\n\n${list}`;
 }
-// Both courts' Undo and Redo lists lose the parts that touch the reopened matches (forgetReopenedHistory(), engine).
-function forgetHistoryOf(div:string,ids:string[],indexes:number[]){
-  const out:any={};
-  for(const key of ['courtActionHistory','courtRedoHistory'] as const)for(const c of ['A','B']){
-    const map=selectTournamentField(getState(),key as any) as any,stack=map?.[c];if(!Array.isArray(stack))continue;
-    const next=forgetReopenedHistory(stack,div,ids,indexes);
-    if(next!==stack)(out[key]||={...map})[c]=next;
-  }
-  ksmSetCourtHistories('historyForgotten',out);
-}
 /**
  * Reopen the finished match of a bracket node and the later rounds it feeds. `ask` (the caller's confirmation) gets the
  * list of every match about to be reopened, and a false answer refuses with 'cancelled' before anything is written.
@@ -71,7 +61,7 @@ export function reopenBracketMatch(div:string,nodeId:string,ask?:(summary:string
     const ids=plan.steps.map(x=>matchSyncIdentity(before[x.index])).filter(Boolean) as string[];
     // The reopened match is the editor's while it is open (one scorer per match); later rounds are only reset.
     ksmUpdateMatches(div,plan.steps.map((x,i)=>({index:x.index,set:{...REOPEN_SET,wp:[],rp:[],...(i===0&&claimsApply()?{scoredBy:newClaim()}:{})},remove:[...REOPEN_REMOVE].filter(k=>!(i===0&&claimsApply()&&k==='scoredBy'))})));
-    forgetHistoryOf(div,ids,plan.steps.map(x=>x.index));
+    ksmForgetBoutHistory(div,ids,plan.steps.map(x=>x.index));
     if(kind==='singleElim'){
       // The nodes remember each winner; clear the reopened ones, then the sync fills sides and winners again.
       const nodes=(selectSingleElimNodes(getState())?.[div]||[]) as any[];

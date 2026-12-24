@@ -9,7 +9,7 @@ export type { PoolEntrant, SlottedPlayer, BuiltPool, PoolMatch, PoolNoShowMatch 
 export { readSettings, DEFAULT_SETTINGS, SETUP_KEYS, SETUP_SELECT_OPTIONS, isSetupKey, normalizeSetup, normalizeSetupValue } from './settings.ts';
 export { statusCycle, validationIssue } from './registration.ts';
 export {
-  isTeamMatch, teamPositionOrder, individualMatchReady, isIndividualPoolTiebreakMatch, directorMatchLabel,
+  isTeamMatch, teamPositionOrder, individualMatchReady, waitsForPlayers, isIndividualPoolTiebreakMatch, directorMatchLabel,
   matchBelongsToCourtInState,
 } from './match-helpers.ts';
 export type { HelperMatch } from './match-helpers.ts';
@@ -48,7 +48,7 @@ export type {
 export {
   singleElimBracketSize, protectedSeedQuadrant, singleElimSlotInfo, chooseBestSeedSlot, placeIndividualsForSingleElim,
   singleElimCourtFor, buildIndividualSingleElimMatches, indivSide, syncIndividualSingleElim, sideLabelGeneric,
-  isPendingPlace, hasWinnerSlots, fillWinnerSlots, placeBouts, pendingMatchSideLabel, carriedPlaceStarted, placesToCarry, putPlaces, strayMatches,
+  isPendingPlace, hasWinnerSlots, fillWinnerSlots, placeBouts, pendingMatchSideLabel, pendingMatchSources, carriedPlaceStarted, placesToCarry, putPlaces, strayMatches,
 } from './single-elim.ts';
 export type {
   SingleElimSource, SingleElimTemplateNode, SingleElimNode, SingleElimWinner, SingleElimEntrant, SlotInfo,
