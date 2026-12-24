@@ -33,7 +33,7 @@ export interface TournamentSetup {
   tName: string; tHost: string; tDate: string; tLocation: string; tCourts: string;
   teamEnabled: string; teamFormat: string; teamTournamentFormat: string; teamCourt: string; teamAwardMode: string;
   exhibitionEnabled: string; court1Refs: string; court2Refs: string; court1RedSide: string; court2RedSide: string;
-  timeRegular: string; timeQuarterfinal: string; timeSemifinal: string; timeFinal: string; timeEncho: string;
+  timeRegular: string; timeQuarterfinal: string; timeSemifinal: string; timeFinal: string; timeTeam: string; timeEncho: string;
   court1TimerSound: string; court2TimerSound: string; court1TimerEnabled: string; court2TimerEnabled: string;
   court1TvRedSide: string; court2TvRedSide: string;
 }
@@ -49,7 +49,7 @@ export const initialSettings: TournamentSetup = {
   teamEnabled: 'Enabled', teamFormat: '3-Person Team', teamTournamentFormat: 'Single Elimination', teamCourt: 'Both',
   teamAwardMode: 'top2', exhibitionEnabled: 'Disabled', court1Refs: '', court2Refs: '',
   court1RedSide: 'right', court2RedSide: 'right', timeRegular: '3:00', timeQuarterfinal: '', timeSemifinal: '',
-  timeFinal: '', timeEncho: '3:00', court1TimerSound: 'whistle01', court2TimerSound: 'whistle02',
+  timeFinal: '', timeTeam: '', timeEncho: '3:00', court1TimerSound: 'whistle01', court2TimerSound: 'whistle02',
   court1TimerEnabled: 'On', court2TimerEnabled: 'On', court1TvRedSide: 'right', court2TvRedSide: 'right',
 };
 
