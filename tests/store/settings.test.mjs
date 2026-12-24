@@ -43,9 +43,11 @@ test('the Setup fields: the snapshot order, the page\'s defaults and select opti
     if (tag === 'select') assert.deepEqual(SETUP_SELECT_OPTIONS[id], options(body).map(o => o.value), `the options of #${id}`);
     else assert.equal(SETUP_SELECT_OPTIONS[id], undefined, `#${id} is not a select`);
   }
-  // The order getSetupSnapshot() read the inputs in before PR 8.
+  // #211: the team match time sits between the Final's and Encho.
+  assert.deepEqual(SETUP_KEYS.slice(SETUP_KEYS.indexOf('timeFinal'), SETUP_KEYS.indexOf('timeEncho') + 1), ['timeFinal', 'timeTeam', 'timeEncho']);
+  // The order getSetupSnapshot() read the inputs in before PR 8 (without the fields added since).
   const before = fs.readFileSync(path.join(ROOT, 'tests/store/fixtures/setup-snapshot-ids-before.json'), 'utf8');
-  assert.deepEqual(JSON.parse(before), [...SETUP_KEYS]);
+  assert.deepEqual(JSON.parse(before), SETUP_KEYS.filter(k => k !== 'timeTeam'));
   const s = createKsmStore();
   // Since PR 9 the slice also holds the division lists (tests/store/divisions.test.mjs), since PR 10 the people
   // (tests/store/people.test.mjs), since PR 11 the awards (tests/store/awards.test.mjs), since PR 12a the draw
@@ -127,10 +129,12 @@ test('the snapshot setup is byte-identical through the store for saved tournamen
   const fixture = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/store/fixtures/setup-4.0-save.json'), 'utf8'));
   const setups = [...savedSetups(), fixture.setup];
   assert.ok(setups.length >= 5, `saved Setups found: ${setups.length}`);
+  // The 4.0 save predates timeTeam (#211): it gains only that key, blank, in its place.
+  const fixtureNow = Object.fromEntries(Object.entries(fixture.setup).flatMap(e => e[0] === 'timeFinal' ? [e, ['timeTeam', '']] : [e]));
   for (const setup of setups) {
     const s = createKsmStore();
     s.dispatch(settingsLoaded(normalizeSetup(setup)));
-    assert.equal(JSON.stringify({ ...s.getState().tournament.settings }), JSON.stringify(setup));
+    assert.equal(JSON.stringify({ ...s.getState().tournament.settings }), JSON.stringify(setup === fixture.setup ? fixtureNow : setup));
   }
 });
 
