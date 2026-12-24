@@ -27,9 +27,9 @@ STATUS_CLICKS = {'Registered': 0, 'Checked': 1, 'NoShow': 2}  # Registered -> Ch
 DEFAULT_PASSWORD = 'e2e-staff-pass'
 
 
-# The saved format the app understands (KSM_CLIENT_SCHEMA, app/js/01-team-divisions.js): the server refuses
+# The saved format the app understands (KSM_CLIENT_SCHEMA, app/modules/registration/team-divisions.ts): the server refuses
 # saves without it (src-worker.js MIN_CLIENT_SCHEMA), as from an app loaded before an update.
-CLIENT_SCHEMA = {'x-ksm-client-schema': '3'}
+CLIENT_SCHEMA = {'x-ksm-client-schema': re.search(r'KSM_CLIENT_SCHEMA\s*=\s*(\d+)', (Path(__file__).resolve().parents[1] / 'app' / 'modules' / 'registration' / 'team-divisions.ts').read_text()).group(1)}
 
 
 def app_path(tid, screen=None, court=None):
