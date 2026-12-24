@@ -10,7 +10,7 @@ Release 4.1.0 before the spring tournament.
 ## In progress
 
 - [ ] #261 Automatic backups and restore points (#288: nightly off-site copy; then admin-only Export/Import)
-- [ ] #13 Pending slots ("Winner of X") and a court that belongs to a match, not a division (the court is saved per match and staff move matches from Overview; left: pending slots)
+- [ ] #13 Pending slots ("Winner of X") and a court that belongs to a match, not a division (done: the court is saved per match, staff move matches from Overview, and a bracket place can wait for a division's winner, which #210 will use; left: automatic move to the next division (1.1), a running order per court (1.2), editing a finished result (1.8))
 
 ## Next, in order
 
