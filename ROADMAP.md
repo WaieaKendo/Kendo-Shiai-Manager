@@ -14,15 +14,14 @@ Release 4.1.0 before the spring tournament.
 ## Next, in order
 
 1. #91 Rename the production Worker. Needs a backup first.
-2. #212 Show the current match in the court queue
-3. #13 Pending slots ("Winner of X") and a court that belongs to a match, not a division
-4. #210 Grand champion: show it early and start ready bouts. Needs #13.
-5. #208 Grand champion split across both courts. Needs #13.
-6. #119 Center court for finals. Needs #13.
-7. #218 Bracket tree view (one layout shared with #217 and #63)
-8. #184 Replay a real tournament day
-9. #214 Instant TV updates from a court tab
-10. #211 Team match time
+2. #13 Pending slots ("Winner of X") and a court that belongs to a match, not a division
+3. #210 Grand champion: show it early and start ready bouts. Needs #13.
+4. #208 Grand champion split across both courts. Needs #13.
+5. #119 Center court for finals. Needs #13.
+6. #218 Bracket tree view (one layout shared with #217 and #63)
+7. #184 Replay a real tournament day
+8. #214 Instant TV updates from a court tab
+9. #211 Team match time
 
 ## 4.1.0, not yet ordered
 
@@ -49,4 +48,5 @@ Release 4.1.0 before the spring tournament.
 - [x] #216 Team substitutes
 - [x] #219 A team bracket match is done only once it is decided
 - [x] #217 Show the court in the bracket dialog
+- [x] #212 Show the current match in the court queue
 - [x] #200 Place team events in a court's division order
