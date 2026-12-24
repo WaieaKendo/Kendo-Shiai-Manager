@@ -50,7 +50,7 @@ export function readSettings(setup?: unknown): TournamentSettings {
 export const SETUP_KEYS = [
   'tName', 'tHost', 'tDate', 'tLocation', 'tCourts', 'teamEnabled', 'teamFormat', 'teamTournamentFormat', 'teamCourt',
   'teamAwardMode', 'exhibitionEnabled', 'court1Refs', 'court2Refs', 'court1RedSide', 'court2RedSide', 'timeRegular',
-  'timeQuarterfinal', 'timeSemifinal', 'timeFinal', 'timeEncho', 'court1TimerSound', 'court2TimerSound',
+  'timeQuarterfinal', 'timeSemifinal', 'timeFinal', 'timeTeam', 'timeEncho', 'court1TimerSound', 'court2TimerSound',
   'court1TimerEnabled', 'court2TimerEnabled', 'court1TvRedSide', 'court2TvRedSide',
 ] as const;
 

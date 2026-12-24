@@ -2,6 +2,7 @@ import {getState} from '../../store/index.ts';
 import {selectCurrentCourt,selectCurrentIndex,selectMatches,selectScore,selectTeamBracketNodes} from '../selectors.ts';
 import {renderAll} from './court-context-and-pool-editing.ts';
 import {matchRequiresWinner} from './court-scoring-and-history.ts';
+import {isTeamMatch} from './court-match-order.ts';
 import {matchBelongsToCourt} from '../engine/engine-generation.ts';
 import {isReadOnlySession} from '../session/staff-session-and-library.ts';
 import {saveSetup} from '../setup/division-setup.ts';
@@ -11,7 +12,7 @@ import {matchSyncIdentity} from '../sync/sync-state-and-rebase.ts';
 // Only configuration enters SetupSnapshot. Running timers live in the React court island.
 export function ksmNormalizeTimerSettings(data){
   const out:Record<string,string>={};
-  ['timeRegular','timeQuarterfinal','timeSemifinal','timeFinal','timeEncho'].forEach(id=>{
+  ['timeRegular','timeQuarterfinal','timeSemifinal','timeFinal','timeTeam','timeEncho'].forEach(id=>{
     const fallback=id==='timeRegular'||id==='timeEncho'?'3:00':'';
     let value=typeof data[id]==='string'?data[id].trim():null;
     // Shorthand: "5" or "5:" is 5:00, "2:3" is 2:03 (it used to be cleared).
@@ -50,6 +51,6 @@ export function ksmMatchTimerInput(){
   const ms=value=>{if(!value)return 0;const [minutes,seconds]=value.split(':').map(Number);return (minutes*60+seconds)*1000};
   // Unassigned local tournaments have one local autosave slot; cloud tournaments use their ID.
   return {tournamentId:cloudSession.tournamentId||'local',court,matchKey:matchSyncIdentity(m),
-    sound:settings[court==='B'?'court2TimerSound':'court1TimerSound'],enabled:settings[court==='B'?'court2TimerEnabled':'court1TimerEnabled']!=='Off',durationMs:ms(settings[field]||settings.timeRegular),enchoMs:ms(settings.timeEncho),
+    sound:settings[court==='B'?'court2TimerSound':'court1TimerSound'],enabled:settings[court==='B'?'court2TimerEnabled':'court1TimerEnabled']!=='Off',durationMs:ms((isTeamMatch(m)&&settings.timeTeam)||settings[field]||settings.timeRegular),enchoMs:ms(settings.timeEncho),
     tied:(selectScore(getState())?.W||[]).length===(selectScore(getState())?.R||[]).length,scored:(selectScore(getState())?.W||[]).length+(selectScore(getState())?.R||[]).length>0,requiresWinner:!!matchRequiresWinner(m)};
 }

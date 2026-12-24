@@ -128,6 +128,16 @@ const base = payload();
   check(diagnostics.some(d => (d.mergeConflicts || []).includes('Tournament name')), 'the conflict is recorded in diagnostics');
 }
 
+// The team match time (#211) merges like the other timer settings and has its own label.
+{
+  const timed = timeTeam => payload({ timeTeam });
+  const only = await run({ base: timed(''), local: timed('4:00'), conflicts: [payload({ timeTeam: '', tHost: 'Desk' })] });
+  check(only.saved.setup.timeTeam === '4:00' && only.saved.setup.tHost === 'Desk' && only.toasts.length === 0, 'a team match time change survives the conflict');
+  const both = await run({ base: timed(''), local: timed('4:00'), conflicts: [timed('2:00')] });
+  check(both.saved.setup.timeTeam === '2:00' && both.toasts.length === 1 && both.toasts[0].message.includes('Team match time'),
+    `team match time changed on both sides: the server value is kept and named: ${JSON.stringify(both.toasts)}`);
+}
+
 // Registration, division settings and awards.
 {
   const local = payload({}, {
