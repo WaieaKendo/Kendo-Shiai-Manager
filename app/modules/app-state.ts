@@ -142,6 +142,9 @@ wire('teamElimTeams',['tournament','teamElimTeams']);
 wire('currentByDivision',['tournament','currentByDivision']);
 wire('courtState',['tournament','courtState']);
 wire('courtActiveDivision',['tournament','courtActiveDivision']);
+// The matches moved to another court (#13): written only through app/modules/court/match-courts-store.ts or a load. Absent
+// (undefined, so not in the snapshot) until the first move.
+wire('matchCourts',['tournament','matchCourts']);
 // The court history (PR 13b): each court's Undo and Redo lists and the F30 Undo log are the `tournament` slice's, written
 // only through app/modules/court/court-history-store.js (court/actionRecorded, court/undo, court/redo,
 // court/historyNormalized, court/historyForgotten) or a load's tournament/loaded. An entry is store data: never push onto a
@@ -155,9 +158,6 @@ wire('courtUndoLog',['tournament','courtUndoLog']);
 // A list and a bout are store data: never `m.done = …` or `list.push(…)`, call a helper; and a bout read before a write
 // keeps its old values (read it again after). The getter is at the literal's place, so the snapshot's key order stays.
 wire('allMatches',['tournament','allMatches']);
-// The matches moved to another court (#13): written only through app/modules/court/match-courts-store.ts or a load. Absent
-// (undefined, so not in the snapshot) until the first move.
-wire('matchCourts',['tournament','matchCourts']);
 /**
  * The tournament as the snapshot saves it: a plain object with `state`'s keys in `state`'s order (the store's getters'
  * values, then the plain keys), the values the store's own frozen data. The one way a caller reads the whole tournament

@@ -9,6 +9,7 @@
 // modules make them replaceable (app/modules/replaceable.js) and define window.NAME themselves.
 
 import * as KSMEngine from './engine/index.ts';
+import {matchCourtKey} from './engine/match-courts.ts';
 import {setStoreStrict,store as KSMStore} from './store/index.ts';
 import {state} from './modules/app-state.ts';
 import {ksmSetCurrentCourt,ksmSetPoolViewDivision,ksmSetPublicCourt,ksmSetScore,ksmShowDivision,ksmShowMatch} from './modules/device-actions.ts';
@@ -220,7 +221,7 @@ Object.assign(window, {
   // app/modules/court/match-writes.js: the bouts, one action per call (tests/lib/ksm-test-api.js)
   ksmSetAllMatches,ksmSetDivisionMatches,ksmUpdateMatch,ksmUpdateMatches,
   // app/modules/court/match-courts-store.ts, app/engine/match-courts.ts: a court per match (#13)
-  ksmSetMatchCourts,matchCourtKey:KSMEngine.matchCourtKey,
+  ksmSetMatchCourts,matchCourtKey,
   // app/modules/session/tournament-switcher.js, app/modules/app-state.ts
   ksmEmptyState, state,
   // app/modules/registration/team-divisions.js

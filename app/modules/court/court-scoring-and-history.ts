@@ -365,6 +365,16 @@ function invertCourtMatchOps(op?){
   return {remove:(op.insert||[]).map(item=>matchSyncIdentity(item?.match)).filter(Boolean),insert:cloneJson(op.restore||[]),
     patches:[...(op.patches||[])].reverse().map(patch=>({...patch,before:patch.after,after:patch.before}))};
 }
+/**
+ * The writes that end an Undo/Redo's batch: a match moved to the other court since the entry was recorded (#13) stays there,
+ * though a bout the entry puts back carries its old court.
+ */
+function ksmMovedCourtWrites(writes,divisions:string[]){
+  const moves=selectMatchCourts(getState()),moved=divisions.filter(div=>Object.hasOwn(moves||{},div));
+  if(!moved.length)return [];
+  const after=ksmPlanMatchPaths(writes).allMatches;
+  return moved.flatMap(div=>KSMEngine.applyMatchCourts(moves,div,after?.[div]).map(u=>({path:['allMatches',div,u.index,'court'],value:u.set.court,missing:false,how:'history'})));
+}
 let ksmLastHistoryOutcome=null,ksmLastHistorySkipped=0;
 /**
  * Applies a court action's patches for an Undo (direction 'before') or a Redo ('after') to `state`, each match by its identity.
@@ -432,12 +442,8 @@ function applyCourtHistoryEntry(action?,direction?){
   });
   // Not dispatched here (#15 PR 13c-2): the map as the batch leaves it is read by the index fields below and the Undo log,
   // and goes to the store with the entry's other keys in its one court/undo or court/redo.
-  let planned=ksmPlanMatchPaths(writes);const results=planned.results;
-  // A match moved to the other court since the entry was recorded (#13) stays there: a bout the entry puts back carries its
-  // old court. Its court is one more write of the same batch.
-  const courts=Object.keys(byDivision).flatMap(div=>KSMEngine.applyMatchCourts(selectMatchCourts(getState()),div,planned.allMatches?.[div])
-    .map(u=>({path:['allMatches',div,u.index,'court'],value:u.set.court,missing:false,how:'history'})));
-  if(courts.length)planned=ksmPlanMatchPaths([...writes,...courts]);
+  writes.push(...ksmMovedCourtWrites(writes,Object.keys(byDivision)));
+  const planned=ksmPlanMatchPaths(writes),results=planned.results;
   if(planned.allMatches!==selectAllMatches(getState()))historyStoreValues().allMatches=planned.allMatches;
   for(let i=applied.length-1;i>=0;i--){
     if(typeof applied[i]!=='number')continue;
