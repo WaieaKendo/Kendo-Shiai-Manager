@@ -2,6 +2,7 @@
 // app/modules) may call, registered on window.KSMCommands by app/main.ts.
 import {chooseScoringCourt,followLiveCourt} from './court-view.ts';
 import {reopenBracketMatch} from './bracket.ts';
+import {goToMovedMatch,moveMatches} from './move-match.ts';
 import {finishMatch,giveHansoku,redoAction,scorePoint,undoAction} from './court.ts';
 
-export const KSMCommands=Object.freeze({scorePoint,giveHansoku,finishMatch,undoAction,redoAction,chooseScoringCourt,followLiveCourt,reopenBracketMatch});
+export const KSMCommands=Object.freeze({scorePoint,giveHansoku,finishMatch,undoAction,redoAction,chooseScoringCourt,followLiveCourt,reopenBracketMatch,moveMatches,goToMovedMatch});

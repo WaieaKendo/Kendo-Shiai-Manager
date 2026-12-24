@@ -120,6 +120,7 @@ export function ksmActionsInput(request: CourtActionsInput): CourtActionsInput {
   return {
     undo: { ...request.undo }, redo: { ...request.redo }, claim: request.claim ? { holder: String(request.claim.holder || '') } : null,
     lineup: Boolean(request.lineup), lineupFusen: request.lineupFusen ? { side: request.lineupFusen.side, opponent: String(request.lineupFusen.opponent || '') } : null,
+    ...(request.moved ? { moved: request.moved } : {}),
   };
 }
 

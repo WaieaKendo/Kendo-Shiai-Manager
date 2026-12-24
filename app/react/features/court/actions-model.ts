@@ -46,7 +46,24 @@ export interface MatchClaimInput {
   holder: string;
 }
 
+/** #13: the matches of one division moved to this court (app/modules/court/moved-notice.ts). */
+export interface MovedNoticeInput {
+  division: string;
+  divisionName: string;
+  /** The match itself when `count` is 1, else the first of them. */
+  key: string;
+  count: number;
+  white: string;
+  red: string;
+  /** How many matches of the division are played here before it. */
+  after: number;
+  /** The court is on that division already. */
+  open: boolean;
+}
+
 export interface CourtActionsInput {
+  /** #13: absent when no match was moved here. blocked: the match on the screen has begun, so the court stays on it. */
+  moved?: { notices: MovedNoticeInput[]; blocked: boolean };
   undo: HistoryButtonInput;
   redo: HistoryButtonInput;
   /** Set while another device holds the match: the banner, and every scoring control disabled. */
@@ -63,7 +80,25 @@ export const STATIC_ACTIONS: CourtActionsInput = {
   redo: { disabled: true, label: 'Redo' },
 };
 
-export type CourtActionsView = CourtActionsInput & { claim: MatchClaimInput | null; lineup: boolean; lineupFusen: { side: Side; opponent: string } | null };
+export interface MovedItemView {
+  division: string;
+  key: string;
+  text: string;
+  /** "Go to match"; null: the court is there already. */
+  go: { disabled: boolean; hint: string } | null;
+}
+
+const matches = (n: number): string => `${n} ${n === 1 ? 'match' : 'matches'}`;
+function movedItem(n: MovedNoticeInput, blocked: boolean): MovedItemView {
+  const what = `${n.count === 1 ? `Moved to this court: ${n.white} vs ${n.red}` : `${n.count} matches moved to this court`} · ${n.divisionName}`;
+  return {
+    division: n.division, key: n.key,
+    text: n.open ? `${what}. Added to this court's queue` : n.after ? `${what}, after ${matches(n.after)}` : what,
+    go: n.open ? null : { disabled: blocked, hint: blocked ? 'Finish this match first' : '' },
+  };
+}
+
+export type CourtActionsView = Omit<CourtActionsInput, 'moved'> & { moved?: { items: MovedItemView[] }; claim: MatchClaimInput | null; lineup: boolean; lineupFusen: { side: Side; opponent: string } | null };
 
 /**
  * Owner decision 4 (#29): the button shows "Fusen-sho" (display text only; the action, its stored
@@ -89,5 +124,6 @@ export function courtActionsView(input: CourtActionsInput): CourtActionsView {
   return {
     undo: claim ? { ...button(input.undo), disabled: true } : button(input.undo), redo: claim ? { ...button(input.redo), disabled: true } : button(input.redo), claim,
     lineup: !claim && Boolean(input.lineup), lineupFusen: !claim && input.lineupFusen ? { side: input.lineupFusen.side, opponent: String(input.lineupFusen.opponent || '') } : null,
+    ...(input.moved?.notices.length ? { moved: { items: input.moved.notices.map(n => movedItem(n, input.moved!.blocked)) } } : {}),
   };
 }

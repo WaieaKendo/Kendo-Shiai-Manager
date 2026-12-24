@@ -3,12 +3,13 @@
 // (overview-progress, overview-courts) as the static markup and the legacy renderer
 // (renderDirector(), directorMatchRow()) drew, so the Overview CSS and every test apply
 // unchanged; tests/golden/overview pins them. publish.ts computes what to show on each
-// ksm:overview signal (legacy renderDirector() only dispatches it). The screen has no buttons. No colors or images of its own: the Overview CSS
+// ksm:overview signal (legacy renderDirector() only dispatches it). Its only buttons are the staff's
+// "Move to Court …" (#13). No colors or images of its own: the Overview CSS
 // and theme tokens; the white/red name columns keep the legacy side classes.
-import { useLayoutEffect, type MouseEvent, useRef, useSyncExternalStore } from 'react';
+import { useLayoutEffect, type MouseEvent, useRef, useState, useSyncExternalStore } from 'react';
 import {
   BRACKET_PROBLEMS_HELP, BRACKET_PROBLEMS_TITLE, DIVISION_PROGRESS_LABEL, EMPTY_OVERVIEW, NO_MATCH_TEXT, OVERALL_PROGRESS_LABEL, OVERVIEW_KICKER,
-  overviewView, type OverviewCourtView, type OverviewInput, type OverviewMatchRowView,
+  overviewView, type OverviewCourtView, type OverviewInput, type OverviewMatchRowView, type OverviewMoveView, type OverviewMovableInput,
 } from './overview-model.ts';
 import { OVERVIEW_EVENT } from './publish.ts';
 import { LIVE_SCORES_EVENT } from '../live-scores/live-scores-model.ts';
@@ -75,6 +76,52 @@ function CourtTitle({ court }: { court: OverviewCourtView }) {
   return <h2><a className="director-court-link" href={court.href} data-testid={`overview-court-link-${court.court}`} aria-label={`${court.title}: open the court page`} onClick={open}>{court.title}</a></h2>;
 }
 
+interface MoveWindow {
+  KSMCommands?: { moveMatches(division: string, keys: readonly string[], court: string): { ok: boolean; reason?: string } };
+  showKsmToast?: (message: string, duration?: number, isError?: boolean) => void;
+}
+
+/** Staff: matches of this court to the other one (#13), in a panel in the card. */
+function MoveMatches({ move }: { move: OverviewMoveView }) {
+  const [open, setOpen] = useState(false);
+  if (!open) return <button type="button" className="secondary director-move-open" aria-expanded={false} onClick={() => setOpen(true)}>{move.label}</button>;
+  const send = (division: string, keys: readonly string[], ask?: string) => {
+    if (ask && !window.confirm(ask)) return;
+    const w = window as unknown as MoveWindow, result = w.KSMCommands?.moveMatches(division, keys, move.to);
+    // Closed after a move: a second tap must not land on the match that takes this one's place.
+    if (result?.ok) setOpen(false);
+    else if (result) w.showKsmToast?.(result.reason === 'not-allowed' ? 'Log in as staff to move matches.' : result.reason || '', 5000, true);
+  };
+  const names = (m: OverviewMovableInput) => `${m.white} vs ${m.red}`;
+  const { next } = move;
+  return (
+    <div className="director-move" role="group" aria-label={move.label}>
+      <h3>{move.label}</h3>
+      {!next && !move.rest.length && !move.movedHere.length && <p className="director-empty">No match here can be moved now.</p>}
+      {next && (
+        <button type="button" key={`next ${next.division} ${next.key}`} className="secondary director-move-choice" onClick={() => send(next.division, [next.key], next.ask)}>
+          <strong>Next match</strong> <span>{names(next)}</span> <small>{next.divisionName}</small>
+        </button>
+      )}
+      {move.rest.map(r => <button type="button" key={`rest ${r.division}`} className="secondary director-move-choice" onClick={() => send(r.division, r.keys)}><strong>{r.label}</strong></button>)}
+      {move.movedHere.length > 0 && (
+        <>
+          <h4>Moved here</h4>
+          <ul>
+            {move.movedHere.map(m => (
+              <li key={`${m.division} ${m.key}`}>
+                <span>{names(m)}</span>
+                <button type="button" className="secondary" aria-label={`Move back ${names(m)}`} onClick={() => send(m.division, [m.key], m.ask)}>Move back</button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <button type="button" className="secondary" onClick={() => setOpen(false)}>Close</button>
+    </div>
+  );
+}
+
 function CourtCard({ court }: { court: OverviewCourtView }) {
   return (
     <section className="director-court-card">
@@ -90,6 +137,7 @@ function CourtCard({ court }: { court: OverviewCourtView }) {
       <div className="director-match-list">
         {court.rows.map(row => <MatchRow key={row.label} row={row} />)}
       </div>
+      {court.move && <MoveMatches move={court.move} />}
     </section>
   );
 }

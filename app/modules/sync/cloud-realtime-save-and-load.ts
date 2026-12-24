@@ -1,4 +1,5 @@
 import {selectAllMatches,selectChampionshipNodes,selectCourtActiveDivision,selectCourtState,selectCurrentByDivision,selectCurrentCourt,selectCurrentDivision,selectDivisions,selectMatches,selectPublicCourt,selectSingleElimComps,selectSingleElimNodes} from '../selectors.ts';
+import {ksmMovesAfterLoad} from '../court/moved-notice.ts';
 import {getState,holdNotifications} from '../../store/index.ts';
 import {ksmLoadTournamentState,state} from '../app-state.ts';
 import {ksmEmptyScore,ksmSetCurrentCourt,ksmSetPublicCourt,ksmSetScore,ksmShowDivision,ksmShowMatch} from '../device-actions.ts';
@@ -752,6 +753,7 @@ export function applyTournamentPayload(payload?,saveAfter?,options:any={}){retur
   restorePinnedCourt();
   if(ksmAddDaihyosenForTeamAwards().length&&!saveAfter)setTimeout(()=>scheduleAutoSave('Daihyosen for the team awards'),0);
   if(ksmSyncGrandChampions(options.source||'tournament load')&&!saveAfter)setTimeout(()=>scheduleAutoSave('Grand champion draw'),0);
+  ksmMovesAfterLoad(options.source);
   renderAll();
   updateUndoButton();
   if(saveAfter) autoSaveTournament();

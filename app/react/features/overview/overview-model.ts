@@ -33,6 +33,26 @@ export interface OverviewMatchInput {
   note?: string;
 }
 
+/** A match or a team pairing that can be moved. `ask`: the court has it open, so this is asked first. */
+export interface OverviewMovableInput {
+  division: string;
+  key: string;
+  white: string;
+  red: string;
+  ask?: string;
+}
+
+/** #13: ksmMoveOptions(court) (app/modules/court/move-units.ts). */
+export interface OverviewMoveInput {
+  /** The other court. */
+  to: string;
+  next: (OverviewMovableInput & { divisionName: string }) | null;
+  /** The rest of each division on this court (`count` matches; the keys can also hold a pool's tiebreaks to come). */
+  rest: Array<{ division: string; divisionName: string; keys: string[]; count: number }>;
+  /** Matches moved to this court that have not started. */
+  movedHere: OverviewMovableInput[];
+}
+
 /** courtSummaryFor(court) as data. */
 export interface OverviewCourtInput extends OverviewProgressInput {
   /** 'A' or 'B'. */
@@ -44,6 +64,8 @@ export interface OverviewCourtInput extends OverviewProgressInput {
   current: OverviewMatchInput | null;
   onDeck: OverviewMatchInput | null;
   following: OverviewMatchInput | null;
+  /** #13: what can be moved to the other court; absent for a spectator and before anything is drawn. */
+  move?: OverviewMoveInput;
   /** #193: the live score of the court's current match (the Live Scores court card's data). */
   live?: LiveCourtInput;
   /** #193: the court page's address (/t/<id>/court/a); absent before the tournament has a cloud ID. */
@@ -100,6 +122,16 @@ export interface OverviewCourtView {
    */
   barStyle: string | null;
   rows: OverviewMatchRowView[];
+  move?: OverviewMoveView;
+}
+
+export interface OverviewMoveView {
+  /** 'Move to Court B'. */
+  label: string;
+  to: string;
+  next: OverviewMoveInput['next'];
+  rest: Array<{ label: string; division: string; keys: string[] }>;
+  movedHere: OverviewMovableInput[];
 }
 
 export interface OverviewView {
@@ -114,6 +146,13 @@ export interface OverviewView {
 }
 
 const percent = (completed: number, total: number | null): number => (total ? Math.round((completed / total) * 100) : 0);
+
+function moveView(m: OverviewMoveInput): OverviewMoveView {
+  return {
+    label: `Move to Court ${m.to}`, to: m.to, next: m.next, movedHere: m.movedHere,
+    rest: m.rest.map(r => ({ label: `Rest of ${r.divisionName} (${r.count} ${r.count === 1 ? 'match' : 'matches'})`, division: r.division, keys: r.keys })),
+  };
+}
 
 export function overviewCourtView(x: OverviewCourtInput): OverviewCourtView {
   return {
@@ -133,6 +172,7 @@ export function overviewCourtView(x: OverviewCourtInput): OverviewCourtView {
       { label: 'On Deck', match: x.onDeck },
       { label: 'Following', match: x.following },
     ],
+    ...(x.move ? { move: moveView(x.move) } : {}),
   };
 }
 

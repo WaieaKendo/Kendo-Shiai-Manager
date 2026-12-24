@@ -3,6 +3,7 @@ import {ksmLoadedKeyOrder,state,stateFieldIsDerived,storeFieldPath} from '../app
 import {ksmEmptyScore,ksmSetScore} from '../device-actions.ts';
 import {maybeCreateKachinukiNext,renderAll} from './court-context-and-pool-editing.ts';
 import {applyCourtState,findNextForCourt,syncOwnCourtPointer} from './court-match-order.ts';
+import {ksmMovedNotices} from './moved-notice.ts';
 import {KSM_UNDO_LOG_LIMIT,ksmMoveCourtHistory,ksmRecordCourtAction,ksmSetCourtHistories} from './court-history-store.ts';
 import {LIVE,ksmPlanMatchPaths,ksmUpdateMatch,ksmWriteMatchPath} from './match-writes.ts';
 import {getState,holdNotifications} from '../../store/index.ts';
@@ -217,7 +218,8 @@ export function updateUndoButton(){
   // The React action row (35-react-court.js) draws the buttons: signal whether Undo/Redo may
   // be pressed (the labels stay plain "Undo"/"Redo").
   ensureCourtHistory();const court=currentHistoryCourt(),undoStack=selectCourtActionHistory(getState())[court],redoStack=selectCourtRedoHistory(getState())[court];
-  ksmSignalCourtActions({undo:{disabled:!undoStack.length||undoStopsAtFinishedMatch(undoStack[undoStack.length-1],redoStack),label:'Undo'},redo:{disabled:!redoStack.length,label:'Redo'},claim:claimForScreen(),lineup:lineupAvailable(),lineupFusen:lineupFusenOffer()});
+  const moved=ksmMovedNotices();// the notice of matches moved to this court (#13)
+  ksmSignalCourtActions({undo:{disabled:!undoStack.length||undoStopsAtFinishedMatch(undoStack[undoStack.length-1],redoStack),label:'Undo'},redo:{disabled:!redoStack.length,label:'Redo'},claim:claimForScreen(),lineup:lineupAvailable(),lineupFusen:lineupFusenOffer(),...(moved?{moved}:{})});
 }
 /**
  * #215 (owner decision 2026-12-07): Undo is per match. A Next Match may be taken back (the scorekeeper's mis-tap) and then the

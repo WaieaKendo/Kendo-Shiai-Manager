@@ -41,6 +41,14 @@ export function ksmSetCourtTimerEnabled(enabled){
   const key=selectCurrentCourt(getState())==='B'?'court2TimerEnabled':'court1TimerEnabled',el=document.getElementById(key);
   if(el){ksmSetSetting(key,enabled?'On':'Off');el.dispatchEvent(new Event('change',{bubbles:true}))}
 }
+/** The clock of the match on this court's screen was started (and not reset): it is kept on this device only (MatchTimer.tsx). */
+export function ksmMatchClockStarted():boolean{
+  const input=ksmMatchTimerInput();if(!input?.enabled)return false;
+  try{
+    const clock=JSON.parse(localStorage.getItem(`ksm:match-timer:${JSON.stringify([input.tournamentId,input.court,input.matchKey])}`)||'null');
+    return !!clock&&clock.matchKey===input.matchKey&&!!(clock.hasStarted??(clock.runningSince!==null||clock.elapsedBeforeMs));
+  }catch(_){return false}
+}
 export function ksmMatchTimerInput(){
   const m=selectMatches(getState())?.[selectCurrentIndex(getState())],court=selectCurrentCourt(getState())||'A';
   if(isReadOnlySession()||isTvSession()||!m||m.done||!matchBelongsToCourt(m,court))return null;

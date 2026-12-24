@@ -99,6 +99,19 @@
 .director-match-list{display:grid;gap:10px;margin-top:18px}.director-match-row{border-top:1px solid var(--line);padding-top:10px}.director-match-row:first-child{border-top:0}.director-match-label{font-size:10px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#8b6500;margin-bottom:6px;text-align:center}
 .director-match-grid{display:grid;grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr);gap:8px;align-items:center}.director-player{min-width:0;font-weight:850;line-height:1.18;overflow-wrap:anywhere}.director-player.white{text-align:left}.director-player.red{text-align:right}.director-vs{text-align:center;color:var(--muted);font-size:11px;font-weight:900}.director-empty{text-align:center;color:var(--muted);padding:8px 0;font-size:13px}
 @media(max-width:760px){main{padding-left:10px!important;padding-right:10px!important}.director-dashboard{gap:12px}.director-overall-card,.director-court-card{padding:16px 12px;border-radius:18px}.director-court-grid{grid-template-columns:1fr;gap:12px}.director-overall-card h1{font-size:clamp(22px,7vw,30px)}.director-progress-label{align-items:center}.director-court-head h2{font-size:24px}.director-division{font-size:clamp(17px,5.4vw,22px)}}
+/* Staff: matches moved to the other court (#13), in the court's card. */
+.director-move-open,.director-move button{min-height:44px;overflow-wrap:anywhere}
+.director-move-open{width:100%;margin-top:16px}
+.director-move{display:grid;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.director-move h3,.director-move h4{margin:0;text-align:center;font-size:16px}
+.director-move h4{margin-top:4px;font-size:13px;color:var(--muted)}
+.director-move ul{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.director-move li{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.director-move li span{min-width:0;overflow-wrap:anywhere;font-weight:700}
+.director-move li button{flex:0 0 auto}
+.director-move-choice{display:grid;justify-items:center;gap:2px;width:100%;line-height:1.25;white-space:normal}
+.director-move-choice span{font-weight:700}
+.director-move-choice small{color:var(--muted)}
 /* KSM v3.10.9 — spectator Live Scores and progressive pool context */
 .mobile-name-break{display:none}
 .pool-result-card.completed-pool-card{opacity:.72;background:#f8f5ef}

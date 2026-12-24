@@ -164,7 +164,10 @@ export function openCourt(c?){
   let cs=preferred&&selectAllMatches(getState())?.[preferred]?findNextForCourt(c,preferred,0):selectCourtState(getState())?.[c];
   const active=cs?.division?(selectAllMatches(getState())?.[cs.division]||[])[cs.index]:null;
   if(!cs || !cs.division || !individualMatchReady(active) || !matchBelongsToCourt(active,c)){
-    cs=findNextForCourt(c,cs?.division||selectCourtActiveDivision(getState())?.[c]||null,0);
+    const on=cs?.division||selectCourtActiveDivision(getState())?.[c]||null;
+    // A court that never had a division opens on the first match moved to it (#13); else it stays on its division.
+    const first=on&&!selectAllMatches(getState())?.[on]?.length?findNextForCourt(c,null,0):null;
+    cs=first&&individualMatchReady(selectAllMatches(getState())?.[first.division!]?.[first.index])?first:findNextForCourt(c,on,0);
   }
   applyCourtState(c,cs,true,'divisionSelected');
   if(cs?.division)rememberLocalCourtDivision(c,cs.division);
