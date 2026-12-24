@@ -261,6 +261,60 @@ run('15 one match stays here, another is kept as there', () => {
   check(toasts.length === 1 && noticed() && toasts[0].endsWith(STAYED), `15: one notice says both (${json(toasts)})`);
 });
 
+// ---- The rest of a pool moved (#13 PR 2): its tiebreaks, which do not exist yet, by the entry tiebreaks:<pool> ----------
+const PLAYERS = ['p1', 'p2', 'p3'];
+const poolBout = (white, red, extra = {}) => ({ division: 'P', pool: 'A', type: 'individual', white, red, wdojo: `${white} dojo`, rdojo: `${red} dojo`,
+  whitePoolSlot: white.slice(1), redPoolSlot: red.slice(1), done: false, wp: [], rp: [], court: 'A', ...extra });
+function pooled() {
+  const payload = tournament(), s = payload.state;
+  s.divisions.push('P'); s.divisionTypes.P = 'Round Robin'; s.divisionCourts.P = 'A';
+  s.competitors.push(...PLAYERS.map(name => ({ name, dojo: `${name} dojo`, division: 'P', status: 'Checked' })));
+  s.pools.P = [{ label: 'A', players: PLAYERS.map((name, i) => ({ name, dojo: `${name} dojo`, division: 'P', poolSlot: String(i + 1) })) }];
+  s.allMatches.P = [poolBout('p1', 'p2'), poolBout('p1', 'p3'), poolBout('p2', 'p3')];
+  return payload;
+}
+const KEYS = ['pool:A:1-2', 'pool:A:1-3', 'pool:A:2-3'], MARK = 'tiebreaks:A';
+/** The rest of the pool (its last two bouts and its tiebreaks) to `to`. */
+function moveRest(payload, to = 'B') {
+  const s = payload.state;
+  s.matchCourts = { ...s.matchCourts, P: { [KEYS[1]]: to, [KEYS[2]]: to, [MARK]: to } };
+  s.allMatches.P.slice(1).forEach(m => { m.court = to; });
+  return payload;
+}
+const tiebreak = extra => poolBout('p1', 'p2', { tiebreak: true, tiebreakSeries: 1, ...extra });
+const tiedCourts = state => state.allMatches.P.filter(m => m.tiebreak).map(m => m.court).join();
+
+run('16 the rest of a pool moved here, scores there', () => {
+  const server = changed(pooled(), s => { s.allMatches.P[0].wp = ['M']; });
+  const r = rebase(moveRest(pooled()), server, pooled());
+  check(r.matchCourts?.P?.[MARK] === 'B', `16: the pool's entry is kept (${json(r.matchCourts)})`);
+  check(json(r.allMatches.P.map(m => m.court)) === '["A","B","B"]' && json(r.allMatches.P[0].wp) === '["M"]', `16: ${json(r.allMatches.P.map(m => m.court))}`);
+  check(!noticed(), `16: no notice (${json(toasts)})`);
+});
+
+run('17 a tiebreak made there while the rest is moved here', () => {
+  const made = fields => changed(pooled(), s => { s.allMatches.P.forEach(m => { m.done = true; m.wp = ['M']; }); s.allMatches.P[2].done = false; s.allMatches.P.push(tiebreak(fields)); });
+  let r = rebase(moveRest(pooled()), made({}), pooled());
+  check(tiedCourts(r) === 'B' && r.matchCourts?.P?.[MARK] === 'B', `17: the new tiebreak is on the new court (${tiedCourts(r)}, ${json(r.matchCourts)})`);
+  r = rebase(moveRest(pooled()), made({ scoredBy: claimOf('other') }), pooled());
+  check(tiedCourts(r) === 'A', `17: a tiebreak another device holds stays (${tiedCourts(r)})`);
+});
+
+run('18 the rest of the pool moved two ways', () => {
+  const r = rebase(moveRest(pooled(), 'B'), moveRest(pooled(), 'A'), pooled());
+  check(r.matchCourts?.P?.[MARK] === 'A' && noticed(), `18: the server's is kept, with the notice (${json(r.matchCourts)}, ${json(toasts)})`);
+});
+
+run('19 the pool drawn again there', () => {
+  const server = changed(pooled(), s => {
+    s.pools.P[0].players = ['p3', 'p1', 'p2'].map((name, i) => ({ name, dojo: `${name} dojo`, division: 'P', poolSlot: String(i + 1) }));
+    s.allMatches.P = [poolBout('p3', 'p1', { whitePoolSlot: '1', redPoolSlot: '2' }), poolBout('p3', 'p2', { whitePoolSlot: '1', redPoolSlot: '3' }), poolBout('p1', 'p2', { whitePoolSlot: '2', redPoolSlot: '3' })];
+    s.managementRevision += 1;
+  });
+  const r = rebase(moveRest(pooled()), server, pooled());
+  check(!r.matchCourts?.P?.[MARK] && noticed(), `19: the old pool's entry is dropped, with the notice (${json(r.matchCourts)}, ${json(toasts)})`);
+});
+
 run('7 no moves: as before', () => {
   const local = changed(tournament(), s => { s.awards = [{ award: 'Spirit', name: 'o1', dojo: 'o1 dojo' }]; });
   const server = changed(tournament(), s => { s.allMatches.Open[0].wp = ['M']; });

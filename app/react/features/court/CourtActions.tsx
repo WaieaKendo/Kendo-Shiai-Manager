@@ -28,6 +28,8 @@ interface CourtWindow {
   takeOverMatch?: () => void;
   openLineupDialog?: () => void;
   awardLineupFusen?: () => void;
+  ksmDismissMovedNotices?: () => void;
+  KSMCommands?: { goToMovedMatch(division: string, key: string): unknown };
 }
 
 const courtWindow = (): CourtWindow => window as unknown as CourtWindow;
@@ -104,6 +106,22 @@ export function CourtActions({ icons = DEFAULT_COURT_ACTION_ICONS }: { icons?: C
   const held = view.claim !== null;
   return (
     <>
+      {view.moved && (
+        <section className="moved-notice" aria-label="Moved matches" aria-live="polite">
+          <ul>
+            {view.moved.items.map(item => (
+              <li key={item.division}>
+                <span className="moved-notice-text">{item.text}</span>
+                {item.go && <span className="moved-notice-go">
+                  <button type="button" className="secondary" disabled={item.go.disabled} onClick={() => w().KSMCommands?.goToMovedMatch(item.division, item.key)}>Go to match</button>
+                  {item.go.hint && <small>{item.go.hint}</small>}
+                </span>}
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="secondary" onClick={() => w().ksmDismissMovedNotices?.()}>Dismiss</button>
+        </section>
+      )}
       {view.claim && (
         <div className="match-claim-banner" data-testid="match-claim" role="status">
           <strong>Being scored on {view.claim.holder}</strong>

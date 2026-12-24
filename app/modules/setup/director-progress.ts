@@ -1,6 +1,6 @@
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectChampionshipNodes,selectCourtActiveDivision,selectGrandChampions,selectCourtState,selectDivisionCourts,selectPools,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes,selectTeams} from '../selectors.ts';
-import {individualMatchReady,individualMatchesInOrder,isTeamMatch,sortTeamMatches} from '../court/court-match-order.ts';
+import {selectAllMatches,selectChampionshipNodes,selectCourtActiveDivision,selectGrandChampions,selectCourtState,selectMatchCourts,selectDivisionCourts,selectPools,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes,selectTeams} from '../selectors.ts';
+import {individualMatchReady,individualMatchesInOrder,isTeamMatch,ksmKeepOpenMatch,sortTeamMatches} from '../court/court-match-order.ts';
 import {ksmNextCourtDivision} from '../react-bridges/court.ts';
 import {championshipLabels,firstRoundName,nextRoundFromName} from '../engine/engine-championship.ts';
 import {matchBelongsToCourt} from '../engine/engine-generation.ts';
@@ -96,10 +96,13 @@ export function courtSummaryFor(court?){
   const pending=relevant.filter(m=>!m.done);
   let current=null;
   if(div&&Number.isInteger(cs.index))current=all[cs.index]||null;
-  if(!current||current.done||!matchBelongsToCourt(current,court))current=pending[0]||null;
+  if(!current||current.done||!matchBelongsToCourt(current,court)){
+    const open=current;current=pending[0]||null;
+    if(current&&selectMatchCourts(getState()))current=all[ksmKeepOpenMatch(court,{division:div,index:all.indexOf(current)},open||undefined).index]!;
+  }
   const ordered=relevant.some(isTeamMatch)?sortTeamMatches(div).filter(m=>matchBelongsToCourt(m,court)):relevant;
   const currentPos=current?KSMEngine.matchIndexIn(ordered,current):-1; // by sync identity, not object identity (#15)
-  const later=currentPos>=0?ordered.slice(currentPos+1).filter(m=>!m.done):pending.slice(current?1:0);
+  const later=currentPos>=0?KSMEngine.matchesAfter(selectMatchCourts(getState()),div!,ordered,currentPos).filter(m=>!m.done):pending.slice(current?1:0);
   const progress=div?directorDivisionProgress(div,court):{completed:0,total:0,remaining:0,variable:false};
   let slots=[current,later[0]||null,later[1]||null];
   // #209: when the court's division runs out, Current / On Deck / Following carry on into the divisions the court
@@ -134,11 +137,18 @@ function nextDivisionMatches(court:string,div:string|null,limit:number){
   }
   return out;
 }
+/** Where an undrawn grand champion waits: the court its matches were moved to (#13) when they all were, else its own. */
+function undrawnCourt(gc:any){
+  const moved=Object.entries(selectMatchCourts(getState())?.[gc.id]||{}).filter(([key])=>KSMEngine.tiebreakMarkerPool(key)===null).map(([,court])=>court);
+  // Its matches are not made, so they are counted from its source divisions' winners.
+  const n=(gc.sources||[]).length,all=KSMEngine.grandChampionFormat(gc)==='Round Robin'?n*(n-1)/2:n-1;
+  return moved.length&&moved.length>=all&&new Set(moved).size===1?moved[0]:gc.court;
+}
 /** A grand champion on this court that is not drawn yet has no matches, so it shows as a placeholder. */
 function undrawnGrandChampions(court:string){
   const all=selectAllMatches(getState())||{};
   return ((selectGrandChampions(getState())||[]) as any[])
-    .filter(gc=>gc&&gc.court===court&&!(all[gc.id]||[]).length)
+    .filter(gc=>gc&&undrawnCourt(gc)===court&&!(all[gc.id]||[]).length)
     .map(gc=>({white:'',red:'',lookaheadDivision:String(gc.name||'Grand Champion'),lookaheadNote:`Waiting for ${(gc.sources||[]).map((x:string)=>ksmDivisionName(x)).join(', ')||'its source divisions'}`}));
 }
 function fillFromNextDivisions(court:string,div:string|null,slots:any[]){

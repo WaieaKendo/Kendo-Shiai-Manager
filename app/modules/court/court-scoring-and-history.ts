@@ -2,7 +2,8 @@ import {replaceable} from '../replaceable.ts';
 import {ksmLoadedKeyOrder,state,stateFieldIsDerived,storeFieldPath} from '../app-state.ts';
 import {ksmEmptyScore,ksmSetScore} from '../device-actions.ts';
 import {maybeCreateKachinukiNext,renderAll} from './court-context-and-pool-editing.ts';
-import {applyCourtState,findNextForCourt,syncOwnCourtPointer} from './court-match-order.ts';
+import {applyCourtState,findNextForCourt,ksmKeepOpenMatch,syncOwnCourtPointer} from './court-match-order.ts';
+import {ksmMovedNotices} from './moved-notice.ts';
 import {KSM_UNDO_LOG_LIMIT,ksmMoveCourtHistory,ksmRecordCourtAction,ksmSetCourtHistories} from './court-history-store.ts';
 import {LIVE,ksmPlanMatchPaths,ksmUpdateMatch,ksmWriteMatchPath} from './match-writes.ts';
 import {getState,holdNotifications} from '../../store/index.ts';
@@ -208,7 +209,7 @@ function rebuildCourtViewAfterHistory(){
   const court=currentHistoryCourt();
   let cs=selectCourtState(getState())?.[court]||{division:selectCurrentDivision(getState()),index:selectCurrentIndex(getState())||0};
   // The entry's match was moved to the other court since (#13): this court goes on with its own next match.
-  const at=selectAllMatches(getState())?.[cs?.division]?.[cs?.index],moved=at&&KSMEngine.movedCourt(selectMatchCourts(getState()),cs.division,KSMEngine.matchCourtKey(at));
+  const at=selectAllMatches(getState())?.[cs?.division]?.[cs?.index],moved=at&&KSMEngine.movedCourtFor(selectMatchCourts(getState()),cs.division,at);
   if(moved&&at.court!==court&&!at.done)cs=findNextForCourt(court,cs.division,0);
   if(cs?.division)applyCourtState(court,cs,true);
   renderAll();
@@ -217,7 +218,8 @@ export function updateUndoButton(){
   // The React action row (35-react-court.js) draws the buttons: signal whether Undo/Redo may
   // be pressed (the labels stay plain "Undo"/"Redo").
   ensureCourtHistory();const court=currentHistoryCourt(),undoStack=selectCourtActionHistory(getState())[court],redoStack=selectCourtRedoHistory(getState())[court];
-  ksmSignalCourtActions({undo:{disabled:!undoStack.length||undoStopsAtFinishedMatch(undoStack[undoStack.length-1],redoStack),label:'Undo'},redo:{disabled:!redoStack.length,label:'Redo'},claim:claimForScreen(),lineup:lineupAvailable(),lineupFusen:lineupFusenOffer()});
+  const moved=ksmMovedNotices();// the notice of matches moved to this court (#13)
+  ksmSignalCourtActions({undo:{disabled:!undoStack.length||undoStopsAtFinishedMatch(undoStack[undoStack.length-1],redoStack),label:'Undo'},redo:{disabled:!redoStack.length,label:'Redo'},claim:claimForScreen(),lineup:lineupAvailable(),lineupFusen:lineupFusenOffer(),...(moved?{moved}:{})});
 }
 /**
  * #215 (owner decision 2026-12-07): Undo is per match. A Next Match may be taken back (the scorekeeper's mis-tap) and then the
@@ -582,7 +584,10 @@ export function nextMatch(){
       maybeCreateTiebreaks(m);maybeCreateTeamTiebreak(m);maybeCreateKachinukiNext(m,m.division===div?index:undefined);maybeAdvanceTeamBracket(m);maybeCreateChampionship(m);maybeAdvanceChampionship(m);maybeAdvanceIndividualSingleElim(m);
       enforceUniqueIndividualMatches(m.division);
     }
-    let c=selectCurrentCourt(getState())||'A';let next=findNextForCourt(c,selectCurrentDivision(getState()),0);applyCourtState(c,next,false);
+    let c=selectCurrentCourt(getState())||'A';const first=findNextForCourt(c,selectCurrentDivision(getState()),0);
+    // The team pairing just played goes on before a match that is first only because of a move (#13).
+    const next=selectMatchCourts(getState())?ksmKeepOpenMatch(c,first,m):first;applyCourtState(c,next,false);
+    if(next!==first)loadScoreFromMatch(selectMatches(getState())[selectCurrentIndex(getState())]);
     renderScore();renderPools();renderProgress();renderPublic();
   });
   if(m)criticalAutoSave(`Completed match: ${m.white||m.teamWhite||'White'} vs ${m.red||m.teamRed||'Red'}`);

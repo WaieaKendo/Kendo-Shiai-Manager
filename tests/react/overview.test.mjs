@@ -91,3 +91,26 @@ test('#215: the view carries the staff-only bracket problems', () => {
   const view = overviewView({ kind: 'overview', tournamentName: 'T', overall: { completed: 0, total: 0, remaining: 0, variable: false }, courts: [], bracketProblems: ['Open: Final is finished but its red side is empty.'] });
   assert.deepEqual(view.bracketProblems, ['Open: Final is finished but its red side is empty.']);
 });
+
+// ---- #13 PR 2: moving matches to the other court (names: tests/ksm_move.py) ------------------------------
+
+const move = {
+  to: 'B',
+  next: { division: 'open', divisionName: 'Open', key: 'elim:QF2', white: 'P 3', red: 'P 4' },
+  rest: [{ division: 'open', divisionName: 'Open', keys: ['elim:QF2', 'elim:SF1'], count: 2 }, { division: 'kids', divisionName: 'Kids', keys: ['pool:A:1-2'], count: 1 }],
+  movedHere: [{ division: 'kids', key: 'pool:A:1-3', white: 'K 1', red: 'K 3' }],
+};
+
+test('#13: a court card for staff carries the move button and panel texts', () => {
+  const view = overviewCourtView(court({ move })).move;
+  assert.equal(view.label, 'Move to Court B');
+  assert.equal(view.to, 'B');
+  assert.deepEqual(view.next, move.next);
+  assert.deepEqual(view.rest.map(r => r.label), ['Rest of Open (2 matches)', 'Rest of Kids (1 match)']);
+  assert.deepEqual(view.rest.map(r => [r.division, r.keys]), move.rest.map(r => [r.division, r.keys]));
+  assert.deepEqual(view.movedHere, move.movedHere);
+});
+
+test('#13: without move data (a spectator) the card has no control', () => {
+  assert.equal(overviewCourtView(court()).move, undefined);
+});

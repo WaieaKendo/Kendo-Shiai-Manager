@@ -16,6 +16,7 @@ interface TimerState {
 }
 interface TimerWindow {
   ksmMatchTimerInput?: () => TimerInput | null;
+  updateUndoButton?: () => void;
   ksmSendTieFlash?: () => void;
   ksmTieFlashConnected?: () => boolean;
   ksmSendCourtClock?: (court: string, state: 'running' | 'stopped' | 'off') => void;
@@ -84,10 +85,13 @@ function CourtTimer({input}: {input: TimerInput}) {
   const key = storageKey(input);
   useEffect(() => { void soundFile(input.sound).catch(() => {}); }, [input.sound]);
   function commit(next: TimerState) {
+    const begun = next.hasStarted !== current.current.hasStarted;
     current.current = next;
     try { localStorage.setItem(key, JSON.stringify(next)); setStorageError(false); }
     catch { setStorageError(true); }
     setTimer(next); setNow(Date.now());
+    // A started clock keeps the court on this match: "Go to match" (#13) goes off with it.
+    if (begun) legacy.updateUndoButton?.();
   }
   // The court-specific TV banner lasts five seconds; the manual button stays disabled while it shows.
   function sendFlash() { legacy.ksmSendTieFlash?.(); setFlashUntil(Date.now() + 5000); }

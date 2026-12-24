@@ -1054,3 +1054,18 @@
 
 /* One active scorer per match (#215): shown on a court screen while another device holds the match on it. */
 .match-claim-banner{grid-column:1 / -1;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px;border-radius:10px;background:var(--ksm-gold-soft);color:var(--ksm-ink);border:1px solid var(--ksm-line-strong)}
+
+/* Matches moved to this court (#13): told above the buttons, never over the score. */
+.moved-notice{grid-column:1 / -1;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:10px 14px;border-radius:10px;background:var(--ksm-gold-soft);color:var(--ksm-ink);border:1px solid var(--ksm-line-strong)}
+.moved-notice ul{flex:1 1 260px;min-width:0;display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.moved-notice li{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap}
+.moved-notice-text{flex:1 1 180px;min-width:0;font-weight:700;overflow-wrap:anywhere}
+.moved-notice-go{display:grid;justify-items:center;gap:2px}
+.moved-notice-go small{color:var(--ksm-slate)}
+#score .bottom-action-row .moved-notice button{flex:0 0 auto;width:auto !important;height:auto !important;min-width:120px !important;min-height:44px !important;max-width:none !important;padding:8px 16px !important;font-size:15px !important;border:1px solid var(--ksm-line-strong) !important}
+#score .bottom-action-row .moved-notice button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:600px){
+  .moved-notice ul,.moved-notice-text{flex-basis:100%}
+  .moved-notice-go{flex:1 1 auto;justify-items:stretch;text-align:center}
+  #score .bottom-action-row .moved-notice>button{flex:1 1 auto}
+}

@@ -17,7 +17,7 @@
 
 import { orderedDivisions } from '../../../engine/division-lists.ts';
 import { matchIndexIn } from '../../../engine/integrity.ts';
-import { bracketNodeCourt } from '../../../engine/match-courts.ts';
+import { bracketNodeCourt, keepOpenMatch, matchesAfter } from '../../../engine/match-courts.ts';
 
 export interface UpcomingMatch {
   white: string;
@@ -245,7 +245,7 @@ function teamUpcomingSide(state: State, m: Match, side: 'white' | 'red'): string
 function upcomingMatches(state: State, view: DivisionView, court: Court, current: Match, teamMode: boolean): UpcomingMatch[] {
   const all = view.sort(current.division);
   const idx = matchIndexIn(all, current); // by sync identity, not Match Object identity (#15, before 13c)
-  const candidates = all.slice(Math.max(0, idx + 1)).filter(x => !x.done && matchBelongsToCourt(state, x, court));
+  const candidates = matchesAfter(state.matchCourts, current.division, all, idx).filter(x => !x.done && matchBelongsToCourt(state, x, court));
   if (!teamMode) {
     return candidates.slice(0, 2).map(m => ({ white: individualSideLabel(state, m, 'white'), red: individualSideLabel(state, m, 'red'), label: '' }));
   }
@@ -272,7 +272,10 @@ export function selectCourtMatch(state: State | null | undefined, court: Court):
   if (cs?.division && eliminationFinalDone(view.list(cs.division))) return null;
   const stored = cs?.division ? view.list(cs.division)[cs.index] : undefined;
   if (!cs || !cs.division || !stored || stored.done) {
-    cs = findNextForCourt(state, view, court, cs?.division || state.courtActiveDivision?.[court] || null);
+    const next = findNextForCourt(state, view, court, cs?.division || state.courtActiveDivision?.[court] || null);
+    cs = next;
+    // As courtCurrentMatch(): between two bouts of a team pairing, not on to a match moved here.
+    if (stored) cs = { ...next, index: keepOpenMatch({ ...state, allMatches: { [next.division]: view.list(next.division) } }, next.division, court, next.index, [stored]) };
   }
   const division = cs.division || '';
   const list = view.sortTeamsOnly(division);

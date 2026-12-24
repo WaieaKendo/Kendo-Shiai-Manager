@@ -6,6 +6,7 @@ Offline, one device: pools on Court A, whose last match decides who is tied.
 from playwright.sync_api import sync_playwright
 from ksm_app import KsmApp
 from ksm_browser import launch_chromium
+import ksm_move as mv
 
 DIV = 'P'
 
@@ -132,6 +133,87 @@ def later_moves(app):
     assert moves(app) == {key: 'A'} and courts(app) == ['A'], (moves(app), courts(app))
 
 
+def moved_rest(browser, problems):
+    """#13 PR 2: tiebreaks that do not exist when the rest of a division is moved are made on the new court."""
+    def device():
+        page = browser.new_page(viewport={'width': 1280, 'height': 900})
+        page.on('dialog', lambda d: d.dismiss() if d.message.startswith('Create Staff password') else d.accept())
+        page.on('pageerror', lambda e: problems.append(str(e)))
+        return KsmApp.local(page)
+
+    def move_rest(app, division):
+        app.nav('overview')
+        box = mv.card(app, 'A')
+        mv.move_button(app, 'A').click(timeout=5000)
+        mv.rest_button(box, division).click()
+        app.wait_for(lambda: state_of(app).get('matchCourts', {}).get(division), message='the rest moved')
+
+    def play(app, court, winner):
+        m = app.page.evaluate('c => KSMTest.prepareCourt(c)', court)
+        assert m, f'nothing to play on Court {court}'
+        side = winner(m)
+        app.page.evaluate('p => KSMTest.play(p)', [[side, 'M']] if side else [])
+
+    # A pool of three, level: every tiebreak is new, and on Court B. The open match was played on A.
+    app = device()
+    app.configure([{'name': DIV, 'format': 'Round Robin', 'court': 'A', 'entrants': [
+        {'name': f'P{i}', 'dojo': f'D{i}', 'seed': '', 'status': 'Checked'} for i in range(1, 4)]}])
+    move_rest(app, DIV)
+    pool = state_of(app)['allMatches'][DIV][0]['pool']
+    assert moves(app)[f'tiebreaks:{pool}'] == 'B', moves(app)
+    beats = {frozenset(('P1', 'P3')): 'P3'}
+    circle = lambda m: 'W' if m['white'] == beats.get(frozenset((m['white'], m['red'])), min(m['white'], m['red'])) else 'R'
+    for court in ('A', 'B', 'B'):
+        play(app, court, circle)
+    assert len(tiebreaks(app)) == 3 and set(courts(app)) == {'B'}, tiebreaks(app)
+    assert [m['court'] for m in state_of(app)['allMatches'][DIV] if not m.get('tiebreak')].count('A') == 1
+    app.page.context.close()
+
+    # A team round robin: the open pairing stays on A, the daihyosen made at the end is on B.
+    app = device()
+    app.configure([{'team': True, 'format': '3-Person Team', 'tournament': 'Round Robin', 'teams': 3, 'court': 'A'}])
+    team = next(iter(state_of(app)['allMatches']))
+    move_rest(app, team)
+    wins = {frozenset(('Team A', 'Team B')): 'Team A', frozenset(('Team B', 'Team C')): 'Team B', frozenset(('Team A', 'Team C')): 'Team C'}
+    def senpo(m):
+        if m['position'] != 'Senpo':
+            return None
+        return 'W' if wins[frozenset((m['teamWhite'], m['teamRed']))] == m['teamWhite'] else 'R'
+    for court in 'AAABBBBBB':
+        play(app, court, senpo)
+    made = [m for m in state_of(app)['allMatches'][team] if m.get('roundRobinTiebreak')]
+    assert made and {m['court'] for m in made} == {'B'}, made
+    app.page.context.close()
+
+
+def moved_rest_back(browser, problems):
+    """Decisions 2 and 3 of #13 PR 2: with the rest moved back, later tiebreaks are on the pool's own court again, and the
+    other court no longer lists the division."""
+    page = browser.new_page(viewport={'width': 1280, 'height': 900})
+    page.on('dialog', lambda d: d.dismiss() if d.message.startswith('Create Staff password') else d.accept())
+    page.on('pageerror', lambda e: problems.append(str(e)))
+    app = KsmApp.local(page)
+    app.configure([{'name': DIV, 'format': 'Round Robin', 'court': 'A', 'entrants': [
+        {'name': f'P{i}', 'dojo': f'D{i}', 'seed': '', 'status': 'Checked'} for i in range(1, 4)]}])
+    listed = lambda: DIV in page.evaluate("KSMTest.app.ksmCourtDivisionList('B')")
+    assert not listed()
+    mv.rest_button(mv.open_panel(app, 'A'), DIV).click()
+    app.wait_for(lambda: len(moves(app)) == 3, message='the rest moved')
+    marker = next(k for k in moves(app) if k.startswith('tiebreaks:'))
+    assert moves(app)[marker] == 'B' and listed(), moves(app)
+    rest = [m for m in state_of(app)['allMatches'][DIV] if m['court'] == 'B']
+    assert len(rest) == 2, rest
+    for i, m in enumerate(rest):
+        mv.back_button(mv.open_panel(app, 'B'), m['white'], m['red']).click()
+        app.wait_for(lambda: moves(app)[key_of(app, m)] == 'A', message='moved back')
+        assert moves(app)[marker] == ('A' if i else 'B'), f'after {i + 1} back: {moves(app)}'
+    assert not listed(), 'Court B still lists a division with nothing on it'
+    show(app, 'A')
+    play_pool(app, {frozenset(('P1', 'P3')): 'P3'})
+    assert len(tiebreaks(app)) == 3 and set(courts(app)) == {'A'}, tiebreaks(app)
+    app.page.context.close()
+
+
 def main():
     problems = []
     with sync_playwright() as p:
@@ -207,6 +289,8 @@ def main():
         assert pairs(app) == second and set(courts(app)) == {'A'}, tiebreaks(app)
 
         later_moves(app)
+        moved_rest(browser, problems)
+        moved_rest_back(browser, problems)
 
         assert not problems, '\n'.join(problems)
         browser.close()
