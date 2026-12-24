@@ -627,7 +627,21 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
       can hold two places). A source switched off keeps its winner, and a started draw's other places still fill; an
       unstarted draw is cleared, as any draw with a setup error. The bouts, then one `drawEntriesUpdated` with the entrants and nodes: one notification, none when
       nothing changes. The fill is no court action, so it is in no Undo entry: an Undo, a Redo or a rebase runs the sync
-      again. No code creates such an entry yet (#210); a save without one is unchanged.
+      again. A save without one is unchanged.
+      **Drawn at generation (#210)**: a single elimination grand champion always has one place per source, in the row's
+      order (`grandChampionPlaces()`); an undecided source, or the later one of two the same person won, is an empty
+      place. The row stays editable until the first point (`ksmGrandChampionFixed()`), and each edit draws it again. Pools
+      are still drawn when every source is decided (left: early pools). A started draw without places (from before #210) is
+      never converted and keeps the whole-draw question; an unstarted one gets places when a source changes. A waiting
+      tournament gets its draw at a staff load or at Staff Login (`ksmGrandChampionsForStaff()`).
+      **Corrections**: `grandChampions[].decisions[source] = {kind: 'keep' | 'replace', signature}`, merged per source on a
+      save conflict like `standIns`. 'replace' clears the results of the bouts on that place's way (`placeBouts()`,
+      `ksmClearStartedPlace()`) and no other. The Undo and Redo entries of bouts whose players changed are dropped
+      (`ksmForgetBoutHistory()`; after a rebase `ksmForgetMovedPlayers()`), as such an entry does not name its players.
+      **Courts**: `waitsForPlayers()` (an open single elimination bout without both players) counts like a finished bout
+      in `courtCurrentMatch()`, `courtSummaryFor()` and the overlay, and takes no court action.
+      `ksmGrandChampionWaiting()` is the one text of what a court waits for. Older apps would clear these draws, so the
+      saved format is 4 (`KSM_CLIENT_SCHEMA`, `MIN_CLIENT_SCHEMA`).
       **In a save conflict (#210)**: before this device's actions are replayed, a place the server copy has empty and this
       device has filled gets this device's player, in the place and its bouts, when both copies have the same places and
       that player's bout has started here (points or finished; a claim alone does not count). Otherwise the #215 rule for
