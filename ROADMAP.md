@@ -31,7 +31,6 @@ Release 4.1.0 before the spring tournament.
 
 ## Not yet scheduled
 
-- #287 A competitor is lost when two devices add one at the same moment
 - #285 Redo of an undone lineup change can overwrite another device's lineup
 - #134 Switch on Auth0 in production
 
@@ -47,6 +46,7 @@ Release 4.1.0 before the spring tournament.
 - [x] #216 Team substitutes
 - [x] #219 A team bracket match is done only once it is decided
 - [x] #217 Show the court in the bracket dialog
+- [x] #287 A competitor is lost when two devices add one at the same moment
 - [x] #212 Show the current match in the court queue
 - [x] #200 Place team events in a court's division order
 - [x] #41 Stream overlay UI pass

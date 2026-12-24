@@ -10,8 +10,9 @@ them; at the end a fresh device and a reloaded court device must still show them
   1. a court point vs a Setup edit saved first (the reverse of F4's race);
   2. a Registration edit vs a court point saved first;
   3. a court point vs a Registration edit saved first;
-  4. two Registration edits (two desks): F29, expected-failure check: the list changed on both
-     sides, so the second save's change is dropped with a notice;
+  4. two Registration edits (two desks), an added player and another player's dojo: both are
+     kept, without a notice (#287). Then both desks change the same player's dojo: the first
+     save's value is kept, with a notice;
   5. a Special Award vs a court point saved first;
   6. a structural edit (Regenerate Single Division) vs a Registration edit saved first;
   7. a Registration edit vs a structural edit saved first;
@@ -155,12 +156,21 @@ def main():
         director.nav('registration')
         record = race(desk, lambda: desk.register('K 5', 'K Dojo', KIDS), director, lambda: director.set_competitor_field('A 3', 'dojo', 'Other Dojo'))
         assert competitor(record, 'A 3')['dojo'] == 'Other Dojo', '4: the edit saved first was lost'
-        notice = desk.page.inner_text(sel('toast'))
-        # F29 (open): the desk's new player is dropped (the server's list is kept, with a notice).
-        # When F29 is fixed (entries merged one by one), K 5 is kept: assert that and mark F29 fixed.
-        assert competitor(record, 'K 5') is None, 'F29 fixed? K 5 survived the conflict: assert it is kept and mark F29 fixed'
-        assert 'Registration' in notice and 'another device' in notice, f'4: the dropped edit is not reported: {notice!r}'
-        desk.wait_for(lambda: dojo_on(desk, 'K 5') is None, message='4: the desk to show the kept list')
+        notice = desk.page.locator(sel('toast')).text_content()
+        entries = lambda record, name: [c['dojo'] for c in state(record)['competitors'] if c['name'] == name]
+        assert entries(record, 'K 5') == ['K Dojo'], f'4: #287: the player added on the desk is not saved once: {entries(record, "K 5")}'
+        assert len(state(record)['competitors']) == 28, f'4: {[c["name"] for c in state(record)["competitors"]]}'
+        assert 'Registration' not in notice, f'4: #287: a notice although nothing conflicted: {notice!r}'
+        for app in (desk, director):
+            app.wait_for(lambda: (dojo_on(app, 'K 5'), dojo_on(app, 'A 3')) == ('K Dojo', 'Other Dojo'), message=f'4: both edits on {app.name}')
+
+        # 4b. The same player's dojo changed on both desks: the first save's value is kept, with a notice.
+        record = race(desk, lambda: desk.set_competitor_field('A 4', 'dojo', 'Desk A4'), director, lambda: director.set_competitor_field('A 4', 'dojo', 'Director A4'))
+        assert entries(record, 'A 4') == ['Director A4'], f'4b: {entries(record, "A 4")}'
+        assert len(state(record)['competitors']) == 28, f'4b: {[c["name"] for c in state(record)["competitors"]]}'
+        notice = desk.page.locator(sel('toast')).text_content()
+        assert 'Registration' in notice and 'another device' in notice, f'4b: the dropped edit is not reported: {notice!r}'
+        desk.wait_for(lambda: dojo_on(desk, 'A 4') == 'Director A4', message='4b: the desk to show the kept value')
 
         # 5. A Special Award vs a court point saved first.
         record = race(director, lambda: director.add_award('Best Kiai', 'A 1', 'A Dojo'), court_a, lambda: court_a.score_point('R', 'M'))
@@ -274,14 +284,15 @@ def main():
             pl = app.payload()
             assert pl['setup']['tName'] == 'Renamed Cup', f'{app.name}: {pl["setup"]["tName"]}'
             got = {c['name']: c['dojo'] for c in pl['state']['competitors']}
-            assert (got.get('K 4'), got.get('A 2'), got.get('A 3'), got.get('B 2'), got.get('B 3')) == \
-                ('K Dojo', 'New Dojo', 'Other Dojo', 'Desk Dojo', 'Late Dojo'), f'{app.name}: {got}'
+            assert (got.get('K 4'), got.get('K 5'), got.get('A 2'), got.get('A 3'), got.get('A 4'), got.get('B 2'), got.get('B 3')) == \
+                ('K Dojo', 'K Dojo', 'New Dojo', 'Other Dojo', 'Director A4', 'Desk Dojo', 'Late Dojo'), f'{app.name}: {got}'
+            assert len(pl['state']['competitors']) == 28, f'{app.name}: {[c["name"] for c in pl["state"]["competitors"]]}'
             assert (pl['state'].get('awards') or [{}])[0].get('award') == 'Best Kiai', f'{app.name}: awards'
             assert pl['state']['allMatches'] == final['payload']['state']['allMatches'], f'{app.name}: matches differ from the server'
 
         assert not problems, '\n'.join(problems)
         print(f'PASS edit conflicts: court vs Setup, hansoku/fusen-gachi vs the other court, Registration vs court (both ways), awards vs court, structural vs Registration '
-              f'(both ways), Undo and Redo vs another court (F30, also of a Next Match with playoffs) kept both edits; Redo/Undo after the other court\'s playoffs shifted the list; two Registration edits (F29) pinned '
+              f'(both ways), Undo and Redo vs another court (F30, also of a Next Match with playoffs) kept both edits; Redo/Undo after the other court\'s playoffs shifted the list; two Registration edits merged player by player (#287) '
               f'({time.time() - started:.0f}s)')
         browser.close()
 
