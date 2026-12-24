@@ -36,6 +36,8 @@ export const selectTeamBracketNodes=(s:RootState)=>selectTournamentField(s,'team
 export const selectSingleElimNodes=(s:RootState)=>selectTournamentField(s,'singleElimNodes');
 /** `state.divisionCourts`. */
 export const selectDivisionCourts=(s:RootState)=>selectTournamentField(s,'divisionCourts');
+/** `state.matchCourts`: the matches moved to another court (#13); undefined until the first move. */
+export const selectMatchCourts=(s:RootState)=>selectTournamentField(s,'matchCourts');
 /** `state.divisions`. */
 export const selectDivisions=(s:RootState)=>selectTournamentField(s,'divisions');
 /** `state.competitors`. */

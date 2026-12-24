@@ -1,5 +1,5 @@
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectCourtActiveDivision,selectCourtState,selectCurrentCourt,selectCurrentDivision,selectDivisionCourts,selectSingleElimNodes} from '../selectors.ts';
+import {selectMatchCourts,selectAllMatches,selectCourtActiveDivision,selectCourtState,selectCurrentCourt,selectCurrentDivision,selectDivisionCourts,selectSingleElimNodes} from '../selectors.ts';
 import {enforceUniqueIndividualMatches} from '../engine/engine-championship.ts';
 import {singleElimMatchCompare} from '../engine/engine-single-elim.ts';
 import {ksmSetDivisionMatches,ksmSortDivisionMatches,ksmUpdateMatches} from './match-writes.ts';
@@ -21,7 +21,9 @@ function canonicalSingleElimMatch(div,node,arr){return KSMEngine.canonicalSingle
  */
 export function syncIndividualSingleElim(div:string,arr:Match[],comps:Competitor[],draft?:{singleElimNodes?:any[]}){
   const nodes=(draft?draft.singleElimNodes:selectSingleElimNodes(getState())?.[div])||[];
-  const plan=KSMEngine.syncIndividualSingleElim(nodes,arr,comps,((selectDivisionCourts(getState())[div]||'A') as Court|'split'));
+  const moves=selectMatchCourts(getState());
+  const plan=KSMEngine.syncIndividualSingleElim(nodes,arr,comps,((selectDivisionCourts(getState())[div]||'A') as Court|'split'),
+    node=>KSMEngine.movedCourt(moves,div,KSMEngine.matchCourtKeyForNode('elim',node)));// a moved bout stays on its court (#13)
   plan.missing.forEach(id=>console.error('KSM template invariant: missing Match Object for',div,id));
   const next=ksmNodesWithWinners(nodes,plan.winners);
   if(arr!==selectAllMatches(getState())?.[div])ksmSetDivisionMatches(div,arr);

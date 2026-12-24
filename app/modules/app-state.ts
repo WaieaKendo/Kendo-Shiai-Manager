@@ -155,6 +155,9 @@ wire('courtUndoLog',['tournament','courtUndoLog']);
 // A list and a bout are store data: never `m.done = …` or `list.push(…)`, call a helper; and a bout read before a write
 // keeps its old values (read it again after). The getter is at the literal's place, so the snapshot's key order stays.
 wire('allMatches',['tournament','allMatches']);
+// The matches moved to another court (#13): written only through app/modules/court/match-courts-store.ts or a load. Absent
+// (undefined, so not in the snapshot) until the first move.
+wire('matchCourts',['tournament','matchCourts']);
 /**
  * The tournament as the snapshot saves it: a plain object with `state`'s keys in `state`'s order (the store's getters'
  * values, then the plain keys), the values the store's own frozen data. The one way a caller reads the whole tournament

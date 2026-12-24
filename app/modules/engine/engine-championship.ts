@@ -1,5 +1,5 @@
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectBrackets,selectByeWinners,selectChampionshipNodes,selectCurrentDivision,selectDivisionCourts,selectGenerated,selectMatches,selectPools} from '../selectors.ts';
+import {selectAllMatches,selectBrackets,selectByeWinners,selectChampionshipNodes,selectCurrentDivision,selectDivisionCourts,selectGenerated,selectMatchCourts,selectMatches,selectPools} from '../selectors.ts';
 import {ksmAppendMatches,ksmSetDivisionMatches,ksmUpdateMatches} from '../court/match-writes.ts';
 import {championshipCourtFor} from './engine-pools.ts';
 import {ksmDrawWith,ksmSetDraw} from './structure-store.ts';
@@ -116,7 +116,10 @@ export function syncChampionshipTemplate(div:string):Match[]{
   const drawn=selectChampionshipNodes(getState())[div];
   const nodes=((KSMEngine.championshipNodesForCourtMode(drawn,selectDivisionCourts(getState())?.[div]||'A')) as any[]);
   if(nodes.some((n,i)=>n.court!==drawn[i].court))ksmSetDraw('drawEntriesUpdated',ksmDrawWith(div,{championshipNodes:nodes}));
-  const plan=KSMEngine.syncChampionshipTemplate(div,nodes,arr,label=>seedNameForLabel(div,label,true));
+  // A moved bout (#13) stays on its court: only the plan sees it, the stored nodes keep the court the draw gives them.
+  const moves=selectMatchCourts(getState());
+  const played=nodes.map(n=>({...n,court:KSMEngine.movedCourt(moves,div,KSMEngine.matchCourtKeyForNode('champ',n))||n.court}));
+  const plan=KSMEngine.syncChampionshipTemplate(div,played,arr,label=>seedNameForLabel(div,label,true));
   // Written through match-writes.js (#15 PR 13c-1): a division without a list gets one, the missing bouts are appended
   // (their indexes are the plan's), then the plan's values in one write; the list is read again for the caller.
   if(!Array.isArray(selectAllMatches(getState())?.[div]))ksmSetDivisionMatches(div,[]);

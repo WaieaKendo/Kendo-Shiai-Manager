@@ -1,11 +1,12 @@
 import {getState} from '../../store/index.ts';
 import type {MatchUpdate} from '../court/match-writes.ts';
-import {selectAllMatches,selectCourtState,selectCurrentCourt,selectDivisionCourts,selectDivisionTypes,selectDivisions,selectSingleElimNodes} from '../selectors.ts';
+import {selectMatchCourts,selectAllMatches,selectCourtState,selectCurrentCourt,selectDivisionCourts,selectDivisionTypes,selectDivisions,selectSingleElimNodes} from '../selectors.ts';
 import {DIVISION_PRESETS} from '../app-state.ts';
 import {ksmShowDivision,ksmShowMatch} from '../device-actions.ts';
 import {findNextForCourt,individualMatchReady,isTeamMatch,renderDivisions} from '../court/court-match-order.ts';
 import {ksmDivisionReadyOnCourt} from '../react-bridges/court.ts';
 import {ksmResolveCourts} from '../court/court-pointers-store.ts';
+import {ksmClearMatchCourts} from '../court/match-courts-store.ts';
 import {ksmUpdateMatches} from '../court/match-writes.ts';
 import {matchBelongsToCourt} from '../engine/engine-generation.ts';
 import {championshipCourtFor,divisionCourtMode,poolCourtFor} from '../engine/engine-pools.ts';
@@ -41,6 +42,9 @@ function ksmCourtIdle(c?,cs?){
 export function ksmReassignDivisionCourt(d?,moved=true){
   const all=selectAllMatches(getState())?.[d];if(!all)return;
   const mode=divisionCourtMode(d);
+  // The director's choice for the whole division wins over its moved matches (#13); the same court chosen again keeps them.
+  if(moved)ksmClearMatchCourts(d);
+  const moves=selectMatchCourts(getState());
   // The pools lose their split-court letter (new pool rows: the draw is store data, #15 PR 12a).
   if(mode!=='split')ksmSetDraw('drawEntriesUpdated',ksmEditedPools(d,p=>{if(!Object.hasOwn(p,'court'))return p;const {court,...rest}=p;return rest}));
   const roundSize={};all.forEach(m=>{if(m&&m.championship&&!m.singleElim)roundSize[m.position]=(roundSize[m.position]||0)+1});
@@ -50,10 +54,10 @@ export function ksmReassignDivisionCourt(d?,moved=true){
   all.forEach((m,index)=>{
     if(!m||m.done||isTeamMatch(m))return;
     let court;
-    if(m.singleElim){const node=elimNodes.find(n=>n.id===m.elimNodeId);court=mode==='split'?(m.position==='Final'?'A':(node?.court||'A')):(mode as any)}
+    if(m.singleElim){const node=elimNodes.find(n=>n.id===m.elimNodeId);court=node?KSMEngine.singleElimCourtFor(mode,node as any)||'A':mode==='split'?'A':mode}
     else if(m.championship)court=championshipCourtFor(d,m.position,m.bracketSlot,roundSize[m.position]||1);
     else court=poolCourtFor(d,m.pool);
-    updates.push({index,set:{court}});
+    updates.push({index,set:{court:KSMEngine.movedCourt(moves,d,KSMEngine.matchCourtKey(m))||court}});
   });
   ksmUpdateMatches(d,updates);
   // A court on this division goes to its first ready bout (one court/pointersResolved, #15 PR 13a).

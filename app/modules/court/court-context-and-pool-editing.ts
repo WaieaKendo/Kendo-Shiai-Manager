@@ -9,6 +9,7 @@ import {renderContext} from './split-court-templates.ts';
 import {buildChampionshipTemplateMatches,championshipTemplateForTotal,syncChampionshipTemplate} from '../engine/engine-championship.ts';
 import {renderPools,setActiveDivision} from '../engine/engine-generation.ts';
 import {assignPoolPlayerSlots,buildPoolMatches} from '../engine/engine-pools.ts';
+import {ksmClearMatchCourts} from './match-courts-store.ts';
 import {ksmDrawWith,ksmNextManagementRevision,ksmSetDraw} from '../engine/structure-store.ts';
 import {appendApprovedDynamicMatches} from '../engine/engine-standings-and-tiebreaks.ts';
 import {scheduleAutoSave} from '../sync/cloud-session-and-autosave.ts';
@@ -62,6 +63,8 @@ export function saveEditedPools(){
   // The pools, the template, its championship nodes (#15 PR 12b: built from the template alone) and the
   // managementRevision bump in one tournament/poolsEdited (#15 PR 12a), before the pool matches are rebuilt (their
   // builder reads the pools from the store); the matches and court pointers follow in the same synchronous step.
+  // Its moved matches (#13) are forgotten first: other players now stand on their places.
+  ksmClearMatchCourts(div);
   const draft:{championshipNodes?:any[]}={};
   const championshipMatches=buildChampionshipTemplateMatches(div,bracket,draft);
   ksmSetDraw('poolsEdited',{...ksmDrawWith(div,{pools,brackets:bracket,...(draft.championshipNodes?{championshipNodes:draft.championshipNodes}:{})}),managementRevision:ksmNextManagementRevision()});

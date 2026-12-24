@@ -202,7 +202,7 @@ export interface SingleElimUpdate<C extends string = string> {
  * `updates[i].set` onto matches[index]; `missing` lists node ids without a Match Object
  * (once per pass, as the legacy code logged them).
  */
-export function syncIndividualSingleElim<C extends string>(nodes: readonly SingleElimNode<C>[], matches: readonly SingleElimMatchLike[], comps: readonly (SingleElimEntrant | null | undefined)[], courtMode: C | 'split'): { winners: { index: number; winner: SingleElimWinner }[]; updates: SingleElimUpdate<C>[]; missing: string[] } {
+export function syncIndividualSingleElim<C extends string>(nodes: readonly SingleElimNode<C>[], matches: readonly SingleElimMatchLike[], comps: readonly (SingleElimEntrant | null | undefined)[], courtMode: C | 'split', moved?: (node: SingleElimNode<C>) => C | undefined): { winners: { index: number; winner: SingleElimWinner }[]; updates: SingleElimUpdate<C>[]; missing: string[] } {
   const work = nodes.map(n => ({ ...n }));
   const won = new Set<number>(), sets = new Map<number, SingleElimUpdate<C>['set']>(), missing: string[] = [];
   const setOf = (i: number) => { let s = sets.get(i); if (!s) sets.set(i, s = {}); return s; };
@@ -227,7 +227,7 @@ export function syncIndividualSingleElim<C extends string>(nodes: readonly Singl
       if (red && !white && !node.right?.ref) { node.winner = red; won.add(ni); set.ready = false; changed = true; return; }
       if (white && !red && !node.left?.ref) { node.winner = white; won.add(ni); set.ready = false; changed = true; return; }
       set.position = node.round;
-      set.court = singleElimCourtFor(courtMode, node);
+      set.court = moved?.(node) || singleElimCourtFor(courtMode, node);
       set.bracketSlot = node.slot || 0;
       set.red = red?.name || ''; set.rdojo = red?.dojo || '';
       set.white = white?.name || ''; set.wdojo = white?.dojo || '';

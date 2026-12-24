@@ -132,6 +132,11 @@ export interface TournamentSliceState {
    * undefined.
    */
   allMatches?: Record<string, MatchRow[]> | undefined;
+  /**
+   * A court per match (#13, `state.matchCourts`), by division: the matches moved to another court than their draw gave them,
+   * by unit key (app/engine/match-courts.ts). Written by tournament/matchCourtsChanged; absent until the first move.
+   */
+  matchCourts?: Record<string, Record<string, 'A' | 'B'>> | undefined;
   /** The dead saved keys (`state.history`, `contextMode`, `teamBracketState`; #15 item 14c-6): opaque values, only saved and loaded. */
   legacyKeys?: { history?: unknown; contextMode?: unknown; teamBracketState?: unknown } | undefined;
 }
@@ -216,6 +221,9 @@ export type DivisionLists = Partial<Pick<TournamentSliceState, 'divisions' | 'di
 export type PeopleLists = Partial<Pick<TournamentSliceState, PeopleKey | 'teamDivisions'>>;
 /** The lists an awards / grand champion action sets (PR 11): each key it names gets that value. */
 export type AwardLists = Partial<Pick<TournamentSliceState, 'awards' | 'grandChampions'>>;
+
+/** The moved matches' map (#13). */
+export type MatchCourtLists = Pick<TournamentSliceState, 'matchCourts'>;
 
 /** The court pointer maps (PR 13a). */
 export type PointerKey = 'currentByDivision' | 'courtState' | 'courtActiveDivision';
@@ -345,6 +353,12 @@ const setAwardLists = setDivisionLists as unknown as {
 const setDrawLists = setDivisionLists as unknown as {
   reducer(state: TournamentSliceState, action: PayloadAction<DrawLists, string, ActionMeta>): void;
   prepare: ReturnType<typeof withMeta<DrawLists>>;
+};
+
+/** The same reducer for the moved matches' courts (#13). */
+const setMatchCourts = setDivisionLists as unknown as {
+  reducer(state: TournamentSliceState, action: PayloadAction<MatchCourtLists, string, ActionMeta>): void;
+  prepare: ReturnType<typeof withMeta<MatchCourtLists>>;
 };
 
 /** Rows appended to a list (one action for Add 3 rows). */
@@ -488,6 +502,8 @@ export const tournamentSlice = createSlice({
      * repair), once per sync, after its bouts were written. Never a new draw.
      */
     advancementApplied: setDrawLists,
+    /** Matches moved to a court, or a division's moves cleared (#13; app/modules/court/match-courts-store.ts): the whole map. */
+    matchCourtsChanged: setMatchCourts,
   },
   extraReducers: builder => {
     for (const action of Object.values(courtActions)) builder.addCase(action, setCourtPointers);

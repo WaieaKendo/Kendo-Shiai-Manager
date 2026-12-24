@@ -254,6 +254,8 @@ interface TournamentState {
   pools: ByDivision<Pool[]>;
   teamPools: ByDivision<Pool[]>;
   allMatches: ByDivision<Match[]>;
+  /** #13: matches moved to another court, by division and unit key (app/engine/match-courts.ts); absent until the first move. */
+  matchCourts?: import('../engine/match-courts.ts').MatchCourts;
   /** Championship template per division: first-round pairs of seed labels, e.g. [['A1','B2'], ...]. */
   brackets: ByDivision<string[][]>;
   championshipNodes: ByDivision<ChampionshipNode[]>;
