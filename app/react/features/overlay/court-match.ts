@@ -17,7 +17,7 @@
 
 import { orderedDivisions } from '../../../engine/division-lists.ts';
 import { matchIndexIn } from '../../../engine/integrity.ts';
-import { sideLabelGeneric } from '../../../engine/single-elim.ts';
+import { pendingMatchSideLabel, sideLabelGeneric } from '../../../engine/single-elim.ts';
 import { bracketNodeCourt, keepOpenMatch, matchesAfter } from '../../../engine/match-courts.ts';
 
 export interface UpcomingMatch {
@@ -168,6 +168,9 @@ function teamSideLabel(state: State, side: BracketSource | null | undefined, div
 export function individualSideLabel(state: State, m: Match, side: 'white' | 'red'): string {
   const direct = side === 'white' ? m.white : m.red;
   if (direct) return direct;
+  // Before the championship wording: a single elimination bout is a championship bout too (#13).
+  const pending = pendingMatchSideLabel(m, side, state.singleElimComps?.[m.division], state.singleElimNodes?.[m.division]);
+  if (pending) return pending;
   if (m.championship) {
     const nodes = state.championshipNodes?.[m.division] || [];
     const node = nodes.find(n => n.id === m.champNodeId);

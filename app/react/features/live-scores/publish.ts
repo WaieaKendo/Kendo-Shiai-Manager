@@ -106,7 +106,7 @@ export function ksmLiveScoresCourt(court: Court): LiveCourtInput {
   const letters = (arr: ReadonlyArray<unknown> | null | undefined): string[] => (arr || []).map(x => (x == null ? '' : String(x)));
   return {
     ...base, kind: 'individual',
-    white: { name: text(m.white || 'TBD'), dojo: text(m.wdojo || '') }, red: { name: text(m.red || 'TBD'), dojo: text(m.rdojo || '') },
+    white: { name: text(m.white || ksmPendingSide(m, 'white') || 'TBD'), dojo: text(m.wdojo || '') }, red: { name: text(m.red || ksmPendingSide(m, 'red') || 'TBD'), dojo: text(m.rdojo || '') },
     points: { W: letters(pts.W), R: letters(pts.R) }, hansoku: legacy('ksmHansokuCounts')(m),
     next: next ? { white: text(next.white || ksmPendingSide(next, 'white') || 'TBD'), red: text(next.red || ksmPendingSide(next, 'red') || 'TBD') } : null,
   };
