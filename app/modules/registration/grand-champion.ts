@@ -497,9 +497,12 @@ function ksmAskGrandChampion(gc?,plan?,force=false){
   if(!force&&ksmCloudModalOpen())return;
   ksmGrandChampionAsked.add(key);
   if(plan.source!==undefined){
-    const source=ksmSourceName(plan.source);
+    const source=ksmSourceName(plan.source),{name,dojo}=plan.from;
+    // A player who only had a walkover (Fusen-sho) has a result, but did not start.
+    const played=(ksmGrandChampionStructure(gc.id).matches||[]).filter(m=>((m.white===name&&(m.wdojo||'')===dojo)||(m.red===name&&(m.rdojo||'')===dojo))&&KSMEngine.grandChampionStarted([m]));
+    const walkover=played.every(m=>{const points=[...(m.wp||[]),...(m.rp||[])];return m.done&&points.length>0&&points.every(p=>p==='F')});
     return ksmShowGrandChampionQuestion({kind:'ask',id:gc.id,signature:plan.signature,source:plan.source},`${gc.name}: ${source} changed`,
-      `${source} changed after ${plan.from.name} started in ${gc.name}. Its winner is now ${plan.to.name}.`,[
+      `${source} changed after ${walkover?`${name}'s ${gc.name} result was recorded`:`${name} started in ${gc.name}`}. Its winner is now ${plan.to.name}.`,[
       {id:'keep',label:`Keep ${plan.from.name} and the results as played`,primary:true},
       {id:'rebuild',label:`Put ${plan.to.name} in (only ${plan.from.name}'s matches, and later ones that depended on them, are deleted)`},
     ]);
