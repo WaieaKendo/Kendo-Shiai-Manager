@@ -11,6 +11,7 @@ Against a throwaway `wrangler dev`:
     after clicks, a dropped connection and reconnecting;
   * only staff can pick a team representative; spectators see the choice read-only;
   * Tournament Access shows the spectator link (no key) and a QR code; Copy Link copies it;
+    staff also get the stream overlay options there, spectators do not;
   * Staff Logout turns the device into a spectator.
 """
 import time
@@ -149,8 +150,17 @@ def main():
         assert 'roles-cup-2026' in (dpage.get_attribute(sel('access-qr'), 'src') or ''), 'QR code does not carry the link'
         director.click('access-copy')
         director.wait_for(lambda: dpage.evaluate('navigator.clipboard.readText()') == link, message='the link on the clipboard')
+        options = dpage.locator(sel('access-overlay-options'))
+        assert options.count() == 1, 'staff Tournament Access has no access-overlay-options section'
+        assert options.evaluate("e => e.tagName === 'DETAILS' && !e.open"), 'overlay options must be a collapsed <details>'
+        text = options.text_content()
+        assert all(t in text for t in ('red=left', 'pos=top', 'y=', 'band=')), f'overlay options: {text}'
         director.click('cloud-modal-close')
         assert dpage.locator(sel('cloud-modal')).count() == 0
+        page.evaluate('KSMTest.app.openTournamentAccess()')  # spectators have no Setup button for it
+        page.wait_for_selector(sel('access-link'))
+        assert page.locator(sel('access-overlay-options')).count() == 0, 'spectator sees the stream overlay options'
+        spectator.click('cloud-modal-close')
 
         # --- Staff Logout / Tournament Library return path ------------------------------------
         director.staff_logout()

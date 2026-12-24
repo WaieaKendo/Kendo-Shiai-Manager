@@ -403,6 +403,13 @@ function CloudModalBody({ body }: { body: CloudBody }) {
           <button onClick={() => { w.copyTextValue?.(body.copy, CLOUD_TEXTS.copied); }} data-testid="access-copy">{CLOUD_TEXTS.copyLink}</button>
         </div>
         <div className="access-qr"><img src={body.qr} alt={CLOUD_TEXTS.qrAlt} data-testid="access-qr" /><p className="small">{CLOUD_TEXTS.scan}</p></div>
+        {body.canEditSlug && (
+          <details data-testid="access-overlay-options">
+            <summary>{CLOUD_TEXTS.overlayOptions}</summary>
+            <p className="small">{CLOUD_TEXTS.overlayIntro}</p>
+            {CLOUD_TEXTS.overlayList.map(option => <p className="small" key={option}>{option}</p>)}
+          </details>
+        )}
       </>
     );
   }
