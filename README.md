@@ -37,7 +37,7 @@ The court is in the path (`/overlay/a` or `/overlay/b`); the options are query p
 | `band=1\|0` | auto | Force band mode on or off |
 | `debug=1` | off | Shows page size, page/device orientation, mode and connection |
 
-Designed for a 1920×1080 browser source; it scales with the page width. In **OBS** add a Browser Source of that size. In **PRISM Live Studio** the page must come from a real https domain (an IP address or self-signed certificate is rejected). PRISM keeps web widgets portrait-shaped even when streaming landscape; either resize the widget to landscape by hand, or rely on band mode, which detects a landscape device with a portrait page and moves the bar into the visible band (adjust with `y=`).
+Designed for a 1920×1080 browser source; it scales with the page width. The bar is 1728 wide inside 5% safe margins (names, then court · division · round, then the next match); long names shrink, then take two lines, then lose whole trailing words (" …"). In **OBS** add a Browser Source of that size. In **PRISM Live Studio** the page must come from a real https domain (an IP address or self-signed certificate is rejected). PRISM keeps web widgets portrait-shaped even when streaming landscape; either resize the widget to landscape by hand, or rely on band mode, which detects a landscape device with a portrait page and moves the bar into the visible band (adjust with `y=`).
 
 ## Local development
 
