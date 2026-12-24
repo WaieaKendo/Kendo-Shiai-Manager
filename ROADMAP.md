@@ -21,7 +21,6 @@ Release 4.1.0 before the spring tournament.
 6. #218 Bracket tree view (one layout shared with #217 and #63)
 7. #184 Replay a real tournament day
 8. #214 Instant TV updates from a court tab
-9. #211 Team match time
 
 ## 4.1.0, not yet ordered
 
@@ -49,4 +48,5 @@ Release 4.1.0 before the spring tournament.
 - [x] #287 A competitor is lost when two devices add one at the same moment
 - [x] #212 Show the current match in the court queue
 - [x] #200 Place team events in a court's division order
+- [x] #211 Team match time
 - [x] #41 Stream overlay UI pass

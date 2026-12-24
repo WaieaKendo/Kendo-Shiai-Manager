@@ -97,7 +97,7 @@ def single_page(browser):
         ('the opening Setup', json.loads(opened)),
         ('an old save (no timers, no audience side, an unknown key)', {'tName': 'Old Cup', 'tType': 'Individual', 'teamCourt': 'A', 'court1RedSide': 'left'}),
         ('odd values', {'tName': 'Two\nlines', 'tDate': '2026-02-30', 'tCourts': 'two', 'teamCourt': 'split', 'teamAwardMode': None,
-                        'court1Refs': 'A\r\nB', 'timeRegular': '5', 'timeEncho': '0:00', 'court2TimerSound': 'bell', 'tHost': 42}),
+                        'court1Refs': 'A\r\nB', 'timeRegular': '5', 'timeTeam': '4', 'timeEncho': '0:00', 'court2TimerSound': 'bell', 'tHost': 42}),
         ('an empty Setup', {}),
         ('a 4.0 save again', save40),
     ]
@@ -106,6 +106,10 @@ def single_page(browser):
         got = page.evaluate(APPLY, data)
         assert got['json'] == want, f'{name}: setup {got["json"]} != {want}'; checks += 1
         assert got['shown'] == [], f'{name}: inputs not showing the store: {got["shown"]}'; checks += 1
+        if name == 'odd values':
+            assert json.loads(got['json'])['timeTeam'] == '4:00', got['json']; checks += 1
+        if data is save40:  # #211: a save without the key opens blank, even after one that set it
+            assert json.loads(got['json']).get('timeTeam') == '', f'{name}: {got["json"]}'; checks += 1
     assert page.evaluate("JSON.stringify(KSMTest.app.tournamentPayload().setup)") == page.evaluate(OLD_SETUP, save40), 'the saved setup text'; checks += 1
 
     # 3. A user's edit: in the store before the field's own handler (applyCourtSides() reads the store), and saved.
