@@ -255,6 +255,13 @@ const inStacks = (s, id) => [...(s.courtActionHistory?.A || []), ...(s.courtRedo
   // Undone on an older version (no `lineup` on the log entry), or the log entry dropped: the bouts it writes are compared with the names it replaced.
   check(refusal(matches(), []) === null, '13: no names kept, untouched: Redo allowed');
   check(/another device changed/.test(refusal(change(2, { white: 'Their C', lineupSet: true }), [])), '13: no names kept, the same bout changed: refused');
+  // ... a kachinuki Lineup's patches are one slot each: a pairing with an earlier lineup, untouched since, then changed elsewhere.
+  const kachi = (extra = {}) => ({ division: DIV, pool: 'A', type: 'kachinuki', teamPair: PAIR, position: 'Kachinuki', teamWhite: 'Team 1', teamRed: 'Team 2',
+    lineupW: ['A1', 'Early B1', 'C1'], lineupR: ['A2', 'B2', 'C2'], wIndex: 0, rIndex: 0, white: 'A1', red: 'A2', wp: [], rp: [], done: false, court: 'A', origin: 'TEMPLATE', lineupSet: true, ...extra });
+  const slots = { ...LINEUP, patches: [{ path: ['allMatches', DIV, 0, 'lineupW', 1], before: 'Early B1', after: 'New B1', matchIdentity: idOf(kachi()) }] };
+  const kachiRefusal = bout => context.ksmLineupRedoRefusal(slots, [], { allMatches: { [DIV]: [bout] } });
+  check(kachiRefusal(kachi()) === null, `13: no names kept, kachinuki untouched: Redo allowed (${kachiRefusal(kachi())})`);
+  check(/another device changed/.test(kachiRefusal(kachi({ lineupW: ['A1', 'Their B1', 'C1'] }))), '13: no names kept, the same kachinuki slot changed: refused');
   check(context.ksmLineupRedoRefusal({ ...LINEUP, label: 'Next Match: x' }, [], { allMatches: { [DIV]: change(0, { wp: ['M'] }) } }) === null, '13: another action: never refused');
 }
 
