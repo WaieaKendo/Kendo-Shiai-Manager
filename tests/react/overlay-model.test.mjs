@@ -126,3 +126,18 @@ test('a pending bracket place reads "Winner of <division>" in the upcoming match
   assert.equal(individualSideLabel(s, final, 'red'), 'Winner SF1', 'a feeder keeps its wording');
   assert.equal(overlayView(s, 'A').next, 'Winner of Masters vs Winner SF1');
 });
+
+test('#210: the current match is never a bout with a place still waiting for its division', () => {
+  const slot = winnerOf => ({ name: '', dojo: '', winnerOf });
+  const bout = (id, position, white, red) => ({ ...ind(white, red), division: 'gc:1', pool: 'Championship', championship: true, singleElim: true, templateNode: true, elimNodeId: id, position, court: 'B', ready: !!(white && red) });
+  const node = (id, left, right) => ({ id, round: id === 'F' ? 'Final' : 'Semifinal', court: 'A', left, right, winner: null });
+  const s = {
+    allMatches: { 'gc:1': [bout('SF1', 'Semifinal', 'Bea', 'Ann'), bout('SF2', 'Semifinal', '', ''), bout('F', 'Final', '', '')] },
+    singleElimComps: { 'gc:1': [{ name: 'Ann', dojo: 'X' }, { name: 'Bea', dojo: 'Y' }, slot('Women'), slot('Masters')] },
+    singleElimNodes: { 'gc:1': [node('SF1', { team: 1 }, { team: 2 }), node('SF2', { team: 3 }, { team: 4 }), node('F', { ref: 'SF1' }, { ref: 'SF2' })] },
+    divisionCourts: { 'gc:1': 'B' }, courtState: { A: { division: null, index: 0 }, B: { division: 'gc:1', index: 1 } }, courtActiveDivision: { A: null, B: 'gc:1' },
+  };
+  assert.equal(selectCourtMatch(s, 'B')?.match.elimNodeId, 'SF1', 'the court is on the bout that can start');
+  s.allMatches['gc:1'][0] = { ...s.allMatches['gc:1'][0], done: true, wp: ['M'] };
+  assert.equal(selectCourtMatch(s, 'B'), null, 'only waiting bouts are left: the court is idle');
+});
