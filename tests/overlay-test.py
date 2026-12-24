@@ -181,8 +181,8 @@ def layout_page(browser, base, size, shown, problems):
 def show(page, base, shown, record, query, state='match'):
     shown['record'] = record
     page.goto(f'{base}/t/{LAYOUT_ID}/overlay/a{query}', wait_until='domcontentloaded')
-    page.wait_for_function("""state => { const d = document.querySelector('[data-testid=overlay]')?.dataset;
-      return d?.state === state && d.status === 'live'; }""", arg=state, timeout=15000)
+    page.wait_for_function("""want => { const d = document.querySelector('[data-testid=overlay]')?.dataset;
+      return d?.state === want && d.status === 'live'; }""", arg=state, timeout=15000)
     page.evaluate('async () => { await document.fonts.ready; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }')
     return page.evaluate(MEASURE_JS)
 

@@ -157,7 +157,7 @@ def main():
         assert all(t in text for t in ('red=left', 'pos=top', 'y=', 'band=')), f'overlay options: {text}'
         director.click('cloud-modal-close')
         assert dpage.locator(sel('cloud-modal')).count() == 0
-        page.evaluate('window.openTournamentAccess()')  # spectators have no Setup button for it
+        page.evaluate('KSMTest.app.openTournamentAccess()')  # spectators have no Setup button for it
         page.wait_for_selector(sel('access-link'))
         assert page.locator(sel('access-overlay-options')).count() == 0, 'spectator sees the stream overlay options'
         spectator.click('cloud-modal-close')
