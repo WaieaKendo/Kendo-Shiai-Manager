@@ -17,6 +17,7 @@
 
 import { orderedDivisions } from '../../../engine/division-lists.ts';
 import { matchIndexIn } from '../../../engine/integrity.ts';
+import { sideLabelGeneric } from '../../../engine/single-elim.ts';
 import { bracketNodeCourt, keepOpenMatch, matchesAfter } from '../../../engine/match-courts.ts';
 
 export interface UpcomingMatch {
@@ -193,13 +194,8 @@ export function individualSideLabel(state: State, m: Match, side: 'white' | 'red
     const node = (state.singleElimNodes?.[m.division] || []).find(n => n.id === m.elimNodeId);
     if (node) {
       const source = side === 'white' ? node.right : node.left;
-      if (!source) return 'BYE';
-      if (source.team) return (state.singleElimComps?.[m.division] || [])[source.team - 1]?.name || `Entry ${source.team}`;
-      if (source.ref) {
-        const prev = (state.singleElimNodes?.[m.division] || []).find(n => n.id === source.ref);
-        return prev?.winner ? prev.winner.name : `Winner ${source.ref}`;
-      }
-      return 'TBD';
+      // (An entrant without a name reads 'Entry n' here, as before.)
+      return sideLabelGeneric(source, state.singleElimComps?.[m.division] || [], state.singleElimNodes?.[m.division] || []) || `Entry ${source?.team}`;
     }
   }
   return 'TBD';
