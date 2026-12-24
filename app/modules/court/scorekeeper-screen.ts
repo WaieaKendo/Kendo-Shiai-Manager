@@ -1,5 +1,5 @@
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectMatches} from '../selectors.ts';
+import {selectAllMatches,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectMatchCourts,selectMatches} from '../selectors.ts';
 import {applyCourtState,findNextForCourt,individualMatchReady,ksmKeepOpenMatch,ksmPointerMatch} from './court-match-order.ts';
 import {fusen,matchRequiresWinner,updateUndoButton} from './court-scoring-and-history.ts';
 import {closeLineupDialog} from './team-lineup.ts';
@@ -50,7 +50,7 @@ export function ensureScorableCurrentMatch(){
   // state.matches is allMatches[currentDivision] (derived, #15 PR 7), so it is already `arr`.
   if(individualMatchReady(active)&&matchBelongsToCourt(active,court))return active;
   const next=findNextForCourt(court,div,0);
-  if(next.division===div&&next.index<arr.length){applyCourtState(court,ksmKeepOpenMatch(court,next,ksmPointerMatch(court)),true);return selectMatches(getState())[selectCurrentIndex(getState())]||null;}
+  if(next.division===div&&next.index<arr.length){applyCourtState(court,selectMatchCourts(getState())?ksmKeepOpenMatch(court,next,ksmPointerMatch(court)):next,true);return selectMatches(getState())[selectCurrentIndex(getState())]||null;}
   return null;
 }
 
