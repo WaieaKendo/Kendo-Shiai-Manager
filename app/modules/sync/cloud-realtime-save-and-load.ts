@@ -1,11 +1,12 @@
 import {selectAllMatches,selectChampionshipNodes,selectCourtActiveDivision,selectCourtState,selectCurrentByDivision,selectCurrentCourt,selectCurrentDivision,selectDivisions,selectMatches,selectPublicCourt,selectSingleElimComps,selectSingleElimNodes} from '../selectors.ts';
+import {ksmShownMatchInUse} from '../court/move-units.ts';
 import {ksmMovesAfterLoad} from '../court/moved-notice.ts';
 import {getState,holdNotifications} from '../../store/index.ts';
 import {ksmLoadTournamentState,state} from '../app-state.ts';
 import {ksmEmptyScore,ksmSetCurrentCourt,ksmSetPublicCourt,ksmSetScore,ksmShowDivision,ksmShowMatch} from '../device-actions.ts';
 import {cloudSocketUrl,connectCloudSocket,ksmCacheTournament,ksmReadHeaders,ksmUsesAccountAuth,loadTournamentFromCloud,setSessionRole} from '../auth/auth0-access.ts';
 import {renderAll} from '../court/court-context-and-pool-editing.ts';
-import {applyCourtState,findNextForCourt,individualMatchReady} from '../court/court-match-order.ts';
+import {applyCourtState,findNextForCourt,individualMatchReady,ksmKeepOpenMatch,ksmPointerMatch,ksmScreenMatch} from '../court/court-match-order.ts';
 import {ensureCourtHistory,updateUndoButton} from '../court/court-scoring-and-history.ts';
 import {syncIndividualSingleElim} from '../court/split-court-templates.ts';
 import {syncChampionshipTemplate} from '../engine/engine-championship.ts';
@@ -705,6 +706,12 @@ function rehydrateLoadedTournamentState(options?){
     if(!individualMatchReady(active)||!matchBelongsToCourt(active,court)){
       normalized=findNextForCourt(court,cs.division,0);
     }
+    // The court's open match: the one this device is at work on, else the loaded pointer's, else this device's screen
+    // (before an update of the same tournament only). Only with moved matches (#13).
+    if(options.moves){
+      const screen=preserveLocalDivision?own.match:undefined,pointer=ksmPointerMatch(court);
+      normalized=ksmKeepOpenMatch(court,normalized,...(own.inUse?[screen,pointer]:[pointer,screen]));
+    }
     // The load's reconciliation of the court's shared pointer runs only on that court's scorekeeper; any other device
     // (a spectator, a TV, a device pinned to the other court) builds only its own view (docs/STORE.md section 1.2).
     applyCourtState(court,normalized,true);
@@ -730,7 +737,7 @@ export function applyTournamentPayload(payload?,saveAfter?,options:any={}){retur
   const localPublicCourt=selectPublicCourt(getState())||localCourt||'A';
   // This device's view before the load: the payload's own currentDivision / current / score are not this device's.
   // A restore after a failed load passes the view from before that load (applyTournamentFilePayload()).
-  const deviceView=options.deviceView||{division:selectCurrentDivision(getState())};
+  const deviceView=options.deviceView||{division:selectCurrentDivision(getState()),...(payload.state.matchCourts?{match:ksmScreenMatch(localCourt||'A'),inUse:ksmShownMatchInUse()}:{})};
   const loaded=KSMEngine.migrateGrandChampions(KSMEngine.migrateTeamDivisions(JSON.parse(JSON.stringify(payload.state)),payload.setup||{}));ksmNoteTeamsReassigned(payload.state,loaded,options.source);
   // The load repairs run on the loaded copy, before it replaces `state` (docs/STORE.md section 2, point 4): the same
   // result as running them on `state` after the assign (tests/store/load-order.test.mjs).
@@ -749,7 +756,7 @@ export function applyTournamentPayload(payload?,saveAfter?,options:any={}){retur
   applySetupSnapshot(payload.setup);
   ensureCourtHistory();
   repairLoadedEliminationAdvancement(options.source||'tournament load');
-  rehydrateLoadedTournamentState({...options,deviceView});
+  rehydrateLoadedTournamentState({...options,deviceView,moves:!!loaded.matchCourts});
   restorePinnedCourt();
   if(ksmAddDaihyosenForTeamAwards().length&&!saveAfter)setTimeout(()=>scheduleAutoSave('Daihyosen for the team awards'),0);
   if(ksmSyncGrandChampions(options.source||'tournament load')&&!saveAfter)setTimeout(()=>scheduleAutoSave('Grand champion draw'),0);

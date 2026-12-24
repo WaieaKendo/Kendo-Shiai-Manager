@@ -1091,6 +1091,15 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
     - The receiving court's notice (`app/modules/court/moved-notice.ts`) is derived from the map; nothing about it is saved
       with the tournament. What a device has seen is in `localStorage` (`ksm.movedSeen.v1:<tournament>:<court>`), a tab's own
       moves in `sessionStorage` (`ksm.ownMoves.v1:<tournament>`). It never switches the court's screen.
+      A list the browser refuses to keep lasts as long as the page (`storeList()`).
+    - A move never changes the match a court has open. Every path that puts a court on its division's first ready match (a
+      load or update, a court opened, a division picked, a No Show, a rebase) goes through `KSMEngine.keepOpenMatch()`
+      (`ksmKeepOpenMatch()` on the live state): when that first match is there by a move, back included, the court stays on
+      its open match while that is ready and on this court. Without moves it returns the first match, as before. Next Match
+      does not use it: it takes the first ready one. What comes after the open match on a screen is `matchesAfter()`, which
+      puts a moved match ahead of it first.
+    - A refused move is told once to the tab that made it: by the rebase of its own save (`noteMergeConflicts()` with
+      `ksmTakeRefusedMoves()`; not when the conflicts name "Match court"), else by the update that shows it (`ksmMovesAfterLoad()`).
     - Undo/Redo puts bouts back with the court they were recorded with; the entry's batch then writes the moved court on
       those. A bout that was there already keeps the court it is on, so an Undo never moves a match being scored.
       The entry records `matchCourts` match by match, never as a whole division, and its Undo/Redo leaves a match that was

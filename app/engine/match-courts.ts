@@ -13,8 +13,8 @@
 // the draw, so they ask here first. Pure: nothing here changes its inputs.
 import { singleElimCourtFor } from './single-elim.ts';
 import { championshipCourtFor } from './championship.ts';
-import { matchSyncIdentity } from './integrity.ts';
-import { matchBelongsToCourtInState } from './match-helpers.ts';
+import { matchHasSyncIdentity, matchSyncIdentity } from './integrity.ts';
+import { individualMatchReady, matchBelongsToCourtInState } from './match-helpers.ts';
 
 export type MatchCourt = 'A' | 'B';
 /** `state.matchCourts` as saved. It is read as `unknown` everywhere: a file or another version may hold anything. */
@@ -201,6 +201,38 @@ export function restOfDivisionKeys(st: RestState, division: string, court: strin
   }
   for (const [key, { kind, node }] of nodes) if (!made.has(key) && bracketNodeCourt(st, division, kind, node) === court) here.add(key);
   return [...[...here].filter(key => !stays.has(key)), ...pools];
+}
+
+/**
+ * A move never changes the match a court has open. `next` is the index of the match `court` would go to in `division`: when
+ * that one is there by a move (moved here, or back here), the court stays on its open match instead, while that is ready and
+ * still on this court. Returns the index to use; without moves always `next`.
+ * `open`: the match the court has open, as the callers know it, best first (the shared pointer, a screen). It is
+ * found by identity, or by its place in the draw when a No Show made a pool's bouts again. With none of them, a match of this
+ * court that is half played (left for another division) comes before a moved one.
+ */
+export function keepOpenMatch(st: Pick<RestState, 'allMatches' | 'matchCourts' | 'divisionCourts'>, division: string, court: string, next: number, open: readonly (object | null | undefined)[]): number {
+  const list = divisionList<KeyedMatch>(st.allMatches, division);
+  if (!movedCourtFor(st.matchCourts, division, list[next])) return next;
+  const here = (m: KeyedMatch | undefined) => individualMatchReady(m as Parameters<typeof individualMatchReady>[0]) && matchBelongsToCourtInState(st as { divisionCourts?: Record<string, unknown> }, m as Parameters<typeof matchBelongsToCourtInState>[1], court);
+  for (const m of open as readonly (KeyedMatch & { division?: unknown } | null | undefined)[]) {
+    if (!m || m.division !== division) continue;
+    const id = matchSyncIdentity(m), key = m.teamPair ? '' : matchCourtKey(m);
+    let at = list.findIndex(x => matchHasSyncIdentity(x, id));
+    if (at < 0 && key) at = list.findIndex(x => matchCourtKey(x) === key);
+    if (here(list[at])) return at;
+  }
+  const started = list.findIndex(m => here(m) && matchStarted(m));
+  return started < 0 ? next : started;
+}
+
+/**
+ * The matches of `list` played after the one at `at`: those behind it, and first the ready ones ahead of it that were moved
+ * (the court stays on its open match, keepOpenMatch(), and plays them next). The caller picks the court's.
+ */
+export function matchesAfter<M extends object>(matchCourts: unknown, division: string, list: readonly M[], at: number): M[] {
+  const ahead = list.slice(0, Math.max(0, at)).filter(m => movedCourtFor(matchCourts, division, m) && individualMatchReady(m as Parameters<typeof individualMatchReady>[0]));
+  return [...ahead, ...list.slice(at + 1)];
 }
 
 type MergeState = {

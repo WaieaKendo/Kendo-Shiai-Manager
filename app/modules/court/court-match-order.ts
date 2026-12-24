@@ -1,10 +1,11 @@
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectBrackets,selectCourtActiveDivision,selectCourtState,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectDivisions,selectMatches,selectPoolViewDivision,selectTeamBracketNodes} from '../selectors.ts';
+import {selectAllMatches,selectBrackets,selectCourtActiveDivision,selectCourtState,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectDivisionCourts,selectDivisions,selectMatchCourts,selectMatches,selectPoolViewDivision,selectTeamBracketNodes} from '../selectors.ts';
 import {ksmClearHistory,ksmEmptyScore,ksmSetCurrentCourt,ksmSetPoolViewDivision,ksmSetPublicCourt,ksmSetScore,ksmShowDivision,ksmShowMatch} from '../device-actions.ts';
 import {ksmDefaultDivisionCourts,ksmInRunningOrder} from '../setup/divisions-store.ts';
 import {loadScoreFromMatch} from './court-scoring-and-history.ts';
 import {ksmCourtPointer,ksmMoveCourtPointers,ksmResolveCourts} from './court-pointers-store.ts';
 import {ksmSetDivisionMatches,ksmSortDivisionMatches} from './match-writes.ts';
+import {ksmShownMatchInUse} from './move-units.ts';
 import {renderScore} from './scorekeeper-screen.ts';
 import {championshipLabels,firstRoundName,roundSequenceFromFirst} from '../engine/engine-championship.ts';
 import {matchBelongsToCourt} from '../engine/engine-generation.ts';
@@ -157,8 +158,33 @@ export function renderDivisions(){
     ksmSignalCourtHeader({court,divisions:opts,currentDivision:selectCurrentDivision(getState())||''});
   }
 }
+/** The match Court `court`'s shared pointer is on. */
+export function ksmPointerMatch(court:string):Match|undefined{const cs=selectCourtState(getState())?.[court];return cs?.division?selectAllMatches(getState())?.[cs.division]?.[cs.index]:undefined}
+/** The match this device's screen shows for Court `court`; undefined when it shows the other court. */
+export function ksmScreenMatch(court:string):Match|undefined{return selectCurrentCourt(getState())===court?selectMatches(getState())?.[selectCurrentIndex(getState())]:undefined}
+/**
+ * The match Court `court` has open, best first: the one this device is at work on (points on its pad, its clock), the
+ * court's pointer, this device's screen. The screen of a device that only looks on can be behind the court.
+ * None without moved matches (#13): they are for ksmKeepOpenMatch().
+ */
+export function ksmOpenMatches(court:string):(Match|undefined)[]{
+  if(!selectMatchCourts(getState()))return [];
+  const screen=ksmScreenMatch(court),pointer=ksmPointerMatch(court);
+  return screen&&ksmShownMatchInUse()?[screen,pointer]:[pointer,screen];
+}
+/**
+ * `cs`, or the match the court has open when `cs` is only next because of a move (#13, KSMEngine.keepOpenMatch()): every path
+ * that puts a court on its division's first ready match goes through here, but Next Match. `open`: read before the court's
+ * pointer and the screen are changed.
+ */
+export function ksmKeepOpenMatch<CS extends {division:string|null,index:number}>(court:string,cs:CS,...open:(Match|undefined)[]):CS{
+  const matchCourts=selectMatchCourts(getState());if(!matchCourts||!cs.division)return cs;
+  const index=KSMEngine.keepOpenMatch({allMatches:selectAllMatches(getState()),divisionCourts:selectDivisionCourts(getState()),matchCourts},cs.division,court,cs.index,open);
+  return index===cs.index?cs:{...cs,index};
+}
 export function openCourt(c?){
   c=pinCourtLocally(c);
+  const open=ksmOpenMatches(c);
   ksmSetCurrentCourt(c);
   const preferred=localCourtDivision(c);
   let cs=preferred&&selectAllMatches(getState())?.[preferred]?findNextForCourt(c,preferred,0):selectCourtState(getState())?.[c];
@@ -169,6 +195,7 @@ export function openCourt(c?){
     const first=on&&!selectAllMatches(getState())?.[on]?.length?findNextForCourt(c,null,0):null;
     cs=first&&individualMatchReady(selectAllMatches(getState())?.[first.division!]?.[first.index])?first:findNextForCourt(c,on,0);
   }
+  cs=ksmKeepOpenMatch(c,cs,...open);
   applyCourtState(c,cs,true,'divisionSelected');
   if(cs?.division)rememberLocalCourtDivision(c,cs.division);
   renderDivisions();renderScore();show('score');

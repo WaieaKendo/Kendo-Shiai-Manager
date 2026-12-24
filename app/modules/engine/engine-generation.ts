@@ -5,7 +5,7 @@ import {getState,holdNotifications} from '../../store/index.ts';
 import {selectAllMatches,selectBrackets,selectByeWinners,selectChampionshipNodes,selectCompetitors,selectCourtState,selectCurrentByDivision,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectDivisionCourts,selectDivisionTypes,selectDivisions,selectExhibitions,selectGenerated,selectManagementRevision,selectMatchCourts,selectMatches,selectPoolViewDivision,selectPools,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes,selectTeamElimTeams,selectTeamPools,selectTeams} from '../selectors.ts';
 import {renderAll} from '../court/court-context-and-pool-editing.ts';
 import {ksmResolveCourts} from '../court/court-pointers-store.ts';
-import {findNextForCourt,individualMatchReady,initCourtStates,isCourtScorekeeper,isTeamMatch,renderDivisions,sortIndividualDivisionMatches,setCourtPointer,sortTeamMatches} from '../court/court-match-order.ts';
+import {findNextForCourt,individualMatchReady,initCourtStates,isCourtScorekeeper,ksmKeepOpenMatch,ksmOpenMatches,ksmPointerMatch,isTeamMatch,renderDivisions,sortIndividualDivisionMatches,setCourtPointer,sortTeamMatches} from '../court/court-match-order.ts';
 import {loadScoreFromMatch} from '../court/court-scoring-and-history.ts';
 import {ksmClearMatchCourts,ksmPutMatchCourts} from '../court/match-courts-store.ts';
 import {ksmDeleteDivisionMatches,ksmSetAllMatches,ksmSetDivisionMatches,ksmUpdateMatches} from '../court/match-writes.ts';
@@ -98,9 +98,10 @@ export function generatePools(options:any={}){
  * the other court, and a court that had been moved on to another division, keep their division and match. (initCourtStates() put both courts
  * back on the first division with a match to play: a court on its later division jumped back, on the other court's account.)
  */
-function initCourtStatesForDivision(div?){
+function initCourtStatesForDivision(div?,open?:Record<string,Match|undefined>){
   const state=selectCourtState(getState());
-  ksmResolveCourts(['A','B'],c=>{const cur=state?.[c];return cur&&cur.division&&cur.division!==div?{...cur}:findNextForCourt(c,cur?.division===div?div:null,0)});
+  // `open`: the courts' matches before a No Show made the bouts again; a moved match (#13) does not take their place.
+  ksmResolveCourts(['A','B'],c=>{const cur=state?.[c];if(cur&&cur.division&&cur.division!==div)return {...cur};const next=findNextForCourt(c,cur?.division===div?div:null,0);return open?ksmKeepOpenMatch(c,next,open[c]):next});
 }
 // #213: when people were added or removed since the draw, the Regenerate dialog shows what would change and the choices
 // (planDrawUpdate(), or planBracketUpdate() for an individual single-elimination bracket); the plan's pools or places wait
@@ -200,6 +201,7 @@ export function regenerateSingleDivision(div?,keepPools?:readonly import('../../
 // A No Show: the division's bouts and its draw notify once (#15 PR 13c-2).
 export function applyIndividualNoShow(div?,name?){return holdNotifications(()=>{
   if(!structuralNoShowAllowed(div))return false;
+  const open={A:ksmPointerMatch('A'),B:ksmPointerMatch('B')};
   let fmt=selectDivisionTypes(getState())[div]||'Round Robin';
   if(fmt==='Single Elimination'){
     const comps=selectSingleElimComps(getState())?.[div]||[];const idx=comps.findIndex(c=>c&&c.name===name);if(idx<0)return false;
@@ -220,10 +222,11 @@ export function applyIndividualNoShow(div?,name?){return holdNotifications(()=>{
     ksmSetDraw('drawEntriesUpdated',{...ksmEditedPools(div,p=>p===pool?{...p,players:plan.players,size:plan.players.length}:p),managementRevision:ksmNextManagementRevision()});
     syncChampionshipTemplate(div);
   }
-  initCourtStatesForDivision(div);return true;
+  initCourtStatesForDivision(div,open);return true;
 })}
 export function applyWholeTeamNoShow(div?,teamName?){return holdNotifications(()=>{
   if(!structuralNoShowAllowed(div))return false;
+  const open={A:ksmPointerMatch('A'),B:ksmPointerMatch('B')};
   let nodes=selectTeamBracketNodes(getState())?.[div]||[];
   if(nodes.length){
     let teams=selectTeamElimTeams(getState())?.[div]?.length?teamBracketPlaces(div):[];let idx=teams.findIndex(t=>t&&t.team===teamName);if(idx<0)return false;
@@ -238,15 +241,17 @@ export function applyWholeTeamNoShow(div?,teamName?){return holdNotifications(()
     const first=selectPools(getState())?.[div]?.[0];
     ksmSetDraw('drawEntriesUpdated',{...(first?ksmEditedPools(div,p=>p===first?{...p,players:p.players.filter(x=>x.name!==teamName)}:p):{}),managementRevision:ksmNextManagementRevision()});
   }
-  initCourtStatesForDivision(div);return true;
+  initCourtStatesForDivision(div,open);return true;
 })}
 export function matchBelongsToCourt(m?,c?){if(!m)return false;if(m.court)return m.court===c;let mode=selectDivisionCourts(getState())[m.division]||'A';return mode==='split'?c==='A':mode===c}
 export function eliminationFinalDone(div?){let arr=selectAllMatches(getState())[div]||[];return arr.some(m=>m&&m.singleElim&&m.position==='Final'&&m.done)}
 function nextIndexForCourt(div?,c?,start=0){let arr=selectAllMatches(getState())[div]||[];if(eliminationFinalDone(div))return arr.length;if(arr.some(isTeamMatch)){arr=sortTeamMatches(div);start=0;}else{arr=sortIndividualDivisionMatches(div,arr);start=0;}let idx=arr.findIndex((m,i)=>i>=start && individualMatchReady(m) && matchBelongsToCourt(m,c));return idx<0?arr.length:idx}
 export function setActiveDivision(div?,keepScore=false){
   if(selectCurrentCourt(getState()))rememberLocalCourtDivision(selectCurrentCourt(getState()),div);
+  const court=selectCurrentCourt(getState())||'A',open=ksmOpenMatches(court);
   ksmShowDivision(div); // state.matches is now allMatches[div] (derived, #15 PR 7)
-  let idx=nextIndexForCourt(div,selectCurrentCourt(getState())||'A',selectCurrentByDivision(getState())[div]||0);
+  let idx=nextIndexForCourt(div,court,selectCurrentByDivision(getState())[div]||0);
+  idx=ksmKeepOpenMatch(court,{division:div,index:idx},...open).index;
   ksmShowMatch(idx);
   // The court's shared pointer moves only on the court's own scorekeeper (isCourtScorekeeper(), docs/STORE.md 1.2):
   // a spectator or TV picking a division changes only what this device shows.

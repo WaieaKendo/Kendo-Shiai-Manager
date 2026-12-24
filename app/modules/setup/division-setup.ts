@@ -3,7 +3,7 @@ import type {MatchUpdate} from '../court/match-writes.ts';
 import {selectMatchCourts,selectAllMatches,selectCourtState,selectCurrentCourt,selectDivisionCourts,selectDivisionTypes,selectDivisions,selectSingleElimNodes} from '../selectors.ts';
 import {DIVISION_PRESETS} from '../app-state.ts';
 import {ksmShowDivision,ksmShowMatch} from '../device-actions.ts';
-import {findNextForCourt,individualMatchReady,isTeamMatch,renderDivisions} from '../court/court-match-order.ts';
+import {findNextForCourt,individualMatchReady,isTeamMatch,ksmKeepOpenMatch,ksmPointerMatch,renderDivisions} from '../court/court-match-order.ts';
 import {ksmDivisionReadyOnCourt} from '../react-bridges/court.ts';
 import {ksmResolveCourts} from '../court/court-pointers-store.ts';
 import {ksmClearMatchCourts} from '../court/match-courts-store.ts';
@@ -61,7 +61,7 @@ export function ksmReassignDivisionCourt(d?,moved=true){
   });
   ksmUpdateMatches(d,updates);
   // A court on this division goes to its first ready bout (one court/pointersResolved, #15 PR 13a).
-  ksmResolveCourts(['A','B'].filter(c=>selectCourtState(getState())?.[c]?.division===d),c=>findNextForCourt(c,null,0));
+  ksmResolveCourts(['A','B'].filter(c=>selectCourtState(getState())?.[c]?.division===d),c=>{const open=ksmPointerMatch(c);return ksmKeepOpenMatch(c,findNextForCourt(c,null,0),open)});
   // A court with nothing of its own to play picks the division up, when the court setting really changed.
   if(moved){
     const idle=['A','B'].filter(c=>selectCourtState(getState())?.[c]?.division!==d&&ksmCourtIdle(c,selectCourtState(getState())?.[c])&&ksmDivisionReadyOnCourt(d,c));

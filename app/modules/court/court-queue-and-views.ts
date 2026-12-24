@@ -1,5 +1,5 @@
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectCompetitors,selectCourtActiveDivision,selectCourtState,selectCurrentDivision,selectCurrentIndex,selectScore,selectTeamBracketNodes,selectTeams} from '../selectors.ts';
+import {selectAllMatches,selectCompetitors,selectCourtActiveDivision,selectCourtState,selectCurrentDivision,selectCurrentIndex,selectMatchCourts,selectScore,selectTeamBracketNodes,selectTeams} from '../selectors.ts';
 import {findNextForCourt,isCourtScorekeeper,isTeamMatch,setCourtPointer,sortTeamMatches} from './court-match-order.ts';
 import {eliminationFinalDone,matchBelongsToCourt} from '../engine/engine-generation.ts';
 import {teamBracketPlaces} from '../engine/engine-pools.ts';
@@ -32,7 +32,7 @@ export function courtCurrentMatch(court){
   let arr=selectAllMatches(getState())[cs.division]||[];if(arr.some(isTeamMatch))arr=sortTeamMatches(cs.division);
   let m=arr[cs.index];
   if(!m || m.done || !matchBelongsToCourt(m,court))return null;
-  let next=arr.slice(cs.index+1).find(x=>!x.done && matchBelongsToCourt(x,court));
+  let next=KSMEngine.matchesAfter(selectMatchCourts(getState()),cs.division,arr,cs.index).find(x=>!x.done && matchBelongsToCourt(x,court));
   return {division:cs.division,match:m,next};
 }
 // Whether `m` is the match this device is scoring (the one at state.current in the current division). By position and

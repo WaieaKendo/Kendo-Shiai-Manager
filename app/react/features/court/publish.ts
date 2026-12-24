@@ -21,6 +21,7 @@
 // ksmFinalResults() (they read top-level `const`s the module cannot reach), the Red side and
 // Setup actions, and the module-missing notice.
 import { findMatchAgain, legacy, matchIndexIn, setupSetting } from '../../shared/legacy.ts';
+import { matchesAfter } from '../../../engine/match-courts.ts';
 import { ACTIONS_EVENT, type CourtActionsInput } from './actions-model.ts';
 import { HEADER_EVENT, type CourtHeaderInput } from './header-model.ts';
 import {
@@ -381,7 +382,7 @@ export function ksmOwnQueuePanelInput(): CourtQueueInput {
   // Pool play: the pool matches after the current one, then every future championship round.
   // By position (the current bout found by sync identity, the held index on a tie), not Match Object identity (#15).
   const currentIndex = current ? matchIndexIn(all, current, state.current) : -1, out = ksmQueueGroups();
-  all.filter((m, i) => !m.done && !m.championship && legacy('matchBelongsToCourt')(m, court) && i !== currentIndex && (currentIndex < 0 || i > currentIndex))
+  matchesAfter(state.matchCourts, div, all, currentIndex).filter(m => !m.done && !m.championship && legacy('matchBelongsToCourt')(m, court))
     .forEach(m => out.add(`Pool ${m.pool || 'A'}`, ksmQueueRow(m)));
   // A championship bout on the floor is "Now", so it is left out of the rounds below.
   const onFloor = ksmFloorMatch() && currentIndex >= 0 ? all[currentIndex]! : null;
