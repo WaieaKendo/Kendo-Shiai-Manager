@@ -148,7 +148,7 @@ is unchanged: a view choice on a device that is not the court's scorekeeper disp
   these are UI-only and can become React state instead.
 - **Session and sync adapter state stays out of the store**: `cloudSession`, timers, the socket, the outbox, the
   mutation versions (`ksmLocalMutationVersion` / `ksmConfirmedMutationVersion`), `ksmApplyingRemoteSnapshot`,
-  `KSM_CLOUD_BASE`, the undo-regenerate restore point. These are process state (timers, sockets, large snapshots),
+  `KSM_CLOUD_BASE`, the undo-regenerate restore point, a TV's note that it shows a court tab's copy (`KSM_LOCAL_TV`, #214). These are process state (timers, sockets, large snapshots),
   not data a screen draws; the sync adapter stays our own code (issue #15).
 
 ## 2. How legacy code and the store coexist
