@@ -667,6 +667,12 @@ run('39 a score dropped because the side is empty, or the draw is gone, there', 
   Object.assign(s1[0], { rp: ['M', 'K'], done: true }); Object.assign(s1[1], side('red', 'o1')); three.state.singleElimNodes[GC][0].winner = { name: 'o1', dojo: 'o1 dojo' };
   const played = play(clone(three), GC, 1, `elim:${GC}:F`, { rp: ['D', 'D'], done: true }), server = draw3({ ...ALL, Open: 'o2' }), r = rebase(played, server, three);
   check(json([r.allMatches[GC][1].red, r.allMatches[GC][1].rp, r.allMatches[GC][1].done]) === json(['', [], false]) && json(toasts) === json([NOT_SAVED]), `39 new winner put in: ${json(r.allMatches[GC][1])} ${json(toasts)}`);
+  // The draw made again there with one division less: SF1 is gone, and is not added next to its Final.
+  const two = bracketGC(ALL, SOURCES.slice(0, 2)), first = two.state.allMatches[GC][0];
+  two.state.singleElimNodes[GC] = [{ id: 'F', round: 'Final', court: 'A', left: { team: 1 }, right: { team: 2 }, slot: 0, winner: null }];
+  two.state.matches = two.state.allMatches[GC] = [{ ...first, elimNodeId: 'F', position: 'Final' }];
+  const waits = draw3({ ...ALL, Masters: '' }), left = rebase(scoreFirst(k, clone(waits)), two, waits);
+  check(json(left.allMatches[GC].map(m => [m.elimNodeId, m.rp])) === '[["F",[]]]' && json(toasts) === json([NOT_SAVED]), `39 a division less: ${json(left.allMatches[GC])} ${json(toasts)}`);
   // Nothing to tell when the point was taken back here before the save, and for an ordinary bracket (#305).
   rebase(undone(scoreFirst(k, clone(base)), 0), k.draw(waiting, ['Masters', 'Kids', 'Open', 'Women']), base);
   check(!toasts.length, `39 undone here: ${json(toasts)}`);
