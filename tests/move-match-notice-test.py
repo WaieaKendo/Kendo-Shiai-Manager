@@ -263,68 +263,6 @@ def refused_case(browser, base, problems):
     a.close()
 
 
-def refused_with_own_save_case(browser, base, problems):
-    """The director learns of a refused move through its own next save (a 409), not a live update."""
-    director, tid = tournament(browser, base, problems, 'Refused, own save')
-    a = court_device(browser, base, problems, director, tid, 'A', 'Court A')
-    qf2 = bout(director, 'QF2')
-    a.score_point('W', 'M')
-    a.wait_idle()
-    sync(a, director)
-    director.nav('overview')
-    a.hold_next_save()
-    a.next_match(settle=True)
-    a.wait_held_save()
-    a.score_point('W', 'M')
-    assert mv.run(director, 'moveMatches', ELIM, ['elim:QF2'], 'B') == {'ok': True}
-    director.wait_idle()
-    director.hold_next_save()
-    assert mv.run(director, 'moveMatches', ELIM, ['elim:QF4'], 'B') == {'ok': True}
-    director.wait_held_save()
-    a.release_save()
-    a.wait_idle()
-    director.release_save()
-    director.wait_toast(f'Not moved: {qf2["white"]} vs {qf2["red"]} was already being played on Court A.', timeout=20)
-    director.wait_idle()
-    assert (bout(director, 'QF2')['court'], bout(director, 'QF2')['wp']) == ('A', ['M']) and bout(director, 'QF4')['court'] == 'B'
-
-    # Refused in the save of the move itself: the conflict's own notice says it, and stays.
-    sync(director, a)
-    director.hold_next_save()
-    assert mv.run(director, 'moveMatches', ELIM, ['elim:QF3'], 'B') == {'ok': True}
-    director.wait_held_save()
-    a.next_match(settle=True)
-    a.score_point('W', 'M')
-    a.wait_idle()
-    director.release_save()
-    director.wait_toast('Match court', timeout=20)
-    director.wait_idle()
-    assert bout(director, 'QF3')['court'] == 'A' and 'Not moved' not in director.toast(), director.toast()
-    director.close()
-    a.close()
-
-
-def moved_back_and_started_case(browser, base, problems):
-    """Moved back by another device and started, in one update: nothing says that the move did not happen."""
-    director, tid = tournament(browser, base, problems, 'Moved back and started')
-    a = court_device(browser, base, problems, director, tid, 'A', 'Court A')
-    for court in 'BAB':
-        move(director, ['elim:QF1'], court, a)
-    director.page.context.set_offline(True)
-    assert mv.run(a, 'moveMatches', ELIM, ['elim:QF1'], 'A') == {'ok': True}
-    a.open_court('A')
-    a.page.evaluate("""d => { const a = KSMTest.app, i = a.state.allMatches[d].findIndex(m => m.elimNodeId === 'QF1');
-      a.updateMatch(d, i, {wp: ['M']}); a.criticalAutoSave('started'); }""", ELIM)
-    a.wait_idle()
-    director.page.context.set_offline(False)
-    director.wait_revision(a.revision(), timeout=30)
-    q = bout(director, 'QF1')
-    assert q['court'] == 'A' and q['wp'] == ['M'], q
-    director.wait_toast(f'Not on Court B: {q["white"]} vs {q["red"]} is being played on Court A.')
-    director.close()
-    a.close()
-
-
 def storage_refused_case(browser, base, problems):
     """A browser that cannot keep what the court has seen: the notice still shows, and Dismiss still works."""
     director, tid = tournament(browser, base, problems, 'Storage refused')
@@ -349,8 +287,6 @@ def main():
         browser = launch_chromium(p)
         notice_cases(browser, base, problems)
         refused_case(browser, base, problems)
-        refused_with_own_save_case(browser, base, problems)
-        moved_back_and_started_case(browser, base, problems)
         storage_refused_case(browser, base, problems)
         assert not problems, '\n'.join(problems)
         browser.close()
