@@ -66,6 +66,7 @@ Class: **T** tournament data (shared, synced), **D** device/screen state (this d
 | `teamBracketNodes` | 32 / 7 / 12 | generation, team matches | Structural. **Moved (PR 12b)**: `advancementApplied`; a team's No Show `drawEntriesUpdated` |
 | `teamElimTeams` | 19 / 8 / 4 | generation, team matches, sync (load default) | Structural. **Moved (PR 12b)**: Registration's team rows themselves (followed on an edit) |
 | `allMatches` | 162 / 22 / 31 | court actions (scoring, Next Match, tiebreaks, playoffs), generation, every advancement sync, pool editing, sync apply/rebase, undo/redo | The core. Plus the alias writes on Match Objects. Legacy code relies on **Match Object identity** (the engine README's "identity has to be preserved") |
+| `matchCourts` | new in 4.1 (#13) | `app/modules/court/match-courts-store.ts`: a match moved to another court; cleared with the division's draw (generate, regenerate, clear, Edit Pool, a grand champion's redraw), its removal or its Setup court change; the rebase (on payload copies) | `{division: {unit key: 'A' or 'B'}}`, keys from `KSMEngine.matchCourtKey()`. Store data from the start: `tournament/matchCourtsChanged` carries the whole map. **Absent until the first move**, so a tournament without moves saves what it did before. Merged per match on save conflicts (`KSMEngine.mergeMatchCourts()`) |
 | Setup form (`payload.setup`, not in `state`) | — | `applySetupSnapshot()` (`tournament/settingsLoaded`), an edit of a Setup input (`tournament/settingChanged`), `ksmSetSetting()` | **Moved (PR 8)** to `tournament.settings`: every reader reads the store (`getSetupSnapshot()`, `tournamentSettings()`, `ksmSetting()`, the islands' `setupSetting()`); the inputs show it |
 
 ### 1.2 Device / screen state, mixed fields and dead fields
@@ -1070,6 +1071,15 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
       (21.4-24.8) → 21.6 (21.1-23.1); Generate Tournament of 8 divisions of 32 63.1 (58.4-65.7) → 63.5 (61.3-64.9). Store
       notifications: a point 2 → 1, an Undo 5 → 1, Next Match 5-6 → 1, an apply 5 → 5; dispatches: a point 2 → 3, an
       Undo 5 → 5, Next Match in pools 5 → 6.
+    **A court per match** (#13, 4.1): `state.matchCourts` holds the matches moved to another court than their draw gave
+    them; `app/engine/match-courts.ts` has its keys and rules, `app/modules/court/match-courts-store.ts` its writes.
+    - `ksmSetMatchCourts(division, keys, court)`: in one notification the map (`tournament/matchCourtsChanged`), the
+      unfinished bouts' `court` (`ksmUpdateMatches()`) and the pointers of a court that was on a moved bout. A started or
+      held match refuses the whole call. Like the other helpers it neither saves nor renders.
+    - The bracket syncs write a bout's `court` again from its node, so they read the map first. The stored nodes keep the
+      court they were drawn on: a screen that needs a node's court asks `ksmNodeCourt()`, never `node.court`.
+    - Undo/Redo puts bouts back with the court they were recorded with; the entry's batch then writes the moved court.
+    - Save conflicts: after the other merges, per match. The rules are at `mergeMatchCourts()`.
 14. **`state` retired**: drop the dead fields (`history`, `contextMode`, `teamBracketState`; with a load-time drop,
     owner OK on the format), `app-state.ts` keeps only the getters until the reads are converted, then goes;
     `ksm:state-changed` → `store.subscribe`.
