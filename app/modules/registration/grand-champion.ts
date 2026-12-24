@@ -78,6 +78,9 @@ export function ksmUpdateGrandChampion(id?,patch?){
   if(ksmGrandChampionDrawn(id)&&Object.keys(patch).some(k=>!KSM_GC_EDITABLE_AFTER_DRAW.includes(k)))return 'Divisions, format and court cannot change once this match is drawn.';
   const next=ksmReplaceGrandChampion(gc,{...patch,id:gc.id,...(patch.name!==undefined?{name:String(patch.name).trim()}:{})});
   if(patch.court)ksmSetDivisionCourt(id,next.court);
+  // Another court, format or list of divisions is another draw: its moved matches (#13) are forgotten. (A draw that is only
+  // cleared and made again as its sources change keeps them.)
+  if(['court','format','sources'].some(k=>JSON.stringify(next[k])!==JSON.stringify(gc[k])))ksmClearMatchCourts(id);
   ksmGrandChampionChanged();return null;
 }
 export function ksmToggleGrandChampionSource(id?,div?,on?){
@@ -107,7 +110,7 @@ export function ksmMoveGrandChampion(id?,direction?){
 export function ksmRemoveGrandChampion(id?){
   if(ksmGrandChampionDrawn(id)||isReadOnlySession()||!ksmGrandChampion(id))return false;
   ksmSetGrandChampions('grandChampionRemoved',ksmGrandChampions().filter(r=>r.id!==id));ksmSetDivisionCourt(id,null);
-  ksmClearGrandChampionStructure(id);ksmGrandChampionChanged();return true;
+  ksmClearGrandChampionStructure(id);ksmClearMatchCourts(id);ksmGrandChampionChanged();return true;
 }
 // ---------------------------------------------------------- the sources
 function ksmGrandChampionEntrantOf(div?,name?){
@@ -169,7 +172,6 @@ function ksmClearGrandChampionStructure(id?,keepCourts=false){return holdNotific
     for(const c of courts){const cs=findNextForCourt(c,null,0);courtState[c]=cs;courtActiveDivision[c]=cs.division}
     Object.assign(draw,{courtState,courtActiveDivision});courts.length=0;
   }
-  ksmClearMatchCourts(id);// its moved matches (#13) went with the draw
   ksmSetDraw('divisionCleared',draw);
   if(had)ksmForgetGrandChampionHistory(id);
   if(courts.length)ksmResolveCourts(courts,c=>findNextForCourt(c,null,0));

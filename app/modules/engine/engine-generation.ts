@@ -8,7 +8,7 @@ import {ksmResolveCourts} from '../court/court-pointers-store.ts';
 import {findNextForCourt,individualMatchReady,initCourtStates,isCourtScorekeeper,isTeamMatch,renderDivisions,sortIndividualDivisionMatches,setCourtPointer,sortTeamMatches} from '../court/court-match-order.ts';
 import {loadScoreFromMatch} from '../court/court-scoring-and-history.ts';
 import {ksmClearMatchCourts,ksmPutMatchCourts} from '../court/match-courts-store.ts';
-import {ksmDeleteDivisionMatches,ksmSetAllMatches,ksmSetDivisionMatches} from '../court/match-writes.ts';
+import {ksmDeleteDivisionMatches,ksmSetAllMatches,ksmSetDivisionMatches,ksmUpdateMatches} from '../court/match-writes.ts';
 import {renderScore} from '../court/scorekeeper-screen.ts';
 import {renderContext,syncIndividualSingleElim} from '../court/split-court-templates.ts';
 import {syncChampionshipTemplate} from './engine-championship.ts';
@@ -47,8 +47,10 @@ export function generateDivisionState(div:string,how:{type?:import('./structure-
     // A team division's regenerate keeps the drawn places (#216): deleting or adding a team cannot shift the others; `redraw` starts from registration order.
     keepTeams:!how.redraw?selectTeamElimTeams(getState())?.[div]:undefined});
   if(!plan)return false;
-  // A new draw: the old one's moved matches (#13) are forgotten, before the bracket syncs below read them.
-  ksmClearMatchCourts(div);
+  // A new draw: the old one's moved matches (#13) are forgotten, before the bracket syncs below read them. A grand champion's
+  // draw only follows its sources: its places are the same, so its moves stay until its row changes (or it is regenerated).
+  const keepMoves=!!ksmGrandChampion(div)&&how.type!=='divisionRegenerated';
+  if(!keepMoves)ksmClearMatchCourts(div);
   // The division's queue position (currentByDivision, #15 PR 13a) starts at 0 with its draw, in the same action.
   const draw=(entries:Record<string,unknown>,drawn=true)=>ksmSetDraw(how.type||'divisionGenerated',{...ksmDrawWith(div,{...entries,currentByDivision:0},how.fresh?[...KSM_DRAW_KEYS,'currentByDivision']:[]),...(drawn?how.lists:{})});
   if(plan.kind==='team'){
@@ -73,6 +75,7 @@ export function generateDivisionState(div:string,how:{type?:import('./structure-
     draw({...(plan.championshipNodes?{championshipNodes:plan.championshipNodes}:{}),pools:plan.pools,brackets:plan.brackets});
     syncChampionshipTemplate(div);// reads the pools' seeds and the template from the store
   }
+  if(keepMoves)ksmUpdateMatches(div,KSMEngine.applyMatchCourts(selectMatchCourts(getState()),div,selectAllMatches(getState())?.[div]));
   return true;
 })}
 export function generatePools(options:any={}){

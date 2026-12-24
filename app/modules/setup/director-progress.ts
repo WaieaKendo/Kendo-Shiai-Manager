@@ -1,5 +1,5 @@
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectChampionshipNodes,selectCourtActiveDivision,selectGrandChampions,selectCourtState,selectDivisionCourts,selectPools,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes,selectTeams} from '../selectors.ts';
+import {selectAllMatches,selectChampionshipNodes,selectCourtActiveDivision,selectGrandChampions,selectCourtState,selectMatchCourts,selectDivisionCourts,selectPools,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes,selectTeams} from '../selectors.ts';
 import {individualMatchReady,individualMatchesInOrder,isTeamMatch,sortTeamMatches} from '../court/court-match-order.ts';
 import {ksmNextCourtDivision} from '../react-bridges/court.ts';
 import {championshipLabels,firstRoundName,nextRoundFromName} from '../engine/engine-championship.ts';
@@ -134,11 +134,13 @@ function nextDivisionMatches(court:string,div:string|null,limit:number){
   }
   return out;
 }
+/** Where an undrawn grand champion waits: the court its matches were moved to (#13) when they all were, else its own. */
+function undrawnCourt(gc:any){const moved=[...new Set(Object.values(selectMatchCourts(getState())?.[gc.id]||{}))];return moved.length===1?moved[0]:gc.court}
 /** A grand champion on this court that is not drawn yet has no matches, so it shows as a placeholder. */
 function undrawnGrandChampions(court:string){
   const all=selectAllMatches(getState())||{};
   return ((selectGrandChampions(getState())||[]) as any[])
-    .filter(gc=>gc&&gc.court===court&&!(all[gc.id]||[]).length)
+    .filter(gc=>gc&&undrawnCourt(gc)===court&&!(all[gc.id]||[]).length)
     .map(gc=>({white:'',red:'',lookaheadDivision:String(gc.name||'Grand Champion'),lookaheadNote:`Waiting for ${(gc.sources||[]).map((x:string)=>ksmDivisionName(x)).join(', ')||'its source divisions'}`}));
 }
 function fillFromNextDivisions(court:string,div:string|null,slots:any[]){
