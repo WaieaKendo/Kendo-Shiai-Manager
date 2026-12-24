@@ -141,3 +141,26 @@ test('#210: the current match is never a bout with a place still waiting for its
   s.allMatches['gc:1'][0] = { ...s.allMatches['gc:1'][0], done: true, wp: ['M'] };
   assert.equal(selectCourtMatch(s, 'B'), null, 'only waiting bouts are left: the court is idle');
 });
+
+test("a grand champion's name, never its id (#210 review)", () => {
+  const s = { ...champions(), grandChampions: [{ id: 'gc:1', name: 'Kings and Queens' }] };
+  assert.equal(overlayView(s, 'A').division, 'Kings and Queens', 'during a match');
+  s.allMatches['gc:1'] = [{ ...s.allMatches['gc:1'][0], white: '' }, s.allMatches['gc:1'][1]];
+  assert.deepEqual([overlayView(s, 'A').kind, overlayView(s, 'A').division], ['idle', 'Kings and Queens'], 'while the court waits');
+});
+
+test('a court goes on from a waiting grand champion to its next ready match, not off one in use (#210 review)', () => {
+  const s = champions(), women = { division: 'Women', type: 'individual', singleElim: true, championship: true, elimNodeId: 'F', position: 'Final', red: 'Cora', white: 'Dee', wp: [], rp: [], done: false };
+  s.allMatches.Women = [women]; s.divisionCourts.Women = 'A';
+  s.allMatches['gc:1'] = [{ ...s.allMatches['gc:1'][0], white: '' }, s.allMatches['gc:1'][1]];
+  s.singleElimComps['gc:1'][1] = { name: '', dojo: '', winnerOf: 'Open' };
+  assert.equal(overlayView(s, 'A').division, 'Women');
+  s.allMatches['gc:1'][0].wt = 1;
+  assert.equal(overlayView(s, 'A').kind, 'idle', 'a hansoku there');
+  delete s.allMatches['gc:1'][0].wt; s.allMatches['gc:1'][0].scoredBy = { clientId: 'x', at: Date.now() };
+  assert.equal(overlayView(s, 'A').kind, 'idle', 'claimed by the device that scores it');
+  s.allMatches['gc:1'][0].scoredBy.at -= 4 * 60 * 1000;
+  assert.equal(overlayView(s, 'A').division, 'Women', 'a lapsed claim');
+  s.singleElimComps['gc:1'].forEach(c => { delete c.winnerOf; });
+  assert.equal(overlayView(s, 'A').kind, 'idle', 'an ordinary bracket stays, as before');
+});

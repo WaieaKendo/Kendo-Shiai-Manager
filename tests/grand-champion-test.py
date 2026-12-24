@@ -191,6 +191,24 @@ def partial_stand_in_case(browser):
         page.close()
 
 
+def walkover_correction_case(browser):
+    """#210 review: the question about a player who only had a walkover does not say that they started."""
+    problems = []
+    app = local_app(browser, ON_A, problems)
+    gc = bracket_gc(app, ['Open', 'Women', 'Masters'])
+    decide(app, 'Open', 'Aki')
+    app.nav('setup')
+    app.click('grand-champion-withdraw')
+    choose(app, 'source:Open'); choose(app, 'fusen-sho')
+    decide(app, 'Women', 'Cora')
+    assert bouts(app, gc)['SF1']['done'], 'no walkover'
+    reopen(app, 'Women'); decide(app, 'Women', 'Dee')
+    q = open_decision(app)
+    assert q['message'] == "Women changed after Cora's Champions result was recorded. Its winner is now Dee.", q
+    assert not problems, problems
+    app.page.close()
+
+
 def per_player_correction_case(browser):
     """#210: a division corrected after its player played: only that player's bouts, and those that depended on them."""
     problems = []
@@ -340,10 +358,12 @@ def waiting_wording_case(browser):
     app = local_app(browser, ON_A, problems, query='?court=B')  # its TV shows Court B
     page = app.page
     bracket_gc(app, ['Open', 'Women', 'Masters'])
-    decide(app, 'Open')
+    decide(app, 'Open', 'Aki')
     reason = 'Waiting for Women'
     assert status(app) == 'On Court B. Waiting for Women, Masters', status(app)
     shows(app, court_card(app, 'B'), reason, 'Overview')
+    for label in ('Winner of Women', 'Winner SF1'):
+        shows(app, court_card(app, 'B'), label, 'Overview')
     app.show_screen('public')
     card = page.locator(f'#public {sel("live-court-B")}')
     shows(app, card, 'Waiting for the next match', 'Live Scores', visible=False)
@@ -352,9 +372,17 @@ def waiting_wording_case(browser):
     page.wait_for_selector(sel('tv-waiting'), state='attached')
     assert page.locator(sel('tv-waiting')).text_content() == 'Waiting for the next match'
     assert page.locator(sel('tv-waiting-reason')).text_content() == reason
+    cards = page.locator(sel('tv-upcoming-card')).evaluate_all(
+        "els=>els.map(e=>['tv-upcoming-white','tv-upcoming-red'].map(id=>e.querySelector(`[data-testid=${id}]`)?.textContent))")
+    assert cards == [['Winner of Women', 'Aki'], ['Winner of Masters', 'Winner SF1']], f'TV upcoming matches: {cards}'
     app.open_court('B')
     shows(app, page.locator('#score'), reason, 'court and queue')
     shows(app, page.locator('#score'), 'Winner of Women', 'court queue')
+    scoring = [f'{kind}-{side}{letter}' for side in ('white', 'red') for kind, letter in [('point', '-M'), ('point', '-K'), ('point', '-D'), ('point', '-T'), ('hansoku', '')]]
+    pressable = lambda: [b for b in [*scoring, 'fusen-gachi', 'next-match'] if page.locator(f'#score {sel(b)}').is_enabled()]
+    assert not pressable(), f'buttons that do nothing look active: {pressable()}'
+    decide(app, 'Women'); app.open_court('B')
+    app.wait_for(lambda: {*scoring, 'fusen-gachi'} <= set(pressable()), message='the buttons on once the semifinal is ready')
     assert not problems, problems
     page.close()
 
@@ -654,7 +682,7 @@ def kept_draw_case(browser, base):
     assert not problems, problems
 
 
-NEW_LOCAL = [early_bracket_case, partial_stand_in_case, per_player_correction_case, old_draw_case, double_winner_case,
+NEW_LOCAL = [early_bracket_case, partial_stand_in_case, walkover_correction_case, per_player_correction_case, old_draw_case, double_winner_case,
              court_readiness_case, waiting_wording_case, court_moves_on_case, idle_court_pool_case]
 NEW_CLOUD = [saved_waiting_case, old_device_case, two_devices_case, court_moves_on_devices_case, kept_draw_case]
 
