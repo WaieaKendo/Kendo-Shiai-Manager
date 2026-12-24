@@ -277,7 +277,8 @@ and court can change until its first point (a pool: until it is drawn); the name
 - **Drawn early (#210).** A bracket (also of two divisions) is drawn when the tournament is generated, with
   "Winner of <division>" places. Each division's winner takes its place when it is decided, and a match
   can start once both its players are known, while the others wait. A court with no match that can start
-  says what it waits for ("Waiting for Women"). A tournament saved before this gets its draw when staff
+  says what it waits for ("Waiting for Women"), and goes on by itself to its next ready match in another
+  division when it has one, unless the open match has points, a hansoku or a started clock. A tournament saved before this gets its draw when staff
   open it. A pool of winners is drawn when every chosen division is complete, as before.
 - **Withdrawal.** **Withdraw a player…** on the row: the division's **runner-up** plays instead, or
   the winner loses by **Fusen-sho** (every unplayed bout of theirs, recorded as the court's Fusen-sho).
@@ -296,6 +297,9 @@ and court can change until its first point (a pool: until it is drawn); the name
   as played**, or **Draw again** (its results are deleted). The answer is saved with the row, so every
   device does the same; a later correction asks again.
 - **Results, TV, print.** The match's places are its awards: **Grand Champion** (and **Runner-up**).
+
+A change to the divisions, format or court (or a removal) made while another device scores the first
+point is not applied: the match and its court stay, and the director is told.
 
 Sync: rows merge by id on a save conflict, each source's withdrawal on its own (a removed row wins,
 with the usual notice). The draw is

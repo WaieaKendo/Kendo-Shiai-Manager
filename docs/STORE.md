@@ -642,6 +642,12 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
       in `courtCurrentMatch()`, `courtSummaryFor()` and the overlay, and takes no court action.
       `ksmGrandChampionWaiting()` is the one text of what a court waits for. Older apps would clear these draws, so the
       saved format is 4 (`KSM_CLIENT_SCHEMA`, `MIN_CLIENT_SCHEMA`).
+      A court whose division is such a draw, with none of its matches there able to start, goes on by itself to its next
+      ready match in another division (`findNextForCourt()`, `ksmGrandChampionLeavesCourt()`, `drawLeavesCourtFree()`; the
+      overlay and `courtSummaryFor()` with the same rule). It stays while one of those matches is in use: points, a hansoku
+      or a claim not lapsed (`matchInWork()`, seen by every device), and on the court's own device also points on the pad
+      or a clock that was started. The pointer is moved by the court's scorekeeper only, as in section 1.2. Ordinary
+      brackets and pools stay on their division. A new draw takes an idle court along only when it has places (not a pool).
       **In a save conflict (#210)**: before this device's actions are replayed, a place the server copy has empty and this
       device has filled gets this device's player, in the place and its bouts, when both copies have the same places and
       that player's bout has started here (points or finished; a claim alone does not count). Otherwise the #215 rule for
@@ -651,7 +657,16 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
       it), the later bout takes its result from the server copy again and the court is told (`strayMatches()`). A player
       with no started bout left then leaves the place empty again. A place the
       server filled with someone else is left to it. The sync that follows keeps a started place (it is locked), so all
-      devices agree. Pools hold such places in `pools[division][].players`, matched by pool and `poolSlot` (only the
+      devices agree. A score that is dropped because the player or the whole draw is gone on the server copy is told on the
+      device that scored it (`resolveRebasePatch()`, `ksmNoteGrandChampionPatchDropped()`), and no match is added to a draw
+      with other places (`ksmSameGrandChampionDraw()`).
+      **The row of a started draw**: one device changes the row's divisions, format or court (or removes it) while another
+      starts the match. The started draw is kept, so after the merge of the rows `ksmKeepStartedGrandChampions()` puts back
+      the divisions and format it was made from (`drawnRow()`: the places' `winnerOf`), and the court, moved matches and,
+      if removed, the row, of the copy that started it (the server's, else this device's). A saved row that differs from
+      its started draw is repaired the same way by the sync, divisions and format only. The device that made the change
+      tells the director once (`ksmTellUnappliedEdit()`; it remembers its change until the draw starts, not over a reload).
+      Pools hold such places in `pools[division][].players`, matched by pool and `poolSlot` (only the
       rebase knows them so far).
     - **Order, and why no half-drawn division is visible**: `generateDivisionState()` writes the plain parts first
       (`allMatches`, `currentByDivision`, the nodes, `teamElimTeams`), then dispatches the division's draw, then runs what
