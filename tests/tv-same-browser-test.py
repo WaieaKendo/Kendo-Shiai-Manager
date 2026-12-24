@@ -105,7 +105,7 @@ def main():
         shows(tv, 'M', blank, timeout=3, message='a TV reloaded while the court has unsaved work')
 
         # 4. the court's save is still held: the cloud version (the reload's check) replaces its point
-        shows(tv, *empty, timeout=8, message='the cloud version replaces a change that is still not saved')
+        shows(tv, *empty, timeout=10, message='the cloud version replaces a change that is still not saved')
         # another device's save arrives just after the court tab's next point
         b_shown = b.current_match()
         b.hold_next_save()
@@ -115,7 +115,7 @@ def main():
         b.release_save()
         far.wait_revision(fetch_revision_after(base, tid, revision), timeout=3)
         assert score(tv) == ('M', 'D'), 'the points must not vanish the moment another court saves'
-        shows(tv, *empty, timeout=8, message="another court's save replaces changes that are still not saved")
+        shows(tv, *empty, timeout=10, message="another court's save replaces changes that are still not saved")
         assert tv.page.evaluate('KSMTest.revision()') > revision
         a.release_save()
         a.wait_idle()
@@ -158,7 +158,7 @@ def main():
         a.wait_idle()
         a.score_point('R', 'M'); a.next_match(settle=True); a.wait_idle()
         converge(base, tid, [a, b, tv, far])
-        shows(tv, *empty, timeout=8, message='the next match')
+        shows(tv, *empty, timeout=10, message='the next match')
 
         # 6. the tab closes with work the cloud never got (no other staff tab in this browser takes it over)
         second = a.current_match()

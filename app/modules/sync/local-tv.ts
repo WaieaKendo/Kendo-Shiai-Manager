@@ -13,25 +13,30 @@ import {KSM_TAB_ID,ksmWriterId} from './two-tabs.ts';
 // The cloud stays the source of truth:
 // - what a TV got here is only on its screen: its revision, the cloud base, the record cache and the autosave do
 //   not change (ksmTvShowsLocalCopy());
-// - a cloud record that has the court tab's change (saved by that tab, not older than the copy shown) replaces it at once;
+// - a cloud record that has the court tab's change (saved by that tab, not before its last change) replaces it at once;
 // - any other cloud record waits up to KSM_LOCAL_TV_HOLD_MS for that save, so a point does not vanish and come back,
 //   and then replaces it, also when its revision is the one the TV already had (the 15 s verification);
 // - a court copy older than the TV's cloud revision is not shown, unless the cloud cannot be reached.
+// An edit is saved about 3.2 s after it is made (the 2 s autosave, then the 1.2 s cloud delay), so the wait is longer than that.
 // Without a TV tab the court tab posts nothing. Without BroadcastChannel everything goes through the cloud.
-const KSM_LOCAL_TV_HOLD_MS=3000,KSM_LOCAL_TV_GAP_MS=200;
+const KSM_LOCAL_TV_HOLD_MS=5000,KSM_LOCAL_TV_GAP_MS=200;
 const KSM_LOCAL_TV={
   channel:null as BroadcastChannel|null,
   // Court tab: the open TV tabs of this browser (tab id -> what they show), and the post that is due.
   open:new Map<string,{tournamentId:string,court:string}>(),
   postTimer:null as ReturnType<typeof setTimeout>|null,
   lastPostAt:0,
+  // Court tab: when this tab last changed its copy: a save made since then has everything a post shows.
+  changedAt:'',
   // TV tab: whose copy is on the screen instead of a cloud record, and the cloud record that waits.
-  shown:null as {tournamentId:string,writer:string,savedAt:string}|null,
+  shown:null as {tournamentId:string,writer:string,changedAt:string}|null,
   held:null as any,
   holdTimer:null as ReturnType<typeof setTimeout>|null
 };
 
-/** Court tab: this tab's copy changed. Posted once the running action is finished; a burst (typing) is one post. */
+/** Court tab: this tab's copy changes (noteLocalMutation()). */
+export function ksmLocalTvChange(){KSM_LOCAL_TV.changedAt=new Date().toISOString();ksmPostToLocalTv()}
+/** Court tab: posts its copy, once the running action is finished; a burst (typing) is one post. */
 export function ksmPostToLocalTv(){
   if(!KSM_LOCAL_TV.channel||KSM_LOCAL_TV.postTimer||!KSM_LOCAL_TV.open.size)return;
   KSM_LOCAL_TV.postTimer=setTimeout(postNow,Math.max(0,KSM_LOCAL_TV.lastPostAt+KSM_LOCAL_TV_GAP_MS-Date.now()));
@@ -43,7 +48,7 @@ function postNow(){
   const tournamentId=cloudSession.tournamentId,court=normalizeCourt(selectCurrentCourt(getState()));
   if(![...KSM_LOCAL_TV.open.values()].some(tv=>tv.tournamentId===tournamentId&&tv.court===court))return;
   KSM_LOCAL_TV.lastPostAt=Date.now();
-  KSM_LOCAL_TV.channel?.postMessage({type:'court',tournamentId,court,writer:ksmWriterId(),revision:Number(cloudSession.revision||0),payload:tournamentPayload()});
+  KSM_LOCAL_TV.channel?.postMessage({type:'court',tournamentId,court,writer:ksmWriterId(),revision:Number(cloudSession.revision||0),changedAt:KSM_LOCAL_TV.changedAt,payload:tournamentPayload()});
 }
 /** TV tab: tells the court tabs it is open (after its load, and when a court tab opens). */
 export function ksmAnnounceLocalTv(){
@@ -57,7 +62,7 @@ function showCourtCopy(message){
   if(!tvReady()||message.tournamentId!==cloudSession.tournamentId||message.court!==tvAssignedCourt())return;
   if(message.revision<Number(cloudSession.revision||0)&&cloudReachable())return;
   // Before the apply: if that throws half-way, the next cloud record still replaces it.
-  KSM_LOCAL_TV.shown={tournamentId:message.tournamentId,writer:message.writer,savedAt:message.payload.savedAt};
+  KSM_LOCAL_TV.shown={tournamentId:message.tournamentId,writer:message.writer,changedAt:message.changedAt};
   setKsmApplyingRemoteSnapshot(true);
   try{applyTournamentPayload(message.payload,false,{pinnedCourt:pinnedCourt(),preserveLocalDivision:false,source:'court tab'});restorePinnedCourt()}
   finally{setKsmApplyingRemoteSnapshot(false)}
@@ -68,7 +73,7 @@ function clearLocalCopy(){KSM_LOCAL_TV.shown=null;KSM_LOCAL_TV.held=null;if(KSM_
 /** TV tab, for a cloud record about to be applied: true when it waits for the court tab's save (see above). */
 export function ksmHoldCloudForLocalTv(record){
   if(!KSM_LOCAL_TV.shown)return false;
-  if(record.updatedBy?.clientId===KSM_LOCAL_TV.shown.writer&&String(record.payload?.savedAt||'')>=KSM_LOCAL_TV.shown.savedAt){clearLocalCopy();return false}
+  if(record.updatedBy?.clientId===KSM_LOCAL_TV.shown.writer&&String(record.payload?.savedAt||'')>=KSM_LOCAL_TV.shown.changedAt){clearLocalCopy();return false}
   if(!KSM_LOCAL_TV.held||Number(record.revision||0)>=Number(KSM_LOCAL_TV.held.revision||0))KSM_LOCAL_TV.held=record;
   KSM_LOCAL_TV.holdTimer??=setTimeout(()=>{const waiting=KSM_LOCAL_TV.held;clearLocalCopy();applyRemoteCloudRecord(waiting,false,true)},KSM_LOCAL_TV_HOLD_MS);
   return true;

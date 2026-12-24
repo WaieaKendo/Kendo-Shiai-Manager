@@ -13,7 +13,7 @@ import {ksmTeamDivisionPayload,ksmTeamInDrawOf} from '../registration/team-divis
 import {writeCloudDiagnosticsState} from './cloud-diagnostics.ts';
 import {applyRemoteCloudRecord,isTvSession,ksmCloudSaveInFlight,ksmCloudSavePending,ksmCloudTimer,ksmConfirmedMutationVersion,ksmLocalMutationVersion,ksmSaveTimer,setKsmLocalMutationVersion,showKsmToast} from './cloud-realtime-save-and-load.ts';
 import {cloudSession,persistCloudSession,readOutbox,updateSaveStatus} from './cloud-session-and-autosave.ts';
-import {ksmPostToLocalTv} from './local-tv.ts';
+import {ksmLocalTvChange} from './local-tv.ts';
 import {ksmOtherRebaseCourts,ksmOwnHistoryEntry} from './two-tabs.ts';
 import {replaceable} from '../replaceable.ts';
 import * as KSMEngine from '../../engine/index.ts';
@@ -772,5 +772,5 @@ export function rebaseLocalPayloadOnRecord(localPayload?,serverRecord?,originalB
   return rebased;
 }
 // Replaceable by tests (golden *_SAVES_INIT_JS wrap it through window): see app/modules/replaceable.js.
-function noteLocalMutationImpl(){setKsmLocalMutationVersion(ksmLocalMutationVersion+1);ksmPendingMutationRevisions().push([ksmLocalMutationVersion,Number(cloudSession?.revision||0)]);ksmPostToLocalTv()}
+function noteLocalMutationImpl(){setKsmLocalMutationVersion(ksmLocalMutationVersion+1);ksmPendingMutationRevisions().push([ksmLocalMutationVersion,Number(cloudSession?.revision||0)]);ksmLocalTvChange()}
 export const noteLocalMutation=replaceable('noteLocalMutation',noteLocalMutationImpl);
