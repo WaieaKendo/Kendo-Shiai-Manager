@@ -275,6 +275,28 @@ def offline_score_survives_reopen(browser, base, problems):
         assert bout['wp'] == ['M'], f'{where}: the point is lost: {bout}'
         assert [bout['red'], bout['white']] == [winners['Open'], winners['Women']], f'{where}: the players: {bout}'
         assert got['singleElimComps'][gc][0] == filled(winners['Open'], 'Open'), f"{where}: the place: {got['singleElimComps'][gc]}"
+
+    # The sync after the rebase leaves the started match alone: every copy agrees, and no device saves again.
+    draw = lambda st: json.dumps([st['singleElimComps'][gc], st['singleElimNodes'][gc], st['allMatches'][gc]], sort_keys=True)
+    def settled(what):
+        record = fetch_record(base, tid)
+        for app in (director, court):
+            app.wait_revision(record['revision'])
+            app.wait_idle()
+        court.page.wait_for_timeout(1500)
+        after = fetch_record(base, tid)
+        assert after['revision'] == record['revision'], f"{what}: the devices keep saving ({record['revision']} -> {after['revision']})"
+        for app in (director, court):
+            assert draw(state(app)) == draw(after['payload']['state']), f'{what}: {app.name} differs from the server'
+        return after['payload']['state']
+    settled('kept')
+
+    # Court B undoes the point: the match has not started any more, so the place follows its reopened source.
+    court.page.evaluate('KSMTest.app.undo()')
+    court.wait_idle()
+    got = settled('Undo')
+    assert got['singleElimComps'][gc][0] == slot('Open'), f"Undo: the place {got['singleElimComps'][gc][0]}"
+    assert [got['allMatches'][gc][0][k] for k in ('red', 'wp')] == ['', []], f"Undo: the match {got['allMatches'][gc][0]}"
     court.close()
     director.close()
 

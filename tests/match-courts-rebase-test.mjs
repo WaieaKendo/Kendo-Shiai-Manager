@@ -502,5 +502,87 @@ for (const k of KINDS) {
   });
 }
 
+/** The court action play() added last, undone here before the save: no score, the Undo in its log. */
+function undone(payload, index) {
+  const s = payload.state, action = s.courtActionHistory.A.pop(), when = '2026-12-24T10:00:09.000Z';
+  Object.assign(s.allMatches[GC][index], { wp: [], rp: [], done: false }); delete s.allMatches[GC][index].scoredBy;
+  s.courtRedoHistory.A.push(action);
+  s.courtUndoLog.A.push({ ...action, format: 'history-op-v1', kind: 'UNDO', target: context.historyEntryIdentity(action), when });
+  return payload;
+}
+for (const k of KINDS) {
+  const base = k.draw(ALL), server = k.draw(NOT_OPEN);
+  run(`27 ${k.kind}: cleared by this device's own Undo`, () => {
+    asServer(rebase(undone(scoreFirst(k, clone(base)), 0), server, base), server, `27 ${k.kind}`);
+  });
+
+  run(`28 ${k.kind}: only claimed`, () => {
+    const m = base.state.allMatches[GC][0], local = play(clone(base), GC, 0, k.identity(m), { scoredBy: claimOf('desk') });
+    asServer(rebase(local, server, base), claimAsToday(k, local, server), `28 ${k.kind}`);
+  });
+
+  run(`29 ${k.kind}: the start here is an old copy's, undone there`, () => {
+    // The point was saved and both copies had it; the other device undid it and reopened Open. Nothing of it is pending here.
+    const started = changed(base, s => { s.allMatches[GC][0][k.points] = ['M']; });
+    asServer(rebase(started, server, started), server, `29 ${k.kind}`);
+  });
+
+  run(`30 ${k.kind}: the other player changed there, or another device holds the match`, () => {
+    const other = k.draw({ ...NOT_OPEN, Kids: 'k2' });
+    asServer(rebase(scoreFirst(k, clone(base)), other, base), other, `30 ${k.kind}, k2`);
+    const held = changed(server, s => { s.allMatches[GC][0].scoredBy = claimOf('tablet'); });
+    asServer(rebase(scoreFirst(k, clone(base)), held, base), held, `30 ${k.kind}, held`);
+  });
+
+  run(`31 ${k.kind}: both places of the match emptied there`, () => {
+    const r = rebase(scoreFirst(k, clone(base)), k.draw({ Masters: 'm1', Women: 'w1' }), base);
+    kept(r, k, `31 ${k.kind}`);
+    check(k.places(r)[1].name === 'k1', `31 ${k.kind}: Kids' place too (${json(k.places(r)[1])})`);
+  });
+
+  run(`32 ${k.kind}: one person on two places`, () => {
+    // o1 also won Masters: only the place whose match started is filled again.
+    const twice = { ...ALL, Masters: 'o1' }, b = k.draw(twice), there = k.draw({ Kids: 'k1', Women: 'w1' });
+    const r = rebase(scoreFirst(k, clone(b)), there, b);
+    kept(r, k, `32 ${k.kind}`);
+    check(json(k.places(r)[2]) === json(k.places(there.state)[2]), `32 ${k.kind}: Masters' place stays empty (${json(k.places(r)[2])})`);
+    const last = r.allMatches[GC][k.kind === 'pool' ? 2 : 1];
+    check(last.red === '' && !last.done, `32 ${k.kind}: and its match has no player there (${json(last)})`);
+  });
+}
+
+run('33 the next round, fed by a finished match', () => {
+  // Open v Kids, its winner v Masters. SF1 is finished and saved, the Final scored offline; Masters is reopened meanwhile.
+  const sources = SOURCES.slice(0, 3);
+  const draw3 = winners => {
+    const payload = bracketGC(winners, sources), s = payload.state;
+    s.singleElimNodes[GC] = [{ ...node('SF1', 'A', 1, 2), winner: { name: 'o1', dojo: 'o1 dojo' } }, { id: 'F', round: 'Final', court: 'A', left: { ref: 'SF1' }, right: { team: 3 }, slot: 0, winner: null }];
+    const [first, , final] = s.allMatches[GC], m1 = winners.Masters || '';
+    s.allMatches[GC] = [{ ...first, done: true, rp: ['M', 'K'] }, { ...final, ...side('red', 'o1'), ...side('white', m1), ready: !!m1 }];
+    s.matches = s.allMatches[GC];
+    return payload;
+  };
+  const base = draw3(ALL), server = draw3({ ...ALL, Masters: '' });
+  const r = rebase(play(clone(base), GC, 1, `elim:${GC}:F`, { wp: ['D'] }), server, base), final = r.allMatches[GC][1];
+  check(json([final.red, final.white, final.wdojo, final.wp]) === json(['o1', 'm1', 'm1 dojo', ['D']]), `33: the Final keeps its players and point (${json(final)})`);
+  // (The rebase's own repair adds the finished match's snapshot, places or not.)
+  const { completedResult, ...first } = r.allMatches[GC][0];
+  check(r.singleElimComps[GC][2].name === 'm1' && json(first) === json(server.state.allMatches[GC][0]) && r.singleElimNodes[GC][0].winner.name === 'o1', `33: Masters' place, and SF1 as it was (${json(first)})`);
+});
+
+run('34 a place that reaches its first match by a bye', () => {
+  // Kids is a No Show, so Open goes on to the Final by itself; the Final is scored offline.
+  const bye = winners => {
+    const payload = bracketGC(winners, SOURCES.slice(0, 3)), s = payload.state, o1 = winners.Open || '', first = s.allMatches[GC][0];
+    s.singleElimComps[GC][1] = null;
+    s.singleElimNodes[GC] = [{ ...node('SF1', 'A', 1, 2), winner: o1 ? { name: o1, dojo: 'o1 dojo' } : null }, { id: 'F', round: 'Final', court: 'A', left: { ref: 'SF1' }, right: { team: 3 }, slot: 0, winner: null }];
+    s.allMatches[GC] = [{ ...first, ...side('red', o1), ...side('white', ''), ready: false }, { ...s.allMatches[GC][2], ...side('red', o1), ...side('white', 'm1'), ready: !!o1 }];
+    s.matches = s.allMatches[GC];
+    return payload;
+  };
+  const base = bye(ALL), r = rebase(play(clone(base), GC, 1, `elim:${GC}:F`, { rp: ['D'] }), bye(NOT_OPEN), base), final = r.allMatches[GC][1];
+  check(json([final.red, final.white, final.rp]) === json(['o1', 'm1', ['D']]) && r.singleElimComps[GC][0].name === 'o1' && r.singleElimNodes[GC][0].winner?.name === 'o1', `34: the Final keeps its players and point (${json(final)})`);
+});
+
 if (failed) process.exit(1);
 console.log(`PASS matches moved to the other court through save conflicts: ${count} checks`);
