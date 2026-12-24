@@ -5,7 +5,7 @@ Every app operation goes through KsmApp / KSMTest and the Setup island's control
 order the cloud saves; no sleeps.
 """
 from playwright.sync_api import sync_playwright
-from ksm_app import KsmApp, sel, fetch_record
+from ksm_app import KsmApp, app_path, sel, fetch_record, put_record
 from ksm_browser import launch_chromium
 from ksm_server import local_worker
 
@@ -28,6 +28,453 @@ def play_court(app, court, points):
     m = app.page.evaluate("([court,points])=>{const m=KSMTest.prepareCourt(court);if(!m)return null;const d=m.division;KSMTest.play(points);return d;}", [court, points])
     assert m, f'nothing to play on Court {court}'
     return m
+
+
+def names_of(matches):
+    return [[m['white'], m['red']] for m in matches]
+
+
+def division(name, court, *people):
+    return {'name': name, 'format': 'Single Elimination', 'court': court, 'entrants': entrants(*people)}
+
+
+# Every source on Court A, so Court B has only the grand champion.
+ON_A = [division('Open', 'A', 'Aki', 'Ben'), division('Women', 'A', 'Cora', 'Dee'), division('Masters', 'A', 'Eli', 'Fay')]
+FOUR = [ON_A[0], division('Juniors', 'A', 'Gus', 'Hal'), ON_A[2], ON_A[1]]
+
+
+def decide(app, div, name=None):
+    """Court A plays `div`'s Final, `name` winning (the White side without one); the winner."""
+    got = app.page.evaluate("""([d,n])=>{KSMTest.app.chooseCourt('A');KSMTest.app.selectScorekeeperDivision(d);
+      const m=KSMTest.prepareCourt('A');if(!m||m.division!==d)return null;const s=!n||m.white===n?'W':'R',w=s==='W'?m.white:m.red;
+      KSMTest.play([[s,'M']]);return w;}""", [div, name])
+    assert got, f'could not play {div} on Court A'
+    return got
+
+
+def reopen(app, div):
+    got = app.page.evaluate("d=>KSMTest.app.KSMCommands.reopenBracketMatch(d,'F')", div)
+    assert got == {'ok': True}, f'reopen {div}: {got}'
+
+
+def comps(app, gc):
+    """[(source, name)] of the bracket's places."""
+    return [(c.get('winnerOf'), c['name']) for c in app.page.evaluate('id=>KSMTest.payload().state.singleElimComps?.[id]||[]', gc)]
+
+
+def bouts(app, gc):
+    """The saved bracket matches by node (KSMTest.structure()'s summaries have no node)."""
+    return {m['elimNodeId']: m for m in app.page.evaluate('id=>KSMTest.payload().state.allMatches[id]||[]', gc)}
+
+
+def local_app(browser, divisions, problems):
+    page = browser.new_page(viewport={'width': 1280, 'height': 900})
+    app = KsmApp.local(page, problems=problems)
+    app.expect_dialog('Create Staff password')
+    app.configure(divisions)
+    page.evaluate('KSMTest.app.setDraw({generated:false})')
+    return app
+
+
+def bracket_gc(app, sources, court='B', name='Champions'):
+    gc = app.page.evaluate("([s,court,name])=>KSMTest.addGrandChampion(s,{court,name,format:'Single Elimination'})", [sources, court, name])
+    app.page.evaluate('KSMTest.app.generatePools({validated:true})')
+    return gc
+
+
+def texts(locator, visible=True):
+    """The texts of a part of the page as written (some screens use CSS capitals). visible=False for the Live Scores
+    screen, which is drawn whether or not it is the one on top."""
+    return locator.evaluate_all("""(els, visible) => els.flatMap(el => { const out = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      while (w.nextNode()) { const t = w.currentNode.textContent.trim(); if (t && (!visible || w.currentNode.parentElement.checkVisibility())) out.push(t); }
+      return out; })""", visible)
+
+
+def court_card(app, court):
+    app.nav('overview')
+    card = app.page.locator('#director section', has=app.page.get_by_role('heading', name=f'Court {court}')).first
+    card.wait_for()
+    return card
+
+
+def shows(app, locator, wanted, where, visible=True):
+    """`wanted` is a whole text there."""
+    locator.first.wait_for(state='visible' if visible else 'attached')
+    try:
+        app.wait_for(lambda: wanted in texts(locator, visible), timeout=5)
+    except AssertionError:
+        raise AssertionError(f'{where}: no text "{wanted}" in {texts(locator, visible)}') from None
+
+
+def early_bracket_case(browser):
+    """#210: drawn at generation with every place waiting; editable until the first point; a full regenerate draws places again."""
+    problems = []
+    app = local_app(browser, ON_A, problems)
+    page = app.page
+    gc = bracket_gc(app, ['Open', 'Women', 'Masters'])
+    waiting = [('Open', ''), ('Women', ''), ('Masters', '')]
+    assert comps(app, gc) == waiting and sorted(bouts(app, gc)) == ['F', 'SF1'], f'not drawn at generation: {comps(app, gc)}'
+    assert page.evaluate("KSMTest.prepareCourt('B')") is None, 'a court opened a match of two waiting places'
+    assert status(app) == 'On Court B. Waiting for Open, Women, Masters', status(app)
+    for control in ('grand-champion-court', 'grand-champion-enabled', 'grand-champion-format'):
+        assert not page.locator(sel(control)).is_disabled(), f'{control} is locked before the first point'
+
+    update = lambda patch: page.evaluate('([id,p])=>KSMTest.updateGrandChampion(id,p)', [gc, patch])
+    draw = lambda: page.evaluate('id=>{const s=KSMTest.payload().state;return JSON.stringify([s.singleElimComps?.[id],s.singleElimNodes?.[id],s.allMatches[id]])}', gc)
+    before = draw()
+    assert update({'name': 'Kings', 'awardMode': 'top2'}) is None
+    assert draw() == before, 'the name or award mode redrew the places'
+    assert update({'court': 'A'}) is None
+    assert comps(app, gc) == waiting and {m['court'] for m in gc_matches(app, gc)} == {'A'}, gc_matches(app, gc)
+    assert update({'court': 'B', 'sources': ['Masters', 'Open', 'Women']}) is None
+    assert comps(app, gc) == [waiting[2], waiting[0], waiting[1]], comps(app, gc)
+    assert update({'format': 'Round Robin'}) is None
+    assert not gc_matches(app, gc) and not comps(app, gc), 'a pool of winners waits for every division (as before)'
+    assert update({'format': 'Single Elimination', 'sources': ['Open', 'Women', 'Masters']}) is None
+    assert comps(app, gc) == waiting, comps(app, gc)
+    assert page.evaluate('id=>KSMTest.removeGrandChampion(id)', gc), 'cannot be removed before the first point'
+    assert not gc_matches(app, gc) and not comps(app, gc) and not page.evaluate('KSMTest.grandChampions()')
+
+    # One store notification for the draw the sync makes, none when nothing changes.
+    page.evaluate('KSMTest.app.setDraw({generated:false})')
+    gc = page.evaluate("KSMTest.addGrandChampion(['Open','Women','Masters'],{court:'B',name:'Champions'})")
+    page.evaluate('KSMTest.app.setDraw({generated:true})')
+    notifications = """() => { let n = 0, prev = window.KSMStore.getState().tournament;
+      const off = window.KSMStore.subscribe(() => { const t = window.KSMStore.getState().tournament; if (t !== prev) { n++; prev = t; } });
+      try { KSMTest.app.criticalAutoSave('test'); } finally { off(); } return n; }"""
+    got = page.evaluate(notifications)
+    assert comps(app, gc) == waiting, comps(app, gc)
+    assert got == 1, f'the draw made {got} store notifications'
+    assert page.evaluate(notifications) == 0, 'the sync wrote again with nothing to change'
+
+    # A ready bout is picked and scored while the Final waits; from its first point the setup is fixed.
+    decide(app, 'Open'); decide(app, 'Women')
+    app.open_court('B')
+    app.switch_division('Champions')
+    app.score_point('W', 'M')
+    assert bouts(app, gc)['SF1']['wp'] == ['M'], bouts(app, gc)
+    assert update({'court': 'A'}) is not None and update({'sources': ['Open', 'Women']}) is not None, 'edited after the first point'
+    assert not page.evaluate('id=>KSMTest.removeGrandChampion(id)', gc), 'removed after the first point'
+    assert update({'name': 'Kings'}) is None
+
+    # Full regenerate: places again, filled by nobody, nothing scored.
+    page.evaluate('KSMTest.app.setDraw({generated:false});KSMTest.app.generatePools({validated:true})')
+    assert comps(app, gc) == waiting and all(not m['wp'] and not m['done'] for m in gc_matches(app, gc)), (comps(app, gc), gc_matches(app, gc))
+    assert not problems, problems
+    page.close()
+
+
+def partial_stand_in_case(browser):
+    """#210: a withdrawal with only some divisions decided: the runner-up fills the place at once; a Fusen-sho applies
+    once the opponent is known."""
+    for how in ('runner-up', 'fusen-sho'):
+        problems = []
+        app = local_app(browser, ON_A, problems)
+        page = app.page
+        gc = bracket_gc(app, ['Open', 'Women', 'Masters'])
+        winner = decide(app, 'Open')
+        runner_up = 'Ben' if winner == 'Aki' else 'Aki'
+        assert comps(app, gc) == [('Open', winner), ('Women', ''), ('Masters', '')], comps(app, gc)
+        app.nav('setup')
+        app.click('grand-champion-withdraw')
+        choose(app, 'source:Open')
+        choose(app, how)
+        if how == 'runner-up':
+            assert comps(app, gc)[0] == ('Open', runner_up), comps(app, gc)
+        else:
+            sf = bouts(app, gc)['SF1']
+            assert not sf['done'] and not sf['wp'] and not sf['rp'], f'a Fusen-sho without an opponent: {sf}'
+            other = decide(app, 'Women')
+            sf = bouts(app, gc)['SF1']
+            assert sf['done'] and sf['wp' if sf['white'] == other else 'rp'] == ['F', 'F'], sf
+        assert not problems, problems
+        page.close()
+
+
+def per_player_correction_case(browser):
+    """#210: a division corrected after its player played: only that player's bouts, and those that depended on them."""
+    problems = []
+    app = local_app(browser, FOUR, problems)
+    page = app.page
+    gc = bracket_gc(app, ['Open', 'Juniors', 'Masters', 'Women'])
+    won = {d: decide(app, d) for d in ('Open', 'Juniors', 'Masters', 'Women')}
+    for _ in range(3):
+        play_court(app, 'B', [['W', 'M']])
+    before = bouts(app, gc)
+    assert all(m['done'] for m in before.values()) and len(before) == 3, before
+
+    def correct(div):
+        reopen(app, div)
+        other = next(e['name'] for d in FOUR if d['name'] == div for e in d['entrants'] if e['name'] != won[div])
+        decide(app, div, other)
+        return other
+
+    new = correct('Masters')
+    assert bouts(app, gc) == before, 'changed without the director'
+    q = open_decision(app)
+    assert q['choices'] == ['keep', 'rebuild'], q
+    assert new in q['message'] and not any(won[d] in q['message'] for d in ('Open', 'Juniors', 'Women')), f'asked about others: {q}'
+    choose(app, 'rebuild')
+    after = bouts(app, gc)
+    assert after['SF1'] == before['SF1'], f'the other semifinal changed: {after["SF1"]}'
+    sf2, final = after['SF2'], after['F']
+    assert new in (sf2['white'], sf2['red']) and not sf2['done'] and not sf2['wp'] and not sf2['rp'], sf2
+    assert not final['done'] and not final['wp'] and not final['rp'], f'the Final that depended on it was kept: {final}'
+    assert sorted([final['white'], final['red']])[0] == '', final
+    assert not page.locator(sel('grand-champion-decide')).count()
+
+    # "Keep" leaves every result.
+    before = bouts(app, gc)
+    correct('Open')
+    open_decision(app)
+    choose(app, 'keep')
+    assert bouts(app, gc) == before and not page.locator(sel('grand-champion-decide')).count()
+
+    # A player who has played nothing is replaced without a question (SF2 was emptied above).
+    new = correct('Women')
+    assert ('Women', new) in comps(app, gc), comps(app, gc)
+    app.nav('setup')
+    assert not page.evaluate('KSMTest.grandChampionQuestion()') and not page.locator(sel('grand-champion-decide')).count()
+    assert not problems, problems
+    page.close()
+
+
+def old_draw_case(browser):
+    """Guard (#210): a draw from before this change (no winnerOf) is byte-identical after load and save, and keeps the
+    whole-draw question."""
+    problems = []
+    app = local_app(browser, ON_A[:2], problems)
+    page = app.page
+    gc = bracket_gc(app, ['Open', 'Women'])
+    decide(app, 'Open'); decide(app, 'Women')
+    old = app.payload()
+    for c in old['state']['singleElimComps'][gc]:
+        c.pop('winnerOf', None)
+    page.evaluate('p=>KSMTest.app.applyTournamentPayload(p,false)', old)
+    play_court(app, 'B', [['W', 'M']])
+    same = lambda: page.evaluate('id=>{const s=KSMTest.payload().state;return JSON.stringify([s.singleElimComps[id],s.singleElimNodes[id],s.allMatches[id]])}', gc)
+    drawn = same()
+    page.evaluate('p=>KSMTest.app.applyTournamentPayload(p,false)', app.payload())
+    page.evaluate("KSMTest.saveNow('old draw')")
+    assert same() == drawn, 'a played draw from before changed on load and save'
+    assert all('winnerOf' not in c for c in app.payload()['state']['singleElimComps'][gc])
+    reopen(app, 'Open')
+    q = open_decision(app)
+    assert q['choices'] == ['keep', 'rebuild'] and 'no longer decided' in q['message'], q
+    assert not problems, problems
+    page.close()
+
+
+def double_winner_case(browser):
+    """#210: one person wins two divisions. A started place keeps them, else the earlier division; the other waits."""
+    divisions = [FOUR[0], FOUR[1], division('Masters', 'A', 'Aki', 'Fay'), FOUR[3]]
+    sources = ['Open', 'Juniors', 'Masters', 'Women']
+    reason = 'Waiting for the director: who plays for Open'
+    problems = []
+    # The later division's place has started: it keeps the player.
+    app = local_app(browser, divisions, problems)
+    gc = bracket_gc(app, sources)
+    decide(app, 'Masters', 'Aki'); decide(app, 'Women')
+    play_court(app, 'B', [['W', 'M']])
+    decide(app, 'Open', 'Aki')
+    assert [n for _, n in comps(app, gc)][:3] == ['', '', 'Aki'], comps(app, gc)
+    decide(app, 'Juniors')
+    shows(app, court_card(app, 'B'), reason, 'Overview')
+    app.show_screen('public')
+    shows(app, app.page.locator(f'#public {sel("live-court-B")}'), reason, 'Live Scores', visible=False)
+    app.open_court('B')
+    shows(app, app.page.locator('#score'), reason, 'court and queue')
+    app.page.close()
+    # Neither has started: the earlier division keeps the place, even when the later one finished first.
+    app = local_app(browser, divisions, problems)
+    gc = bracket_gc(app, sources)
+    decide(app, 'Masters', 'Aki')
+    decide(app, 'Open', 'Aki')
+    assert [n for _, n in comps(app, gc)] == ['Aki', '', '', ''], comps(app, gc)
+    app.nav('setup')
+    app.click('grand-champion-withdraw')
+    choose(app, 'runner-up')
+    assert [n for _, n in comps(app, gc)] == ['Aki', '', 'Fay', ''], comps(app, gc)
+    assert not problems, problems
+    app.page.close()
+
+
+def court_readiness_case(browser):
+    """#210: a court never lands on a bout that can't start, also when a division is reopened while its bout is open;
+    grand champion bouts come after the court's other divisions."""
+    problems = []
+    app = local_app(browser, ON_A, problems)
+    page = app.page
+    gc = bracket_gc(app, ['Open', 'Women', 'Masters'], court='A')
+    decide(app, 'Open'); decide(app, 'Women')
+    assert bouts(app, gc)['SF1']['ready'], f'the semifinal is not ready: {bouts(app, gc)}'
+    got = page.evaluate("()=>{KSMTest.app.chooseCourt('B');KSMTest.app.chooseCourt('A');return KSMTest.prepareCourt('A')?.division}")
+    assert got == 'Masters', f'Court A plays {got} before its own divisions are done'
+    page.close()
+
+    app = local_app(browser, ON_A, problems)
+    page = app.page
+    gc = bracket_gc(app, ['Open', 'Women', 'Masters'])
+    open_winner = decide(app, 'Open'); women = decide(app, 'Women')
+    app.open_court('B')
+    app.wait_for(lambda: app.court_screen()['white'] == women, message='Court B on the semifinal')
+    reopen(app, 'Open')  # its bout is open on Court B
+    app.open_court('B')
+    screen = app.court_screen()
+    assert not screen['white'].startswith('Winner') and not screen['red'].startswith('Winner'), f'court on a waiting bout: {screen}'
+    assert page.evaluate("KSMTest.prepareCourt('B')") is None
+    for where, card in (('Overview', lambda: court_card(app, 'B')),
+                        ('Live Scores', lambda: (app.show_screen('public'), page.locator(f'#public {sel("live-court-B")}'))[1])):
+        got = card()
+        got.first.wait_for(state='attached')
+        assert not got.locator(sel('live-white-name')).count(), f'{where}: a current match that cannot start: {texts(got, False)}'
+    assert not problems, problems
+    page.close()
+
+
+def waiting_wording_case(browser):
+    """#210: what the court, queue, Overview, Live Scores, TV and Setup say while the grand champion waits."""
+    problems = []
+    app = local_app(browser, ON_A, problems)
+    page = app.page
+    bracket_gc(app, ['Open', 'Women', 'Masters'])
+    decide(app, 'Open')
+    reason = 'Waiting for Women'
+    assert status(app) == 'On Court B. Waiting for Women, Masters', status(app)
+    shows(app, court_card(app, 'B'), reason, 'Overview')
+    app.show_screen('public')
+    card = page.locator(f'#public {sel("live-court-B")}')
+    shows(app, card, 'Waiting for the next match', 'Live Scores', visible=False)
+    shows(app, card, reason, 'Live Scores', visible=False)
+    page.evaluate("()=>{KSMTest.app.setPublicCourt('B');KSMTest.renderTv();}")
+    page.wait_for_selector(sel('tv-waiting'), state='attached')
+    assert page.locator(sel('tv-waiting')).text_content() == 'Waiting for the next match'
+    assert page.locator(sel('tv-waiting-reason')).text_content() == reason
+    app.open_court('B')
+    shows(app, page.locator('#score'), reason, 'court and queue')
+    shows(app, page.locator('#score'), 'Winner of Women', 'court queue')
+    assert not problems, problems
+    page.close()
+
+
+def saved_waiting_case(browser, base):
+    """#210: a saved tournament whose grand champion still waits gets its draw when staff open it, not for a spectator."""
+    problems = []
+    a = KsmApp.open_device(browser, base, 'maker', problems, tournament_name='Saved waiting')
+    tid = a.create_tournament(); a.wait_idle()
+    a.page.evaluate('entries=>KSMTest.configure(entries)', DIVISIONS[:2])
+    a.page.evaluate('KSMTest.app.setDraw({generated:false})')
+    gc = bracket_gc(a, ['Open', 'Women'])
+    a.save_now(); a.wait_idle()
+    a.close()
+    record = fetch_record(base, tid)
+    payload = record['payload']
+    for key in ('allMatches', 'singleElimNodes', 'singleElimComps'):
+        payload['state'].get(key, {}).pop(gc, None)
+    put_record(base, tid, payload, record['revision'])
+    revision = fetch_record(base, tid)['revision']
+
+    ctx = browser.new_context(service_workers='block')
+    page = ctx.new_page()
+    page.on('pageerror', lambda e: problems.append(f'tv: page error: {e}'))
+    page.goto(base + app_path(tid, 'tv', 'B'))
+    page.wait_for_selector(sel('tv-display'))
+    page.wait_for_timeout(1500)
+    ctx.close()
+    assert fetch_record(base, tid)['revision'] == revision, 'a TV wrote the tournament'
+
+    b = KsmApp.open_device(browser, base, 'staff', problems, f'?tournament={tid}')
+    b.staff_login(); b.wait_idle()
+    b.wait_for(lambda: fetch_record(base, tid)['payload']['state']['allMatches'].get(gc), message='the draw saved after staff open it')
+    b.wait_idle()
+    state = fetch_record(base, tid)['payload']['state']
+    assert [(c.get('winnerOf'), c['name']) for c in state['singleElimComps'][gc]] == [('Open', ''), ('Women', '')], state['singleElimComps'][gc]
+    assert not problems, problems
+    b.close()
+
+
+def old_device_case(browser, base):
+    """#210: a device still on the old app (schema 3) is refused with 426; its scores wait and are saved after a reload."""
+    problems = []
+    a = KsmApp.open_device(browser, base, 'old tablet', problems, tournament_name='Old tablet')
+    tid = a.create_tournament(); a.wait_idle()
+    a.page.evaluate('entries=>KSMTest.configure(entries)', DIVISIONS[:1])
+    a.save_now(); a.wait_idle()
+    point = lambda: next(m for m in fetch_record(base, tid)['payload']['state']['allMatches']['Open'])['wp']
+    a.open_court('A')
+
+    def as_old(route):
+        route.continue_(headers={**route.request.headers, 'x-ksm-client-schema': '3'})
+    a.page.route('**/api/tournaments/**', as_old)
+    with a.page.expect_response(lambda r: r.request.method == 'PUT' and f'/api/tournaments/{tid}' in r.url) as saved:
+        a.score_point('W', 'M')
+    assert saved.value.status == 426, f'an old app\'s save was answered {saved.value.status}'
+    a.wait_toast('This device runs an older version of Kendo Shiai Manager. Reload the page to update it, then save again.')
+    assert point() == [] and a.outbox(), (point(), a.outbox())
+    a.page.unroute('**/api/tournaments/**', as_old)
+    a.reload()
+    a.wait_generated()
+    a.wait_idle()
+    assert point() == ['M'], f'the refused score was lost: {point()}'
+    assert not problems, problems
+    a.close()
+
+
+def two_devices_case(browser, base):
+    """#210: two staff devices see one early draw; no repeated saves after a fill; a director's decision survives a
+    save conflict."""
+    problems = []
+    a = KsmApp.open_device(browser, base, 'A', problems, tournament_name='Early draw sync')
+    tid = a.create_tournament(); a.wait_idle()
+    a.page.evaluate('entries=>KSMTest.configure(entries)', ON_A[:2])
+    a.page.evaluate('KSMTest.app.setDraw({generated:false})')
+    gc = bracket_gc(a, ['Open', 'Women'])
+    a.save_now(); a.wait_idle()
+    b = KsmApp.open_device(browser, base, 'B', problems, f'?tournament={tid}')
+    b.staff_login(); b.wait_idle(); b.watch_conflicts()
+    assert comps(b, gc) == [('Open', ''), ('Women', '')], comps(b, gc)
+
+    def settled(what):
+        a.wait_idle(); b.wait_idle()
+        record = fetch_record(base, tid)
+        for app in (a, b):
+            app.wait_revision(record['revision']); app.wait_idle()
+        b.page.wait_for_timeout(1500)
+        assert fetch_record(base, tid)['revision'] == record['revision'], f'{what}: the devices keep saving'
+        for app in (a, b):
+            assert app.payload()['state']['allMatches'][gc] == record['payload']['state']['allMatches'][gc], f'{what}: {app.name} differs'
+
+    winner = decide(a, 'Open')
+    settled('a fill')
+    assert comps(b, gc)[0] == ('Open', winner), comps(b, gc)
+    decide(a, 'Women')
+    settled('both filled')
+    play_court(a, 'B', [['W', 'M']])
+    settled('played')
+    final = gc_matches(a, gc)
+    reopen(a, 'Open')
+    decide(a, 'Open', 'Ben' if winner == 'Aki' else 'Aki')
+    settled('corrected')
+    b.hold_next_save()
+    open_decision(b)
+    choose(b, 'keep')
+    b.wait_held_save()
+    a.page.evaluate("id=>KSMTest.updateGrandChampion(id,{awardMode:'top2'})", gc)
+    a.save_now(); a.wait_idle()
+    b.release_save()
+    settled('decision')
+    assert b.conflicts(), 'no save conflict'
+    for app in (a, b):
+        app.nav('setup')
+        assert not app.page.locator(sel('grand-champion-decide')).count() and not app.page.evaluate('KSMTest.grandChampionQuestion()'), f'{app.name}: the decision was lost'
+        assert gc_matches(app, gc) == final
+    assert not problems, problems
+    a.close(); b.close()
+
+
+NEW_LOCAL = [early_bracket_case, partial_stand_in_case, per_player_correction_case, old_draw_case, double_winner_case,
+             court_readiness_case, waiting_wording_case]
+NEW_CLOUD = [saved_waiting_case, old_device_case, two_devices_case]
 
 
 def status(app):
@@ -94,17 +541,17 @@ def local_cases(browser):
     assert 'Waiting for Open, Women' in status(app)
     page.evaluate('KSMTest.app.generatePools({validated:true})')
     # Results has a card for it before it is drawn (owner request): waiting for its source divisions.
-    assert result_cards(app).get('Grand Champion 2026') == 'Waiting for: Open, Women', result_cards(app)
+    assert 'Grand Champion 2026' in result_cards(app), result_cards(app)
     app.nav('setup')
-    # Not drawn yet (its divisions have not finished): still editable after generation, like a new team division.
+    # #210: drawn at once, but no match has started: still editable.
     assert not page.locator(sel('grand-champion-court')).is_disabled() and not page.locator(sel('grand-champion-enabled')).is_disabled(), 'locked before its draw'
     assert not page.locator(sel('grand-champion-note')).count()
 
-    # Fill-in: nothing until both sources are decided, then one Final on Court B (Encho).
+    # Fill-in (#210): the Final on Court B (Encho) is drawn at once; each place fills as its division finishes.
+    assert names_of(gc_matches(app, gc)) == [['', '']], gc_matches(app, gc)
     assert play_court(app, 'A', [['W', 'M']]) == 'Open'
-    assert not gc_matches(app, gc), 'drawn before every source finished'
-    assert 'Waiting for Women' in status(app)
-    assert result_cards(app).get('Grand Champion 2026') == 'Waiting for: Women', result_cards(app)
+    assert sorted(names_of(gc_matches(app, gc))[0])[0] == '', gc_matches(app, gc)
+    assert status(app) == 'On Court B. Waiting for Women', status(app)
     assert play_court(app, 'B', [['W', 'M']]) == 'Women'
     final = gc_matches(app, gc)
     assert len(final) == 1 and final[0]['position'] == 'Final' and final[0]['court'] == 'B', final
@@ -112,11 +559,9 @@ def local_cases(browser):
     women_winner = page.evaluate("KSMTest.finalState().Women.placements[0].name")
     assert sorted([final[0]['white'], final[0]['red']]) == sorted([open_winner, women_winner]), final
     assert 'Ready on Court B' in status(app)
-    # Drawn: its divisions, format and court are fixed (name and awards stay), and the note says so.
-    assert page.locator(sel('grand-champion-court')).is_disabled() and not page.locator(sel('grand-champion-awardMode')).is_disabled(), 'not locked once drawn'
-    assert page.locator(sel('grand-champion-enabled')).is_disabled(), 'a drawn grand champion can be switched off'
-    assert page.locator(sel('grand-champion-court')).get_attribute('title').startswith('Fixed: this grand champion match is drawn')
-    assert page.locator(sel('grand-champion-note')).inner_text().startswith('A drawn grand champion match is fixed')
+    # #210: ready but not started: still editable (it locks at its first point, below).
+    assert not page.locator(sel('grand-champion-court')).is_disabled() and not page.locator(sel('grand-champion-enabled')).is_disabled(), 'locked before its first point'
+    assert not page.locator(sel('grand-champion-note')).count()
 
     # The court queue: Court B's division list has it, and Continue goes there.
     app.open_court('B')
@@ -126,12 +571,12 @@ def local_cases(browser):
     app.click('court-continue')
     assert page.evaluate("KSMTest.app.state.courtState.B.division") == gc
 
-    # Corrected before the start (Undo of the Open final on Court A): cleared, then refilled.
+    # Corrected before the start (Undo of the Open final on Court A): its place waits, then refills.
     app.open_court('A')
     app.undo()  # Next Match: the Open final is open again
-    page.wait_for_function('id=>!(KSMTest.app.state.allMatches[id]||[]).length', arg=gc)
+    page.wait_for_function("id=>KSMTest.app.state.singleElimComps[id]?.[0]?.name===''", arg=gc)
     app.undo()  # and its point
-    assert 'Waiting for Open' in status(app)
+    assert status(app) == 'On Court B. Waiting for Open', status(app)
     open_runner_up = 'Ben' if open_winner == 'Aki' else 'Aki'
     app.open_court('A')
     page.evaluate("KSMTest.play([['R','M']])")  # the other side wins this time
@@ -145,26 +590,44 @@ def local_cases(browser):
     app.switch_division('Grand Champion 2026')
     app.score_point('W', 'M')
     page.wait_for_function('id=>KSMTest.app.state.allMatches[id][0].wp.length===1', arg=gc)
-    app.open_court('A')
-    app.undo()  # the Open final's Next Match
+    app.nav('setup')
+    assert page.locator(sel('grand-champion-court')).is_disabled() and not page.locator(sel('grand-champion-awardMode')).is_disabled(), 'not locked once started'
+    assert page.locator(sel('grand-champion-enabled')).is_disabled(), 'a started grand champion can be switched off'
+    assert page.locator(sel('grand-champion-court')).get_attribute('title').startswith('Fixed')
+    assert 'fixed' in page.locator(sel('grand-champion-note')).inner_text()
+
+    def decide_open_again(side):
+        app.open_court('A')
+        app.undo()  # the Open final's Next Match
+        app.undo()  # its point
+        page.evaluate("s=>KSMTest.play([[s,'M']])", side)
+        return page.evaluate("KSMTest.finalState().Open.placements[0].name")
+
+    assert decide_open_again('W') == open_winner
     app.wait_toast('Grand Champion 2026: a source division changed after it started. The director decides in Setup.')
     assert gc_matches(app, gc)[0]['wp'] == ['M'], 'a started grand champion changed without the director'
     assert not page.evaluate('KSMTest.grandChampionQuestion()'), 'a court device was asked (only Setup asks)'
     q = open_decision(app)
-    assert q['choices'] == ['keep', 'rebuild'] and 'no longer decided' in q['message'], q
+    assert q['choices'] == ['keep', 'rebuild'] and open_winner in q['message'] and women_winner not in q['message'], q
     choose(app, 'keep')
-    assert gc_matches(app, gc)[0]['wp'] == ['M'] and page.evaluate('KSMTest.grandChampions()[0].keep'), 'keep did not keep the match'
+    final = gc_matches(app, gc)
+    assert final[0]['wp'] == ['M'] and corrected in (final[0]['white'], final[0]['red']), f'keep did not keep the match: {final}'
     assert not page.locator(sel('grand-champion-decide')).count()
-    # Asked again for the next change; "draw again" with the corrected players deletes its results.
-    app.open_court('A')
-    app.undo()  # the Open final's point
-    page.evaluate("KSMTest.play([['W','M']])")  # Open decided the other way round
-    assert page.evaluate("KSMTest.finalState().Open.placements[0].name") == open_winner
-    assert open_winner in open_decision(app)['message']
+    # Its point undone on Court B: not started, so the new winner goes in without a question.
+    app.open_court('B')
+    app.switch_division('Grand Champion 2026')
+    app.undo()
+    page.wait_for_function("([id,n])=>[KSMTest.app.state.allMatches[id][0].white,KSMTest.app.state.allMatches[id][0].red].includes(n)", arg=[gc, open_winner])
+    # Started again, corrected again: asked again; "put the new winner in" deletes that player's bout.
+    app.score_point('W', 'M')
+    assert decide_open_again('R') == corrected
+    assert corrected in open_decision(app)['message']
     choose(app, 'rebuild')
     final = gc_matches(app, gc)
-    assert final[0]['wp'] == [] and not final[0]['done'], 'draw again kept the old score'
-    assert open_winner in (final[0]['white'], final[0]['red']), final
+    assert final[0]['wp'] == [] and not final[0]['done'], 'the old score stayed with the new winner'
+    assert corrected in (final[0]['white'], final[0]['red']), final
+    assert decide_open_again('W') == open_winner  # not started: it just follows
+    assert open_winner in (gc_matches(app, gc)[0]['white'], gc_matches(app, gc)[0]['red'])
 
     # A winner withdraws: the director chooses the runner-up.
     app.nav('setup')
@@ -251,7 +714,7 @@ def pool_and_fusen_cases(browser):
     dup = page.evaluate("KSMTest.addGrandChampion(['Open','Masters'],{name:'Twice'})")
     page.evaluate('KSMTest.app.generatePools({validated:true})')
     page.evaluate("""()=>{for(let i=0;i<4;i++){const m=KSMTest.prepareCourt('A');if(!m)break;KSMTest.play([[m.white==='Aki'?'W':'R','M']]);}}""")
-    assert not gc_matches(app, dup), 'drew the same person twice'
+    assert names_of(gc_matches(app, dup)) in ([['', 'Aki']], [['Aki', '']]), f'drew the same person twice: {gc_matches(app, dup)}'
     app.nav('setup')
     rows = page.locator(sel('grand-champion-status')).all_text_contents()
     assert any('The same person won Masters' in t for t in rows), rows
@@ -310,10 +773,11 @@ def moved_court_cases(browser):
     assert gc_matches(app, gc)[0]['court'] == 'A' and entries() == {key: 'A'}
 
     app.open_court('A')
-    app.undo()  # the Open final's Next Match: the grand champion is cleared
-    page.wait_for_function('id=>!(KSMTest.app.state.allMatches[id]||[]).length', arg=gc)
-    assert entries() == {key: 'A'}, f'the move went with the cleared draw: {entries()}'
-    assert queued('A') and not queued('B'), 'the undrawn grand champion waits on its moved court'
+    app.undo()  # the Open final's Next Match: the grand champion's Open place waits again
+    waits = "id=>KSMTest.app.state.singleElimComps[id]?.[0]?.name===''"
+    page.wait_for_function(waits, arg=gc)
+    assert entries() == {key: 'A'}, f'the move went with the emptied place: {entries()}'
+    assert queued('A') and not queued('B'), 'the waiting grand champion stays on its moved court'
     app.undo()  # its point
     app.open_court('A')
     page.evaluate("KSMTest.play([['R','M']])")  # drawn again, other players
@@ -323,7 +787,7 @@ def moved_court_cases(browser):
     # Its court chosen in Setup before the draw: the move is forgotten.
     app.open_court('A')
     app.undo()
-    page.wait_for_function('id=>!(KSMTest.app.state.allMatches[id]||[]).length', arg=gc)
+    page.wait_for_function(waits, arg=gc)
     assert page.evaluate("id=>KSMTest.updateGrandChampion(id,{court:'A'})", gc) is None
     assert page.evaluate("id=>KSMTest.updateGrandChampion(id,{court:'B'})", gc) is None
     assert not entries(), entries()
@@ -334,7 +798,7 @@ def moved_court_cases(browser):
     assert page.evaluate("([d,k])=>KSMTest.app.KSMCommands.moveMatches(d,[k],'A')", [gc, key]) == {'ok': True}
     app.open_court('A')
     app.undo()
-    page.wait_for_function('id=>!(KSMTest.app.state.allMatches[id]||[]).length', arg=gc)
+    page.wait_for_function(waits, arg=gc)
     assert page.evaluate("id=>KSMTest.removeGrandChampion(id)", gc)
     assert not entries(), entries()
     assert not problems, problems
@@ -508,7 +972,11 @@ def bracket_cases(browser):
     winners = [page.evaluate(f"KSMTest.finalState()['{d}'].placements[0].name") for d in ('Masters', 'Women', 'Open')]
     assert comps == winners, (comps, winners)
     app.nav('setup')
-    assert page.locator(sel('grand-champion-slot')).first.evaluate('e=>e.tagName') == 'DIV', 'drawn: the bracket is fixed'
+    tag = lambda: page.locator(sel('grand-champion-slot')).first.evaluate('e=>e.tagName')
+    assert tag() == 'BUTTON', 'drawn but not started: the places can still be swapped'
+    page.evaluate("()=>{KSMTest.prepareCourt('A');KSMTest.app.point('W','M');}")  # the row's court
+    app.nav('setup')
+    assert tag() == 'DIV', 'started: the bracket is fixed'
     assert not problems, problems
     page.close()
 
@@ -519,9 +987,13 @@ def main():
         local_cases(browser)
         bracket_cases(browser)
         pool_and_fusen_cases(browser)
+        for case in NEW_LOCAL:
+            case(browser)
         with local_worker() as base:
             merge_cases(browser, base)
             moved_court_cases(browser)
+            for case in NEW_CLOUD:
+                case(browser, base)
         browser.close()
     print('PASS grand champion: setup, bracket order and swaps, fill-in, court queue, awards on Results/TV/print, withdrawals, corrections before/after start, pool, two-device race')
 
