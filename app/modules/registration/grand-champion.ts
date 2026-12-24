@@ -324,11 +324,23 @@ export function ksmCarryFilledPlaces(rebasedState?,localState?){
     return places.map(place=>({id,place}));
   });
 }
-// After the replay: a carried player whose bout has not started on the server copy after all (undone there, or its score
-// refused: another device holds the bout, or its other player changed) leaves the place empty again.
-export function ksmDropUnstartedPlaces(rebasedState?,carried?){
-  carried.filter(({id,place})=>!KSMEngine.carriedPlaceStarted(ksmPlacedDraw(rebasedState,id),place))
-    .forEach(({id,place})=>ksmPutPlaces(rebasedState,id,[{...place,name:'',dojo:''}]));
+// After the replay, on a carried player's way: a bout whose players did not both get there (this device's result of the
+// bout before it was refused) takes its result from the server copy again, with the notice, as on an emptied side.
+// A carried player with no started bout left (refused, or undone there) leaves the place empty again.
+const KSM_RESULT_FIELDS=['wp','rp','wt','rt','done','completedResult'];
+export function ksmSettleCarriedPlaces(rebasedState?,carried?,serverState?){
+  new Set<string>(carried.map(c=>c.id)).forEach(id=>{
+    const places=carried.filter(c=>c.id===id).map(c=>c.place),stray=KSMEngine.strayMatches(ksmPlacedDraw(rebasedState,id),places);
+    if(stray.length){
+      ksmUpdateMatches(id,stray.map(index=>{
+        const was=serverState.allMatches[id].find(m=>m?.elimNodeId===rebasedState.allMatches[id][index].elimNodeId)||{},has=k=>was[k]!==undefined;
+        return {index,set:JSON.parse(JSON.stringify(Object.fromEntries(KSM_RESULT_FIELDS.filter(has).map(k=>[k,was[k]])))),remove:KSM_RESULT_FIELDS.filter(k=>!has(k))};
+      }),rebasedState);
+      ksmNoteGrandChampionPatchDropped(id);
+    }
+    const gone=places.filter(p=>!KSMEngine.carriedPlaceStarted(ksmPlacedDraw(rebasedState,id),p));
+    if(stray.length||gone.length)ksmPutPlaces(rebasedState,id,gone.map(p=>({...p,name:'',dojo:''})));
+  });
 }
 // Both copies hold a draw of the same players (a bout or tiebreak added here then comes along).
 export function ksmSameGrandChampionDraw(localState?,rebasedState?,id?){

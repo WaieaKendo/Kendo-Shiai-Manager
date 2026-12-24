@@ -193,17 +193,25 @@ export const hasWinnerSlots = (comps: readonly (SingleElimEntrant | null | undef
 
 type PlacedMatch = SingleElimMatchLike & NonNullable<GrandChampionStructure['matches']>[number];
 
-/** Whether a started match on place `place`'s (1-based) own way through the bracket has `name` on that side. */
-function placeStarted(place: number, name: string, matches: readonly PlacedMatch[], nodes: readonly SingleElimNode[]): boolean {
+/** The nodes place `place` (1-based) goes through on its way up the bracket, in order; `red`: it comes in on the red side. */
+function wayOf(place: number, nodes: readonly SingleElimNode[]): { node: SingleElimNode; red: boolean }[] {
+  const way: { node: SingleElimNode; red: boolean }[] = [];
   let feeds = (s: SingleElimSource | null) => s?.team === place;
-  for (let steps = nodes.length; steps > 0; steps--) {
+  while (way.length < nodes.length) {
     const node = nodes.find(n => feeds(n.left) || feeds(n.right));
-    if (!node) return false;
-    const m = matches.find(x => x.singleElim && x.elimNodeId === node.id);
-    if (m && grandChampionStarted([m]) && (feeds(node.left) ? m.red : m.white) === name) return true;
+    if (!node) break;
+    way.push({ node, red: feeds(node.left) });
     feeds = s => s?.ref === node.id;
   }
-  return false;
+  return way;
+}
+
+/** Whether a started match on place `place`'s (1-based) own way through the bracket has `name` on that side. */
+function placeStarted(place: number, name: string, matches: readonly PlacedMatch[], nodes: readonly SingleElimNode[]): boolean {
+  return wayOf(place, nodes).some(({ node, red }) => {
+    const m = matches.find(x => x.singleElim && x.elimNodeId === node.id);
+    return !!m && grandChampionStarted([m]) && (red ? m.red : m.white) === name;
+  });
 }
 
 /**
@@ -365,4 +373,23 @@ export function putPlaces(draw: PlacedDraw, places: readonly CarriedPlace[]) {
     });
   });
   return { singleElimComps, singleElimNodes, pools, updates };
+}
+
+/**
+ * The started matches on the way of `places` (put on `draw`, with this device's scores replayed) whose two players are not
+ * the ones the bracket sends there: an earlier match's result was refused, so its winner did not get there. Their
+ * indexes, in the order of the bracket; each is taken as unscored for the matches after it.
+ */
+export function strayMatches(draw: PlacedDraw, places: readonly CarriedPlace[]): number[] {
+  const nodes = draw.singleElimNodes || [], stray: number[] = [];
+  let matches = draw.matches || [];
+  places.filter(p => !p.list).forEach(p => wayOf(p.index + 1, nodes).forEach(({ node }) => {
+    const index = matches.findIndex(x => x.singleElim && x.elimNodeId === node.id), m = matches[index];
+    if (!m || !grandChampionStarted([m])) return;
+    const now = putPlaces({ ...draw, matches }, []), sent = (side: SingleElimSource | null) => indivSide(side, now.singleElimComps, now.singleElimNodes)?.name || '';
+    if (m.red === sent(node.left) && m.white === sent(node.right)) return;
+    stray.push(index);
+    matches = matches.map((x, i) => (i === index ? { ...x, done: false, wp: [], rp: [], wt: 0, rt: 0 } : x));
+  }));
+  return stray;
 }
