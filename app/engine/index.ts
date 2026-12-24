@@ -111,6 +111,6 @@ export type { ReopenPlan, ReopenStep } from './bracket-reopen.ts';
 export { reconcileRosterFollow } from './team-substitution.ts';
 export { mergeCompetitorRows } from './competitor-merge.ts';
 export {
-  matchCourtKey, matchCourtKeyForNode, movedCourt, divisionMovedTo, applyMatchCourts, splitByMoves, bracketNodeCourt, sanitizedMatchCourts, matchStarted, mergeMatchCourts,
+  matchCourtKey, matchCourtKeyForNode, tiebreakSeriesKey, movedCourt, divisionMovedTo, applyMatchCourts, splitByMoves, bracketNodeCourt, sanitizedMatchCourts, matchStarted, mergeMatchCourts,
 } from './match-courts.ts';
 export type { MatchCourt, MatchCourts, BracketKind } from './match-courts.ts';

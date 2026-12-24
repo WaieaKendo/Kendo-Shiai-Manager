@@ -1078,8 +1078,13 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
       held match refuses the whole call. Like the other helpers it neither saves nor renders.
     - The bracket syncs write a bout's `court` again from its node, so they read the map first. The stored nodes keep the
       court they were drawn on: a screen that needs a node's court asks `ksmNodeCourt()`, never `node.court`.
-    - Undo/Redo puts bouts back with the court they were recorded with; the entry's batch then writes the moved court.
-    - Save conflicts: after the other merges, per match. The rules are at `mergeMatchCourts()`.
+    - Bouts made during play (tiebreaks, playoffs, daihyosen, kachinuki's next bout) go through `ksmOnMovedCourts()`: one that
+      an Undo took away is made again on its moved court. A tiebreak's key is its two players (a daihyosen's its two teams);
+      a tie made again between others forgets the moves of its series.
+    - Undo/Redo puts bouts back with the court they were recorded with; the entry's batch then writes the moved court on
+      those. A bout that was there already keeps the court it is on, so an Undo never moves a match being scored.
+    - Save conflicts: after the other merges, per match. A match played here stays here when the server moved it meanwhile;
+      played on both, its court goes with the score that is kept. The rules are at `mergeMatchCourts()`.
 14. **`state` retired**: drop the dead fields (`history`, `contextMode`, `teamBracketState`; with a load-time drop,
     owner OK on the format), `app-state.ts` keeps only the getters until the reads are converted, then goes;
     `ksm:state-changed` → `store.subscribe`.

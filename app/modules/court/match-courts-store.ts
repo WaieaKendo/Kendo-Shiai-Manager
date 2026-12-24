@@ -24,9 +24,20 @@ export function ksmClearMatchCourts(division?:string){
   if(division!==undefined)delete next[division];
   ksmPutMatchCourts(next);
 }
-/** `division`'s unfinished matches put on their moved courts again (its list was built again from the draw). */
-export function ksmReapplyMatchCourts(division:string){
-  ksmUpdateMatches(division,KSMEngine.applyMatchCourts(selectMatchCourts(getState()),division,selectAllMatches(getState())?.[division]));
+/**
+ * Bouts made during play (a tiebreak, a playoff, kachinuki's next bout), on the court they were moved to: an Undo takes a
+ * moved bout away, Next Match makes it again. A tie made again between others starts unmoved: the moves of its series, whose
+ * players are not all in it, are forgotten first. The same list when none is moved.
+ */
+export function ksmOnMovedCourts<M extends object>(division:string,made:M[]):M[]{
+  const series=KSMEngine.tiebreakSeriesKey(made[0]),keys=made.map(m=>KSMEngine.matchCourtKey(m)),now=selectMatchCourts(getState()),entries=now?.[division];
+  if(!entries)return made;
+  if(series&&Object.keys(entries).some(k=>k.startsWith(series)&&!keys.includes(k))){
+    const kept=Object.entries(entries).filter(([k])=>!k.startsWith(series));
+    if(kept.length)ksmPutMatchCourts({...now,[division]:Object.fromEntries(kept)});else ksmClearMatchCourts(division);
+  }
+  const moves=selectMatchCourts(getState());
+  return made.map((m,i)=>{const court=KSMEngine.movedCourt(moves,division,keys[i]);return court?{...m,court}:m});
 }
 /** This device's pad holds points for the match it shows, before they reach the match. */
 function ksmPadHasPoints(){const s=selectScore(getState());return !!s&&!!((s.W||[]).length||(s.R||[]).length||Number(s.WT)||Number(s.RT))}
@@ -49,7 +60,7 @@ export function ksmSetMatchCourts(division:string,keys:readonly string[],court:s
     // The courts that were on a moved match, read before the look-up below can sort the list.
     const left=['A','B'].filter(c=>{const cs=selectCourtState(getState())?.[c];return c!==court&&cs?.division===division&&moves(list[cs.index])});
     const own=selectCurrentCourt(getState())||'A',ownLeft=own!==court&&moves(list[shown]);
-    ksmReapplyMatchCourts(division);
+    ksmUpdateMatches(division,KSMEngine.applyMatchCourts(selectMatchCourts(getState()),division,list.map(m=>moves(m)?m:null)));
     ksmResolveCourts(left,c=>findNextForCourt(c,division,0));
     // This device's own view goes on with its court: a view left on the moved match would put the court back on it at the
     // next court action (syncOwnCourtPointer()).

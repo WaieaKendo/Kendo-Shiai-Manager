@@ -1,3 +1,4 @@
+import {ksmOnMovedCourts} from '../court/match-courts-store.ts';
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectCurrentDivision,selectMatches,selectPools,selectTeamBracketNodes} from '../selectors.ts';
 import {state} from '../app-state.ts';
@@ -198,7 +199,7 @@ export function normalizeAllIndividualPoolTiebreakOrder(targetState:TournamentSt
 export function appendApprovedDynamicMatches(div:string,afterMatch:Match,matches:Match|Match[],dynamicType:DynamicMatchType){
   if(!APPROVED_DYNAMIC_MATCH_TYPES.has(dynamicType))throw new Error('Unauthorized dynamic Match Object type: '+dynamicType);
   const arr=selectAllMatches(getState())[div]||[];
-  const list=(Array.isArray(matches)?matches:[matches]).filter(Boolean);
+  const list=ksmOnMovedCourts(div,(Array.isArray(matches)?matches:[matches]).filter(Boolean));// a moved bout made again (#13)
   list.forEach(m=>{m.origin='TIEBREAK';m.dynamicType=dynamicType;});
   if(dynamicType==='INDIVIDUAL_POOL_TIEBREAK'){
     // Pool tiebreaks are part of that pool's timeline, not generic appended matches.

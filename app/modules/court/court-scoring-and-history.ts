@@ -206,7 +206,7 @@ function rebuildCourtViewAfterHistory(){
   let cs=selectCourtState(getState())?.[court]||{division:selectCurrentDivision(getState()),index:selectCurrentIndex(getState())||0};
   // The entry's match was moved to the other court since (#13): this court goes on with its own next match.
   const at=selectAllMatches(getState())?.[cs?.division]?.[cs?.index],moved=at&&KSMEngine.movedCourt(selectMatchCourts(getState()),cs.division,KSMEngine.matchCourtKey(at));
-  if(moved&&moved!==court&&!at.done)cs=findNextForCourt(court,cs.division,0);
+  if(moved&&at.court!==court&&!at.done)cs=findNextForCourt(court,cs.division,0);
   if(cs?.division)applyCourtState(court,cs,true);
   renderAll();
 }
@@ -366,14 +366,22 @@ function invertCourtMatchOps(op?){
     patches:[...(op.patches||[])].reverse().map(patch=>({...patch,before:patch.after,after:patch.before}))};
 }
 /**
- * The writes that end an Undo/Redo's batch: a match moved to the other court since the entry was recorded (#13) stays there,
- * though a bout the entry puts back carries its old court.
+ * The writes that end an Undo/Redo's batch (#13): a bout the entry puts back carries its old court, and goes to the one it was
+ * moved to since. A bout that is there already, on the pad or not, stays on the court it is on.
  */
 function ksmMovedCourtWrites(writes,divisions:string[]){
-  const moves=selectMatchCourts(getState()),moved=divisions.filter(div=>Object.hasOwn(moves||{},div));
+  // The map as this entry leaves it: a Next Match can have cleared entries (a tie between others, a grand champion drawn again).
+  const pending=historyStoreValues(),moves:any=Object.hasOwn(pending,'matchCourts')?pending.matchCourts:selectMatchCourts(getState());
+  const moved=divisions.filter(div=>Object.hasOwn(moves||{},div));
   if(!moved.length)return [];
   const after=ksmPlanMatchPaths(writes).allMatches;
-  return moved.flatMap(div=>KSMEngine.applyMatchCourts(moves,div,after?.[div]).map(u=>({path:['allMatches',div,u.index,'court'],value:u.set.court,missing:false,how:'history'})));
+  return moved.flatMap(div=>{
+    const before=selectAllMatches(getState())?.[div]||[];
+    return KSMEngine.applyMatchCourts(moves,div,after?.[div]).flatMap(u=>{
+      const m=after[div][u.index],there=before.find(x=>matchHasSyncIdentity(x,matchSyncIdentity(m))),court=there?there.court:u.set.court;
+      return court===m.court?[]:[{path:['allMatches',div,u.index,'court'],value:court,missing:false,how:'history'}];
+    });
+  });
 }
 let ksmLastHistoryOutcome=null,ksmLastHistorySkipped=0;
 /**

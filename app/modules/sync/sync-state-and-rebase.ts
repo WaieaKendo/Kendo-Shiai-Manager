@@ -7,7 +7,7 @@ import {ksmAppendMatches,ksmDeleteDivisionMatches,ksmSetAllMatches,ksmSetDivisio
 import {repairCompletedMatchResults} from '../engine/engine-result-integrity.ts';
 import {isIndividualPoolTiebreakMatch,normalizeAllIndividualPoolTiebreakOrder,normalizeIndividualPoolTiebreakOrderInState} from '../engine/engine-standings-and-tiebreaks.ts';
 import {ksmLinkParams} from '../links/path-urls.ts';
-import {claimHeldByOther} from '../court/match-claim.ts';
+import {claimHeldByOther,claimIsFresh,claimIsMine} from '../court/match-claim.ts';
 import {ksmCarryGrandChampionDraws,ksmNoteGrandChampionPatchDropped,ksmSameGrandChampionDraw} from '../registration/grand-champion.ts';
 import {ksmTeamDivisionPayload,ksmTeamInDrawOf} from '../registration/team-divisions.ts';
 import {writeCloudDiagnosticsState} from './cloud-diagnostics.ts';
@@ -622,7 +622,7 @@ function ksmMergeMatchCourts(rebased?,localPayload?,basePayload?,serverPayload?,
   if(!local||!base||!(local.matchCourts||base.matchCourts||server.matchCourts))return;
   // This device's draw: replayed, or a grand champion's the server did not have (ksmCarryGrandChampionDraws()).
   const own=Object.keys(st.allMatches||{}).filter(d=>(Array.isArray(replayed)&&replayed.includes(d))||(!server.allMatches?.[d]?.length&&st.allMatches[d]?.length));
-  const merged=KSMEngine.mergeMatchCourts({server,local,base,rebased:st,own,held:m=>!!claimHeldByOther(m)});
+  const merged=KSMEngine.mergeMatchCourts({server,local,base,rebased:st,own,held:m=>!!claimHeldByOther(m),mine:m=>claimIsMine(m.scoredBy)&&claimIsFresh(m.scoredBy)});
   if(merged.matchCourts)st.matchCourts=merged.matchCourts;else delete st.matchCourts;
   if(merged.conflict&&!conflicts.includes(KSM_MERGE_LABELS.matchCourts))conflicts.push(KSM_MERGE_LABELS.matchCourts);
   const touched=[...new Set(merged.courts.map(c=>c.division))];
@@ -630,8 +630,12 @@ function ksmMergeMatchCourts(rebased?,localPayload?,basePayload?,serverPayload?,
   ['A','B'].forEach(c=>{
     const cs=st.courtState?.[c];if(!cs||!touched.includes(cs.division))return;
     const m=st.allMatches[cs.division]?.[cs.index];
-    // This device's court was put on its next match before the moves were known (preserveOwnedCourtRuntimeState()).
-    if(c===court||(m&&!m.done&&!matchBelongsToCourtInState(st,m,c)))st.courtState[c]={...cs,index:nextReadyIndexInState(st,cs.division,c)};
+    // This device's court was put on its next match before the moves were known (preserveOwnedCourtRuntimeState()). It stays on
+    // the match it is playing.
+    const at=c===court&&local.courtState?.[c]?.division===cs.division?local.allMatches?.[cs.division]?.[local.courtState[c].index]:null;
+    const playing=at&&!at.done?st.allMatches[cs.division].findIndex(x=>matchHasSyncIdentity(x,matchSyncIdentity(at))&&!x.done&&matchBelongsToCourtInState(st,x,c)&&(KSMEngine.matchStarted(x)||claimIsMine(x.scoredBy))):-1;
+    if(playing>=0)st.courtState[c]={...cs,index:playing};
+    else if(c===court||(m&&!m.done&&!matchBelongsToCourtInState(st,m,c)))st.courtState[c]={...cs,index:nextReadyIndexInState(st,cs.division,c)};
   });
 }
 function noteMergeConflicts(conflicts?){

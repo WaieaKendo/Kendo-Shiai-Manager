@@ -2,12 +2,16 @@
 //   matchCourts[division][key] = 'A' | 'B'
 // Absent until the first move. `key` names what moves as one: a bracket node's bout, a whole team pairing (its later
 // bouts, playoff and kachinuki continuations too), a pool bout. It is built from the match's place in the draw, never from
-// its names where a place identifies it: a substitution or a feeder's result must not lose the move.
+// its names where a place identifies it: a substitution or a feeder's result must not lose the move. A tiebreak is the other
+// way round: its place in its series says nothing about who plays it, and a tie made again can be between other players, so
+// it is its two players (a round robin's daihyosen: its two teams). No edit renames a tiebreak's players; one that did would
+// leave the bout on its court but forget the move if the bout were made again.
 // An entry wins over the node's court and the division's court mode; moving back writes the other letter. The court is
 // also on the match itself (`court`), which is what most of the app reads; the bracket syncs write that field again from
 // the draw, so they ask here first. Pure: nothing here changes its inputs.
 import { singleElimCourtFor } from './single-elim.ts';
 import { championshipCourtFor } from './championship.ts';
+import { matchSyncIdentity } from './integrity.ts';
 
 export type MatchCourt = 'A' | 'B';
 /** `state.matchCourts` as saved. It is read as `unknown` everywhere: a file or another version may hold anything. */
@@ -17,16 +21,25 @@ export type BracketKind = 'elim' | 'champ' | 'team';
 type KeyedMatch = {
   type?: unknown; pool?: unknown; white?: unknown; red?: unknown; championship?: unknown; tiebreak?: unknown;
   teamNodeId?: unknown; teamPair?: unknown; elimNodeId?: unknown; champNodeId?: unknown;
-  whitePoolSlot?: unknown; redPoolSlot?: unknown; tiebreakSeries?: unknown; tiebreakIndex?: unknown;
+  whitePoolSlot?: unknown; redPoolSlot?: unknown; tiebreakSeries?: unknown; roundRobinTiebreak?: unknown;
+  wdojo?: unknown; rdojo?: unknown; teamWhite?: unknown; teamRed?: unknown;
 };
 
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const isCourt = (v: unknown): v is MatchCourt => v === 'A' || v === 'B';
 
+/** What the keys of one tie's bouts start with (a pool's series, a team round robin's daihyosen series); '' for any other match. */
+export function tiebreakSeriesKey(m: object | null | undefined): string {
+  const x = m as KeyedMatch | null | undefined;
+  if (!x || !x.pool || x.championship || !(x.roundRobinTiebreak || (x.tiebreak && !x.teamPair && !x.teamNodeId && !x.elimNodeId && !x.champNodeId))) return '';
+  return `tiebreak:${x.pool}:${x.tiebreakSeries ?? 1}:`;
+}
+
 /** The key of what moves with this match; '' when its place cannot be told (it cannot be moved). */
 export function matchCourtKey(m: object | null | undefined): string {
   if (!m) return '';
-  const x = m as KeyedMatch;
+  const x = m as KeyedMatch, series = tiebreakSeriesKey(x);
+  if (series) return series + JSON.stringify((x.roundRobinTiebreak ? [x.teamWhite || '', x.teamRed || ''] : [`${x.white || ''}|${x.wdojo || ''}`, `${x.red || ''}|${x.rdojo || ''}`]).sort());
   if (x.teamNodeId) return `team:${x.teamNodeId}`;
   if (x.teamPair) return `pair:${x.teamPair}`;
   if (x.elimNodeId) return `elim:${x.elimNodeId}`;
@@ -35,7 +48,6 @@ export function matchCourtKey(m: object | null | undefined): string {
   const names = `${x.white || ''}|${x.red || ''}`;
   // An exhibition match has no place in a draw: its names are all there is.
   if (x.type === 'exhibition') return names === '|' ? '' : `show:${names}`;
-  if (x.tiebreak) return `tiebreak:${x.pool}:${x.tiebreakSeries ?? 1}:${x.tiebreakIndex ?? names}`;
   // The two slots, in one order: a No Show rebuilds the pool's bouts in another order and with the sides swapped, but the
   // players left keep their slots. Pool bouts saved before the slots have only their names.
   if (x.whitePoolSlot && x.redPoolSlot) return `pool:${x.pool}:${[String(x.whitePoolSlot), String(x.redPoolSlot)].sort().join('-')}`;
@@ -180,10 +192,16 @@ function drawnElsewhere(mine: MergeState, now: MergeState, division: string, key
  * moved the same match, when the server's copy has the match started, finished or held by another device (`held`), and
  * when its draw has another match on that place (drawnElsewhere()). `rebased` is the server's state with this device's
  * court actions and draws already on it; a division in `own` holds this device's draw, so its entries are this device's.
- * An entry this device cleared goes only with what cleared it: its draw (`own`) or its Setup court choice, when that was kept.
+ * An entry this device cleared goes only with what cleared it: its draw (`own`), its Setup court choice, when that was kept,
+ * or another tie played in its place.
+ * A match being played here is not taken away: when the server moved it meanwhile and this device's work on it is on `rebased`
+ * (a score, a finish, a claim `mine`), the whole unit keeps this device's court and entry, with the conflict told. When the
+ * server's copy was played too, the court goes with the score: a bout finished or held there keeps the server's score
+ * (resolveRebasePatch()) and so its court; otherwise this device's score is on it, and its court.
+ * A bout finished only on this device was played on this device's court, whatever the entry then says about the rest.
  * `courts`: the courts to write on `rebased`'s matches, so that they agree with the merged map.
  */
-export function mergeMatchCourts({ server, local, base, rebased, own, held }: { server: MergeState; local: MergeState; base: MergeState; rebased: MergeState; own: readonly string[]; held: (m: any) => boolean }): { matchCourts: MatchCourts | undefined; conflict: boolean; courts: { division: string; index: number; court: string }[] } {
+export function mergeMatchCourts({ server, local, base, rebased, own, held, mine: claimedHere }: { server: MergeState; local: MergeState; base: MergeState; rebased: MergeState; own: readonly string[]; held: (m: any) => boolean; mine: (m: any) => boolean }): { matchCourts: MatchCourts | undefined; conflict: boolean; courts: { division: string; index: number; court: string }[] } {
   const theirs = sanitizedMatchCourts(server.matchCourts), mine = sanitizedMatchCourts(local.matchCourts) || {}, before = sanitizedMatchCourts(base.matchCourts) || {};
   const out: MatchCourts = {}, courts: { division: string; index: number; court: string }[] = [];
   let conflict = false;
@@ -191,24 +209,32 @@ export function mergeMatchCourts({ server, local, base, rebased, own, held }: { 
     const matches = divisionList<KeyedMatch & { court?: unknown; done?: unknown }>(rebased.allMatches, division);
     if (own.includes(division)) { if (mine[division]) out[division] = mine[division]; continue; }
     const s = theirs?.[division] || {}, l = mine[division] || {}, b = before[division] || {}, entries: Record<string, MatchCourt> = {};
-    const onServer = divisionList<KeyedMatch & { court?: unknown }>(server.allMatches, division);
+    const onServer = divisionList<KeyedMatch & { court?: unknown; done?: unknown }>(server.allMatches, division);
+    const here = divisionList<KeyedMatch & { court?: unknown; done?: unknown }>(local.allMatches, division);
     const setup = local.divisionCourts?.[division];
     const cleared = setup !== base.divisionCourts?.[division] && setup === rebased.divisionCourts?.[division];
     for (const key of new Set([...Object.keys(s), ...Object.keys(l), ...Object.keys(b)])) {
       const is = (m: KeyedMatch) => matchCourtKey(m) === key;
+      const played = (m: KeyedMatch) => is(m) && (matchStarted(m) || claimedHere(m)), courtHere = here.find(is)?.court;
       let entry = s[key], ours = false;
-      if (l[key] !== b[key] && l[key] !== s[key]) {
-        if (!l[key]) ours = cleared;
+      const playedHere = s[key] !== b[key] && s[key] !== l[key] && here.some(played) && matches.some(played)
+        && !onServer.some(m => is(m) && (m.done || held(m))) && !drawnElsewhere(local, rebased, division, key);
+      if (playedHere && matches.some(m => is(m) && m.court !== courtHere)) { ours = conflict = true; entry = l[key]; }
+      else if (l[key] !== b[key] && l[key] !== s[key]) {
+        if (!l[key]) ours = cleared || (s[key] === b[key] && here.some(m => { const series = tiebreakSeriesKey(m); return !!series && key.startsWith(series); }));
         else if (s[key] !== b[key] || onServer.some(m => is(m) && (matchStarted(m) || held(m))) || drawnElsewhere(local, rebased, division, key)) conflict = true;
         else ours = true;
         if (ours) entry = l[key];
       }
       if (entry) entries[key] = entry;
       // Without an entry the match goes back to the court its copy without the move has.
-      const court = entry || (ours ? divisionList<KeyedMatch & { court?: unknown; done?: unknown }>(local.allMatches, division).find(m => is(m) && !m.done) : onServer.find(is))?.court;
+      const court = entry || (ours ? here.find(m => is(m) && !m.done)?.court || courtHere : onServer.find(is)?.court);
       matches.forEach((m, index) => {
-        // Finished here after the move (nobody started it on the server's copy): it was played on the moved court.
-        if (is(m) && court && m.court !== court && (!m.done || (ours && entry))) courts.push({ division, index, court: String(court) });
+        if (!is(m)) return;
+        const id = m.done ? matchSyncIdentity(m) : '', same = (x: KeyedMatch) => is(x) && matchSyncIdentity(x) === id;
+        const finishedHere = m.done ? !onServer.some(x => x.done && same(x)) && here.find(x => x.done && same(x)) : null;
+        const to = m.done ? finishedHere && finishedHere.court : court;
+        if (to && m.court !== to) courts.push({ division, index, court: String(to) });
       });
     }
     if (Object.keys(entries).length) out[division] = entries;
