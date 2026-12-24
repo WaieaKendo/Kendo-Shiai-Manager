@@ -68,7 +68,7 @@ function ksmOrphanForThisTab(slot){return slot.meta.tournamentId===(cloudSession
  * Moves the oldest orphan of this tab's tournament into this tab's (empty) slot, marked adoptedFrom
  * until it is merged into this tab's copy (mergeQueuedStaffWork()) or sent as it is. Its history entries
  * become this tab's, so a rebase replays them; their identity (clientId, time, court, label) is unchanged,
- * so one the server already has is never applied twice. Only staff tabs adopt: a spectator or TV tab
+ * so one the server already has is never applied twice. `adopted` stays: the payload never was this tab's own copy (#287). Only staff tabs adopt: a spectator or TV tab
  * would keep the work and never send it.
  */
 let ksmTabClosing=false;
@@ -98,7 +98,7 @@ function ksmTakeOrphan(slot){
   const entry=ksmReadOutboxKey(slot.key);
   if(!entry||ksmSessionRole!=='staff'||ksmFileReplace||localStorage.getItem(ksmOutboxKey())||(entry.tournamentId||'')!==(cloudSession.tournamentId||''))return null;
   ksmRetagHistory(entry,KSM_TAB_ID);
-  const adopted={...entry,writer:KSM_TAB_ID,adoptedFrom:slot.tabId};
+  const adopted={...entry,writer:KSM_TAB_ID,adoptedFrom:slot.tabId,adopted:true};
   localStorage.setItem(ksmOutboxKey(),JSON.stringify(adopted));
   localStorage.removeItem(slot.key);
   return adopted;

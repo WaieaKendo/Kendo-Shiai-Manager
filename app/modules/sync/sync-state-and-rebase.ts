@@ -499,7 +499,10 @@ export function mergeLocalEditsThreeWay(rebased?,localPayload?,basePayload?,stru
       if((k==='teamDivisions'||k==='grandChampions'||(k==='teams'&&!split))&&[...(server||[]),...(local||[]),...(base||[])].every(row=>row.id)){
         value=k==='grandChampions'?KSMEngine.mergeGrandChampionRecords(KSMEngine.mergeTeamDivisionRecords,server||[],local||[],base||[],label,conflicts):KSMEngine.mergeTeamDivisionRecords(server||[],local||[],base||[],label,conflicts);
         if(k==='grandChampions'&&!value.length&&server===undefined)value=undefined;
-      }else value=split?mergeRegistrationListSplit(server,local,base,structuralReplayed,label,conflicts,k):mergeValueThreeWay(server,local,base,label,conflicts);
+      }else if(split)value=mergeRegistrationListSplit(server,local,base,structuralReplayed,label,conflicts,k);
+      // #287: competitors merge row by row, so two devices adding players at once keep them all.
+      else if(k==='competitors'&&[server,local,base].every(Array.isArray))value=KSMEngine.mergeCompetitorRows(server,local,base,label,conflicts);
+      else value=mergeValueThreeWay(server,local,base,label,conflicts);
       if(value===undefined)delete rebased.state[k];else rebased.state[k]=value;
     });
     ksmKeepDrawnTeamAssignments(rebased.state,serverTeams,Array.isArray(structuralReplayed)?structuralReplayed:[],conflicts);
@@ -515,8 +518,8 @@ export function mergeLocalEditsThreeWay(rebased?,localPayload?,basePayload?,stru
 }
 // F32: a replayed division's registration entries (players, teams) belong to its structure: when
 // both devices changed the list, the replayed divisions' entries are this device's (the matches
-// were built from them) and only the other divisions' entries merge three-way (server kept on a
-// conflict, with the notice); replayStructuralEdit() asks first when the other device changed a
+// were built from them) and only the other divisions' entries merge three-way (players row by row,
+// #287; server kept on a conflict, with the notice); replayStructuralEdit() asks first when the other device changed a
 // replayed division's entries. Never a structure without the registration it was built from.
 const KSM_REGISTRATION_LIST_KEYS=['competitors','teams'];
 // Persisted team division IDs partition structural registration ownership. Unmigrated legacy
@@ -545,7 +548,8 @@ function mergeRegistrationListSplit(server?,local?,base?,divisions?,label?,confl
   const insideIds=byId?new Set([server,local,base].flatMap(list=>registrationEntriesIn(list,divisions,true,key)).map(t=>t.id)):null;
   const isInside=e=>byId?insideIds.has(e.id):divisions.includes(registrationEntryDivision(e,key));
   const lists=[server,local,base].map(list=>rows(list).filter(e=>!isInside(e)));
-  const outside=key==='teams'&&lists.flat().every(t=>t.id)?KSMEngine.mergeTeamDivisionRecords(lists[0],lists[1],lists[2],label,conflicts):mergeValueThreeWay(lists[0],lists[1],lists[2],label,conflicts)||[];
+  const outside=key==='competitors'?KSMEngine.mergeCompetitorRows(lists[0],lists[1],lists[2],label,conflicts)
+    :lists.flat().every(t=>t.id)?KSMEngine.mergeTeamDivisionRecords(lists[0],lists[1],lists[2],label,conflicts):mergeValueThreeWay(lists[0],lists[1],lists[2],label,conflicts)||[];
   const inside=cloneJson(rows(local).filter(isInside));
   // In the server list's order: the replayed divisions' entries where its first one was (else at the end).
   const at=rows(server).findIndex(isInside);
