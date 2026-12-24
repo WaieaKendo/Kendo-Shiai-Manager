@@ -209,7 +209,11 @@ function resolveRebasePatch(localState?,rebasedState?,patch?){
   if(path[0]!=='allMatches'||typeof path[2]!=='number')return patch;
   const div=path[1],localArr=localState?.allMatches?.[div];
   let remoteArr=rebasedState?.allMatches?.[div];
-  if(!Array.isArray(localArr)||!Array.isArray(remoteArr))return null;
+  // A grand champion score of this device that is not saved because its draw or its player is gone there is told (#210);
+  // not one taken back here before the save.
+  const dropped=match=>{if(KSMEngine.isGrandChampionId(div)&&path.length>3&&MATCH_RESULT_FIELDS.has(path[3])&&KSMEngine.matchStarted(match))ksmNoteGrandChampionPatchDropped(div);return null};
+  if(!Array.isArray(localArr))return null;
+  if(!Array.isArray(remoteArr))return dropped(localArr.find(match=>matchHasSyncIdentity(match,patch.matchIdentity))||localArr[path[2]]);
   // v3.17.16 stamps the match identity when the action occurs. This remains
   // correct even if later sorting/tiebreak insertion changes numeric indexes.
   const identity=patch.matchIdentity||matchSyncIdentity(localArr[path[2]]);
@@ -252,7 +256,7 @@ function resolveRebasePatch(localState?,rebasedState?,patch?){
   if(path.length>3&&(path[3]==='scoredBy'||MATCH_RESULT_FIELDS.has(path[3]))&&claimHeldByOther(remoteArr[remoteIndex]))return null;
   if(path.length>3&&MATCH_RESULT_FIELDS.has(path[3])){
     const other=remoteArr[remoteIndex],emptied=(a,b)=>!!a&&!b;
-    if(emptied(localMatch.white,other?.white)||emptied(localMatch.red,other?.red))return null;
+    if(emptied(localMatch.white,other?.white)||emptied(localMatch.red,other?.red))return dropped(localMatch);
   }
   return {...patch,path:[path[0],div,remoteIndex,...path.slice(3)]};
 }
