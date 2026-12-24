@@ -189,3 +189,17 @@ test('matchesAfter: a moved match that comes earlier is played next', () => {
   assert.deepEqual(engine.matchesAfter(courts, 'Open', [{ ...list[0], done: true }, ...list.slice(1)], 2), [list[3]]);
   assert.deepEqual(engine.matchesAfter(courts, 'Open', list, -1), list);
 });
+
+test('a team pairing under way is finished before a moved one', () => {
+  const team = (node, position, extra = {}) => ({ division: 'T', type: 'teamPosition', teamNodeId: node, teamPair: `p-${node}`, position, white: 'w', red: 'r', done: false, wp: [], rp: [], court: 'B', ...extra });
+  const list = (first = {}) => [team('SF1', 'Senpo'), team('SF1', 'Taisho'), team('SF2', 'Senpo', { done: true, wp: ['M'], ...first }), team('SF2', 'Chuken'), team('SF2', 'Taisho'), team('F', 'Senpo')];
+  const moves = { T: { 'team:SF1': 'B' } }, keep = (matches, open, matchCourts = moves) => engine.keepOpenMatch({ allMatches: { T: matches }, matchCourts }, 'T', 'B', 0, open);
+  const matches = list();
+  assert.equal(keep(matches, [matches[2]]), 3, 'the pointer on a finished bout');
+  assert.equal(keep(matches, []), 3, 'the court had left it between two bouts');
+  assert.equal(keep(matches, [matches[2]], undefined), 0, 'no moves');
+  const over = matches.map(m => (m.teamNodeId === 'SF2' ? { ...m, done: true } : m));
+  assert.equal(keep(over, [over[4]]), 0, 'the pairing is over');
+  assert.deepEqual(engine.matchesAfter(moves, 'T', matches, 3), [matches[4], matches[0], matches[1], matches[5]]);
+  assert.deepEqual(engine.matchesAfter(undefined, 'T', matches, 3), matches.slice(4));
+});
