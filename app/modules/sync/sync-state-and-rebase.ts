@@ -374,7 +374,38 @@ function ksmLineupReplayRefusal(entry?,localState?,rebasedState?,written=ksmLine
   }
   return null;
 }
-function ksmNoteLineupsRefused(refused?){
+/** The lineup of each pairing a Lineup entry changes, as `targetState` has it: kept on its Undo's log entry (`lineup`), for ksmLineupRedoRefusal(). */
+export function ksmLineupPairings(entry?,targetState?){
+  if(!ksmIsLineupEntry(entry))return [];
+  const pairs=new Set(ksmLineupPatchBouts(entry,targetState).filter(({local})=>local?.teamPair).map(({div,local})=>JSON.stringify([div,local.teamPair])));
+  return [...pairs].flatMap(key=>{const [div,pair]=JSON.parse(key);
+    return targetState.allMatches[div].filter(m=>m?.teamPair===pair).map(m=>({id:matchSyncIdentity(m),...Object.fromEntries(KSM_LINEUP_FIELDS.filter(f=>m[f]!==undefined).map(f=>[f,cloneJson(m[f])]))}))});
+}
+/**
+ * #285: why Redo of a Lineup is refused on this device's live matches, or null. A Redo list outlives a save conflict, so the
+ * pairing may have moved on elsewhere since the Undo: ksmLineupReplayRefusal()'s rule, with the names the latest Undo left
+ * (its log entry's `lineup`) as this device's own. Without them (undone on an older version, or no longer in the log) the
+ * bouts the Lineup writes are compared with the names it replaced.
+ */
+export function ksmLineupRedoRefusal(entry?,undoLog?,targetState?){
+  if(!ksmIsLineupEntry(entry))return null;
+  const target=historyEntryIdentity(entry);
+  const kept=[...(undoLog||[])].reverse().find(e=>e?.kind==='UNDO'&&e.target===target)?.lineup;
+  const left=new Map<string,any>((kept||[]).map(b=>[b.id,b]));
+  if(!kept)for(const {patch,path,identity,local} of ksmLineupPatchBouts(entry,targetState)){
+    if(!identity||!KSM_LINEUP_FIELDS.includes(path[3]))continue;
+    const was={...left.get(identity)},slot=path[4]; // a kachinuki lineup's patch is one slot of its list
+    if(slot===undefined)was[path[3]]=patch.before;
+    else{was[path[3]]=[...(was[path[3]]||local?.[path[3]]||[])];was[path[3]][slot]=patch.before}
+    left.set(identity,was);
+  }
+  // The divisions' bouts as this device left them (copies, only to compare with).
+  const asLeft=m=>{const was=m&&left.get(matchSyncIdentity(m));if(!was)return m;const {id,...fields}=was;return {...m,...fields}};
+  const divisions=[...new Set<string>(ksmLineupPatchBouts(entry,targetState).map(b=>b.div))];
+  const known=Object.fromEntries(divisions.map(div=>[div,(targetState?.allMatches?.[div]||[]).map(asLeft)]));
+  return ksmLineupReplayRefusal(entry,{allMatches:known},targetState,new Map());
+}
+export function ksmNoteLineupsRefused(refused?){
   if(!refused?.length)return;
   const message=[...new Set(refused)].join(' ');
   writeCloudDiagnosticsState({stage:'Lineup not applied',lineupRefused:[...new Set(refused)]});

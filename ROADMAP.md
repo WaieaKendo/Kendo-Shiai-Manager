@@ -30,7 +30,6 @@ Release 4.1.0 before the spring tournament.
 
 ## Not yet scheduled
 
-- #285 Redo of an undone lineup change can overwrite another device's lineup
 - #134 Switch on Auth0 in production
 
 ## Not now
@@ -48,5 +47,6 @@ Release 4.1.0 before the spring tournament.
 - [x] #287 A competitor is lost when two devices add one at the same moment
 - [x] #212 Show the current match in the court queue
 - [x] #200 Place team events in a court's division order
+- [x] #285 Redo of an undone lineup change can overwrite another device's lineup
 - [x] #211 Team match time
 - [x] #41 Stream overlay UI pass

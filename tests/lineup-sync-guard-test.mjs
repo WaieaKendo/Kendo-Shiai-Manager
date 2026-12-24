@@ -24,7 +24,7 @@ const code = [engine, constant('KSM_LOCAL_VIEW_STATE_KEYS'), constant('KSM_UNDO_
     'individualMatchReady', 'matchBelongsToCourtInState', 'nextReadyIndexInState', 'preserveOwnedCourtRuntimeState', 'applyPatchToStateObject',
     'resolveRebasePatch', 'mergeHistoryEntries', 'historyEntryIdentity', 'pendingLocalCourtActionsForRebase', 'ksmRebaseCutoff', 'ksmPendingMutationRevisions', 'undoLogEntryIdentity',
     'pendingLocalUndoLogForRebase', 'replayPendingCourtHistory', 'replayCourtMatchOps', 'courtMatchOpsWrites', 'mergeCourtHistoryStacks', 'ksmTeamDivisionPayload', 'rebaseLocalPayloadOnRecord',
-    'ksmCarryGrandChampionDraws', 'ksmOwnHistoryEntry', 'ksmOtherRebaseCourts',
+    'ksmCarryGrandChampionDraws', 'ksmOwnHistoryEntry', 'ksmOtherRebaseCourts', 'ksmLineupPairings', 'ksmLineupRedoRefusal',
     'isIndividualPoolTiebreakMatch', 'reindexPointersAfterMatchReorder', 'normalizeIndividualPoolTiebreakOrderInState', 'normalizeAllIndividualPoolTiebreakOrder'].map(n => extractFunction(html, n))].join('\n')
   + ['KSM_UNCONFIRMED_MUTATIONS'].map(constant).join('\n')
   + '\n' + matchWritesSource;
@@ -229,6 +229,40 @@ const inStacks = (s, id) => [...(s.courtActionHistory?.A || []), ...(s.courtRedo
   const s6 = withLineup(); s6[0].wp = ['M'];
   const r6 = rebase(st({ list: matches(), undone: [LINEUP], log: [logEntry('UNDO', LINEUP, t(2))] }), st({ list: s6, done: [LINEUP] }));
   check(!inStacks(r6, LINEUP_ID), '12: a Lineup whose Undo was dropped is not on the Undo/Redo stacks');
+}
+
+// #285: Redo pressed on this device, on its live matches (no save conflict). The Undo's log entry keeps the pairing's names as
+// the Undo left them (`lineup`, ksmLineupPairings()); Redo is refused when they were changed by another device's Lineup since.
+{
+  const undoneOn = list => [{ ...logEntry('UNDO', LINEUP, t(2)), lineup: clone(context.ksmLineupPairings(LINEUP, { allMatches: { [DIV]: list } })) }];
+  const refusal = (now, log = undoneOn(matches())) => context.ksmLineupRedoRefusal(LINEUP, log, { allMatches: { [DIV]: now } });
+  const change = (i, set, list = matches()) => { list[i] = { ...list[i], ...set }; return list; };
+  check(refusal(matches()) === null, '13: an untouched pairing: Redo allowed');
+  check(refusal(change(5, { white: 'X', lineupSet: true, wp: ['M'] })) === null, '13: another pairing changed: Redo allowed');
+  check(/another device changed/.test(refusal(change(2, { white: 'Their C', lineupSet: true }))), '13: the same bout given another lineup: refused');
+  check(/another device changed/.test(refusal(change(3, { red: 'Their F', lineupSet: true }))), '13: the other side of a bout: refused');
+  check(/another device changed/.test(refusal(change(0, { white: 'Their S', lineupSet: true }))), '13: a bout the Lineup does not write: refused');
+  check(/has started/.test(refusal(change(0, { wp: ['M'] }))), '13: a started pairing: refused');
+  check(/being scored on Court B tablet/.test(refusal(change(0, { scoredBy: freshClaim() }))), '13: a held pairing: refused');
+  check(refusal(change(2, { white: 'Roster C' })) === null, '13: only a roster rename: Redo allowed');
+  const early = () => change(0, { white: 'Early S', lineupSet: true });
+  check(refusal(early(), undoneOn(early())) === null, '13: another device\'s lineup from before the Undo: Redo allowed');
+  check(/another device changed/.test(refusal(change(0, { white: 'Later S' }, early()), undoneOn(early()))), '13: ... changed again since: refused');
+  // The latest Undo counts, and another entry's Undo does not.
+  const other = { ...LINEUP, when: t(5) };
+  check(refusal(early(), [...undoneOn(matches()), ...undoneOn(early())]) === null, '13: the latest Undo\'s names count');
+  check(/another device changed/.test(refusal(early(), [...undoneOn(matches()), { ...undoneOn(early())[0], target: context.historyEntryIdentity(other) }])), '13: another action\'s Undo is not used');
+  // Undone on an older version (no `lineup` on the log entry), or the log entry dropped: the bouts it writes are compared with the names it replaced.
+  check(refusal(matches(), []) === null, '13: no names kept, untouched: Redo allowed');
+  check(/another device changed/.test(refusal(change(2, { white: 'Their C', lineupSet: true }), [])), '13: no names kept, the same bout changed: refused');
+  // ... a kachinuki Lineup's patches are one slot each: a pairing with an earlier lineup, untouched since, then changed elsewhere.
+  const kachi = (extra = {}) => ({ division: DIV, pool: 'A', type: 'kachinuki', teamPair: PAIR, position: 'Kachinuki', teamWhite: 'Team 1', teamRed: 'Team 2',
+    lineupW: ['A1', 'Early B1', 'C1'], lineupR: ['A2', 'B2', 'C2'], wIndex: 0, rIndex: 0, white: 'A1', red: 'A2', wp: [], rp: [], done: false, court: 'A', origin: 'TEMPLATE', lineupSet: true, ...extra });
+  const slots = { ...LINEUP, patches: [{ path: ['allMatches', DIV, 0, 'lineupW', 1], before: 'Early B1', after: 'New B1', matchIdentity: idOf(kachi()) }] };
+  const kachiRefusal = bout => context.ksmLineupRedoRefusal(slots, [], { allMatches: { [DIV]: [bout] } });
+  check(kachiRefusal(kachi()) === null, `13: no names kept, kachinuki untouched: Redo allowed (${kachiRefusal(kachi())})`);
+  check(/another device changed/.test(kachiRefusal(kachi({ lineupW: ['A1', 'Their B1', 'C1'] }))), '13: no names kept, the same kachinuki slot changed: refused');
+  check(context.ksmLineupRedoRefusal({ ...LINEUP, label: 'Next Match: x' }, [], { allMatches: { [DIV]: change(0, { wp: ['M'] }) } }) === null, '13: another action: never refused');
 }
 
 if (failed) process.exit(1);

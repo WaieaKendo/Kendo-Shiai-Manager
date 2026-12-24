@@ -20,7 +20,7 @@ import {ksmSignalCourtActions} from '../react-bridges/court.ts';
 import {renderPublic} from '../results/live-scores.ts';
 import {showKsmToast} from '../sync/cloud-realtime-save-and-load.ts';
 import {cloudSession,updateSaveStatus} from '../sync/cloud-session-and-autosave.ts';
-import {KSM_LOCAL_VIEW_STATE_KEYS,cloneJson,courtMatchOpsWrites,historyEntryIdentity,matchHasSyncIdentity,matchSyncIdentity} from '../sync/sync-state-and-rebase.ts';
+import {KSM_LOCAL_VIEW_STATE_KEYS,cloneJson,courtMatchOpsWrites,historyEntryIdentity,ksmLineupPairings,ksmLineupRedoRefusal,ksmNoteLineupsRefused,matchHasSyncIdentity,matchSyncIdentity} from '../sync/sync-state-and-rebase.ts';
 import {KSM_TAB_ID} from '../sync/two-tabs.ts';
 import {claimHeldByOther,claimNeedsWrite,claimsApply,isScoringLabel,newClaim} from './match-claim.ts';
 import {lineupAvailable,lineupFusenOffer} from './team-lineup.ts';
@@ -279,6 +279,8 @@ function courtUndoLogEntry(court?,kind?,action?,matchesBefore?,matchesAfter?){
   const entry:any={format:'history-op-v1',kind,court,when:new Date().toISOString(),clientId:cloudSession?.clientId||'',tabId:KSM_TAB_ID,revision:cloudSession?.revision||0,
     target:historyEntryIdentity(action),label:action.label||'Action',patches:cloneJson(action.patches||[])};
   const matchOps=courtUndoMatchOps(matchesBefore,matchesAfter);if(matchOps)entry.matchOps=matchOps;
+  // #285: the pairing's lineup as this Undo leaves it, so a later Redo can tell whether another device has changed it since.
+  if(kind==='UNDO'){const lineup=ksmLineupPairings(action,{allMatches:matchesAfter});if(lineup.length)entry.lineup=lineup}
   return entry;
 }
 /**
@@ -478,6 +480,9 @@ export function redo(){return holdNotifications(()=>{
   ensureCourtHistory();const court=currentHistoryCourt(),stack=selectCourtRedoHistory(getState())[court],action=stack[stack.length-1];
   if(!action){updateSaveStatus('Nothing to redo');updateUndoButton();return false}
   if(refuseWhenHeldByOther())return false;
+  // #285: the other device's lineup stays. The entry stays on the Redo list: what was undone before it belongs on top of it.
+  const refused=ksmLineupRedoRefusal(action,selectTournamentField(getState(),'courtUndoLog')?.[court],{allMatches:selectAllMatches(getState())});
+  if(refused){ksmNoteLineupsRefused([refused]);updateUndoButton();return false}
   moveCourtHistory('redo',court,action);
   updateUndoButton();updateSaveStatus('Redid '+action.label+courtHistorySkippedNote('Redo'));criticalAutoSave('Redo: '+action.label);return true;
 })}
