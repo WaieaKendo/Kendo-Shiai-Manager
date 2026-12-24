@@ -3,6 +3,7 @@
 // legacy renderer) pin; text is what esc() showed (ksmText(), String(x||'')); the brackets are
 // the court screen's data (ksmBracket(), ksmTeamResults(), app/js/35-react-court.js). Legacy is
 // read only through shared/legacy.ts.
+import { orderedDivisions } from '../../../engine/division-lists.ts';
 import { legacy, setupSetting } from '../../shared/legacy.ts';
 import {
   RESULTS_BRACKET_EVENT, RESULTS_EVENT,
@@ -110,14 +111,14 @@ export function ksmResultsDashboardInput(): ResultsInput {
     ...(legacy('tournamentSettings')().teamEnabled !== 'Disabled' ? teamDivisions().map(d => d.id).filter(entered) : []),
     ...legacy('ksmGrandChampions')().map(g => g.id),
   ] : [];
-  const divisions = [
+  const divisions = orderedDivisions([
     ...new Set([
       ...event,
       ...(s.divisions || []),
       ...teamDivisions().filter(d => s.allMatches?.[d.id]).map(d => d.id),
       ...Object.keys(s.allMatches || {}),
     ]),
-  ].filter(div => drawn(div) || event.includes(div));
+  ], s.divisionOrder).filter(div => drawn(div) || event.includes(div));
   const completed = divisions.filter(div => drawn(div) && divisionComplete(div));
   const pending = divisions.filter(div => !drawn(div) || !divisionComplete(div));
   const active = ksmActiveCourtDivisions();

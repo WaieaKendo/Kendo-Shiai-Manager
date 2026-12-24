@@ -5,7 +5,7 @@ import {deviceSlice,dispatch,getState} from '../../store/index.ts';
 import {renderDivisions} from '../court/court-match-order.ts';
 import {ksmSetAllMatches} from '../court/match-writes.ts';
 import {scheduleAutoSave} from '../sync/cloud-session-and-autosave.ts';
-import {renderReg} from '../registration/registration.ts';
+import {renderReg,renderTeams} from '../registration/registration.ts';
 import {renderTournamentStatus} from '../registration/validation.ts';
 import {isReadOnlySession} from '../session/staff-session-and-library.ts';
 import {removeDivision,renderDivisionSetup} from '../setup/division-setup.ts';
@@ -44,14 +44,13 @@ export function ksmPublishSetup(event?,key?,input?){
   window[key]=input;
   window.dispatchEvent(new CustomEvent(event));
 }
-// Issue #31: a row's move up / down button. Swaps the division with its neighbour in the running
-// order (state.divisions), saved and synced like every Setup edit (the button's click asks for the
+// Issue #31: a row's move up / down button. Swaps the division or team event (#200) with its
+// neighbour in the table, saved and synced like every Setup edit (the button's click asks for the
 // autosave, the document-wide listener in 21-).
 export function ksmMoveSetupDivision(d?,direction?){
-  const i=selectDivisions(getState()).indexOf(d),j=i+(direction==='up'?-1:1);
-  if(i<0||j<0||j>=selectDivisions(getState()).length)return;
-  ksmMoveDivision(d,direction);
-  renderDivisionSetup();renderDivisions();renderReg();
+  if(isReadOnlySession())return;
+  if(!ksmMoveDivision(d,direction,KSMEngine.setupRunningOrder(getState().tournament)))return;
+  renderDivisionSetup();renderDivisions();renderReg();renderTeams();
 }
 // Issue #25: rename a division (a row's Rename, app/react/setup/Setup.tsx), preset or custom,
 // before the draw. The rules and the rewrite are app/engine/divisions.ts: the name is trimmed,

@@ -15,6 +15,7 @@
 //   pools; here only the generated bracket (state.brackets) is used.
 // - winnerOf(): a finished feeding match's winner is read from its completedResult.
 
+import { orderedDivisions } from '../../../engine/division-lists.ts';
 import { matchIndexIn } from '../../../engine/integrity.ts';
 
 export interface UpcomingMatch {
@@ -139,7 +140,7 @@ function findNextForCourt(state: State, view: DivisionView, court: Court, prefer
     return { division: d, index: index >= 0 ? index : list.length };
   };
   if (preferred) return first(preferred);
-  for (const d of Object.keys(state.allMatches || {}).filter(Boolean)) {
+  for (const d of orderedDivisions(Object.keys(state.allMatches || {}).filter(Boolean), state.divisionOrder)) {
     const found = first(d);
     if (found.index < view.list(d).length) return found;
   }

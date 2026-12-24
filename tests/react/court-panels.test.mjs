@@ -80,6 +80,23 @@ test('courtQueueView: titles normalized, empty groups left out, rows mapped', ()
   assert.equal(view.groups[0].rows[1].statusClass, 'match-status awaiting');
 });
 
+test('courtQueueView #212: the Now row and the On deck mark reach the view', () => {
+  const now = row({ tiebreak: true, white: side('Now W', 'Dojo'), red: side('Now R', 'Dojo') });
+  const view = courtQueueView({ kind: 'groups', now, groups: [{ label: 'Pool A', rows: [row({ onDeck: true }), row()] }] });
+  assert.equal(view.now?.className, 'queue-row gold');
+  assert.deepEqual([view.now.white.name, view.now.red.name], ['Now W', 'Now R']);
+  assert.deepEqual(view.groups[0].rows.map(r => !!r.onDeck), [true, false]);
+  assert.ok(!courtQueueView({ kind: 'groups', groups: [{ label: 'Pool A', rows: [row()] }] }).now);
+});
+
+test('courtQueueView #212: Now stays when nothing else is queued (a message, or the next division)', () => {
+  const now = row();
+  assert.ok(courtQueueView({ kind: 'message', text: 'Queue complete.', now }).now);
+  const next = courtQueueView({ kind: 'message', text: 'Queue complete.', now, upNext });
+  assert.equal(next.kind, 'up-next');
+  assert.ok(next.now);
+});
+
 // ---------------------------------------------------------------- context
 
 const standing = (name, wins = '0', pts = '0') => ({ name, dojo: `${name} Dojo`, wins, pts });

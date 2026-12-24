@@ -4,12 +4,13 @@
 // text is what esc() showed (ksmText(), String(x||'')). The state is a parameter: Setup.tsx reads
 // it from the store (useStoreSelector), so nothing publishes the input any more. The engine's
 // helpers are still called through shared/legacy.ts.
+import { setupRunningOrder } from '../../../engine/division-lists.ts';
 import { legacy } from '../../shared/legacy.ts';
 import type { TournamentSliceState } from '../../../store/slices/tournament.ts';
-import type { SetupDivisionRowInput, SetupDivisionsInput, SetupHeaderInput } from './setup-model.ts';
+import type { SetupDivisionRowInput, SetupDivisionsInput, SetupHeaderInput, SetupTeamEventRowInput } from './setup-model.ts';
 
 /** The part of the store's tournament state the divisions table reads (and so the part Setup.tsx selects). */
-export type SetupDivisionsState = Pick<TournamentSliceState, 'divisions' | 'divisionTypes' | 'divisionCourts' | 'hiddenPresets' | 'divisionRenames' | 'allMatches'>;
+export type SetupDivisionsState = Pick<TournamentSliceState, 'divisions' | 'divisionTypes' | 'divisionCourts' | 'hiddenPresets' | 'divisionRenames' | 'allMatches' | 'teamDivisions' | 'divisionOrder' | 'settings'>;
 
 /**
  * renderDivisionSetup() (01) as data, as the removed divisionSetupRow() read it.
@@ -19,6 +20,7 @@ export type SetupDivisionsState = Pick<TournamentSliceState, 'divisions' | 'divi
  * switched-off presets in their order, then (owner decision 12) the switched-off custom divisions:
  * switching one off keeps its format and court in state (toggleDivision()), so a custom division
  * with a format that is not in state.divisions is listed, unchecked, until × removes it.
+ * Issue #200: the team events are rows too, placed among the enabled divisions by state.divisionOrder.
  * Issue #25: a renamed preset is still a preset (no ×, listed among the presets when switched
  * off) under its new name, and its old name is not listed again (ksmDivisionPresetNames()).
  */
@@ -28,6 +30,10 @@ export function ksmSetupDivisionsData(state: SetupDivisionsState): SetupDivision
   const presets = legacy('ksmDivisionPresetNames')();
   const preset = (d: string): boolean => presets.includes(d);
   const on = state.divisions;
+  const order = setupRunningOrder(state);
+  const teamRow = (d: string, move: SetupTeamEventRowInput['move']): SetupTeamEventRowInput => ({
+    kind: 'team', division: d, name: text(state.teamDivisions?.find(t => t.id === d)?.name), enabled: true, custom: false, move,
+  });
   const row = (d: string, enabled: boolean, custom: boolean, move: SetupDivisionRowInput['move']): SetupDivisionRowInput => ({
     division: String(d ?? ''), name: text(d), enabled: !!enabled, custom: !!custom,
     format: state.divisionTypes[d] ?? null, court: state.divisionCourts[d] || 'A', move, removable: true, removeBlocked: removeBlocked(d),
@@ -39,7 +45,10 @@ export function ksmSetupDivisionsData(state: SetupDivisionsState): SetupDivision
   const customOff = Object.keys(state.divisionTypes || {}).filter(d => d && !preset(d) && !on.includes(d) && d !== 'Team Tournament' && d !== 'Exhibition Matches');
   return {
     rows: [
-      ...on.map((d, i) => row(d, true, !preset(d), { up: i > 0, down: i < on.length - 1 })),
+      ...order.map((d, i) => {
+        const move = { up: i > 0, down: i < order.length - 1 };
+        return on.includes(d) ? row(d, true, !preset(d), move) : teamRow(d, move);
+      }),
       ...off.map(d => row(d, false, false, null)),
       ...customOff.map(d => row(d, false, true, null)),
     ],

@@ -22,8 +22,9 @@ import { renamedDivisionRecords, type DivisionRename } from './division-lists.ts
 
 export {
   DIVISION_PRESETS, TEAM_COURT_KEY, addedDivision, defaultedDivisionCourts, movedDivision, removedDivision, renamedDivisionRecords, withDivisionCourts, orderedDivisions,
+  setupRunningOrder, movedRunningOrder, runningTeamDivisions,
 } from './division-lists.ts';
-export type { DivisionListsState, DivisionRecords, DivisionRename } from './division-lists.ts';
+export type { DivisionListsState, DivisionRecords, DivisionRename, RunningOrderState } from './division-lists.ts';
 
 export const RENAME_AFTER_DRAW_MESSAGE = "Divisions can't be renamed after the draw; rename-anytime comes with stable IDs.";
 export const RENAME_EMPTY_MESSAGE = "A division name can't be empty.";

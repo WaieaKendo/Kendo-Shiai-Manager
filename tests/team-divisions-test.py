@@ -126,6 +126,7 @@ def local_cases(browser):
     assignments=[t['teamDivisionId'] for t in app.payload()['state']['teams']]
     page.evaluate("id=>KSMTest.updateTeamDivision(id,{name:'Adult Open'})",second)
     page.evaluate("id=>KSMTest.moveTeamDivision(id,'up')",second)
+    assert 'divisionOrder' not in app.payload()['state'], 'moving team events among themselves writes no divisionOrder (#200)'
     assert [t['teamDivisionId'] for t in app.payload()['state']['teams']]==assignments
     assert app.final_state()==final
     # A second-division kachinuki reaches the last opposing player and only then ends.

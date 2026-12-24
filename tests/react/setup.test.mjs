@@ -69,3 +69,10 @@ test('#25: Rename texts and accessible names; the rename edit (open, type, refus
   assert.deepEqual(blocked, { division: 'Juniors', draft: '', error: 'after the draw', open: false }, 'refused outright: a message, no field');
   assert.equal(renameEditReducer(blocked, { type: 'draft', draft: 'x' }), blocked, 'no typing without a field');
 });
+
+test('#200: a team event row keeps its kind and move flags', () => {
+  const view = setupDivisionRowView(row({ kind: 'team', division: 't1', name: 'Team Event', move: { up: true, down: false } }));
+  assert.equal(view.kind, 'team');
+  assert.equal(view.division, 't1');
+  assert.deepEqual(view.move, { up: true, down: false });
+});

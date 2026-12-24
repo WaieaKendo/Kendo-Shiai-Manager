@@ -80,6 +80,15 @@ test('players: a division no longer offered is an extra selected option; selecte
   assert.equal('notOffered' in c, false);
 });
 
+test('players: the division options follow the saved running order (#200), and `selected` points into them', () => {
+  const competitors = [person('Ann', 'A', 'Women'), person('Bo', 'B', 'Open')];
+  const win = fakeWindow({ state: { competitors, divisionOrder: ['Women', 'Team Tournament', 'Open'] } });
+  const input = ksmRegistrationData();
+  assert.deepEqual(input.divisions, ['Women', 'Open']);
+  assert.deepEqual(input.rows.map(r => r.selected), [[0], [1]]);
+  assert.deepEqual(win.ksmLegacyState().divisions, ['Open', 'Women'], 'the stored list is not changed');
+});
+
 test('players: the status class keeps CR LF as LF but is not otherwise escaped', () => {
   fakeWindow({ state: { competitors: [person('Ann', 'A', 'Open', 'Chec\r\nked')] } });
   assert.equal(ksmRegistrationData().rows[0].status, 'Chec\nked');
