@@ -17,13 +17,13 @@ import * as KSMEngine from '../../engine/index.ts';
 
 export type MoveUnit={key:string,matches:Match[],node?:{kind:'elim'|'champ'|'team',node:any},
   /** The court its unfinished bouts are on. */
-  court:string|undefined,
+  at:string|undefined,
   /** Something is left to play. */
   open:boolean,
   /** Points, hansoku, a finished bout, a device's claim, or work on it on this device (points on the pad, a clock started). */
   started:boolean,
   /** A bout can be played now (both sides known). */
-  ready:boolean,white:string,red:string};
+  playable:boolean,white:string,red:string};
 export type MoveOptions={to:string,next:{division:string,divisionName:string,key:string,white:string,red:string,ask?:string}|null,
   rest:{division:string,divisionName:string,keys:string[],count:number}[],
   movedHere:{division:string,key:string,white:string,red:string,ask?:string}[]};
@@ -31,7 +31,7 @@ export type MoveOptions={to:string,next:{division:string,divisionName:string,key
 /** Whether this session may move matches: it can write the tournament (the offline app too), and is not a spectator's. */
 export function ksmMayMoveMatches():boolean{return canCloudWrite()&&ksmSessionRole!=='spectator'}
 
-const drawState=()=>{const s=getState();return {allMatches:selectAllMatches(s),divisionCourts:selectDivisionCourts(s),matchCourts:selectMatchCourts(s),singleElimNodes:selectSingleElimNodes(s),championshipNodes:selectChampionshipNodes(s),teamBracketNodes:selectTeamBracketNodes(s)} as any};
+function drawState(){const s=getState();return {allMatches:selectAllMatches(s),divisionCourts:selectDivisionCourts(s),matchCourts:selectMatchCourts(s),singleElimNodes:selectSingleElimNodes(s),championshipNodes:selectChampionshipNodes(s),teamBracketNodes:selectTeamBracketNodes(s)} as any};
 
 /** This device is at work on the match it shows: points on the pad, or its clock was started. */
 export function ksmShownMatchInUse():boolean{return ksmPadHasPoints()||ksmMatchClockStarted()}
@@ -47,15 +47,15 @@ export function ksmMoveUnits(division:string):Map<string,MoveUnit>{
     let unit=units.get(key);
     if(!unit){
       const team=isTeamMatch(m);
-      units.set(key,unit={key,matches:[],node:nodes.get(key),court:undefined,open:false,started:key===shown,ready:false,
+      units.set(key,unit={key,matches:[],node:nodes.get(key),at:undefined,open:false,started:key===shown,playable:false,
         white:String((team&&m.teamWhite)||specificMatchSideLabel(m,'white')),red:String((team&&m.teamRed)||specificMatchSideLabel(m,'red'))});
     }
     unit.matches.push(m);
     if(KSMEngine.matchStarted(m)||claimIsFresh(m.scoredBy))unit.started=true;
-    if(!m.done){unit.open=true;unit.court??=['A','B'].find(c=>matchBelongsToCourt(m,c));if(individualMatchReady(m))unit.ready=true}
+    if(!m.done){unit.open=true;unit.at??=['A','B'].find(c=>matchBelongsToCourt(m,c));if(individualMatchReady(m))unit.playable=true}
   }
   // A pairing whose teams are not known yet has no bouts: its node stands for it.
-  nodes.forEach((node,key)=>{if(!units.has(key))units.set(key,{key,matches:[],node,court:KSMEngine.bracketNodeCourt(st,division,node.kind,node.node as any),open:true,started:false,ready:false,white:teamSideLabel(node.node.right,division),red:teamSideLabel(node.node.left,division)})});
+  nodes.forEach((node,key)=>{if(!units.has(key))units.set(key,{key,matches:[],node,at:KSMEngine.bracketNodeCourt(st,division,node.kind,node.node as any),open:true,started:false,playable:false,white:teamSideLabel(node.node.right,division),red:teamSideLabel(node.node.left,division)})});
   return units;
 }
 
@@ -76,27 +76,27 @@ function ksmOpenMatch(court:string):{division:string,index:number,match:Match}|n
   // The court's own device goes on to its first match before its pointer reaches the others.
   if(!cloudSession.tournamentId)return null;
   for(const unit of ksmMoveUnits(division).values()){
-    const match=unit.court===court&&unit.ready&&unit.matches.find(m=>on(m)&&individualMatchReady(m));
+    const match=unit.at===court&&unit.playable&&unit.matches.find(m=>on(m)&&individualMatchReady(m));
     if(match)return {division,index:list.indexOf(match),match};
   }
   return null;
 }
 
-/** What Overview's "Move to Court …" offers on Court `court`'s card; undefined for a session that cannot move matches, and before anything is drawn. */
+/** What Overview's "Move to Court …" offers on Court `court`'s card; undefined for a session that cannot move matches, and while there is nothing to play. */
 export function ksmMoveOptions(court:string):MoveOptions|undefined{
-  if(!ksmMayMoveMatches()||!Object.values(selectAllMatches(getState())||{}).some(list=>list?.length))return undefined;
+  if(!ksmMayMoveMatches()||!Object.values(selectAllMatches(getState())||{}).some(list=>list?.some(m=>!m.done&&individualMatchReady(m))))return undefined;
   const open=ksmOpenMatch(court),openKey=open?KSMEngine.matchCourtKey(open.match):'',ask=`Court ${court} has this match open. Move it only if it has not begun.`;
   const divisions=ksmCourtDivisionList(court).filter(d=>(selectAllMatches(getState())?.[d]||[]).length);
-  const movable=(u:MoveUnit|undefined):u is MoveUnit=>!!u&&u.open&&!u.started&&u.court===court;
+  const movable=(u:MoveUnit|undefined):u is MoveUnit=>!!u&&u.open&&!u.started&&u.at===court;
   const all=divisions.map(division=>({division,divisionName:ksmDivisionName(division),units:ksmMoveUnits(division)}));
   // In the order the court plays them: from the open match on, then the divisions after it.
   const start=Math.max(0,all.findIndex(d=>d.division===(open?.division||selectCourtState(getState())?.[court]?.division)));
   const queue=[...all.slice(start),...all.slice(0,start)].flatMap(d=>{
     const units=[...d.units.values()],at=d.division===open?.division?units.findIndex(u=>u.key===openKey):-1;
-    return [...units.slice(at+1),...units.slice(0,Math.max(0,at))].filter(movable).map(u=>({division:d.division,divisionName:d.divisionName,key:u.key,white:u.white,red:u.red,ready:u.ready}));
+    return [...units.slice(at+1),...units.slice(0,Math.max(0,at))].filter(movable).map(u=>({division:d.division,divisionName:d.divisionName,key:u.key,white:u.white,red:u.red,playable:u.playable}));
   });
-  const first=queue.find(u=>u.ready)||queue[0],openUnit=open?all.find(d=>d.division===open.division)?.units.get(openKey):undefined;
-  const next=first?(({ready,...u})=>u)(first):open&&movable(openUnit)?{division:open.division,divisionName:ksmDivisionName(open.division),key:openKey,white:openUnit.white,red:openUnit.red,ask}:null;
+  const first=queue.find(u=>u.playable)||queue[0],openUnit=open?all.find(d=>d.division===open.division)?.units.get(openKey):undefined;
+  const next=first?(({playable,...u})=>u)(first):open&&movable(openUnit)?{division:open.division,divisionName:ksmDivisionName(open.division),key:openKey,white:openUnit.white,red:openUnit.red,ask}:null;
   const rest=all.flatMap(({division,divisionName,units})=>{
     const keys=KSMEngine.restOfDivisionKeys(drawState(),division,court,open?.division===division?open.index:-1).filter(key=>KSMEngine.tiebreakMarkerPool(key)!==null||movable(units.get(key)));
     const count=keys.filter(key=>KSMEngine.tiebreakMarkerPool(key)===null).length;

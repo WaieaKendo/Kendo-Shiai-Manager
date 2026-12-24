@@ -64,7 +64,7 @@ export interface OverviewCourtInput extends OverviewProgressInput {
   current: OverviewMatchInput | null;
   onDeck: OverviewMatchInput | null;
   following: OverviewMatchInput | null;
-  /** #13: what can be moved to the other court; absent for a spectator and before anything is drawn. */
+  /** #13: what can be moved to the other court; absent for a spectator and while there is nothing to play. */
   move?: OverviewMoveInput;
   /** #193: the live score of the court's current match (the Live Scores court card's data). */
   live?: LiveCourtInput;

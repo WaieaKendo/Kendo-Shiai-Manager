@@ -21,15 +21,18 @@ import * as KSMEngine from '../../engine/index.ts';
 export type MovedNotice={division:string,divisionName:string,key:string,count:number,white:string,red:string,after:number,open:boolean};
 type OwnMove={division:string,key:string,court:string,from:string,before:string|null,white:string,red:string};
 
-const read=(store:Storage,key:string):any=>{try{return JSON.parse(store.getItem(key)||'null')}catch(_){return null}};
-const write=(store:Storage,key:string,value:unknown)=>{try{store.setItem(key,JSON.stringify(value))}catch(_){/* storage full or blocked: the notice shows again */}};
-const seenKey=(court:string)=>`ksm.movedSeen.v1:${cloudSession.tournamentId}:${court}`;
-const ownKey=()=>`ksm.ownMoves.v1:${cloudSession.tournamentId}`;
-const ownMoves=():OwnMove[]=>{const list=read(sessionStorage,ownKey());return Array.isArray(list)?list:[]};
-const id=(division:string,key:string)=>JSON.stringify([division,key]);
-const entryOf=(division:string,key:string)=>KSMEngine.movedCourt(selectMatchCourts(getState()),division,key);
-/** The matches moved to `court`, as id()s. */
-const movedTo=(court:string):string[]=>Object.entries(selectMatchCourts(getState())||{}).flatMap(([division,entries])=>Object.entries(entries).filter(([key,to])=>to===court&&KSMEngine.tiebreakMarkerPool(key)===null).map(([key])=>id(division,key)));
+type Kept='device'|'tab';
+// Looked up inside the try: a browser can refuse storage altogether.
+function storageOf(kept:Kept):Storage{return kept==='device'?localStorage:sessionStorage}
+function storedList(kept:Kept,key:string):any[]|null{try{const list=JSON.parse(storageOf(kept).getItem(key)||'null');return Array.isArray(list)?list:null}catch(_){return null}}
+function storeList(kept:Kept,key:string,list:unknown[]){try{storageOf(kept).setItem(key,JSON.stringify(list))}catch(_){/* storage full or blocked: the notice shows again */}}
+function seenKey(court:string){return `ksm.movedSeen.v1:${cloudSession.tournamentId}:${court}`}
+function ownMovesKey(){return `ksm.ownMoves.v1:${cloudSession.tournamentId}`}
+function ownMoves():OwnMove[]{return storedList('tab',ownMovesKey())||[]}
+function moveId(division:string,key:string){return JSON.stringify([division,key])}
+function movedEntry(m:OwnMove){return KSMEngine.movedCourt(selectMatchCourts(getState()),m.division,m.key)}
+/** The matches moved to `court`, as moveId()s. */
+function movedTo(court:string):string[]{return Object.entries(selectMatchCourts(getState())||{}).flatMap(([division,entries])=>Object.entries(entries).filter(([key,to])=>to===court&&KSMEngine.tiebreakMarkerPool(key)===null).map(([key])=>moveId(division,key)))}
 
 /** The court this device scores, or null (a spectator, a TV, another court's device). */
 function ownCourt():string|null{
@@ -44,20 +47,20 @@ export function ksmCurrentMatchBusy():boolean{
   return ksmShownMatchInUse()||(claimIsMine(m.scoredBy)&&claimIsFresh(m.scoredBy))||list.some(x=>x===m||(key&&KSMEngine.matchCourtKey(x)===key)?KSMEngine.matchStarted(x):false);
 }
 /** Whether a moved unit is still to be played on `court`. */
-export const ksmWaitsOnCourt=(unit:MoveUnit|undefined,court:string):unit is MoveUnit=>!!unit&&unit.open&&!unit.started&&unit.court===court;
+export function ksmWaitsOnCourt(unit:MoveUnit|undefined,court:string):unit is MoveUnit{return !!unit&&unit.open&&!unit.started&&unit.at===court}
 
 /** What the court screen shows (updateUndoButton() sends it with the court's buttons); null: nothing. */
 export function ksmMovedNotices():{notices:MovedNotice[],blocked:boolean}|null{
   const court=cloudSession.tournamentId?ownCourt():null;if(!court)return null;
   const moved=movedTo(court);
-  let seen=read(localStorage,seenKey(court));
-  if(!Array.isArray(seen)){
+  let seen=storedList('device',seenKey(court));
+  if(!seen){
     // The first time this device has the court open, with the tournament's matches loaded.
     if(document.getElementById('score')?.classList.contains('hidden')!==false||!Object.keys(selectAllMatches(getState())||{}).length)return null;
-    write(localStorage,seenKey(court),seen=moved);
+    storeList('device',seenKey(court),seen=moved);
   }
-  const own=new Set(ownMoves().filter(m=>m.court===court).map(m=>id(m.division,m.key)));
-  const fresh=moved.filter(x=>!seen.includes(x)&&!own.has(x)).map(x=>JSON.parse(x) as [string,string]);
+  const told=seen,own=new Set(ownMoves().filter(m=>m.court===court).map(m=>moveId(m.division,m.key)));
+  const fresh=moved.filter(x=>!told.includes(x)&&!own.has(x)).map(x=>JSON.parse(x) as [string,string]);
   if(!fresh.length)return null;
   const cs=selectCourtState(getState())?.[court],notices:MovedNotice[]=[];
   for(const division of new Set(fresh.map(([d])=>d))){
@@ -65,30 +68,30 @@ export function ksmMovedNotices():{notices:MovedNotice[],blocked:boolean}|null{
     const floor=cs?.division===division?KSMEngine.matchCourtKey(selectAllMatches(getState())?.[division]?.[cs.index]):'';
     const waiting=units.filter(u=>keys.has(u.key)&&u.key!==floor&&ksmWaitsOnCourt(u,court)),first=waiting[0];if(!first)continue;
     notices.push({division,divisionName:ksmDivisionName(division),key:first.key,count:waiting.length,white:first.white,red:first.red,
-      after:units.slice(0,units.indexOf(first)).filter(u=>u.open&&u.ready&&u.court===court).length,open:selectCurrentDivision(getState())===division});
+      after:units.slice(0,units.indexOf(first)).filter(u=>u.open&&u.playable&&u.at===court).length,open:selectCurrentDivision(getState())===division});
   }
   return notices.length?{notices,blocked:ksmCurrentMatchBusy()}:null;
 }
 /** "Dismiss": every move the notice stands for is seen on this device. */
 export function ksmDismissMovedNotices(){
   const court=selectCurrentCourt(getState());if(!court||!cloudSession.tournamentId)return;
-  write(localStorage,seenKey(court),movedTo(court));updateUndoButton();
+  storeList('device',seenKey(court),movedTo(court));updateUndoButton();
 }
 
 /** A move that is gone is told again when it is made again. */
-function forgetSeen(){
+function ksmForgetSeenMoves(){
   for(const court of ['A','B']){
-    const seen=read(localStorage,seenKey(court));if(!Array.isArray(seen))continue;
+    const seen=storedList('device',seenKey(court));if(!seen)continue;
     const now=new Set(movedTo(court)),kept=seen.filter(x=>now.has(x));
-    if(kept.length!==seen.length)write(localStorage,seenKey(court),kept);
+    if(kept.length!==seen.length)storeList('device',seenKey(court),kept);
   }
 }
 /** What moveMatches() moved from this tab, with each unit's court and entry before the move. */
 export function ksmNoteOwnMoves(moves:OwnMove[]){
   if(!cloudSession.tournamentId)return;
-  const now=new Set(moves.map(m=>id(m.division,m.key)));
-  write(sessionStorage,ownKey(),[...ownMoves().filter(m=>!now.has(id(m.division,m.key))),...moves]);
-  forgetSeen();
+  const now=new Set(moves.map(m=>moveId(m.division,m.key)));
+  storeList('tab',ownMovesKey(),[...ownMoves().filter(m=>!now.has(moveId(m.division,m.key))),...moves]);
+  ksmForgetSeenMoves();
 }
 /**
  * After the tournament is loaded or updated from elsewhere (applyTournamentPayload()): moves that are gone are forgotten. A
@@ -97,13 +100,13 @@ export function ksmNoteOwnMoves(moves:OwnMove[]){
  */
 export function ksmMovesAfterLoad(source?:string){
   if(!cloudSession.tournamentId)return;
-  forgetSeen();
-  const own=ownMoves(),kept=own.filter(m=>entryOf(m.division,m.key)===m.court);
+  ksmForgetSeenMoves();
+  const own=ownMoves(),kept=own.filter(m=>movedEntry(m)===m.court);
   if(kept.length===own.length)return;
-  write(sessionStorage,ownKey(),kept);
+  storeList('tab',ownMovesKey(),kept);
   if(source!=='live sync')return;
   const refused=own.filter(m=>{
-    if(kept.includes(m)||(entryOf(m.division,m.key)??null)!==m.before)return false;
+    if(kept.includes(m)||(movedEntry(m)??null)!==m.before)return false;
     return (selectAllMatches(getState())?.[m.division]||[]).some(x=>KSMEngine.matchCourtKey(x)===m.key&&x.court===m.from&&(KSMEngine.matchStarted(x)||claimIsFresh(x.scoredBy)));
   });
   if(!refused.length)return;
