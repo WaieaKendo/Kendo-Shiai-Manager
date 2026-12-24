@@ -168,7 +168,7 @@ for (const [mode, moves, expected] of [
     assert.deepEqual(open.state.allMatches.Open.map(m => m.court), expected, 'unplayed');
     const { context, state } = app(tournament(moved), ['syncChampionshipTemplate']);
     context.syncChampionshipTemplate('Open');
-    assert.deepEqual(state.allMatches.Open.map(m => m.court), expected, 'after the semifinals');
+    assert.deepEqual([...state.allMatches.Open.map(m => m.court)], expected, 'after the semifinals');
     assert.equal(state.allMatches.Open[2].red, 'r1', 'the Final is filled');
     // Self-heal: the Final's Match Object is made again from its node.
     const healed = app(tournament(moved.slice(0, 2)), ['syncChampionshipTemplate']);
