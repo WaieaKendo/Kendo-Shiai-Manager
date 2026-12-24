@@ -10,6 +10,7 @@
 // ksmBlurRedrawn()) and ksmHtmlText() (21- and 44- call it). The rows are still bound through
 // legacy, so the classic actions find their competitor, team or match.
 import { legacy, legacyExhibitionTable, legacyInput, legacyRegTable, legacyStale, legacyTeamSlots, setupSetting } from '../../shared/legacy.ts';
+import { orderedDivisions } from '../../../engine/division-lists.ts';
 import {
   PLAYERS_EVENT, STATUS_EVENT, type PlayersInput, type StatusInput,
 } from './registration-model.ts';
@@ -58,10 +59,11 @@ export function ksmRegistrationData(): PlayersInput {
   const state = legacy('ksmLegacyState')();
   const htmlText = legacy('ksmHtmlText');
   const bind = legacy('ksmBindRegistrationRow');
+  const divisions = orderedDivisions(state.divisions, state.divisionOrder); // the running order (#200)
   const f = (legacyInput('regFilter')?.value || '').toLowerCase();
   const rows = state.competitors.map((c, i) => ({ ...c, i })).filter(c => !f || [c.name, c.dojo, c.division, c.status, ksmStatusLabel(c.status)].join(' ').toLowerCase().includes(f));
   return {
-    divisions: state.divisions.map(htmlText),
+    divisions: divisions.map(htmlText),
     rows: rows.map(c => bind(state.competitors[c.i]!, {
       index: c.i,
       name: htmlText(c.name), dojo: htmlText(c.dojo), seed: htmlText(c.seed),
@@ -69,7 +71,7 @@ export function ksmRegistrationData(): PlayersInput {
       status: String(c.status).replace(/\r\n?/g, '\n'),
       checked: c.status === 'Checked', noShow: c.status === 'NoShow',
       // The options printed `selected` (d===c.division), by position.
-      selected: state.divisions.map((d, j) => d === c.division ? j : -1).filter(j => j >= 0),
+      selected: divisions.map((d, j) => d === c.division ? j : -1).filter(j => j >= 0),
       // Owner decision 15 (#29): a division that is no longer offered (switched off in Setup) is
       // shown as an extra, selected "<division> (not offered)" option (it showed the first one).
       ...(c.division && !state.divisions.includes(c.division) ? { notOffered: String(c.division) } : {}),

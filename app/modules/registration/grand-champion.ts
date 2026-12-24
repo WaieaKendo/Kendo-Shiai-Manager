@@ -1,7 +1,7 @@
 import {selectAllMatches,selectCompetitors,selectCourtActiveDivision,selectCourtState,selectCurrentDivision,selectDivisions,selectGenerated,selectGrandChampions,selectPools,selectScore,selectSingleElimComps,selectSingleElimNodes,selectTeamDivisions,selectTournamentField} from '../selectors.ts';
 import {getState,holdNotifications} from '../../store/index.ts';
 import {ksmEmptyScore,ksmSetScore,ksmShowMatch,ksmClearHistory} from '../device-actions.ts';
-import {ksmSetDivisionCourt} from '../setup/divisions-store.ts';
+import {ksmIndividualDivisions,ksmSetDivisionCourt} from '../setup/divisions-store.ts';
 import {renderAll} from '../court/court-context-and-pool-editing.ts';
 import {findNextForCourt,renderDivisions} from '../court/court-match-order.ts';
 import {ksmSetCourtHistories} from '../court/court-history-store.ts';
@@ -85,7 +85,7 @@ export function ksmToggleGrandChampionSource(id?,div?,on?){
   if(gc.sources.includes(div))return null;
   // The sources are the bracket order (1st plays 2nd, ...). A new one goes in at its place in Setup's running
   // order (before the first source that runs after it), so the director's reordering of the others stays.
-  const run=selectDivisions(getState())||[],at=run.indexOf(div),sources=[...gc.sources];
+  const run=ksmIndividualDivisions(),at=run.indexOf(div),sources=[...gc.sources];
   const before=at<0?-1:sources.findIndex(s=>run.indexOf(s)>at);
   sources.splice(before<0?sources.length:before,0,div);
   return ksmUpdateGrandChampion(id,{sources});
@@ -393,7 +393,7 @@ function ksmGrandChampionSetupData(){
   const rows=ksmGrandChampions();
   return {
     locked:rows.some(gc=>ksmGrandChampionDrawn(gc.id)),readOnly:isReadOnlySession(),
-    divisions:(selectDivisions(getState())||[]).map(d=>({key:String(d),name:String(d)})),
+    divisions:ksmIndividualDivisions().map(d=>({key:String(d),name:String(d)})),
     rows:rows.map((gc,i)=>ksmGrandChampionRowData(gc,i,rows)),
   };
 }

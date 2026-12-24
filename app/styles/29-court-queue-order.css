@@ -8,4 +8,7 @@
 .queue-division-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid var(--line);color:var(--muted);cursor:default}
 .queue-division-line .queue-division-name{font-weight:850;color:var(--ink)}
 .queue-division-meta{margin-left:auto;font-size:12px}
+/* The "Now" and "On deck" badges above their rows. */
+.queue-mark{margin-top:8px}
+#queue .queue-mark+.queue-row{border-top:0}
 /* ksm:post-split-end */

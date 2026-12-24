@@ -47,6 +47,42 @@ TV_JS = """(court) => {
 }"""
 
 
+# #200: a saved order with the team event first; both courts' pointers cleared, so the TV and the
+# overlay each pick the first division to play on their own.
+ORDERED_JS = """() => {
+  const team = KSMTest.teamDivisions()[0].id, payload = KSMTest.payload();
+  payload.state.divisionOrder = [team, 'Open'];
+  KSMTest.applyLiveUpdate(payload);
+  KSMTest.app.setCourtPointers({courtState: {A: {division: null, index: 0}, B: {division: null, index: 0}}, courtActiveDivision: {A: null, B: null}});
+  return team;
+}"""
+
+
+def run_ordered(browser):
+    """One sample: what the TV picks on Court A, idle, with the team event placed first."""
+    page = browser.new_page(viewport={'width': 1280, 'height': 900})
+    page.on('dialog', lambda d: d.dismiss() if d.message.startswith('Create Staff password') else d.accept())
+    app = KsmApp.local(page)
+    app.configure([golden.division('Open', 'Round Robin', 'A', golden.people(6)),
+                   golden.team_event('3-Person Team', 'Single Elimination', 4, 'A')])
+    team = page.evaluate(ORDERED_JS)
+    sample = page.evaluate(TV_JS, 'A')
+    sample['label'] = 'saved order, team event first'
+    page.close()
+    return team, sample
+
+
+def compare(samples):
+    with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False) as f:
+        json.dump(samples, f)
+    try:
+        return subprocess.run([
+            'node', '--experimental-strip-types', '--disable-warning=ExperimentalWarning',
+            str(ROOT / 'tests' / 'lib' / 'overlay-parity.mjs'), f.name], capture_output=True, text=True, cwd=ROOT)
+    finally:
+        os.unlink(f.name)
+
+
 def run(browser, name):
     page = browser.new_page(viewport={'width': 1280, 'height': 900})
     page.on('dialog', lambda d: d.dismiss() if d.message.startswith('Create Staff password') else d.accept())
@@ -74,14 +110,7 @@ def main():
         browser = launch_chromium(p)
         for name in SCENARIOS:
             samples = run(browser, name)
-            with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False) as f:
-                json.dump(samples, f)
-            try:
-                out = subprocess.run([
-                    'node', '--experimental-strip-types', '--disable-warning=ExperimentalWarning',
-                    str(ROOT / 'tests' / 'lib' / 'overlay-parity.mjs'), f.name], capture_output=True, text=True, cwd=ROOT)
-            finally:
-                os.unlink(f.name)
+            out = compare(samples)
             if out.returncode != 0:
                 failures.append(f'{name}: parity script failed\n{out.stdout}{out.stderr}')
                 continue
@@ -91,6 +120,12 @@ def main():
             if result['total']:
                 failures.append(f"{name}: {result['total']}/{result['count']} states differ, e.g.\n" +
                                 '\n'.join(json.dumps(m) for m in result['mismatches']))
+        team, sample = run_ordered(browser)
+        out = compare([sample])
+        if (sample['tv'] or {}).get('division') != team:
+            failures.append(f"saved order: the TV shows {(sample['tv'] or {}).get('division')}, expected the team event {team}")
+        if out.returncode != 0 or json.loads(out.stdout)['total']:
+            failures.append(f'saved order: the overlay differs from the TV\n{out.stdout}{out.stderr}')
         browser.close()
     for f in failures:
         print(f'FAIL {f}')

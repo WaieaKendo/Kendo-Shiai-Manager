@@ -53,7 +53,7 @@ function ok(cond,msg){if(!cond)throw new Error(msg);passed++;}
     {pool:'Championship',championship:true,id:'C1'}
   ];
   const context={
-    structuralNoShowAllowed:()=>true,syncChampionshipTemplate:()=>{},initCourtStates:()=>{},
+    structuralNoShowAllowed:()=>true,syncChampionshipTemplate:()=>{},initCourtStatesForDivision:()=>{},
     buildIndividualSingleElimMatches:()=>[]
   };
   // A real store (tests/lib/vm-store.mjs): the no-show's writes are the app's own actions.

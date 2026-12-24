@@ -25,6 +25,7 @@ import { ACTIONS_EVENT, type CourtActionsInput } from './actions-model.ts';
 import { HEADER_EVENT, type CourtHeaderInput } from './header-model.ts';
 import {
   QUEUE_EVENT, type CourtQueueInput, type CourtRunningOrderInput, type QueueGroupInput, type QueueRow, type QueueRowInput,
+  type QueueSideInput,
 } from './queue-model.ts';
 import { COMPLETE_EVENT, type CourtCompleteInput } from '../../shared/ui/complete-model.ts';
 import {
@@ -220,14 +221,38 @@ export function ksmContextPanelInput(): CourtContextInput {
 
 // ----------------------------------------------------------------------------------- queue
 
+/** Rows whose match can be played now (individualMatchReady()): "On deck" is the first of them. */
+const readyRows = new WeakSet<QueueRow>();
+
 // renderGroupedQueueRow(m) (24-, removed).
 export function ksmQueueRow(m: Match): QueueRowInput {
-  return {
+  const row: QueueRowInput = {
     kind: 'queue', team: false, placeholder: false, tiebreak: !!m.tiebreak,
     white: { name: text(legacy('specificMatchSideLabel')(m, 'white')), detail: text(m.wdojo || m.teamWhite || '') },
     red: { name: text(legacy('specificMatchSideLabel')(m, 'red')), detail: text(m.rdojo || m.teamRed || '') },
     center: 'vs', round: text(m.position || m.pool || 'Match'),
   };
+  if (legacy('individualMatchReady')(m)) readyRows.add(row);
+  return row;
+}
+
+/**
+ * The match on the floor, under the rule ensureScorableCurrentMatch() scores by: ready and on this
+ * court. null while the court waits, between divisions and once the division is complete.
+ */
+function ksmFloorMatch(): Match | null {
+  const state = legacy('ksmLegacyState')();
+  const div = state.currentDivision, m = state.matches?.[state.current];
+  if (!div || !m || legacy('divisionComplete')(div)) return null;
+  return legacy('individualMatchReady')(m) && legacy('matchBelongsToCourt')(m, state.currentCourt || 'A') ? m : null;
+}
+
+/** The "Now" row: a team bout shows the teams, with its fighters beneath. */
+function ksmNowRow(m: Match): QueueRowInput {
+  const row = ksmQueueRow(m);
+  if (!legacy('isTeamMatch')(m)) return row;
+  const side = (team: string | undefined, fighter: QueueSideInput) => ({ name: text(team || 'TBD'), detail: fighter.name });
+  return { ...row, team: true, white: side(m.teamWhite || m.wdojo, row.white), red: side(m.teamRed || m.rdojo, row.red) };
 }
 
 export function ksmQueuePlaceholder(white: unknown, red: unknown, center: string, round: unknown, team = false): QueueRowInput {
@@ -248,7 +273,7 @@ export function ksmQueueGroups(): { groups: QueueGroupInput[]; add: (label: stri
 }
 
 // poolChampionshipQueueGroups() (24-, removed).
-export function ksmChampionshipQueueGroups(div: string, court: Court): QueueGroupInput[] {
+export function ksmChampionshipQueueGroups(div: string, court: Court, onFloor: Match | null = null): QueueGroupInput[] {
   const labels = legacy('championshipLabels')(div);
   if (!labels.length) return [];
   const first = legacy('firstRoundName')(labels.length), out = ksmQueueGroups();
@@ -258,7 +283,7 @@ export function ksmChampionshipQueueGroups(div: string, court: Court): QueueGrou
     for (let i = 0; i < expected; i++) {
       if (legacy('championshipCourtFor')(div, round, i, expected) !== court) continue;
       const m = legacy('champMatchBySlot')(div, round, i);
-      if (m && m.done) continue;
+      if (m && (m.done || m === onFloor)) continue;
       if (m) { if (legacy('matchBelongsToCourt')(m, court)) out.add(round, ksmQueueRow(m)); continue; }
       if (round === first) {
         const pair = labels[i] || [], rLabel = pair[0], wLabel = pair[1];
@@ -288,10 +313,13 @@ export function ksmTeamQueueGroups(div: string, court: Court, current: Match | n
     seenPairs.add(pair);
     const node = (state.teamBracketNodes?.[div] || []).find(n => n.id === m.teamNodeId);
     const round = node?.round || m.pool || m.position || 'Team Match';
-    add(round, {
+    const row: QueueRowInput = {
       kind: 'queue', team: true, placeholder: false, tiebreak: !!m.tiebreak, white: { name: text(m.teamWhite || m.wdojo || 'TBD'), detail: null },
       red: { name: text(m.teamRed || m.rdojo || 'TBD'), detail: null }, center: 'vs', round: text(round),
-    });
+    };
+    const ready = legacy('individualMatchReady');
+    if (ready(m) || all.some(x => !!m.teamPair && x.teamPair === m.teamPair && ready(x))) readyRows.add(row);
+    add(round, row);
   });
   (state.teamBracketNodes?.[div] || []).forEach(node => {
     if (node.winner || node.court !== court) return;
@@ -352,7 +380,9 @@ export function ksmOwnQueuePanelInput(): CourtQueueInput {
   const currentIndex = current ? matchIndexIn(all, current, state.current) : -1, out = ksmQueueGroups();
   all.filter((m, i) => !m.done && !m.championship && legacy('matchBelongsToCourt')(m, court) && i !== currentIndex && (currentIndex < 0 || i > currentIndex))
     .forEach(m => out.add(`Pool ${m.pool || 'A'}`, ksmQueueRow(m)));
-  return groupsOr([...out.groups, ...ksmChampionshipQueueGroups(div, court)], doneOr('Queue complete.'));
+  // A championship bout on the floor is "Now", so it is left out of the rounds below.
+  const onFloor = ksmFloorMatch() && currentIndex >= 0 ? all[currentIndex]! : null;
+  return groupsOr([...out.groups, ...ksmChampionshipQueueGroups(div, court, onFloor)], doneOr('Queue complete.'));
 }
 
 function ksmQueuePanelBase(): CourtQueueInput {
@@ -367,10 +397,22 @@ function ksmQueuePanelBase(): CourtQueueInput {
   return { ...input, upNext: legacy('ksmUpNext')(court, div) };
 }
 
+/** The queue with the match on the floor as "Now" and the next ready one marked "On deck". */
+function ksmWithNow(queue: CourtQueueInput): CourtQueueInput {
+  const m = ksmFloorMatch();
+  if (!m) return queue;
+  const now = ksmNowRow(m);
+  if (queue.kind === 'groups') {
+    const next = queue.groups.flatMap(g => g.rows).find(row => readyRows.has(row));
+    if (next && next.kind === 'queue') next.onDeck = true;
+  }
+  return { ...queue, now };
+}
+
 /**
  * The Court Queue: the queue above, plus the court's running order (display only; Continue and
  * findNextForCourt() still decide what comes next). Built in a try/catch: a failure only drops
- * the running order or the waiting line, never the queue or the court screen.
+ * "Now", the running order or the waiting line, never the queue or the court screen.
  */
 export function ksmQueuePanelInput(): CourtQueueInput {
   const queue = ksmQueuePanelBase();
@@ -378,6 +420,7 @@ export function ksmQueuePanelInput(): CourtQueueInput {
     const state = legacy('ksmLegacyState')();
     const court = state.currentCourt || 'A', div = state.currentDivision;
     let out: CourtQueueInput = queue;
+    try { out = ksmWithNow(out); } catch { /* "Now" is dropped */ }
     try {
       const order = ksmCourtRunningOrder(court, div);
       if (order) out = { ...out, order };

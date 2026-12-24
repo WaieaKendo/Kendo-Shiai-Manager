@@ -22,6 +22,7 @@ export const SETUP_HEADER_EVENT = 'ksm:setup-header';
 
 /** One row of the divisions table (divisionSetupRow(d, enabled, custom)). */
 export interface SetupDivisionRowInput {
+  kind?: undefined;
   /** The division as the handlers get it (jsArg(): String(d ?? '')). */
   division: string;
   /** Its name as esc() showed it. */
@@ -45,9 +46,23 @@ export interface SetupDivisionRowInput {
   move?: { up: boolean; down: boolean } | null;
 }
 
+/**
+ * Issue #200: a team event's row, placed among the enabled divisions. Only its place is set here; its name, format and
+ * court (the Team divisions table's) are read from the store as the row is drawn.
+ */
+export interface SetupTeamEventRowInput {
+  kind: 'team';
+  /** The team division's id. */
+  division: string;
+  name: string;
+  enabled: true;
+  custom: false;
+  move: { up: boolean; down: boolean };
+}
+
 export interface SetupDivisionsInput {
-  /** The enabled divisions in their running order (#31), then the switched-off ones. */
-  rows: SetupDivisionRowInput[];
+  /** The enabled divisions and the team events (#200) in their running order (#31), then the switched-off divisions. */
+  rows: (SetupDivisionRowInput | SetupTeamEventRowInput)[];
   /** How many standard (preset) divisions were removed: "Restore standard divisions" brings them back. */
   hiddenPresets?: number;
 }
@@ -80,6 +95,11 @@ export function renameFieldLabel(name: string): string {
 }
 export const CUSTOM_TEXT = 'custom';
 export const REMOVE_TEXT = '×';
+/** Issue #200: a team event row's tag and its court (its format is the store's text). */
+export const TEAM_EVENT_TEXT = 'Team event';
+export function teamCourtText(court: string): string {
+  return court === 'Both' ? 'Both courts' : `Court ${court}`;
+}
 /** The format select's options (no value attribute: the value is the text). */
 export const FORMAT_OPTIONS = ['Round Robin', 'Single Elimination'] as const;
 /** The court select's options. */

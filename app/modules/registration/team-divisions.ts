@@ -1,8 +1,9 @@
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectGenerated,selectGrandChampions,selectTeamDivisions,selectTeams} from '../selectors.ts';
+import {selectAllMatches,selectDivisionOrder,selectGenerated,selectGrandChampions,selectTeamDivisions,selectTeams} from '../selectors.ts';
 import {ksmSnapshot} from '../app-state.ts';
 import {ksmLoadPeople,ksmSetPeople,ksmUpdatePerson} from './people-store.ts';
-import {ksmSetDivisionCourt} from '../setup/divisions-store.ts';
+import {ksmMoveDivision,ksmSetDivisionCourt} from '../setup/divisions-store.ts';
+import {ksmRenderSetupDivisions} from '../react-bridges/setup.ts';
 import {renderDivisions} from '../court/court-match-order.ts';
 import {ksmAddDaihyosenForTeamAwards} from '../engine/engine-standings-and-tiebreaks.ts';
 import {scheduleAutoSave} from '../sync/cloud-session-and-autosave.ts';
@@ -32,7 +33,7 @@ export function ksmNoteTeamsReassigned(before?,after?,source?){
 // team division, one tournament/peopleLoaded with the two lists it changed (#15 PR 10; it assigned the whole state before).
 export function ksmTeamDivisions(){
   if(!selectTeamDivisions(getState())){const {teamDivisions,teams}=KSMEngine.migrateTeamDivisions(((ksmSnapshot()) as any),getSetupSnapshot());ksmLoadPeople({teamDivisions,teams})}
-  return [...selectTeamDivisions(getState())].sort((a,b)=>a.order-b.order||a.id.localeCompare(b.id));
+  return KSMEngine.runningTeamDivisions(selectTeamDivisions(getState()),selectDivisionOrder(getState()));// the saved running order (#200), else their own
 }
 export function ksmTeamDivision(id?){return (selectTeamDivisions(getState())||[]).find(d=>d.id===id)}
 // #86: a grand champion's division shows its row's name.
@@ -77,7 +78,7 @@ export function ksmAddTeamDivision(name='Team division'){
   // The first team division takes the teams that have none.
   ksmSetPeople('teamDivisionAdded',{teamDivisions:[...selectTeamDivisions(getState()),(added as any)],...(divisions.length?{}:{teams:teamsWith(t=>!t.teamDivisionId,()=>({teamDivisionId:id}))})});
   ksmSetDivisionCourt(id,'Both');
-  ksmTeamDivisionChanged();return id;
+  ksmRenderSetupDivisions();ksmTeamDivisionChanged();return id;
 }
 export function ksmUpdateTeamDivision(id?,patch?){
   const d=ksmTeamDivision(id);if(!d)return 'Team division no longer exists';
@@ -91,14 +92,10 @@ export function ksmUpdateTeamDivision(id?,patch?){
   if(patch.awardMode)ksmAddDaihyosenForTeamAwards();
   ksmTeamDivisionChanged();return null;
 }
+// This table shows only team divisions, so one trades places with the nearest other one in the running order (#200).
 export function ksmMoveTeamDivision(id?,direction?){
-  const rows=ksmTeamDivisions(),i=rows.findIndex(d=>d.id===id),j=i+(direction==='up'?-1:1);
-  if(i<0||j<0||j>=rows.length)return;
-  [rows[i],rows[j]]=[rows[j],rows[i]];
-  // Each division's `order` is its place in the new running order; the stored array keeps its own order.
-  const order=new Map(rows.map((d,index)=>[d.id,index]));
-  ksmSetPeople('teamDivisionMoved',{teamDivisions:selectTeamDivisions(getState()).map(d=>d.order===order.get(d.id)?d:{...d,order:((order.get(d.id)) as number)})});
-  ksmTeamDivisionChanged();
+  if(!ksmMoveDivision(id,direction,ksmTeamDivisions().map(d=>d.id)))return;
+  ksmRenderSetupDivisions();ksmTeamDivisionChanged();
 }
 export function ksmRemoveTeamDivision(id?){
   const rows=ksmTeamDivisions(),d=rows.find(d=>d.id===id);if(!d)return false;
@@ -111,7 +108,7 @@ export function ksmRemoveTeamDivision(id?){
   ksmSetPeople('teamDivisionRemoved',{teamDivisions:rows.filter(d=>d.id!==id),...(teams.length?{teams:teamsWith(t=>t.teamDivisionId===id,()=>({teamDivisionId:fallback.id}))}:{})});
   // The 'Team Tournament' entry stays: it is the Setup's team court (ksmSetTeamCourt()), which saveSetup() wrote back on the next render.
   if(id!==KSMEngine.LEGACY_TEAM_DIVISION_ID)ksmSetDivisionCourt(id,null);
-  ksmTeamDivisionChanged();return true;
+  ksmRenderSetupDivisions();ksmTeamDivisionChanged();return true;
 }
 /** Whether a team is part of a division's draw (in its bracket or pools), not just assigned to it.
  * A team added after the draw is not, until the division is regenerated. */
@@ -147,6 +144,8 @@ function ksmTeamNeedsRedraw(d?){
   ksmRedrawTold.add(d.id);
   alert(`${d.name} is already drawn. To add this team to its bracket, use Regenerate Single Division on ${d.name} (before any of its matches are played).`);
 }
+// The Setup divisions table is not redrawn here: a name committed on blur would swallow the click on its ↑ ↓ that caused the
+// blur. Its team rows follow the store (Setup.tsx); adding, moving or removing one signals it (ksmRenderSetupDivisions()).
 function ksmTeamDivisionChanged(){
   ksmRenderTeamDivisions();renderDivisions();renderTeams();renderTournamentStatus();scheduleAutoSave('Team divisions');
 }

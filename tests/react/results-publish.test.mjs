@@ -156,3 +156,22 @@ test('startResultsInput: computes on each event, and on start only after an earl
   assert.equal(win.ksmResultsInput.kind, 'results', 'a signal before the module ran: computed on start');
   assert.equal(win.ksmResultsBracketInput.kind, 'bracket');
 });
+
+test('#200: the cards follow the saved running order, a team event first; without one, individuals then teams', () => {
+  const state = order => ({ divisions: ['Kids', 'Juniors'], allMatches: { Kids: matches(1), Juniors: matches(1), t1: matches(1) }, ...(order ? { divisionOrder: order } : {}) });
+  const cards = () => ksmResultsDashboardInput().pending.map(c => c.division);
+  fakeWindow({ state: state(), teamDivisions: [{ id: 't1' }] });
+  assert.deepEqual(cards(), ['Kids', 'Juniors', 't1']);
+  fakeWindow({ state: state(['t1', 'Juniors', 'Kids']), teamDivisions: [{ id: 't1' }] });
+  assert.deepEqual(cards(), ['t1', 'Juniors', 'Kids']);
+});
+
+test('#200: completed cards follow the order too, and grand champions stay last', () => {
+  fakeWindow({
+    state: { divisions: ['Kids', 'Juniors'], allMatches: { Kids: matches(1), Juniors: matches(1), t1: matches(1) }, divisionOrder: ['t1', 'Juniors', 'Kids'] },
+    complete: ['Kids', 'Juniors', 't1'], teamDivisions: [{ id: 't1' }], grandChampions: [{ id: 'gc:1', sources: ['Kids'] }],
+  });
+  const input = ksmResultsDashboardInput();
+  assert.deepEqual(input.completed.map(c => c.division), ['t1', 'Juniors', 'Kids']);
+  assert.deepEqual(input.pending.map(c => c.division), ['gc:1']);
+});
