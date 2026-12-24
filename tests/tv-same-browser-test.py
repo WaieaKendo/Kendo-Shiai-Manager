@@ -10,6 +10,7 @@ the cloud stays the source of truth.
    replaces what came from the court tab; the court's own save brings the point back.
 5. The TV never writes what it got from the court tab to the browser's autosave.
 6. A change the cloud never gets (its tab closed) leaves the TV at the next check.
+7. On a normal connection a point scored soon after Next Match never leaves the TV.
 """
 import time
 
@@ -140,6 +141,24 @@ def main():
         assert_points(payload, 'A', shown, ['M', 'K'], ['D'], True)
         far.wait_for(lambda: names(far.tv_screen()) != first, message='the other device follows the cloud')
         tv.wait_for(lambda: tv.tv_screen() == far.tv_screen(), message='both TVs show the cloud')
+
+        # 7. a normal connection: a point soon after Next Match stays on the TV until (and after) the cloud has it
+        before = names(tv.tv_screen())
+        a.score_point('W', 'M'); a.score_point('W', 'K')
+        a.wait_idle()  # their autosave must not carry the next match's point
+        a.next_match(settle=True)
+        tv.wait_for(lambda: names(tv.tv_screen()) != before, timeout=AT_ONCE, interval=.03, message='next match')
+        a.page.wait_for_timeout(500)
+        a.score_point('R', 'D')
+        shows(tv, blank, 'D', message='a point after Next Match')
+        end = time.time() + 6
+        while time.time() < end:
+            assert score(tv) == (blank, 'D'), f'the point left the TV {6 - (end - time.time()):.1f}s after it was scored'
+            a.page.wait_for_timeout(50)
+        a.wait_idle()
+        a.score_point('R', 'M'); a.next_match(settle=True); a.wait_idle()
+        converge(base, tid, [a, b, tv, far])
+        shows(tv, *empty, timeout=8, message='the next match')
 
         # 6. the tab closes with work the cloud never got (no other staff tab in this browser takes it over)
         second = a.current_match()
