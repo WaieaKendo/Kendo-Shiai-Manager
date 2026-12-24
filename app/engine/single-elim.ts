@@ -3,7 +3,7 @@
 // (teamBracketNodesForCount, still in app/js with the team bracket until 2.6), the
 // division's matches, competitors and court choice in; nothing here reads `state`.
 // Match and node objects keep the legacy field order (saved data and goldens compare JSON).
-import { clubGroup } from './pools.ts';
+import { clubGroup, poolPlayerSlot } from './pools.ts';
 import { winnerOf } from './standings.ts';
 import { grandChampionStarted } from './grand-champion.ts';
 import type { GrandChampionStructure, SourceResult } from './grand-champion.ts';
@@ -191,30 +191,42 @@ export const isPendingPlace = (c: { name?: unknown; winnerOf?: unknown } | null 
 /** Whether the bracket has places for a division's winner, filled or not. */
 export const hasWinnerSlots = (comps: readonly (SingleElimEntrant | null | undefined)[] | null | undefined): boolean => !!comps?.some(c => c?.winnerOf);
 
+type PlacedMatch = SingleElimMatchLike & NonNullable<GrandChampionStructure['matches']>[number];
+
+/** The nodes place `place` (1-based) goes through on its way up the bracket, in order; `red`: it comes in on the red side. */
+function wayOf(place: number, nodes: readonly SingleElimNode[]): { node: SingleElimNode; red: boolean }[] {
+  const way: { node: SingleElimNode; red: boolean }[] = [];
+  let feeds = (s: SingleElimSource | null) => s?.team === place;
+  while (way.length < nodes.length) {
+    const node = nodes.find(n => feeds(n.left) || feeds(n.right));
+    if (!node) break;
+    way.push({ node, red: feeds(node.left) });
+    feeds = s => s?.ref === node.id;
+  }
+  return way;
+}
+
+/** Whether a started match on place `place`'s (1-based) own way through the bracket has `name` on that side. */
+function placeStarted(place: number, name: string, matches: readonly PlacedMatch[], nodes: readonly SingleElimNode[]): boolean {
+  return wayOf(place, nodes).some(({ node, red }) => {
+    const m = matches.find(x => x.singleElim && x.elimNodeId === node.id);
+    return !!m && grandChampionStarted([m]) && (red ? m.red : m.white) === name;
+  });
+}
+
 /**
  * `comps` with each "Winner of" place following its division: filled when `results` has it decided, emptied when not.
  * A place is locked, and left as it is, once a started match on its own way through the bracket (`nodes`) has its entrant
  * on that side: its first match, or a later one it reached by a bye or a win. Another place with an entrant of the same
  * name is not locked by it. The same list when nothing changes.
  */
-export function fillWinnerSlots<T extends SingleElimEntrant>(comps: readonly (T | null)[], matches: readonly (SingleElimMatchLike & NonNullable<GrandChampionStructure['matches']>[number])[], results: Readonly<Record<string, SourceResult | undefined>>, nodes: readonly SingleElimNode[]): readonly (T | null)[] {
-  const locked = (place: number, name: string): boolean => {
-    let feeds = (s: SingleElimSource | null) => s?.team === place;
-    for (let steps = nodes.length; steps > 0; steps--) {
-      const node = nodes.find(n => feeds(n.left) || feeds(n.right));
-      if (!node) return false;
-      const m = matches.find(x => x.singleElim && x.elimNodeId === node.id);
-      if (m && grandChampionStarted([m]) && (feeds(node.left) ? m.red : m.white) === name) return true;
-      feeds = s => s?.ref === node.id;
-    }
-    return false;
-  };
+export function fillWinnerSlots<T extends SingleElimEntrant>(comps: readonly (T | null)[], matches: readonly PlacedMatch[], results: Readonly<Record<string, SourceResult | undefined>>, nodes: readonly SingleElimNode[]): readonly (T | null)[] {
   const next = comps.map((c, i) => {
     if (!c?.winnerOf) return c;
     const r = results[c.winnerOf], winner = r?.complete ? r.winner : null;
     const name = winner?.name || '', dojo = (name && winner?.dojo) || '';
     if (c.name === name && c.dojo === dojo) return c;
-    if (c.name && locked(i + 1, c.name)) return c;
+    if (c.name && placeStarted(i + 1, c.name, matches, nodes)) return c;
     return { ...c, name, dojo };
   });
   return next.some((c, i) => c !== comps[i]) ? next : comps;
@@ -294,4 +306,90 @@ export function sideLabelGeneric(side: SingleElimSource | null | undefined, comp
 export function pendingMatchSideLabel(match: { singleElim?: boolean | undefined; elimNodeId?: string | undefined }, side: 'white' | 'red', comps: readonly (SingleElimEntrant | null | undefined)[] | null | undefined, nodes: readonly SingleElimNode[] | null | undefined): string {
   const node = match.singleElim ? nodes?.find(n => n.id === match.elimNodeId) : null, source = side === 'white' ? node?.right : node?.left;
   return source?.team && isPendingPlace(comps?.[source.team - 1]) ? sideLabelGeneric(source, comps!, nodes!) : '';
+}
+
+// ---- "Winner of" places in a save conflict (#210) --------------------------------------------
+
+type PlacedEntrant = SingleElimEntrant & { poolSlot?: string | undefined };
+/** One copy's draw: a bracket's entrants and nodes, or pools (the same places, by pool and slot). */
+export interface PlacedDraw {
+  matches?: readonly (PlacedMatch & { pool?: unknown; whitePoolSlot?: unknown; redPoolSlot?: unknown })[] | null | undefined;
+  singleElimComps?: readonly (PlacedEntrant | null)[] | null | undefined;
+  singleElimNodes?: readonly SingleElimNode[] | null | undefined;
+  pools?: readonly { label?: unknown; players?: readonly (PlacedEntrant | null)[] | undefined }[] | null | undefined;
+}
+/** A place and who is put on it ('': nobody). `list`: 0 the bracket's entrants, n the n-th pool's players. */
+export interface CarriedPlace { list: number; index: number; name: string; dojo: string }
+
+const placeLists = (d: PlacedDraw) => [d.singleElimComps || [], ...(d.pools || []).map(p => p.players || [])];
+
+/** Whether a match of `at`'s place has started with its player on that side, in `draw`. */
+export function carriedPlaceStarted(draw: PlacedDraw, at: CarriedPlace): boolean {
+  if (!at.list) return placeStarted(at.index + 1, at.name, draw.matches || [], draw.singleElimNodes || []);
+  const pool = draw.pools?.[at.list - 1], slot = poolPlayerSlot(pool?.players?.[at.index], at.index);
+  return (draw.matches || []).some(m => m.pool === pool?.label && grandChampionStarted([m])
+    && ((m.whitePoolSlot === slot && m.white === at.name) || (m.redPoolSlot === slot && m.red === at.name)));
+}
+
+/**
+ * The "Winner of" places `server` has empty and `mine` has filled with a player whose match has started there. None
+ * unless both draws have the same places: the same sources, and the same players on the others.
+ */
+export function placesToCarry(server: PlacedDraw, mine: PlacedDraw): CarriedPlace[] {
+  const theirs = placeLists(server), ours = placeLists(mine);
+  if (!ours.some(hasWinnerSlots)) return [];
+  const places = (d: PlacedDraw, lists: ReturnType<typeof placeLists>) => JSON.stringify([(d.pools || []).map(p => p.label),
+    lists.map(l => l.map((c, i) => c && [c.winnerOf || [c.name, c.dojo], poolPlayerSlot(c, i)]))]);
+  if (places(server, theirs) !== places(mine, ours)) return [];
+  return ours.flatMap((l, list) => l.flatMap((c, index) => {
+    if (!c?.winnerOf || !c.name || theirs[list]![index]!.name) return [];
+    const at = { list, index, name: c.name, dojo: c.dojo };
+    return carriedPlaceStarted(mine, at) ? [at] : [];
+  }));
+}
+
+/**
+ * `draw` with `places` put on it: the entrants, the nodes (their winners found again, so a bye follows its place) and the
+ * sides to write on its unfinished matches.
+ */
+export function putPlaces(draw: PlacedDraw, places: readonly CarriedPlace[]) {
+  const matches = draw.matches || [], updates: { index: number; set: SingleElimUpdate['set'] }[] = [];
+  const put = (l: readonly (PlacedEntrant | null)[], list: number) => l.map((c, i) => {
+    const p = places.find(x => x.list === list && x.index === i);
+    return p ? { ...c, name: p.name, dojo: p.dojo } : c;
+  });
+  const singleElimComps = put(draw.singleElimComps || [], 0), pools = (draw.pools || []).map((p, i) => ({ ...p, players: put(p.players || [], i + 1) }));
+  const nodes = (draw.singleElimNodes || []).map(n => ({ ...n, winner: null }));
+  const plan = syncIndividualSingleElim(nodes, matches, singleElimComps, 'A');
+  const singleElimNodes = nodes.map((n, i) => ({ ...n, winner: plan.winners.find(w => w.index === i)?.winner || null }));
+  // The sides only: a match's round and court are not this copy's to change.
+  plan.updates.forEach(({ index, set: { position, court, bracketSlot, ...set } }) => updates.push({ index, set }));
+  places.filter(p => p.list).forEach(p => {
+    const pool = pools[p.list - 1]!, slot = poolPlayerSlot(pool.players[p.index], p.index);
+    matches.forEach((m, index) => {
+      if (m.done || m.pool !== pool.label) return;
+      if (m.whitePoolSlot === slot) updates.push({ index, set: { white: p.name, wdojo: p.dojo } });
+      if (m.redPoolSlot === slot) updates.push({ index, set: { red: p.name, rdojo: p.dojo } });
+    });
+  });
+  return { singleElimComps, singleElimNodes, pools, updates };
+}
+
+/**
+ * The started matches on the way of `places` (put on `draw`, with this device's scores replayed) whose two players are not
+ * the ones the bracket sends there: an earlier match's result was refused, so its winner did not get there. Their
+ * indexes, in the order of the bracket; each is taken as unscored for the matches after it.
+ */
+export function strayMatches(draw: PlacedDraw, places: readonly CarriedPlace[]): number[] {
+  const nodes = draw.singleElimNodes || [], stray: number[] = [];
+  let matches = draw.matches || [];
+  places.filter(p => !p.list).forEach(p => wayOf(p.index + 1, nodes).forEach(({ node }) => {
+    const index = matches.findIndex(x => x.singleElim && x.elimNodeId === node.id), m = matches[index];
+    if (!m || !grandChampionStarted([m])) return;
+    const now = putPlaces({ ...draw, matches }, []), sent = (side: SingleElimSource | null) => indivSide(side, now.singleElimComps, now.singleElimNodes)?.name || '';
+    if (m.red === sent(node.left) && m.white === sent(node.right)) return;
+    stray.push(index);
+    matches = matches.map((x, i) => (i === index ? { ...x, done: false, wp: [], rp: [], wt: 0, rt: 0 } : x));
+  }));
+  return stray;
 }

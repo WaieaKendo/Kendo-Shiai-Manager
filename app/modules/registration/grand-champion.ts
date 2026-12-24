@@ -308,6 +308,40 @@ export function ksmCarryGrandChampionDraws(rebasedState?,localState?){
     KSM_GC_STRUCTURE_KEYS.forEach(k=>{const v=localState[k]?.[id];if(v===undefined)return;rebasedState[k]=rebasedState[k]||{};rebasedState[k][id]=JSON.parse(JSON.stringify(v))});
   });
 }
+// #210: a save conflict where the server copy has a "Winner of" place empty (its source reopened elsewhere, or decided
+// only here) and this device has started that player's bout. The player is put on the server copy, place and bouts,
+// before this device's actions are replayed: on an emptied side their score would be dropped. Returns what was put.
+const ksmPlacedDraw=(st,id)=>({matches:st.allMatches?.[id],singleElimComps:st.singleElimComps?.[id],singleElimNodes:st.singleElimNodes?.[id],pools:st.pools?.[id]});
+function ksmPutPlaces(st?,id?,places?){
+  const {updates,...draw}=KSMEngine.putPlaces(ksmPlacedDraw(st,id),places);
+  Object.entries(draw).forEach(([k,v])=>{if(st[k]?.[id])st[k][id]=v});
+  ksmUpdateMatches(id,updates as import('../court/match-writes.ts').MatchUpdate[],st);
+}
+export function ksmCarryFilledPlaces(rebasedState?,localState?){
+  return Object.keys(localState?.allMatches||{}).filter(id=>KSMEngine.isGrandChampionId(id)&&rebasedState.allMatches?.[id]?.length).flatMap(id=>{
+    const places=KSMEngine.placesToCarry(ksmPlacedDraw(rebasedState,id),ksmPlacedDraw(localState,id));
+    if(places.length)ksmPutPlaces(rebasedState,id,places);
+    return places.map(place=>({id,place}));
+  });
+}
+// After the replay, on a carried player's way: a bout whose players did not both get there (this device's result of the
+// bout before it was refused) takes its result from the server copy again, with the notice, as on an emptied side.
+// A carried player with no started bout left (refused, or undone there) leaves the place empty again.
+const KSM_RESULT_FIELDS=['wp','rp','wt','rt','done','completedResult'];
+export function ksmSettleCarriedPlaces(rebasedState?,carried?,serverState?){
+  new Set<string>(carried.map(c=>c.id)).forEach(id=>{
+    const places=carried.filter(c=>c.id===id).map(c=>c.place),stray=KSMEngine.strayMatches(ksmPlacedDraw(rebasedState,id),places);
+    if(stray.length){
+      ksmUpdateMatches(id,stray.map(index=>{
+        const was=serverState.allMatches[id].find(m=>m?.elimNodeId===rebasedState.allMatches[id][index].elimNodeId)||{},has=k=>was[k]!==undefined;
+        return {index,set:JSON.parse(JSON.stringify(Object.fromEntries(KSM_RESULT_FIELDS.filter(has).map(k=>[k,was[k]])))),remove:KSM_RESULT_FIELDS.filter(k=>!has(k))};
+      }),rebasedState);
+      ksmNoteGrandChampionPatchDropped(id);
+    }
+    const gone=places.filter(p=>!KSMEngine.carriedPlaceStarted(ksmPlacedDraw(rebasedState,id),p));
+    if(stray.length||gone.length)ksmPutPlaces(rebasedState,id,gone.map(p=>({...p,name:'',dojo:''})));
+  });
+}
 // Both copies hold a draw of the same players (a bout or tiebreak added here then comes along).
 export function ksmSameGrandChampionDraw(localState?,rebasedState?,id?){
   const players=st=>{const d=KSMEngine.drawnEntrants({matches:st?.allMatches?.[id],singleElimComps:st?.singleElimComps?.[id],pools:st?.pools?.[id]});return d?JSON.stringify(d.map(e=>e.name+'|'+e.dojo).sort()):null};

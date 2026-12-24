@@ -7,10 +7,12 @@ match starts. A started match is left alone.
 Nothing in the app creates such a place yet (#210), so the test builds one in a payload: a grand champion of three
 divisions (SF1: Open's winner vs Women's; Final: SF1's winner vs Masters'), and loads it as a live update or a reload
 does. Court A plays the three divisions, the pending draw is on Court B. A throwaway `wrangler dev`.
+
+#210: a point Court B could not save yet, on a filled place whose division another device reopens meanwhile, is kept.
 """
 import json
 from playwright.sync_api import sync_playwright
-from ksm_app import KsmApp, app_path, sel
+from ksm_app import KsmApp, app_path, fetch_record, sel
 from ksm_browser import launch_chromium
 from ksm_server import local_worker
 
@@ -228,6 +230,77 @@ def source_switched_off(app, gc, payload):
     assert places(app, gc) == want, f'Masters switched off, its matches gone: {places(app, gc)}'
 
 
+def offline_score_survives_reopen(browser, base, problems):
+    """#210: Court B (its own device, logged in as staff: an unsigned one is read only and proves nothing) scores a point
+    that does not reach the server; the director reopens a source and saves first; then Court B's save goes through."""
+    director = KsmApp.open_device(browser, base, 'director 2', problems, tournament_name='Offline score')
+    tid = director.create_tournament()
+    director.configure(DIVISIONS)
+    director.page.evaluate('KSMTest.app.setDraw({generated:false})')
+    gc = director.page.evaluate("KSMTest.addGrandChampion(['Open','Women','Masters'],{court:'B',name:'Champions',format:'Single Elimination'})")
+    director.page.evaluate('KSMTest.app.generatePools({validated:true})')
+    director.wait_idle()
+    load(director, with_pending_draw(director.payload(), gc))
+    director.save_now('pending draw')
+    director.wait_idle()
+    winners = {div: play(director, div) for div in ('Open', 'Women')}
+    director.wait_idle()
+    agree(director, gc, winners, 'decided')
+
+    court = KsmApp.open_device(browser, base, 'Court B', problems, app_path(tid, 'court', 'B'))
+    court.wait_generated()
+    court.staff_login()
+    court.open_court('B')
+    assert court.staff_session(), 'Court B is not logged in as staff'
+    court.wait_for(lambda: court.court_screen()['white'] == winners['Women'], message='Court B on SF1')
+    court.wait_idle()
+    director.wait_idle()
+
+    court.watch_conflicts()
+    court.hold_next_save()
+    court.score_point('W', 'M')
+    sent = court.wait_held_save()['state']['allMatches'][gc][0]
+    assert sent['wp'] == ['M'], f'the held save has no point: {sent}'
+    reopen(director, 'Open')
+    director.wait_idle()
+    server = fetch_record(base, tid)['payload']['state']
+    assert server['singleElimComps'][gc][0] == slot('Open') and server['allMatches'][gc][0]['red'] == '', \
+        f"the server's place was not emptied: {server['singleElimComps'][gc]}"
+    court.release_save()
+    court.wait_idle()
+    assert court.conflicts(), 'Court B met no save conflict'
+
+    for where, got in (('Court B', state(court)), ('server', fetch_record(base, tid)['payload']['state'])):
+        bout = got['allMatches'][gc][0]
+        assert bout['wp'] == ['M'], f'{where}: the point is lost: {bout}'
+        assert [bout['red'], bout['white']] == [winners['Open'], winners['Women']], f'{where}: the players: {bout}'
+        assert got['singleElimComps'][gc][0] == filled(winners['Open'], 'Open'), f"{where}: the place: {got['singleElimComps'][gc]}"
+
+    # The sync after the rebase leaves the started match alone: every copy agrees, and no device saves again.
+    draw = lambda st: json.dumps([st['singleElimComps'][gc], st['singleElimNodes'][gc], st['allMatches'][gc]], sort_keys=True)
+    def settled(what):
+        record = fetch_record(base, tid)
+        for app in (director, court):
+            app.wait_revision(record['revision'])
+            app.wait_idle()
+        court.page.wait_for_timeout(1500)
+        after = fetch_record(base, tid)
+        assert after['revision'] == record['revision'], f"{what}: the devices keep saving ({record['revision']} -> {after['revision']})"
+        for app in (director, court):
+            assert draw(state(app)) == draw(after['payload']['state']), f'{what}: {app.name} differs from the server'
+        return after['payload']['state']
+    settled('kept')
+
+    # Court B undoes the point: the match has not started any more, so the place follows its reopened source.
+    court.page.evaluate('KSMTest.app.undo()')
+    court.wait_idle()
+    got = settled('Undo')
+    assert got['singleElimComps'][gc][0] == slot('Open'), f"Undo: the place {got['singleElimComps'][gc][0]}"
+    assert [got['allMatches'][gc][0][k] for k in ('red', 'wp')] == ['', []], f"Undo: the match {got['allMatches'][gc][0]}"
+    court.close()
+    director.close()
+
+
 def main():
     with local_worker() as base, sync_playwright() as p:
         browser = launch_chromium(p)
@@ -350,6 +423,8 @@ def main():
         source_switched_off(app, gc, json.loads(clean))
         assert not problems, problems
         app.close()
+        offline_score_survives_reopen(browser, base, problems)
+        assert not problems, problems
         browser.close()
     print('PASS: a "Winner of <division>" place is labelled, waits, fills, empties and is left alone once started')
 
