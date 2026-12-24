@@ -52,9 +52,9 @@ def kept_draw_case(browser, base):
             second.page.context.set_offline(False); second.save_now()
             for app in (first, second):
                 app.wait_idle()
-            a.page.wait_for_timeout(3500)  # the edit's own delayed save (3 s) is done
+            a.page.wait_for_timeout(4000)  # the edit's own delayed save (3 s) is done
             record = fetch_record(base, tid)
-            a.page.wait_for_timeout(1500)
+            a.page.wait_for_timeout(4000)
             assert fetch_record(base, tid)['revision'] == record['revision'], f'{tag}: the devices keep saving'
             for app in (a, b):
                 app.wait_revision(record['revision']); app.wait_idle()
