@@ -6,7 +6,7 @@
 import { useSyncExternalStore } from 'react';
 import { AlignedRow } from '../../shared/ui/MatchRows.tsx';
 import {
-  EMPTY_QUEUE, NOW_LABEL, QUEUE_EVENT, UP_NEXT_LABEL, courtQueueView,
+  EMPTY_QUEUE, NOW_LABEL, ON_DECK_LABEL, QUEUE_EVENT, UP_NEXT_LABEL, courtQueueView,
   type CourtQueueInput, type CourtQueueView, type CourtRunningOrderView, type FinalResultsInput, type QueueRowItemView, type QueueSideInput,
 } from './queue-model.ts';
 
@@ -44,6 +44,16 @@ function Row({ row }: { row: QueueRowItemView }) {
   );
 }
 
+/** A row under its "Now" or "On deck" badge. */
+function MarkedRow({ row, label, tone }: { row: QueueRowItemView; label: string; tone?: 'now' }) {
+  return (
+    <>
+      <span className={`queue-division-badge queue-mark${tone ? ` ${tone}` : ''}`}>{label}</span>
+      <Row row={row} />
+    </>
+  );
+}
+
 /** As the legacy finalResultsHtml() (11-, removed) and teamFinalResultsHtml() (09-, removed in M.13). */
 export function FinalResults({ results }: { results: FinalResultsInput | null }) {
   if (!results) return <div className="muted-card"><b>Completed</b></div>;
@@ -72,6 +82,7 @@ function QueueBody({ view }: { view: CourtQueueView }) {
   return (
     <>
       {view.waiting && <div className="queue-waiting" data-testid="queue-waiting">{view.waiting}</div>}
+      {view.now && <MarkedRow row={view.now} label={NOW_LABEL} tone="now" />}
       <QueueContent view={view} />
       {view.next && <NextDivision title={view.next.title} rows={view.next.rows} />}
     </>
@@ -96,7 +107,9 @@ function QueueContent({ view }: { view: CourtQueueView }) {
           {view.groups.map((g, i) => (
             <section key={i} className="queue-group">
               <div className="queue-group-title">{g.title}</div>
-              <div className="queue-group-body">{g.rows.map((r, j) => <Row key={j} row={r} />)}</div>
+              <div className="queue-group-body">{g.rows.map((r, j) => (r.kind === 'queue' && r.onDeck
+                ? <MarkedRow key={j} row={r} label={ON_DECK_LABEL} />
+                : <Row key={j} row={r} />))}</div>
             </section>
           ))}
         </>
@@ -133,7 +146,7 @@ export function CourtQueue() {
           <section className="queue-division-now" data-testid="queue-division-now">
             <div className="queue-division-head">
               <span className="queue-division-name">{order.current}</span>
-              <span className="queue-division-badge now">{NOW_LABEL}</span>
+              {!view.now && <span className="queue-division-badge now">{NOW_LABEL}</span>}
             </div>
             <QueueBody view={view} />
           </section>
