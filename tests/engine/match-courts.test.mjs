@@ -197,7 +197,7 @@ test('a team pairing under way is finished before a moved one', () => {
   const matches = list();
   assert.equal(keep(matches, [matches[2]]), 3, 'the pointer on a finished bout');
   assert.equal(keep(matches, []), 3, 'the court had left it between two bouts');
-  assert.equal(keep(matches, [matches[2]], undefined), 0, 'no moves');
+  assert.equal(keep(matches, [matches[2]], null), 0, 'no moves');
   const over = matches.map(m => (m.teamNodeId === 'SF2' ? { ...m, done: true } : m));
   assert.equal(keep(over, [over[4]]), 0, 'the pairing is over');
   assert.deepEqual(engine.matchesAfter(moves, 'T', matches, 3), [matches[4], matches[0], matches[1], matches[5]]);

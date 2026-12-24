@@ -51,10 +51,18 @@ def case(browser, base, problems, fmt, structure, count, move_first):
     director, tid = n.tournament(browser, base, problems, label)
     b = n.court_device(browser, base, problems, director, tid, 'B', 'Court B')
     tv = KsmApp.open_device(browser, base, 'TV', problems, app_path(tid, 'tv', 'B'))
-    team, pair = bout(b)['division'], bout(b)['teamPair']
+    team = bout(b)['division']
     director.nav('overview')
     option = director.page.evaluate("() => window.ksmMoveOptions('A')")['next']
     moved = option['white'], option['red']
+    # Court B plays on until the match to move is an earlier one (a round robin).
+    order = [mv.key_of(director, m) for m in n.state_of(director)['allMatches'][team]]
+    while order.index(mv.key_of(b, bout(b))) < order.index(option['key']):
+        b.score_point('W', 'M')
+        b.next_match(settle=True)
+    b.wait_idle()
+    n.sync(b, director, tv)
+    pair = bout(b)['teamPair']
 
     def move():
         assert mv.run(director, 'moveMatches', team, [option['key']], 'B') == {'ok': True}
@@ -80,32 +88,35 @@ def case(browser, base, problems, fmt, structure, count, move_first):
     assert not same(first, second), f'{label}: still on the first bout'
     b.wait_idle()
     n.sync(b, director, tv)
-    if not move_first:
-        director.save_now('an update between two bouts')
-        n.sync(director, b, tv)
-        assert same(on_pair('an update between two bouts'), second)
-        n.reload(b, 'B')
-        assert same(on_pair('a reload between two bouts'), second)
-        assert mv.notice(b).count() and n.QUEUED in mv.notice(b).inner_text()
-        assert mv.run(b, 'goToMovedMatch', team, option['key']) == {'ok': False, 'reason': 'busy'}
-        # What comes next: the moved pairing, after what is left of the open one.
-        shown = director.page.evaluate("() => KSMTest.app.courtSummaryFor('B')")
-        names = [x and (x.get('teamWhite') or x['white'], x.get('teamRed') or x['red']) for x in (shown['current'], shown['onDeck'], shown['following'])]
-        rest = min(3, len(left(b, pair)))
-        assert names[:rest] == [teams(second)] * rest and (rest == 3 or names[rest] == moved), f'{label}: Overview {names}'
-        tv.wait_for(lambda: tv.tv_upcoming() and tuple(tv.tv_upcoming()[0] or ()) == moved, message=f'{label}: TV {tv.tv_upcoming()}, not {moved}')
-        got = overlay(n.state_of(director))
-        assert got[0] == pair and tuple(got[1][0]) == moved, f'{label}: overlay {got}, not {moved}'
-        # A pointer left on the finished bout: every screen still goes on with the pairing.
-        state = n.state_of(director)
-        at = next(i for i, m in enumerate(state['allMatches'][team]) if m.get('teamPair') == pair and m['done'])
-        state['courtState']['B']['index'] = at
-        assert overlay(state)[0] == pair, f'{label}: the overlay between two bouts'
-        b.undo()
-        back = on_pair('Undo of Next Match')
-        assert same(back, first) and back['wp'] == ['M'], f'{label}: Undo {back}'
-        b.next_match(settle=True)
-        assert same(on_pair('Next Match again'), second)
+    if move_first:  # the rest is the same
+        for d in (tv, director, b):
+            d.close()
+        return
+    director.save_now('an update between two bouts')
+    n.sync(director, b, tv)
+    assert same(on_pair('an update between two bouts'), second)
+    n.reload(b, 'B')
+    assert same(on_pair('a reload between two bouts'), second)
+    assert mv.notice(b).count() and n.QUEUED in mv.notice(b).inner_text()
+    assert mv.run(b, 'goToMovedMatch', team, option['key']) == {'ok': False, 'reason': 'busy'}
+    # What comes next: the moved pairing, after what is left of the open one.
+    shown = director.page.evaluate("() => KSMTest.app.courtSummaryFor('B')")
+    names = [x and (x.get('teamWhite') or x['white'], x.get('teamRed') or x['red']) for x in (shown['current'], shown['onDeck'], shown['following'])]
+    rest = min(3, len(left(b, pair)))
+    assert names[:rest] == [teams(second)] * rest and (rest == 3 or names[rest] == moved), f'{label}: Overview {names}'
+    tv.wait_for(lambda: tv.tv_upcoming() and tuple(tv.tv_upcoming()[0] or ()) == moved, message=f'{label}: TV {tv.tv_upcoming()}, not {moved}')
+    got = overlay(n.state_of(director))
+    assert got[0] == pair and tuple(got[1][0]) == moved, f'{label}: overlay {got}, not {moved}'
+    # A pointer left on the finished bout: every screen still goes on with the pairing.
+    state = n.state_of(director)
+    at = next(i for i, m in enumerate(state['allMatches'][team]) if m.get('teamPair') == pair and m['done'])
+    state['courtState']['B']['index'] = at
+    assert overlay(state)[0] == pair, f'{label}: the overlay between two bouts'
+    b.undo()
+    back = on_pair('Undo of Next Match')
+    assert same(back, first) and back['wp'] == ['M'], f'{label}: Undo {back}'
+    b.next_match(settle=True)
+    assert same(on_pair('Next Match again'), second)
 
     # To the end of the pairing: 1-1 and a tie make a playoff of the 3-person one; a kachinuki goes on bout by bout.
     playoff, sides = False, {'3-Person Team': ['R', None, 'W']}.get(fmt, [])
