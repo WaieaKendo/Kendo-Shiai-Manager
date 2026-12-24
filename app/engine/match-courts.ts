@@ -203,13 +203,17 @@ export function restOfDivisionKeys(st: RestState, division: string, court: strin
   return [...[...here].filter(key => !stays.has(key)), ...pools];
 }
 
+/** The key of a match's team pairing, whose bouts are played in one go; '' for any other match, which is one bout. */
+const pairingKey = (m: KeyedMatch | null | undefined): string => (m?.teamPair || m?.teamNodeId ? matchCourtKey(m) : '');
+
 /**
  * A move never changes the match a court has open. `next` is the index of the match `court` would go to in `division`: when
  * that one is there by a move (moved here, or back here), the court stays on its open match instead, while that is ready and
- * still on this court. Returns the index to use; without moves always `next`.
+ * still on this court. A team pairing is one match: between two of its bouts (`open` is a finished one: Next Match, or a
+ * pointer behind the court) the court goes on with the pairing's next ready bout. Returns the index to use; without moves always `next`.
  * `open`: the match the court has open, as the callers know it, best first (the shared pointer, a screen). It is
- * found by identity, or by its place in the draw when a No Show made a pool's bouts again. With none of them, a match of this
- * court that is half played (left for another division) comes before a moved one.
+ * found by identity, or by its place in the draw when a No Show made a pool's bouts again. With none of them, a match or
+ * pairing of this court that is half played (left for another division) comes before a moved one.
  */
 export function keepOpenMatch(st: Pick<RestState, 'allMatches' | 'matchCourts' | 'divisionCourts'>, division: string, court: string, next: number, open: readonly (object | null | undefined)[]): number {
   const list = divisionList<KeyedMatch>(st.allMatches, division);
@@ -221,18 +225,23 @@ export function keepOpenMatch(st: Pick<RestState, 'allMatches' | 'matchCourts' |
     let at = list.findIndex(x => matchHasSyncIdentity(x, id));
     if (at < 0 && key) at = list.findIndex(x => matchCourtKey(x) === key);
     if (here(list[at])) return at;
+    const pairing = pairingKey(m), bout = pairing ? list.findIndex(x => pairingKey(x) === pairing && here(x)) : -1;
+    if (bout >= 0) return bout;
   }
-  const started = list.findIndex(m => here(m) && matchStarted(m));
+  const begun = new Set(list.filter(matchStarted).map(pairingKey).filter(Boolean));
+  const started = list.findIndex(m => here(m) && (matchStarted(m) || begun.has(pairingKey(m))));
   return started < 0 ? next : started;
 }
 
 /**
  * The matches of `list` played after the one at `at`: those behind it, and first the ready ones ahead of it that were moved
- * (the court stays on its open match, keepOpenMatch(), and plays them next). The caller picks the court's.
+ * (the court stays on its open match, keepOpenMatch(), and plays them next, after the rest of its open team pairing). The caller picks the court's.
  */
 export function matchesAfter<M extends object>(matchCourts: unknown, division: string, list: readonly M[], at: number): M[] {
   const ahead = list.slice(0, Math.max(0, at)).filter(m => movedCourtFor(matchCourts, division, m) && individualMatchReady(m as Parameters<typeof individualMatchReady>[0]));
-  return [...ahead, ...list.slice(at + 1)];
+  const behind = list.slice(at + 1), pairing = ahead.length ? pairingKey(list[at] as KeyedMatch) : '';
+  const same = (m: M) => !!pairing && pairingKey(m as KeyedMatch) === pairing;
+  return [...behind.filter(same), ...ahead.filter(m => !same(m)), ...behind.filter(m => !same(m))];
 }
 
 type MergeState = {

@@ -1095,8 +1095,9 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
     - A move never changes the match a court has open. Every path that puts a court on its division's first ready match (a
       load or update, a court opened, a division picked, a No Show, a rebase) goes through `KSMEngine.keepOpenMatch()`
       (`ksmKeepOpenMatch()` on the live state): when that first match is there by a move, back included, the court stays on
-      its open match while that is ready and on this court. Without moves it returns the first match, as before. Next Match
-      does not use it: it takes the first ready one. What comes after the open match on a screen is `matchesAfter()`, which
+      its open match while that is ready and on this court. Without moves it returns the first match, as before. A team
+      pairing counts as one match: Next Match takes the first ready one, but goes on with the pairing it is in before a
+      match that is first because of a move. What comes after the open match on a screen is `matchesAfter()`, which
       puts a moved match ahead of it first.
     - A refused move is told once to the tab that made it: by the rebase of its own save (`noteMergeConflicts()` with
       `ksmTakeRefusedMoves()`; not when the conflicts name "Match court"), else by the update that shows it (`ksmMovesAfterLoad()`).

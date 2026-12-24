@@ -8,7 +8,7 @@ import {matchBelongsToCourt} from '../engine/engine-generation.ts';
 import {specificMatchSideLabel} from '../engine/engine-single-elim.ts';
 import {ksmCourtDivisionList} from '../react-bridges/court.ts';
 import {ksmDivisionName} from '../registration/team-divisions.ts';
-import {individualMatchReady,individualMatchesInOrder,isTeamMatch,sortTeamMatches} from './court-match-order.ts';
+import {individualMatchReady,individualMatchesInOrder,isTeamMatch,ksmKeepOpenMatch,sortTeamMatches} from './court-match-order.ts';
 import {teamSideLabel} from './court-queue-and-views.ts';
 import {ksmPadHasPoints} from './match-courts-store.ts';
 import {claimIsFresh} from './match-claim.ts';
@@ -77,7 +77,7 @@ function ksmOpenMatch(court:string):{division:string,index:number,match:Match}|n
   if(!cloudSession.tournamentId)return null;
   for(const unit of ksmMoveUnits(division).values()){
     const match=unit.at===court&&unit.playable&&unit.matches.find(m=>on(m)&&individualMatchReady(m));
-    if(match)return {division,index:list.indexOf(match),match};
+    if(match){const {index}=ksmKeepOpenMatch(court,{division,index:list.indexOf(match)},list[cs.index]);return {division,index,match:list[index]!}}
   }
   return null;
 }

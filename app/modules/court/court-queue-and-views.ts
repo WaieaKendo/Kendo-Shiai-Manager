@@ -1,6 +1,6 @@
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectCompetitors,selectCourtActiveDivision,selectCourtState,selectCurrentDivision,selectCurrentIndex,selectMatchCourts,selectScore,selectTeamBracketNodes,selectTeams} from '../selectors.ts';
-import {findNextForCourt,isCourtScorekeeper,isTeamMatch,setCourtPointer,sortTeamMatches} from './court-match-order.ts';
+import {findNextForCourt,isCourtScorekeeper,isTeamMatch,ksmKeepOpenMatch,ksmPointerMatch,setCourtPointer,sortTeamMatches} from './court-match-order.ts';
 import {eliminationFinalDone,matchBelongsToCourt} from '../engine/engine-generation.ts';
 import {teamBracketPlaces} from '../engine/engine-pools.ts';
 import {esc,jsArg} from '../html-text.ts';
@@ -24,7 +24,9 @@ export function courtCurrentMatch(court){
   let cs=selectCourtState(getState())?.[court];
   if(cs&&cs.division&&eliminationFinalDone(cs.division))return null;
   if(!cs || !cs.division || !(selectAllMatches(getState())[cs.division]||[])[cs.index] || (selectAllMatches(getState())[cs.division]||[])[cs.index]?.done){
+    const open=selectMatchCourts(getState())?ksmPointerMatch(court):undefined;
     cs=findNextForCourt(court,cs?.division||selectCourtActiveDivision(getState())?.[court]||null,cs?.index||0);
+    if(open)cs=ksmKeepOpenMatch(court,cs,open);// between two bouts of a team pairing: not on to a moved match (#13)
     // Saved as the court's pointer only on that court's scorekeeper; Live Scores, the TV and the director's
     // dashboard on any other device use it for this render only (isCourtScorekeeper(), docs/STORE.md 1.2).
     if(isCourtScorekeeper(court))setCourtPointer(court,cs);

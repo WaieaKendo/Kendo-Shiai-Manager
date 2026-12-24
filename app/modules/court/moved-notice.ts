@@ -42,8 +42,9 @@ function ownCourt():string|null{
 }
 /** The match on this court's screen has begun, or this device has work on it: it is finished before the court goes elsewhere. */
 export function ksmCurrentMatchBusy():boolean{
-  const list=selectMatches(getState())||[],m=list[selectCurrentIndex(getState())];if(!m||m.done)return false;
+  const list=selectMatches(getState())||[],m=list[selectCurrentIndex(getState())];if(!m)return false;
   const key=KSMEngine.matchCourtKey(m);
+  if(m.done&&!(m.teamPair&&list.some(x=>!x.done&&KSMEngine.matchCourtKey(x)===key)))return false;
   // A team pairing is one match: between two of its bouts it is under way.
   return ksmShownMatchInUse()||(claimIsMine(m.scoredBy)&&claimIsFresh(m.scoredBy))||list.some(x=>x===m||(key&&KSMEngine.matchCourtKey(x)===key)?KSMEngine.matchStarted(x):false);
 }

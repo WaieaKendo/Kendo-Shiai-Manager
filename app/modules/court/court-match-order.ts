@@ -174,7 +174,8 @@ export function ksmOpenMatches(court:string):(Match|undefined)[]{
 }
 /**
  * `cs`, or the match the court has open when `cs` is only next because of a move (#13, KSMEngine.keepOpenMatch()): every path
- * that puts a court on its division's first ready match goes through here, but Next Match. `open`: read before the court's
+ * that puts a court on its division's first ready match goes through here (Next Match with the bout just finished, so that a
+ * team pairing goes on). `open`: read before the court's
  * pointer and the screen are changed.
  */
 export function ksmKeepOpenMatch<CS extends {division:string|null,index:number}>(court:string,cs:CS,...open:(Match|undefined)[]):CS{

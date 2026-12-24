@@ -2,7 +2,7 @@ import {replaceable} from '../replaceable.ts';
 import {ksmLoadedKeyOrder,state,stateFieldIsDerived,storeFieldPath} from '../app-state.ts';
 import {ksmEmptyScore,ksmSetScore} from '../device-actions.ts';
 import {maybeCreateKachinukiNext,renderAll} from './court-context-and-pool-editing.ts';
-import {applyCourtState,findNextForCourt,syncOwnCourtPointer} from './court-match-order.ts';
+import {applyCourtState,findNextForCourt,ksmKeepOpenMatch,syncOwnCourtPointer} from './court-match-order.ts';
 import {ksmMovedNotices} from './moved-notice.ts';
 import {KSM_UNDO_LOG_LIMIT,ksmMoveCourtHistory,ksmRecordCourtAction,ksmSetCourtHistories} from './court-history-store.ts';
 import {LIVE,ksmPlanMatchPaths,ksmUpdateMatch,ksmWriteMatchPath} from './match-writes.ts';
@@ -584,7 +584,10 @@ export function nextMatch(){
       maybeCreateTiebreaks(m);maybeCreateTeamTiebreak(m);maybeCreateKachinukiNext(m,m.division===div?index:undefined);maybeAdvanceTeamBracket(m);maybeCreateChampionship(m);maybeAdvanceChampionship(m);maybeAdvanceIndividualSingleElim(m);
       enforceUniqueIndividualMatches(m.division);
     }
-    let c=selectCurrentCourt(getState())||'A';let next=findNextForCourt(c,selectCurrentDivision(getState()),0);applyCourtState(c,next,false);
+    let c=selectCurrentCourt(getState())||'A';const first=findNextForCourt(c,selectCurrentDivision(getState()),0);
+    // The team pairing just played goes on before a match that is first only because of a move (#13).
+    const next=selectMatchCourts(getState())?ksmKeepOpenMatch(c,first,m):first;applyCourtState(c,next,false);
+    if(next!==first)loadScoreFromMatch(selectMatches(getState())[selectCurrentIndex(getState())]);
     renderScore();renderPools();renderProgress();renderPublic();
   });
   if(m)criticalAutoSave(`Completed match: ${m.white||m.teamWhite||'White'} vs ${m.red||m.teamRed||'Red'}`);

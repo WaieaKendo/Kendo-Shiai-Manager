@@ -1,6 +1,6 @@
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectChampionshipNodes,selectCourtActiveDivision,selectGrandChampions,selectCourtState,selectMatchCourts,selectDivisionCourts,selectPools,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes,selectTeams} from '../selectors.ts';
-import {individualMatchReady,individualMatchesInOrder,isTeamMatch,sortTeamMatches} from '../court/court-match-order.ts';
+import {individualMatchReady,individualMatchesInOrder,isTeamMatch,ksmKeepOpenMatch,sortTeamMatches} from '../court/court-match-order.ts';
 import {ksmNextCourtDivision} from '../react-bridges/court.ts';
 import {championshipLabels,firstRoundName,nextRoundFromName} from '../engine/engine-championship.ts';
 import {matchBelongsToCourt} from '../engine/engine-generation.ts';
@@ -96,7 +96,10 @@ export function courtSummaryFor(court?){
   const pending=relevant.filter(m=>!m.done);
   let current=null;
   if(div&&Number.isInteger(cs.index))current=all[cs.index]||null;
-  if(!current||current.done||!matchBelongsToCourt(current,court))current=pending[0]||null;
+  if(!current||current.done||!matchBelongsToCourt(current,court)){
+    const open=current;current=pending[0]||null;
+    if(current&&selectMatchCourts(getState()))current=all[ksmKeepOpenMatch(court,{division:div,index:all.indexOf(current)},open||undefined).index]!;
+  }
   const ordered=relevant.some(isTeamMatch)?sortTeamMatches(div).filter(m=>matchBelongsToCourt(m,court)):relevant;
   const currentPos=current?KSMEngine.matchIndexIn(ordered,current):-1; // by sync identity, not object identity (#15)
   const later=currentPos>=0?KSMEngine.matchesAfter(selectMatchCourts(getState()),div!,ordered,currentPos).filter(m=>!m.done):pending.slice(current?1:0);

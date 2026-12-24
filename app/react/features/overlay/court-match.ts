@@ -17,7 +17,7 @@
 
 import { orderedDivisions } from '../../../engine/division-lists.ts';
 import { matchIndexIn } from '../../../engine/integrity.ts';
-import { bracketNodeCourt, matchesAfter } from '../../../engine/match-courts.ts';
+import { bracketNodeCourt, keepOpenMatch, matchesAfter } from '../../../engine/match-courts.ts';
 
 export interface UpcomingMatch {
   white: string;
@@ -272,7 +272,10 @@ export function selectCourtMatch(state: State | null | undefined, court: Court):
   if (cs?.division && eliminationFinalDone(view.list(cs.division))) return null;
   const stored = cs?.division ? view.list(cs.division)[cs.index] : undefined;
   if (!cs || !cs.division || !stored || stored.done) {
-    cs = findNextForCourt(state, view, court, cs?.division || state.courtActiveDivision?.[court] || null);
+    const next = findNextForCourt(state, view, court, cs?.division || state.courtActiveDivision?.[court] || null);
+    cs = next;
+    // As courtCurrentMatch(): between two bouts of a team pairing, not on to a match moved here.
+    if (stored) cs = { ...next, index: keepOpenMatch({ ...state, allMatches: { [next.division]: view.list(next.division) } }, next.division, court, next.index, [stored]) };
   }
   const division = cs.division || '';
   const list = view.sortTeamsOnly(division);
