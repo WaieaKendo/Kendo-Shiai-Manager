@@ -53,7 +53,7 @@ def case(browser, base, problems, fmt, structure, count, move_first):
     tv = KsmApp.open_device(browser, base, 'TV', problems, app_path(tid, 'tv', 'B'))
     team = bout(b)['division']
     director.nav('overview')
-    option = director.page.evaluate("() => window.ksmMoveOptions('A')")['next']
+    option = director.page.evaluate("() => KSMTest.app.ksmMoveOptions('A')")['next']
     moved = option['white'], option['red']
     # Court B plays on until the match to move is an earlier one (a round robin).
     order = [mv.key_of(director, m) for m in n.state_of(director)['allMatches'][team]]
