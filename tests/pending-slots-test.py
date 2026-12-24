@@ -21,6 +21,8 @@ NAMES = {'Open': ['Aki', 'Ben'], 'Women': ['Cora', 'Dee'], 'Masters': ['Eli', 'F
 DIVISIONS = [{'name': d, 'format': 'Single Elimination', 'court': 'A',
               'entrants': [{'name': n, 'dojo': n + ' Dojo', 'seed': '', 'status': 'Checked'} for n in NAMES[d]]} for d in DIVS]
 
+JUNIORS = {**DIVISIONS[0], 'name': 'Juniors', 'entrants': [{'name': n, 'dojo': n + ' Dojo', 'seed': '', 'status': 'Checked'} for n in ('Gus', 'Hal')]}
+
 
 def slot(div):
     return {'name': '', 'dojo': '', 'winnerOf': div}
@@ -169,12 +171,18 @@ def nothing_decided(browser, base, app, tid, gc, payload, problems):
     card = court_card(app, 'B')
     assert not card.locator(sel('live-white-name')).count(), f'Overview, a current match that cannot start: {texts(card)}'
 
-    # Four places: SF1 Ann vs Bea, SF2 two pending places.
+    # Four divisions: SF1 Open's winner vs Women's, SF2 two pending places.
+    four = KsmApp.open_device(browser, base, 'four divisions', problems, tournament_name='Four places')
+    tid = four.create_tournament()
+    four.configure(DIVISIONS + [JUNIORS])
+    four.page.evaluate('KSMTest.app.setDraw({generated:false})')
+    gc = four.page.evaluate("KSMTest.addGrandChampion(['Open','Women','Masters','Juniors'],{court:'B',name:'Champions',format:'Single Elimination'})")
+    four.page.evaluate('KSMTest.app.generatePools({validated:true})')
+    red, white = play(four, 'Open'), play(four, 'Women')
+    four.wait_idle()
+    app, payload = four, four.payload()
     st = payload['state']
-    st['singleElimComps'][gc] = [{'name': 'Ann', 'dojo': 'X'}, {'name': 'Bea', 'dojo': 'Y'}, slot('Women'), slot('Masters')]
-    nodes = [('SF1', 'Semifinal', {'team': 1}, {'team': 2}, 0), ('SF2', 'Semifinal', {'team': 3}, {'team': 4}, 1), ('F', 'Final', {'ref': 'SF1'}, {'ref': 'SF2'}, 0)]
-    st['singleElimNodes'][gc] = [{'id': i, 'round': r, 'court': 'A', 'left': a, 'right': b, 'slot': s, 'winner': None} for i, r, a, b, s in nodes]
-    st['allMatches'][gc] = [{**st['allMatches'][gc][0], 'position': r, 'elimNodeId': i, 'bracketSlot': s} for i, r, _, _, s in nodes]
+    assert [m['elimNodeId'] for m in st['allMatches'][gc]] == ['SF1', 'SF2', 'F'], st['allMatches'][gc]
     for index, what in ((0, 'next'), (1, 'current')):
         st['courtState']['B'] = {'division': gc, 'index': index}
         load(app, payload)
@@ -182,25 +190,36 @@ def nothing_decided(browser, base, app, tid, gc, payload, problems):
         app.wait_idle()
         if what == 'next':
             tv = on_display(browser, base, tid, 'tv', 'tv-upcoming', problems, lambda page: [page.locator(sel(f'tv-upcoming-{side}')).first.text_content() for side in ('white', 'red')])
-            assert tv == ['Winner of Masters', 'Winner of Women'], f'tv, next: {tv}'
+            assert tv == ['Winner of Juniors', 'Winner of Masters'], f'tv, next: {tv}'
             over = on_display(browser, base, tid, 'overlay', 'overlay-next', problems, lambda page: page.locator(sel('overlay-next')).text_content())
-            assert over == 'Next: Winner of Masters vs Winner of Women', f'overlay, next: {over}'
+            assert over == 'Next: Winner of Juniors vs Winner of Masters', f'overlay, next: {over}'
         else:
             tv = on_display(browser, base, tid, 'tv', 'tv-current-match', problems, lambda page: [texts(page.locator(sel(f'tv-{side}-name'))) for side in ('white', 'red')])
-            assert tv == [['Bea'], ['Ann']], f'tv: the current match is the one that can start: {tv}'
+            assert tv == [[white], [red]], f'tv: the current match is the one that can start: {tv}'
             over = on_display(browser, base, tid, 'overlay', 'overlay-bar', problems, lambda page: [page.locator(sel(f'overlay-{side}-name')).text_content() for side in ('white', 'red')])
-            assert over == ['Bea', 'Ann'], f'overlay: the current match is the one that can start: {over}'
+            assert over == [white, red], f'overlay: the current match is the one that can start: {over}'
+    four.close()
 
 
 def a_bye(app, gc, payload):
-    """A filled place against a No Show advances; reopened, its bye is taken back."""
-    with_pending_draw(payload, gc)['state']['singleElimComps'][gc][1] = None
+    """A filled place against a No Show advances; reopened, its bye is taken back. (#210: only a started draw keeps a
+    bye its sources do not have; an unstarted one is drawn again.)"""
+    load(app, with_pending_draw(payload, gc))
+    play(app, 'Open'); play(app, 'Women')
+    app.page.evaluate("()=>{KSMTest.prepareCourt('B');KSMTest.app.point('W','M');KSMTest.app.chooseCourt('A');}")
+    payload = app.payload()
+    st = payload['state']
+    st['singleElimComps'][gc].append(None)
+    first, final = st['singleElimNodes'][gc]
+    st['singleElimNodes'][gc] = [first, {**final, 'id': 'SF2', 'round': 'Semifinal', 'left': {'team': 3}, 'right': {'team': 4}, 'slot': 1}, {**final, 'right': {'ref': 'SF2'}}]
+    sf, f = st['allMatches'][gc]
+    st['allMatches'][gc] = [sf, {**f, 'position': 'Semifinal', 'elimNodeId': 'SF2', 'bracketSlot': 1}, f]
     load(app, payload)
     advanced = lambda: [(n.get('winner') or {}).get('name') for n in state(app)['singleElimNodes'][gc]]
-    winner = play(app, 'Open')
-    assert advanced() == [winner, None] and bouts(app, gc)['F'][0] == winner, f'bye: {advanced()} {bouts(app, gc)}'
-    reopen(app, 'Open')
-    assert advanced() == [None, None] and bouts(app, gc)['F'] == ['', '', False], f'bye taken back: {advanced()} {bouts(app, gc)}'
+    winner = play(app, 'Masters')
+    assert advanced() == [None, winner, None] and bouts(app, gc)['F'][1] == winner, f'bye: {advanced()} {bouts(app, gc)}'
+    reopen(app, 'Masters')
+    assert advanced() == [None, None, None] and bouts(app, gc)['F'] == ['', '', False], f'bye taken back: {advanced()} {bouts(app, gc)}'
 
 
 def source_switched_off(app, gc, payload):

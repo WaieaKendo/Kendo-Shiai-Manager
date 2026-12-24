@@ -67,9 +67,9 @@ def bouts(app, gc):
     return {m['elimNodeId']: m for m in app.page.evaluate('id=>KSMTest.payload().state.allMatches[id]||[]', gc)}
 
 
-def local_app(browser, divisions, problems):
+def local_app(browser, divisions, problems, query=''):
     page = browser.new_page(viewport={'width': 1280, 'height': 900})
-    app = KsmApp.local(page, problems=problems)
+    app = KsmApp.local(page, problems=problems, query=query)
     app.expect_dialog('Create Staff password')
     app.configure(divisions)
     page.evaluate('KSMTest.app.setDraw({generated:false})')
@@ -335,7 +335,7 @@ def court_readiness_case(browser):
 def waiting_wording_case(browser):
     """#210: what the court, queue, Overview, Live Scores, TV and Setup say while the grand champion waits."""
     problems = []
-    app = local_app(browser, ON_A, problems)
+    app = local_app(browser, ON_A, problems, query='?court=B')  # its TV shows Court B
     page = app.page
     bracket_gc(app, ['Open', 'Women', 'Masters'])
     decide(app, 'Open')
