@@ -374,7 +374,9 @@ function ksmLineupReplayRefusal(entry?,localState?,rebasedState?,written=ksmLine
   }
   return null;
 }
-function ksmNoteLineupsRefused(refused?){
+export function ksmLineupPairings(entry?,targetState?){return []}
+export function ksmLineupRedoRefusal(entry?,undoLog?,targetState?){return null}
+export function ksmNoteLineupsRefused(refused?){
   if(!refused?.length)return;
   const message=[...new Set(refused)].join(' ');
   writeCloudDiagnosticsState({stage:'Lineup not applied',lineupRefused:[...new Set(refused)]});
