@@ -1,6 +1,7 @@
 // The Overview's input, computed here from the legacy app (was app/js/39-react-overview.js).
 // Same output as the legacy builders gave, which tests/golden/overview/*.json pin; text goes
 // through ksmText()/ksmDivisionName() as before. Legacy is read only through shared/legacy.ts.
+import { hasWinnerSlots, sideLabelGeneric } from '../../../engine/single-elim.ts';
 import { legacy, setupSetting } from '../../shared/legacy.ts';
 import { LIVE_SCORES_EVENT } from '../live-scores/live-scores-model.ts';
 import { ksmLiveScoresCourt, ksmPendingSide } from '../live-scores/publish.ts';
@@ -17,11 +18,18 @@ interface OverviewWindow {
 
 const overviewWindow = (): OverviewWindow => window as unknown as OverviewWindow;
 
+/** The label of a side not known yet: 'Winner of <division>', and in a bracket with such places (#210) also 'Winner SF1'; else ''. */
+function waitingSide(m: Match, side: 'white' | 'red'): string {
+  const s = legacy('ksmLegacyState')(), comps = s.singleElimComps?.[m.division], nodes = s.singleElimNodes?.[m.division] || [];
+  const node = hasWinnerSlots(comps) ? nodes.find(n => n.id === m.elimNodeId) : undefined, source = side === 'white' ? node?.right : node?.left;
+  return ksmPendingSide(m, side) || (source?.ref ? sideLabelGeneric(source, comps || [], nodes) : '');
+}
+
 /** directorMatchRow(label, m)'s match: null draws "No match scheduled". */
 export function ksmOverviewMatch(m: Match | null | undefined): OverviewMatchInput | null {
   if (!m) return null;
   const text = legacy('ksmText');
-  const out: OverviewMatchInput = { white: text(m.white || ksmPendingSide(m, 'white') || '—'), red: text(m.red || ksmPendingSide(m, 'red') || '—') };
+  const out: OverviewMatchInput = { white: text(m.white || waitingSide(m, 'white') || '—'), red: text(m.red || waitingSide(m, 'red') || '—') };
   // #209: a match from the court's next division, or an undrawn grand champion's placeholder (courtSummaryFor()).
   const ahead = m as Match & { lookaheadDivision?: string; lookaheadNote?: string };
   if (ahead.lookaheadDivision) out.division = text(ahead.lookaheadDivision);
