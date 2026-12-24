@@ -20,7 +20,6 @@ Release 4.1.0 before the spring tournament.
 5. #119 Center court for finals. Needs #13.
 6. #218 Bracket tree view (one layout shared with #217 and #63)
 7. #184 Replay a real tournament day
-8. #214 Instant TV updates from a court tab
 
 ## 4.1.0, not yet ordered
 
@@ -50,3 +49,4 @@ Release 4.1.0 before the spring tournament.
 - [x] #285 Redo of an undone lineup change can overwrite another device's lineup
 - [x] #211 Team match time
 - [x] #41 Stream overlay UI pass
+- [x] #214 Instant TV updates from a court tab in the same browser

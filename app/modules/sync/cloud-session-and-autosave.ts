@@ -10,6 +10,7 @@ import {replaceable} from '../replaceable.ts';
 import {ksmStartupHasCache,ksmStartupLoadFailed} from '../session/tournament-switcher.ts';
 import {ksmApplyingRemoteSnapshot,ksmCloudTimer,ksmFileReplace,ksmLastSuccessfulSaveAt,ksmQueuedSaveRetryTimer,ksmSaveTimer,mergeQueuedStaffWork,saveTournamentToCloudWithReason,scheduleCloudSave,setKsmCloudTimer,setKsmQueuedSaveRetryTimer,setKsmSaveStatusMode,setKsmSaveTimer,showKsmToast} from './cloud-realtime-save-and-load.ts';
 import {KSM_AUTOSAVE_CLOUD_ID,KSM_CLOUD_RECOVERY_KEY,KSM_CLOUD_SESSION_KEY,KSM_SAVE_KEY,applyCourtSides,cloudBaseFor,ksmParkedWork,ksmRestoreRecoveries,noteLocalMutation} from './sync-state-and-rebase.ts';
+import {ksmTvShowsLocalCopy} from './local-tv.ts';
 import {KSM_TAB_ID,ksmAdoptOrphanOutbox,ksmOutboxKey,ksmPeekOrphanOutbox,ksmReadOutboxKey,ksmReleaseAdoptedOutbox} from './two-tabs.ts';
 import {ksmPendingRestoreMark} from './undo-regenerate.ts';
 import * as KSMEngine from '../../engine/index.ts';
@@ -150,7 +151,8 @@ export function ksmStoreAutosave(payload?,id=cloudSession.tournamentId){
   localStorage.setItem(KSM_AUTOSAVE_CLOUD_ID,id||'');
   localStorage.setItem(KSM_SAVE_KEY,JSON.stringify(payload));
 }
-export function markLocalSave(reason='Local autosave'){try{ksmStoreAutosave(tournamentPayload());return true}catch(err){console.warn('Local save failed',err);setKsmSaveStatusMode('error');renderPersistentSaveStatus();return false}}
+// #214: a TV showing a court tab's unsaved copy never stores it.
+export function markLocalSave(reason='Local autosave'){if(ksmTvShowsLocalCopy())return true;try{ksmStoreAutosave(tournamentPayload());return true}catch(err){console.warn('Local save failed',err);setKsmSaveStatusMode('error');renderPersistentSaveStatus();return false}}
 export function autoSaveTournament(reason='Autosave'){if(ksmFileReplace){if(!ksmApplyingRemoteSnapshot&&!isReadOnlySession())scheduleCloudSave(reason);return}if((document.body.classList.contains('ksm-home')&&!cloudSession.tournamentId&&!v316StaffPassword())||(ksmStartupLoadFailed&&!ksmStartupHasCache))return;if(!markLocalSave(reason))return;if(!ksmApplyingRemoteSnapshot&&!isReadOnlySession())scheduleCloudSave(reason)}
 export async function saveNow(){
   if(ksmStartupLoadFailed&&!ksmStartupHasCache)return;
