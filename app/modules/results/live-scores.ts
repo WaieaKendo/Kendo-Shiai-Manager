@@ -4,6 +4,7 @@ import {isTeamMatch,sortIndividualDivisionMatches,sortTeamMatches} from '../cour
 import {teamSideLabel} from '../court/court-queue-and-views.ts';
 import {championshipLabels,firstRoundName,previousRoundName,sourceLabelForRound} from '../engine/engine-championship.ts';
 import {matchBelongsToCourt} from '../engine/engine-generation.ts';
+import {ksmNodeCourt} from '../engine/engine-pools.ts';
 import {sideLabelGeneric} from '../engine/engine-single-elim.ts';
 import * as KSMEngine from '../../engine/index.ts';
 import {ksmLinkParams} from '../links/path-urls.ts';
@@ -50,7 +51,7 @@ function tvTeamNodeEntries(court?,current?){
   }
   nodes.forEach((node,nodeIndex)=>{
     if(nodeIndex<=currentNodeIndex||node.winner)return;
-    const nodeCourt=String(node.court||'').toUpperCase();
+    const nodeCourt=String(ksmNodeCourt(div,'team',node)||'').toUpperCase();
     if(nodeCourt&&nodeCourt!=='BOTH'&&nodeCourt!==court)return;
     const matches=all.filter(m=>isTeamMatch(m)&&m.teamNodeId===node.id&&!m.done);
     const m=matches[0];

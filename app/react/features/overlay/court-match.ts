@@ -17,6 +17,7 @@
 
 import { orderedDivisions } from '../../../engine/division-lists.ts';
 import { matchIndexIn } from '../../../engine/integrity.ts';
+import { bracketNodeCourt } from '../../../engine/match-courts.ts';
 
 export interface UpcomingMatch {
   white: string;
@@ -221,7 +222,7 @@ function teamNodeEntries(state: State, court: Court, current: Match): { key: str
   const seen = new Set<string>();
   nodes.forEach((node, i) => {
     if (i <= currentNode || node.winner) return;
-    const nodeCourt = String(node.court || '').toUpperCase();
+    const nodeCourt = String(bracketNodeCourt(state, division, 'team', node) || '').toUpperCase();
     if (nodeCourt && nodeCourt !== 'BOTH' && nodeCourt !== court) return;
     const m = all.find(x => isTeamMatch(x) && x.teamNodeId === node.id && !x.done);
     const white = m ? (m.teamWhite || m.wdojo || teamSideLabel(state, node.right, division)) : teamSideLabel(state, node.right, division);

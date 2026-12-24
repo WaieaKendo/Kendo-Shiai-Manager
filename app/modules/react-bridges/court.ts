@@ -1,5 +1,5 @@
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectChampionshipNodes,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectDivisionCourts,selectDivisionOrder,selectDivisions,selectScore,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes} from '../selectors.ts';
+import {selectAllMatches,selectChampionshipNodes,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectDivisionOrder,selectDivisions,selectScore,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes} from '../selectors.ts';
 import {individualMatchReady,isTeamMatch} from '../court/court-match-order.ts';
 import {SINGLE_ELIM_CONTEXT_LAYOUTS} from '../court/court-queue-and-context.ts';
 import {activeScoreArrays,isScoringMatch,teamSideLabel} from '../court/court-queue-and-views.ts';
@@ -9,7 +9,7 @@ import {bracketProblemTextFor} from '../engine/bracket-problems.ts';
 import {canReopenMatch} from '../commands/bracket.ts';
 /** #215: the bracket node a row can reopen, or undefined (not staff, not finished, not an individual bracket). */
 const reopenFor=(div:string,nodeId?:string)=>nodeId&&canReopenMatch(div,nodeId)?{div,nodeId}:undefined;
-import {divisionCourtMode,isTeamDivision} from '../engine/engine-pools.ts';
+import {isTeamDivision,ksmDivisionOnCourt,ksmNodeCourt,ksmSplitPresentation} from '../engine/engine-pools.ts';
 import {winnerOf} from '../engine/engine-result-integrity.ts';
 import {sideLabelGeneric,specificMatchSideLabel} from '../engine/engine-single-elim.ts';
 import {isTeamRoundRobinDivision,teamPairIds,teamPairSummary,teamRoundRobinPairResolved,teamRoundRobinProgress,teamStandings} from '../engine/engine-standings-and-tiebreaks.ts';
@@ -120,7 +120,7 @@ export function ksmDivisionCompleteInput(div?,complete?){
 // such as the team event; the divisions on this court, split ones and a team event on both).
 export function ksmCourtDivisionList(court?){
   const all=KSMEngine.orderedDivisions([...new Set([...selectDivisions(getState()),...ksmTeamDivisions().filter(d=>selectAllMatches(getState())?.[d.id]).map(d=>d.id),...Object.keys(selectAllMatches(getState())||{})])].filter(Boolean),selectDivisionOrder(getState()));
-  return all.filter(d=>{const c=selectDivisionCourts(getState())[d]||'A';return c===court||c==='split'||(isTeamDivision(d)&&(selectDivisionCourts(getState())[d]||'Both')==='Both')});
+  return all.filter(d=>ksmDivisionOnCourt(d,court));
 }
 // A division has a match ready to play on the court (as findNextForCourt() picks one): generated,
 // not finished, and not waiting for the other court.
@@ -169,7 +169,8 @@ export function ksmPlaceholderRow(white?,red?,status='awaiting',compact=false,co
 function ksmRowCourts(div?,wanted?){
   const of=match=>matchBelongsToCourt(match,'A')?'A':matchBelongsToCourt(match,'B')?'B':undefined;
   const split=!!wanted&&new Set((selectAllMatches(getState())?.[div]||[]).map(of).filter(Boolean)).size>1;
-  return (match?,node?)=>!split||(node&&(!node.left||!node.right))?undefined:match?of(match):node?.court;
+  const kind=selectSingleElimNodes(getState())?.[div]?.length?'elim':selectTeamBracketNodes(getState())?.[div]?.length?'team':'champ';
+  return (match?,node?)=>!split||(node&&(!node.left||!node.right))?undefined:match?of(match):node?ksmNodeCourt(div,kind,node):undefined;
 }
 // A first-round championship slot before its match exists (bracketHtml(), 28-, removed).
 function ksmSeedPlaceholderRow(div?,pair?,court?){
@@ -306,7 +307,7 @@ export function ksmPoolStandingRows(div?,poolLabel?){
 }
 // renderSingleElimContext() (the 32- wrapper around 24-, removed).
 export function ksmSingleElimContext(div?){
-  if(divisionCourtMode(div)==='split'){
+  if(ksmSplitPresentation(div)){
     // splitTemplateContextHtml() (32-, removed)
     const nodes=selectSingleElimNodes(getState())?.[div]||[];
     if(!nodes.length)return {kind:'message',text:'Single-elimination bracket will appear after generation.'};
