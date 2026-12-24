@@ -17,7 +17,8 @@ const VALID_ROLES = new Set(['spectator', 'staff']);
 // device and is sent after the page is reloaded. Raise both numbers together when the format changes.
 // #86: 3 = grand champion rows and their derived draws (an app of #95's era would show a draw as
 // "gc:…", offer to regenerate it and never refill it).
-const MIN_CLIENT_SCHEMA = 3;
+// #210: 4 = a grand champion bracket is drawn before its divisions are decided (an older app would remove that draw).
+const MIN_CLIENT_SCHEMA = 4;
 function outdatedClient(request) {
   if (Number(request.headers.get('x-ksm-client-schema') || 0) >= MIN_CLIENT_SCHEMA) return null;
   return json({ error: 'This device runs an older version of Kendo Shiai Manager. Reload the page to update it, then save again.', code: 'client-outdated' }, 426);
