@@ -208,9 +208,9 @@ export function withTeamCourt(s: TournamentSliceState): TournamentSliceState {
 
 /**
  * The division lists a division action sets: each key it names gets that value (the five `state` fields of PR 9; a
- * rename's `competitors` too, PR 10; its `grandChampions`, PR 11; the courts' divisions, PR 13a).
+ * rename's `competitors` too, PR 10; its `grandChampions`, PR 11; the courts' divisions, PR 13a; a move's `teamDivisions`, #200).
  */
-export type DivisionLists = Partial<Pick<TournamentSliceState, 'divisions' | 'divisionTypes' | 'divisionCourts' | 'hiddenPresets' | 'divisionOrder' | 'divisionRenames' | 'competitors' | 'grandChampions'
+export type DivisionLists = Partial<Pick<TournamentSliceState, 'divisions' | 'divisionTypes' | 'divisionCourts' | 'hiddenPresets' | 'divisionOrder' | 'divisionRenames' | 'competitors' | 'grandChampions' | 'teamDivisions'
   | 'courtState' | 'courtActiveDivision'>>;
 /** The people lists a bulk or team division action sets (PR 10): each key it names gets that value. */
 export type PeopleLists = Partial<Pick<TournamentSliceState, PeopleKey | 'teamDivisions'>>;

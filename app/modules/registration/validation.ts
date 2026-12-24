@@ -1,5 +1,6 @@
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectCompetitors,selectDivisionCourts,selectDivisionTypes,selectDivisions,selectExhibitions,selectGenerated} from '../selectors.ts';
+import {ksmIndividualDivisions} from '../setup/divisions-store.ts';
 import {generatePools} from '../engine/engine-generation.ts';
 import {eligibleIndividuals,eligibleTeams,isTeamDivision} from '../engine/engine-pools.ts';
 import {ksmRenderTournamentStatus} from '../react-bridges/registration.ts';
@@ -14,7 +15,7 @@ function validationIssue(severity?,code?,divisionId?,message?,suggestedAction=''
   }
 export function validateTournament(options:{division?:string}={}){
   let issues=[],target=options.division||null;
-  let divisions=target?(isTeamDivision(target)?[]:[target]):selectDivisions(getState()).filter(d=>eligibleIndividuals(d).length||selectCompetitors(getState()).some(c=>c.division===d));
+  let divisions=target?(isTeamDivision(target)?[]:[target]):ksmIndividualDivisions().filter(d=>eligibleIndividuals(d).length||selectCompetitors(getState()).some(c=>c.division===d));
   let seenNames=new Map();
   selectCompetitors(getState()).forEach((c,i)=>{
     if(target&&c.division!==target)return;

@@ -11,11 +11,11 @@ import {ksmConfirmNoShow,ksmRenderExhibitions,ksmRenderRegistration,ksmRenderTea
 import {ksmCloseShellDialog,ksmContinueRegenerateDivision,ksmOpenRegenerateDialog} from '../react-bridges/shell.ts';
 import {ksmDefaultTeamDivisionId,ksmNewTeamIdentity,ksmNewTeamRows,ksmSetTeamCourt,ksmTeamDivision,ksmTeamSettings} from './team-divisions.ts';
 import {renderTournamentStatus} from './validation.ts';
-import {ksmOfferDivision,ksmReplaceDivisions} from '../setup/divisions-store.ts';
+import {ksmIndividualDivisions,ksmOfferDivision,ksmReplaceDivisions} from '../setup/divisions-store.ts';
 import {ksmAddPeople,ksmCyclePersonStatus,ksmLoadPeople,ksmUpdatePerson} from './people-store.ts';
 import * as KSMEngine from '../../engine/index.ts';
 // #15 PR 10: the people are store data (app/modules/registration/people-store.js): each write below is one action.
-export function addRow(n=1){ksmAddPeople('competitor',Array.from({length:Math.max(0,n)},()=>({name:'',dojo:'',division:selectDivisions(getState())[0]||'',seed:'',status:'Registered'})));if(window.regFilter)regFilter.value='';renderReg()}
+export function addRow(n=1){ksmAddPeople('competitor',Array.from({length:Math.max(0,n)},()=>({name:'',dojo:'',division:ksmIndividualDivisions()[0]||'',seed:'',status:'Registered'})));if(window.regFilter)regFilter.value='';renderReg()}
 // A new team's row is built as before (its team division may run the load-time migration first), then added.
 const newTeamRow=(fields:Record<string,unknown>)=>({team:'',division:'Team Tournament',id:ksmNewTeamIdentity(),teamDivisionId:ksmDefaultTeamDivisionId(),type:ksmTeamSettings().teamFormat,...fields});
 export function addTeamRow(n=1){ksmAddPeople('team',Array.from({length:Math.max(0,n)},()=>newTeamRow({senpo:'',jiho:'',chuken:'',fukusho:'',taisho:'',status:'Registered'})));if(window.teamFilter)teamFilter.value='';renderTeams()}
@@ -64,7 +64,7 @@ export function loadTeamSamples(){if(selectTeams(getState()).length&&!confirm('R
 export function loadFullTournament(){
   if((selectCompetitors(getState()).length||selectTeams(getState()).length)&&!confirm('Replace the divisions, competitors and teams with the sample tournament?'))return;
   // The standard divisions with their formats and courts (one action); the team court's entry stays the Setup's.
-  ksmReplaceDivisions(DIVISION_PRESETS.map(x=>x[0]),Object.fromEntries(DIVISION_PRESETS.map(([d,f])=>[d,f])),Object.fromEntries(DIVISION_PRESETS.map(([d,,c])=>[d,c])));ksmSetTeamCourt(ksmSetting('teamCourt'));
+  ksmReplaceDivisions(DIVISION_PRESETS.map(x=>x[0]),Object.fromEntries(DIVISION_PRESETS.map(([d,f])=>[d,f])),Object.fromEntries(DIVISION_PRESETS.map(([d,,c])=>[d,c])),{resetOrder:true});ksmSetTeamCourt(ksmSetting('teamCourt'));
   const dojos=['Aiea Taiheiji','Waipahu Seibukan','Honolulu Myohoji','Mililani','Maui','Kailua','Hilo','Kauai','Manoa','Palolo'];
   const first=['Riku','Hana','Mika','Emi','Yui','Aiko','Mai','Sora','Ken','Daichi','Ren','Haruto','Kaito','Yuna','Mei','Akira','Naoki','Takumi','Satoshi','Kei','Nori','Yoshi','Taro','Hiro','Aya','Mina','Noa','Kai','Leo','Ema','Mao','Rena','Kota','Sena','Rei','Shun','Yuto','Nana','Mio','Asa','Ryo','Koki','Sho','Kazu','Miki','Sara','Toma','Haru','Yuki','Kenta'];
   const last=['Tanaka','Sato','Ito','Nakamura','Watanabe','Kimura','Kobayashi','Yamamoto','Suzuki','Mori','Fujimoto','Takahashi','Kondo','Matsuda','Inoue','Hayashi','Oda','Miura','Kato','Shimizu','Ishikawa','Okada','Goto','Higa','Uehara','Arakaki','Nishimura','Tamura','Yoshida','Maeda'];

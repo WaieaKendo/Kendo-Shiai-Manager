@@ -129,3 +129,62 @@ test('the table follows the state it is given (a later state shows the later div
   assert.equal(before.rows.filter(r => r.enabled).length, 3);
   assert.equal(after.rows.filter(r => r.enabled).length, 1);
 });
+
+// ---- #200 part 2: team events are rows of the table, in the combined running order ----
+// A team row: { kind: 'team', division: <team division id>, name, enabled: true, custom: false, move }.
+const teamEvent = (id, order, name = id) => ({ id, name, order, teamFormat: '3-Person Team', teamTournamentFormat: 'Single Elimination', court: 'A', awardMode: 'top2' });
+function teamWindow({ state = {}, teamEnabled = 'Enabled', drawn } = {}) {
+  const win = fakeWindow({ drawn, state: { teamDivisions: [teamEvent('t1', 0, 'Team Event')], settings: { teamEnabled }, ...state } });
+  win.KSMStore = fakeSettingsStore(key => (key === 'teamEnabled' ? teamEnabled : undefined));
+  win.tournamentSettings = () => ({ teamEnabled });
+  win.ksmTeamDivisions = () => [...(S.teamDivisions || [])].sort((a, b) => a.order - b.order);
+  win.isReadOnlySession = () => false;
+  return win;
+}
+const ids = input => input.rows.map(r => r.division);
+const moves = input => input.rows.map(r => r.move && [r.move.up, r.move.down]);
+
+test('a team event is a row after the individual divisions and before the switched-off ones, even with no team entered', () => {
+  teamWindow({ state: { divisions: ['Yonenbu', 'Seinenbu'] } });
+  const input = divisionsData();
+  assert.deepEqual(ids(input), ['Yonenbu', 'Seinenbu', 't1', 'Shonenbu']);
+  const row = input.rows[2];
+  assert.equal(row.kind, 'team');
+  assert.equal(row.name, 'Team Event');
+  assert.equal(row.enabled, true);
+  assert.equal(row.custom, false);
+  assert.deepEqual(moves(input), [[false, true], [true, true], [true, false], null]);
+  assert.ok(input.rows.filter(r => r !== row).every(r => !('kind' in r)), 'individual rows are as before');
+});
+
+test('the saved order puts a team event first, in the middle or last; a division it does not name comes last', () => {
+  for (const order of [['t1', ...PRESETS], ['Yonenbu', 't1', 'Shonenbu', 'Seinenbu'], [...PRESETS, 't1']]) {
+    teamWindow({ state: { divisionOrder: order } });
+    assert.deepEqual(ids(divisionsData()), order);
+  }
+  teamWindow({ state: { divisions: [...PRESETS, 'New'], divisionTypes: { New: 'Round Robin' }, divisionOrder: ['gone', ...PRESETS, 't1'] } });
+  assert.deepEqual(ids(divisionsData()), [...PRESETS, 't1', 'New']);
+});
+
+test('two team events follow their `order`', () => {
+  teamWindow({ state: { teamDivisions: [teamEvent('t1', 1), teamEvent('t2', 0)] } });
+  assert.deepEqual(ids(divisionsData()), [...PRESETS, 't2', 't1']);
+});
+
+test('Teams disabled: an undrawn team event is hidden and the move buttons skip it; a drawn one stays', () => {
+  const order = ['t1', ...PRESETS];
+  teamWindow({ teamEnabled: 'Disabled', state: { divisionOrder: order } });
+  let input = divisionsData();
+  assert.deepEqual(ids(input), PRESETS);
+  assert.deepEqual(moves(input), [[false, true], [true, true], [true, false]]);
+  teamWindow({ teamEnabled: 'Disabled', drawn: { t1: [{}] }, state: { divisionOrder: order } });
+  input = divisionsData();
+  assert.deepEqual(ids(input), order);
+});
+
+test('an individual division with a team event\'s id is listed once, as the individual row', () => {
+  teamWindow({ state: { divisions: ['Team Tournament'], divisionTypes: {}, teamDivisions: [teamEvent('Team Tournament', 0)] }, });
+  const rows = divisionsData().rows.filter(r => r.division === 'Team Tournament');
+  assert.equal(rows.length, 1);
+  assert.ok(!rows[0].kind);
+});
