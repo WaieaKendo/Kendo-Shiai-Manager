@@ -50,7 +50,7 @@ import {ksmDivisionPresetNames,ksmDivisionRemoveBlocked,ksmDivisionRenameBlocked
 import {ksmCanDeleteTournament,ksmCloseCloudModal,ksmCloseShellDialog,ksmCloudModalOpen,ksmConfirmDeleteTournament,ksmConfirmValidation,ksmContinueRegenerateDivision,ksmNavActive,ksmNavMenuStyle,ksmNavOpenMenu,ksmOpenCloudModal,ksmOpenDeleteTournament,ksmOpenDiagnostics,ksmOpenFileLoadModal,ksmOpenRegenerateDialog,ksmOpenTournamentAccess,ksmPersistentSaveStatusText,ksmPublishHeader,ksmRegeneratePoolDivision,ksmRenderConnectionStatus,ksmRenderPresence,ksmRenderSaveStatus,ksmRenderSessionRole,ksmSetActiveNav,ksmSetFusenOpen,ksmSetTestTools,ksmShellDialogs,ksmShellDialogsState,ksmShellHeaderState,ksmShowValidationDialog,ksmToggleTestTools,setKsmForgotTournament} from './modules/react-bridges/shell.ts';
 import {ksmLegacyCloudSession,ksmLegacyState} from './modules/react-bridges/state-bridge.ts';
 import {ksmRenderTv} from './modules/react-bridges/tv.ts';
-import {ksmAddGrandChampion,ksmDecideGrandChampion,ksmGrandChampion,ksmGrandChampionChoose,ksmGrandChampions,ksmMoveGrandChampion,ksmOpenGrandChampionWithdraw,ksmRemoveGrandChampion,ksmSwapGrandChampionSources,ksmSyncGrandChampions,ksmToggleGrandChampionSource,ksmUpdateGrandChampion} from './modules/registration/grand-champion.ts';
+import {ksmAddGrandChampion,ksmDecideGrandChampion,ksmGrandChampion,ksmGrandChampionChoose,ksmGrandChampionWaiting,ksmGrandChampions,ksmMoveGrandChampion,ksmOpenGrandChampionWithdraw,ksmRemoveGrandChampion,ksmSwapGrandChampionSources,ksmSyncGrandChampions,ksmToggleGrandChampionSource,ksmUpdateGrandChampion} from './modules/registration/grand-champion.ts';
 import {addAutoTeam,addExhibitionRow,addRow,addTeamRow,clearCompetitors,clearExhibitions,clearTeams,closeManagementModal,continueRegenerateDivision,cycleCompetitorStatus,cycleTeamStatus,loadFullTournament,loadSamples,loadTeamSamples,openRegenerateDivisionDialog,renderExhibitions,renderReg,renderTeams} from './modules/registration/registration.ts';
 import {ksmAddTeamDivision,ksmAssignTeamDivision,ksmDivisionName,ksmMoveTeamDivision,ksmNewTeamRows,ksmRemoveTeamDivision,ksmRenderTeamDivisions,ksmSetTeamCourt,ksmTeamDivisions,ksmTeamSettings,ksmUpdateTeamDivision} from './modules/registration/team-divisions.ts';
 import {renderTournamentStatus,requestTournamentGeneration,validateTournament} from './modules/registration/validation.ts';
@@ -208,7 +208,7 @@ Object.assign(window, {
   // app/modules/react-bridges/state-bridge.js
   ksmLegacyCloudSession, ksmLegacyState,
   // app/modules/registration/grand-champion.js
-  ksmAddGrandChampion, ksmDecideGrandChampion, ksmGrandChampion, ksmGrandChampionChoose, ksmGrandChampions, ksmMoveGrandChampion,
+  ksmAddGrandChampion, ksmDecideGrandChampion, ksmGrandChampion, ksmGrandChampionChoose, ksmGrandChampionWaiting, ksmGrandChampions, ksmMoveGrandChampion,
   ksmOpenGrandChampionWithdraw, ksmRemoveGrandChampion, ksmSwapGrandChampionSources, ksmToggleGrandChampionSource, ksmUpdateGrandChampion,
   // app/modules/setup/division-setup.js
   saveSetup, addCustomDivision, renderDivisionSetup, setDivisionFormat, syncSetupHeader, toggleDivision,

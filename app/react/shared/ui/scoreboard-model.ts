@@ -35,6 +35,8 @@ export interface ScoreboardInput {
   score: ActiveScore;
   /** Only for a team playoff (m.type === 'teamPlayoff'). */
   representatives: Record<Side, RepresentativeInput> | null;
+  /** #210: no match is open because the grand champion waits: "Waiting for Women". */
+  waiting?: string;
 }
 
 export interface RepresentativeView {
@@ -65,6 +67,8 @@ export interface ScoreboardView {
   rule?: string;
   /** #38: shown in the match area while a winner-required bout is tied ("Encho — winner needed"). */
   encho?: string;
+  /** #210: why there is no match on the court ("Waiting for Women"). */
+  waiting?: string;
 }
 
 /** #38: the match-area label for a tied bout that needs a winner. */
@@ -111,7 +115,7 @@ export function representativeView(rep: RepresentativeInput): RepresentativeView
 
 export function scoreboardView(input: ScoreboardInput): ScoreboardView {
   const m = input.match;
-  if (!m) return { white: EMPTY_SIDE, red: EMPTY_SIDE };
+  if (!m) return { white: EMPTY_SIDE, red: EMPTY_SIDE, ...(input.waiting ? { waiting: input.waiting } : {}) };
   const reps = m.type === 'teamPlayoff' ? input.representatives : null;
   const side = (s: Side): SideView => {
     const w = s === 'W';

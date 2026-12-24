@@ -1,5 +1,5 @@
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectBrackets,selectCourtActiveDivision,selectCourtState,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectDivisionCourts,selectDivisions,selectMatchCourts,selectMatches,selectPoolViewDivision,selectTeamBracketNodes} from '../selectors.ts';
+import {selectAllMatches,selectBrackets,selectCourtActiveDivision,selectCourtState,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectDivisionCourts,selectDivisions,selectMatchCourts,selectMatches,selectPoolViewDivision,selectSingleElimComps,selectTeamBracketNodes} from '../selectors.ts';
 import {ksmClearHistory,ksmEmptyScore,ksmSetCurrentCourt,ksmSetPoolViewDivision,ksmSetPublicCourt,ksmSetScore,ksmShowDivision,ksmShowMatch} from '../device-actions.ts';
 import {ksmDefaultDivisionCourts,ksmInRunningOrder} from '../setup/divisions-store.ts';
 import {loadScoreFromMatch} from './court-scoring-and-history.ts';
@@ -87,6 +87,9 @@ export function findNextForCourt(court?,preferredDiv=null,startIndex=0){
   // are, so their match lists are not re-sorted or replaced (#177 review). They could not be found here anyway.
   let divs=ksmInRunningOrder(Object.keys(selectAllMatches(getState())||{}).filter(d=>d&&(selectAllMatches(getState())[d]||[]).some(m=>matchBelongsToCourt(m,court))));
   for(let d of divs){let found=firstForDivision(d);if(found.index < (selectAllMatches(getState())[d]||[]).length)return found;}
+  // Only a grand champion that waits for its divisions is left here (#210): the court is on it, with no match open yet.
+  const left=divs.filter(d=>selectAllMatches(getState())[d].some(m=>!m.done&&matchBelongsToCourt(m,court)));
+  if(left.length&&left.every(d=>KSMEngine.hasWinnerSlots(selectSingleElimComps(getState())?.[d])))return firstForDivision(left[0]);
   return {division:selectCurrentDivision(getState()),index:(selectAllMatches(getState())[selectCurrentDivision(getState())]||[]).length};
 }
 /**

@@ -23,7 +23,9 @@ export function teamSideLabel(side,div){
 export function courtCurrentMatch(court){
   let cs=selectCourtState(getState())?.[court];
   if(cs&&cs.division&&eliminationFinalDone(cs.division))return null;
-  if(!cs || !cs.division || !(selectAllMatches(getState())[cs.division]||[])[cs.index] || (selectAllMatches(getState())[cs.division]||[])[cs.index]?.done){
+  const at=cs?.division?(selectAllMatches(getState())[cs.division]||[])[cs.index]:null;
+  // Not on a bout that cannot start either (#210): its division was reopened while the court had it open.
+  if(!cs || !cs.division || !at || at.done || KSMEngine.waitsForPlayers(at)){
     const open=selectMatchCourts(getState())?ksmPointerMatch(court):undefined;
     cs=findNextForCourt(court,cs?.division||selectCourtActiveDivision(getState())?.[court]||null,cs?.index||0);
     if(open)cs=ksmKeepOpenMatch(court,cs,open);// between two bouts of a team pairing: not on to a moved match (#13)
@@ -33,7 +35,7 @@ export function courtCurrentMatch(court){
   }
   let arr=selectAllMatches(getState())[cs.division]||[];if(arr.some(isTeamMatch))arr=sortTeamMatches(cs.division);
   let m=arr[cs.index];
-  if(!m || m.done || !matchBelongsToCourt(m,court))return null;
+  if(!m || m.done || KSMEngine.waitsForPlayers(m) || !matchBelongsToCourt(m,court))return null;
   let next=KSMEngine.matchesAfter(selectMatchCourts(getState()),cs.division,arr,cs.index).find(x=>!x.done && matchBelongsToCourt(x,court));
   return {division:cs.division,match:m,next};
 }

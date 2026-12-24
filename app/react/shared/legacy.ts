@@ -185,6 +185,8 @@ export interface LegacyGlobals {
   getSetupSnapshot: () => Record<string, unknown>;
   ksmNormalizeTimerSettings: (data: Record<string, unknown>) => Record<string, string>;
   /** 36-react-live-scores.js (stays classic): the court's next division and its first matches. */
+  /** registration/grand-champion.ts (#210): "Waiting for Women", or null. */
+  ksmGrandChampionWaiting: (id: string | null | undefined, court: Court) => string | null;
   ksmUpNext: (court: Court, own: string | null | undefined) => QueueUpNext | null;
   /** 35-react-court.js. */
   ksmTeamSheet: (div: string, pair: string | undefined, current: Match) => TeamSheetInput;

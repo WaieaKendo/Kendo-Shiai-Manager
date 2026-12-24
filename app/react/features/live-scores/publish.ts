@@ -117,14 +117,17 @@ export function ksmLiveScoresCourt(court: Court): LiveCourtInput {
  * F16 (was: the Live Scores court's complete division, with no match on that court, replaced the
  * whole screen and hid the other court's live match): both courts stay while either has a
  * match, a finished division's placements in its court's card; only when neither court has a
- * match do a finished division's placements fill the screen: the Live Scores court's if it has
+ * match (or waits for a grand champion's divisions, #210) do a finished division's placements fill the screen: the Live Scores court's if it has
  * one, else the other court's.
  * A TV device (body.ksm-tv) redraws its TV display after the courts, as before.
  */
 export function ksmRenderLiveScores(): void {
   const publicCourt = state().publicCourt || 'A';
   const courts = [ksmLiveScoresCourt('A'), ksmLiveScoresCourt('B')];
-  const playing = courts.some(c => c.kind !== 'idle' && c.kind !== 'complete');
+  const s = state();
+  // #210: a court on a grand champion that waits for its divisions keeps both courts too, with what it waits for.
+  const waits = (['A', 'B'] as const).some(c => legacy('ksmGrandChampionWaiting')(s.courtActiveDivision?.[c] || s.courtState?.[c]?.division, c));
+  const playing = waits || courts.some(c => c.kind !== 'idle' && c.kind !== 'complete');
   const finished = courts.filter(c => c.kind === 'complete').sort((a, b) => Number(b.court === publicCourt) - Number(a.court === publicCourt))[0];
   if (!playing && finished && finished.kind === 'complete') {
     liveScoresWindow().ksmLiveScoresInput = { kind: 'complete', complete: finished.complete };

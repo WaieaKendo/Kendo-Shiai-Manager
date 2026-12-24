@@ -3,6 +3,7 @@ import {selectAllMatches,selectTeamBracketNodes} from '../selectors.ts';
 import {individualMatchReady,isTeamMatch,sortIndividualDivisionMatches,sortTeamMatches} from '../court/court-match-order.ts';
 import {matchBelongsToCourt} from '../engine/engine-generation.ts';
 import {ksmNextCourtDivision,ksmText} from './court.ts';
+import {ksmGrandChampionWaiting} from '../registration/grand-champion.ts';
 import {ksmDivisionName} from '../registration/team-divisions.ts';
 import {isValidMatchObject} from '../sync/sync-state-and-rebase.ts';
 // ==========================================================
@@ -34,6 +35,7 @@ function ksmStageLabel(m){
 // Why the court's division waits, when it is known: its next match on this court waits for an
 // unfinished match of the division on the other court ("Final waits for the semifinal on Court B").
 function ksmWaitingReason(court,div){
+  const places=ksmGrandChampionWaiting(div,court);if(places)return places;// a "Winner of" place (#210)
   const other=court==='A'?'B':'A',arr=selectAllMatches(getState())?.[div]||[];
   const mine=arr.find(m=>isValidMatchObject(m)&&!m.done&&matchBelongsToCourt(m,court));
   const theirs=arr.find(m=>isValidMatchObject(m)&&!m.done&&matchBelongsToCourt(m,other)&&!matchBelongsToCourt(m,court));

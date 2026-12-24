@@ -6,6 +6,7 @@ import {championshipLabels,firstRoundName,nextRoundFromName} from '../engine/eng
 import {matchBelongsToCourt} from '../engine/engine-generation.ts';
 import {isTeamDivision,ksmNodeCourt} from '../engine/engine-pools.ts';
 import {ksmRenderOverview} from '../react-bridges/overview.ts';
+import {ksmGrandChampionWaiting} from '../registration/grand-champion.ts';
 import {ksmDivisionName,ksmTeamSettings} from '../registration/team-divisions.ts';
 import * as KSMEngine from '../../engine/index.ts';
 function directorMatchLabel(m?){return KSMEngine.directorMatchLabel(m);// moved to app/engine/match-helpers.ts
@@ -93,11 +94,11 @@ export function courtSummaryFor(court?){
   const div=cs.division||selectCourtActiveDivision(getState())?.[court]||null;
   const all=div?(selectAllMatches(getState())?.[div]||[]):[];
   const relevant=all.filter(m=>matchBelongsToCourt(m,court));
-  const pending=relevant.filter(m=>!m.done);
+  const pending=relevant.filter(m=>!m.done),startable=pending.filter(m=>!KSMEngine.waitsForPlayers(m));
   let current=null;
   if(div&&Number.isInteger(cs.index))current=all[cs.index]||null;
-  if(!current||current.done||!matchBelongsToCourt(current,court)){
-    const open=current;current=pending[0]||null;
+  if(!current||current.done||KSMEngine.waitsForPlayers(current)||!matchBelongsToCourt(current,court)){
+    const open=current;current=startable[0]||null;
     if(current&&selectMatchCourts(getState()))current=all[ksmKeepOpenMatch(court,{division:div,index:all.indexOf(current)},open||undefined).index]!;
   }
   const ordered=relevant.some(isTeamMatch)?sortTeamMatches(div).filter(m=>matchBelongsToCourt(m,court)):relevant;
@@ -144,16 +145,18 @@ function undrawnCourt(gc:any){
   const n=(gc.sources||[]).length,all=KSMEngine.grandChampionFormat(gc)==='Round Robin'?n*(n-1)/2:n-1;
   return moved.length&&moved.length>=all&&new Set(moved).size===1?moved[0]:gc.court;
 }
-/** A grand champion on this court that is not drawn yet has no matches, so it shows as a placeholder. */
-function undrawnGrandChampions(court:string){
-  const all=selectAllMatches(getState())||{};
-  return ((selectGrandChampions(getState())||[]) as any[])
+/** A grand champion on this court that cannot start yet shows as a placeholder: drawn (#210) it says which divisions its next match waits for; a pool not drawn yet has no matches. */
+function waitingGrandChampions(court:string){
+  const all=selectAllMatches(getState())||{},rows=(selectGrandChampions(getState())||[]) as any[];
+  const drawn=rows.map(gc=>({gc,note:gc&&ksmGrandChampionWaiting(gc.id,court)})).filter(x=>x.note)
+    .map(({gc,note})=>({white:'',red:'',lookaheadDivision:String(gc.name||'Grand Champion'),lookaheadNote:note}));
+  return [...drawn,...rows
     .filter(gc=>gc&&undrawnCourt(gc)===court&&!(all[gc.id]||[]).length)
-    .map(gc=>({white:'',red:'',lookaheadDivision:String(gc.name||'Grand Champion'),lookaheadNote:`Waiting for ${(gc.sources||[]).map((x:string)=>ksmDivisionName(x)).join(', ')||'its source divisions'}`}));
+    .map(gc=>({white:'',red:'',lookaheadDivision:String(gc.name||'Grand Champion'),lookaheadNote:`Waiting for ${(gc.sources||[]).map((x:string)=>ksmDivisionName(x)).join(', ')||'its source divisions'}`}))];
 }
 function fillFromNextDivisions(court:string,div:string|null,slots:any[]){
   const need=slots.filter(x=>!x).length;
-  const found=[...nextDivisionMatches(court,div,need),...undrawnGrandChampions(court)].slice(0,need);
+  const found=[...nextDivisionMatches(court,div,need),...waitingGrandChampions(court)].slice(0,need);
   const it=found[Symbol.iterator]();
   return slots.map(x=>x||(it.next().value??null));
 }

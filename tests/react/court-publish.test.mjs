@@ -35,6 +35,7 @@ function fake({ state = {}, legacy = {}, elements = {}, names = {} } = {}) {
     ksmDivisionName: id => names[id] ?? id,
     ksmIsRoundRobinDaihyosen: daihyosen,
     ksmDaihyosenLabel: () => 'Daihyosen — first point wins',
+    ksmGrandChampionWaiting: id => (id === 'gc:1' ? 'Waiting for Women' : null),
     matchRequiresWinner: m => !!m.needsWinner,
     teamRoster: (team, div) => [`${team} roster ${div}`],
     canModifyRepresentative: m => !!(m && m.editable),
@@ -100,6 +101,11 @@ const match = (extra = {}) => ({ division: 'Open', type: 'individual', white: 'A
 test('scoreboard: no match gives the empty scoreboard', () => {
   fake();
   assert.deepEqual(ksmScoreboardInput(null), { match: null, score: { W: [], R: [], WT: 0, RT: 0 }, representatives: null });
+});
+
+test('#210: scoreboard: no match on a waiting grand champion says what it waits for', () => {
+  fake({ state: { currentDivision: 'gc:1' } });
+  assert.equal(ksmScoreboardInput(null).waiting, 'Waiting for Women');
 });
 
 test('scoreboard: a normal match copies the live score and the rule fields', () => {

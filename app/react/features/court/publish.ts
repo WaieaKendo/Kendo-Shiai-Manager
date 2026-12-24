@@ -64,8 +64,11 @@ const text = (s: unknown): string => legacy('ksmText')(s);
 // ------------------------------------------------------------------------------ scoreboard
 
 export function ksmScoreboardInput(m: Match | null): ScoreboardInput {
-  if (!m) return { match: null, score: { W: [], R: [], WT: 0, RT: 0 }, representatives: null };
   const state = legacy('ksmLegacyState')();
+  if (!m) {
+    const waiting = legacy('ksmGrandChampionWaiting')(state.currentDivision, state.currentCourt || 'A');
+    return { match: null, score: { W: [], R: [], WT: 0, RT: 0 }, representatives: null, ...(waiting ? { waiting } : {}) };
+  }
   const s: Partial<ActiveScore> = state.score || {};
   const score = { W: [...(s.W || [])], R: [...(s.R || [])], WT: s.WT || 0, RT: s.RT || 0 };
   const match = {

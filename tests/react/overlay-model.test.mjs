@@ -107,7 +107,7 @@ const champions = () => {
   };
 };
 
-test('a pending bracket place before the Final: as the next match and as the current one', () => {
+test('a pending bracket place before the Final: as the next match, never as the current one', () => {
   // Single elimination bouts are championship bouts too: the feeding round's wording must not come first.
   const s = champions();
   s.singleElimComps['gc:1'] = [{ name: 'Ari', dojo: '' }, { name: 'Bo', dojo: '' }, { name: '', dojo: '', winnerOf: 'Masters' }, { name: '', dojo: '', winnerOf: 'Women' }];
@@ -117,7 +117,7 @@ test('a pending bracket place before the Final: as the next match and as the cur
   assert.equal(overlayView(s, 'A').next, 'Winner of Women vs Winner of Masters');
   s.allMatches['gc:1'] = s.allMatches['gc:1'].slice(1);
   const v = overlayView(s, 'A');
-  assert.deepEqual([v.kind, v.white?.name, v.red?.name], ['match', 'Winner of Women', 'Winner of Masters']);
+  assert.deepEqual([v.kind, v.white?.name, v.red?.name], ['idle', undefined, undefined], '#210: only waiting bouts are left');
 });
 
 test('a pending bracket place reads "Winner of <division>" in the upcoming match', () => {

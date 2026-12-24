@@ -17,6 +17,7 @@
 
 import { orderedDivisions } from '../../../engine/division-lists.ts';
 import { matchIndexIn } from '../../../engine/integrity.ts';
+import { waitsForPlayers } from '../../../engine/match-helpers.ts';
 import { pendingMatchSideLabel, sideLabelGeneric } from '../../../engine/single-elim.ts';
 import { bracketNodeCourt, keepOpenMatch, matchesAfter } from '../../../engine/match-courts.ts';
 
@@ -50,6 +51,9 @@ function matchBelongsToCourt(state: State, m: Match | undefined, court: Court): 
 
 const individualMatchReady = (m: Match | undefined): boolean =>
   !!m && !m.done && !(m.templateNode && !m.ready) && !!(m.white && m.red);
+
+/** A bout a court cannot be on: finished, or its players are not both known yet (#210). */
+const notPlayable = (m: Match): boolean => !!m.done || waitsForPlayers(m);
 
 const eliminationFinalDone = (list: Match[]): boolean => list.some(m => m && m.singleElim && m.position === 'Final' && m.done);
 
@@ -270,7 +274,7 @@ export function selectCourtMatch(state: State | null | undefined, court: Court):
   let cs: { division: string | null; index: number } | undefined = state.courtState?.[court];
   if (cs?.division && eliminationFinalDone(view.list(cs.division))) return null;
   const stored = cs?.division ? view.list(cs.division)[cs.index] : undefined;
-  if (!cs || !cs.division || !stored || stored.done) {
+  if (!cs || !cs.division || !stored || notPlayable(stored)) {
     const next = findNextForCourt(state, view, court, cs?.division || state.courtActiveDivision?.[court] || null);
     cs = next;
     // As courtCurrentMatch(): between two bouts of a team pairing, not on to a match moved here.
@@ -279,7 +283,7 @@ export function selectCourtMatch(state: State | null | undefined, court: Court):
   const division = cs.division || '';
   const list = view.sortTeamsOnly(division);
   const match = list[cs.index];
-  if (!match || match.done || !matchBelongsToCourt(state, match, court)) return null;
+  if (!match || notPlayable(match) || !matchBelongsToCourt(state, match, court)) return null;
   const teamMode = isTeamMatch(match);
   return { court, division: match.division, match, teamMode, upcoming: upcomingMatches(state, view, court, match, teamMode) };
 }

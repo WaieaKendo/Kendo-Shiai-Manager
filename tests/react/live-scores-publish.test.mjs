@@ -22,6 +22,7 @@ function fake({
     matchBelongsToCourt: (m, court) => (m.court ?? 'A') === court,
     ksmDivisionCompleteInput: (div, done) => ({ complete: done, placements: [{ place: '1st', name: `win ${div}`, tier: 'gold' }] }),
     ksmBetweenMatches: (court, own) => between[court] ?? { reason: null, upNext: null },
+    ksmGrandChampionWaiting: (id, court) => (id === 'gc:1' && court === 'B' ? 'Waiting for Women' : null),
     audienceMeta: m => ({ division: m.division, line: m.pool ? `Pool ${m.pool}` : (m.position || '') }),
     ksmIsRoundRobinDaihyosen: () => daihyosen,
     ksmDaihyosenLabel: () => 'Daihyosen — first point wins',
@@ -114,6 +115,17 @@ test('a finished division of the Live Scores court fills the screen; the TV is n
   ksmRenderLiveScores();
   assert.deepEqual(win.ksmLiveScoresInput, { kind: 'complete', complete: { complete: true, placements: [{ place: '1st', name: 'win open', tier: 'gold' }] } });
   assert.equal(log.tvRedraws, 0);
+});
+
+test('#210: a court on a waiting grand champion keeps both courts next to a finished division', () => {
+  const { win } = fake({
+    state: { currentDivision: 'open', courtActiveDivision: { A: 'open', B: 'gc:1' }, allMatches: { open: [{ court: 'A' }], 'gc:1': [{ court: 'B' }] } },
+    complete: ['open'], between: { B: { reason: 'Waiting for Women', upNext: null } },
+  });
+  ksmRenderLiveScores();
+  assert.equal(win.ksmLiveScoresInput.kind, 'courts');
+  assert.deepEqual(win.ksmLiveScoresInput.courts.map(c => c.kind), ['complete', 'idle']);
+  assert.match(JSON.stringify(win.ksmLiveScoresInput.courts[1]), /Waiting for Women/);
 });
 
 test('a finished division of the other court fills the screen, and a TV device is redrawn', () => {
