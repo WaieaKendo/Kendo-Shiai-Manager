@@ -26,7 +26,6 @@ Release 4.1.0 before the spring tournament.
 
 - #9 Login and security
 - #15 Store, commands and stable IDs
-- #41 Stream overlay UI pass
 - #118 Match a paper draw
 
 ## Not yet scheduled
@@ -50,3 +49,4 @@ Release 4.1.0 before the spring tournament.
 - [x] #212 Show the current match in the court queue
 - [x] #200 Place team events in a court's division order
 - [x] #211 Team match time
+- [x] #41 Stream overlay UI pass
