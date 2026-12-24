@@ -2,6 +2,7 @@
 // rebase) does not reach: edits of one place, a match played after its move, a division's court chosen in Setup.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as engine from '../../app/engine/index.ts';
 import { bracketNodeCourt, matchCourtKey, mergeMatchCourts, sanitizedMatchCourts, splitByMoves } from '../../app/engine/index.ts';
 
 const clone = v => JSON.parse(JSON.stringify(v));
@@ -94,4 +95,47 @@ test('a tie played again between others: this device\'s cleared tiebreak move is
   assert.deepEqual(r, { matchCourts: {}, conflict: false, stayed: [], courts: [] });
   // Undone and not played again: the move waits for it.
   assert.deepEqual(merge({ base, local: st([], base.matchCourts), server: base, rebased: st([]) }).matchCourts, base.matchCourts);
+});
+
+// ---- Moving the rest of a division (#13 PR 2): the new names are read from `engine`, so the tests above run without them.
+
+const poolBout = (white, red, extra = {}) => ({ division: 'Open', pool: 'A', type: 'individual', white, red, whitePoolSlot: white, redPoolSlot: red, done: false, wp: [], rp: [], court: 'A', ...extra });
+const tie = extra => poolBout('a', 'b', { tiebreak: true, tiebreakSeries: 1, ...extra });
+
+test('movedCourtFor: a tiebreak\'s own entry, else its pool\'s marker; the marker moves nothing else', () => {
+  assert.equal(engine.tiebreakMarkerKey('A'), 'tiebreaks:A');
+  const map = { Open: { 'tiebreaks:A': 'B' } };
+  assert.equal(engine.movedCourtFor(map, 'Open', tie()), 'B');
+  assert.equal(engine.movedCourtFor({ Open: { ...map.Open, [matchCourtKey(tie())]: 'A' } }, 'Open', tie()), 'A');
+  assert.equal(engine.movedCourtFor(map, 'Open', poolBout('a', 'b')), undefined);
+  assert.equal(engine.movedCourtFor(map, 'Open', tie({ pool: 'B' })), undefined);
+  assert.equal(engine.movedCourtFor(map, 'Open', tie({ championship: true })), undefined);
+  assert.equal(engine.movedCourtFor(map, 'Other', tie()), undefined);
+  assert.equal(engine.movedCourtFor(undefined, 'Open', tie()), undefined);
+  assert.equal(engine.movedCourtFor({ Open: { [matchCourtKey(poolBout('a', 'b'))]: 'B' } }, 'Open', poolBout('a', 'b')), 'B');
+});
+
+test('restOfDivisionKeys: every unstarted match of the court but the open one, and each unfinished pool\'s marker', () => {
+  const matches = [
+    poolBout('a', 'b'), poolBout('a', 'c'), poolBout('b', 'c', { wp: ['M'] }), poolBout('a', 'd', { done: true }), poolBout('b', 'd', { court: 'B' }),
+    poolBout('e', 'f', { pool: 'B', done: true }),
+  ];
+  const keys = current => engine.restOfDivisionKeys({ allMatches: { Open: matches } }, 'Open', 'A', current).sort();
+  assert.deepEqual(keys(0), ['pool:A:a-c', 'tiebreaks:A']);
+  assert.deepEqual(keys(-1), ['pool:A:a-b', 'pool:A:a-c', 'tiebreaks:A']);
+  assert.deepEqual(engine.restOfDivisionKeys({ allMatches: { Open: matches } }, 'Open', 'B', -1).sort(), ['pool:A:b-d', 'tiebreaks:A']);
+});
+
+test('restOfDivisionKeys: bracket nodes without bouts move too', () => {
+  const st = elim();
+  st.singleElimNodes.Open.push({ id: 'F', round: 'Final', slot: 0 });
+  assert.deepEqual(engine.restOfDivisionKeys(st, 'Open', 'A', 0).sort(), ['elim:F', 'elim:SF2']);
+  assert.deepEqual(engine.restOfDivisionKeys(st, 'Open', 'B', -1), []);
+});
+
+test('restOfDivisionKeys: the open bout\'s whole team pairing stays', () => {
+  const team = (node, position) => ({ division: 'T', type: 'teamPosition', teamNodeId: node, teamPair: `p-${node}`, position, done: false, wp: [], rp: [], court: 'A' });
+  const st = { allMatches: { T: ['Senpo', 'Taisho'].flatMap(p => [team('SF1', p), team('SF2', p)]) },
+    teamBracketNodes: { T: [{ id: 'SF1', court: 'A' }, { id: 'SF2', court: 'A' }, { id: 'F', court: 'A' }] } };
+  assert.deepEqual(engine.restOfDivisionKeys(st, 'T', 'A', 0).sort(), ['team:F', 'team:SF2']);
 });

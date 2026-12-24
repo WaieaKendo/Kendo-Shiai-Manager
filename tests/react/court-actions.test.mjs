@@ -64,3 +64,37 @@ test('courtActionsView: the court Lineup button and its one-tap fusen (#216), bo
   assert.equal(held.lineup, false);
   assert.equal(held.lineupFusen, null);
 });
+
+// ---- #13 PR 2: the notice of matches moved to this court (names: tests/ksm_move.py) -----------------------
+// input.moved = { notices: [{ division, divisionName, key, count, white, red, after, open }], blocked }
+//   one notice per division; key/white/red name the match when count is 1; open: that division is on the screen.
+// view.moved = { items: [{ division, key, text, go: null | { disabled, hint } }] }
+
+const actions = { undo: { disabled: false, label: 'Undo' }, redo: { disabled: true, label: 'Redo' } };
+const one = over => ({ division: 'elim', divisionName: 'Elim', key: 'elim:QF2', count: 1, white: 'P 3', red: 'P 4', after: 0, open: false, ...over });
+const movedView = (notices, blocked = false) => courtActionsView({ ...actions, moved: { notices, blocked } }).moved.items;
+
+test('#13: no moves, no notice key', () => {
+  assert.equal(courtActionsView(actions).moved ?? null, null);
+});
+
+test('#13: one match, or a line per division', () => {
+  assert.deepEqual(movedView([one()]), [{ division: 'elim', key: 'elim:QF2', text: 'Moved to this court: P 3 vs P 4 · Elim', go: { disabled: false, hint: '' } }]);
+  assert.deepEqual(movedView([one({ count: 3 }), one({ division: 'kids', divisionName: 'Kids', count: 2 })]).map(i => i.text),
+    ['3 matches moved to this court · Elim', '2 matches moved to this court · Kids']);
+});
+
+test('#13: other matches first are counted', () => {
+  assert.match(movedView([one({ after: 1 })])[0].text, /after 1 match(?!es)/);
+  assert.match(movedView([one({ after: 2 })])[0].text, /after 2 matches/);
+});
+
+test('#13: Go to match is off while the current match is under way', () => {
+  assert.deepEqual(movedView([one()], true)[0].go, { disabled: true, hint: 'Finish this match first' });
+});
+
+test('#13: a division already open has no button', () => {
+  const item = movedView([one({ open: true })])[0];
+  assert.equal(item.go, null);
+  assert.match(item.text, /Added to this court's queue/);
+});

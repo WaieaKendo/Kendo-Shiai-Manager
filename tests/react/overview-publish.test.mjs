@@ -4,10 +4,13 @@ import { ksmOverviewInputData, ksmOverviewMatch, startOverviewInput } from '../.
 import { fakeSettingsStore } from './settings-store-fake.mjs';
 
 // A fake `window` with the legacy functions publish.ts reads through shared/legacy.ts.
-function fakeWindow({ courts = {}, summary, name, tournamentId, problems = [] } = {}) {
+function fakeWindow({ courts = {}, summary, name, tournamentId, problems = [], staff = false, moves = {} } = {}) {
   const listeners = new Map();
   const win = {
     ksmText: s => String(s || ''),
+    // #13: who may move matches, and each court's move options (ksmMoveOptions(), director-progress.ts).
+    canCloudWrite: () => staff,
+    ksmMoveOptions: c => moves[c],
     // #215: the bracket problems for staff ([] for a read-only session).
     staffBracketProblems: () => problems,
     ksmDivisionName: id => (id === 'open' ? 'Open Division' : id),
@@ -101,4 +104,12 @@ test('#215: staff bracket problems reach the input as plain lines; none leaves t
   assert.deepEqual(ksmOverviewInputData().bracketProblems, ['Open: Final is finished but its red side is empty.']);
   fakeWindow();
   assert.equal('bracketProblems' in ksmOverviewInputData(), false);
+});
+
+test('#13: only a session that can write gets the move options', () => {
+  const moves = { A: { to: 'B', next: null, rest: [], movedHere: [] }, B: { to: 'A', next: null, rest: [], movedHere: [] } };
+  fakeWindow({ moves });
+  assert.ok(ksmOverviewInputData().courts.every(c => !('move' in c)), 'a spectator');
+  fakeWindow({ moves, staff: true });
+  assert.deepEqual(ksmOverviewInputData().courts.map(c => c.move), [moves.A, moves.B]);
 });

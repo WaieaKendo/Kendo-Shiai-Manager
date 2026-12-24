@@ -290,6 +290,57 @@ def pool_and_fusen_cases(browser):
     page.close()
 
 
+def moved_court_cases(browser):
+    """#13: a grand champion moved to the other court stays there through Undo and a redraw, until its row changes."""
+    problems = []
+    page = browser.new_page(viewport={'width': 1280, 'height': 900})
+    app = KsmApp.local(page, problems=problems)
+    app.expect_dialog('Create Staff password')
+    app.configure(DIVISIONS[:2])
+    page.evaluate('KSMTest.app.setDraw({generated:false})')
+    gc = page.evaluate("KSMTest.addGrandChampion(['Open','Women'],{court:'B',name:'Moved GC'})")
+    page.evaluate('KSMTest.app.generatePools({validated:true})')
+    play_court(app, 'A', [['W', 'M']])
+    play_court(app, 'B', [['W', 'M']])
+    key = page.evaluate('id=>KSMTest.app.matchCourtKey(KSMTest.payload().state.allMatches[id][0])', gc)
+    entries = lambda: page.evaluate('id=>KSMTest.payload().state.matchCourts?.[id]||{}', gc)
+    queued = lambda c: 'Moved GC' in page.evaluate('c=>JSON.stringify(KSMTest.app.courtSummaryFor(c))', c)
+    result = page.evaluate("([d,k])=>KSMTest.app.KSMCommands.moveMatches(d,[k],'A')", [gc, key])
+    assert result == {'ok': True}, result
+    assert gc_matches(app, gc)[0]['court'] == 'A' and entries() == {key: 'A'}
+
+    app.open_court('A')
+    app.undo()  # the Open final's Next Match: the grand champion is cleared
+    page.wait_for_function('id=>!(KSMTest.app.state.allMatches[id]||[]).length', arg=gc)
+    assert entries() == {key: 'A'}, f'the move went with the cleared draw: {entries()}'
+    assert queued('A') and not queued('B'), 'the undrawn grand champion waits on its moved court'
+    app.undo()  # its point
+    app.open_court('A')
+    page.evaluate("KSMTest.play([['R','M']])")  # drawn again, other players
+    final = gc_matches(app, gc)
+    assert final and final[0]['court'] == 'A' and entries() == {key: 'A'}, (final, entries())
+
+    # Its court chosen in Setup before the draw: the move is forgotten.
+    app.open_court('A')
+    app.undo()
+    page.wait_for_function('id=>!(KSMTest.app.state.allMatches[id]||[]).length', arg=gc)
+    assert page.evaluate("id=>KSMTest.updateGrandChampion(id,{court:'A'})", gc) is None
+    assert page.evaluate("id=>KSMTest.updateGrandChampion(id,{court:'B'})", gc) is None
+    assert not entries(), entries()
+    page.evaluate("KSMTest.play([['R','M']])")
+    assert gc_matches(app, gc)[0]['court'] == 'B'
+
+    # Moved again, then the row removed before the draw.
+    assert page.evaluate("([d,k])=>KSMTest.app.KSMCommands.moveMatches(d,[k],'A')", [gc, key]) == {'ok': True}
+    app.open_court('A')
+    app.undo()
+    page.wait_for_function('id=>!(KSMTest.app.state.allMatches[id]||[]).length', arg=gc)
+    assert page.evaluate("id=>KSMTest.removeGrandChampion(id)", gc)
+    assert not entries(), entries()
+    assert not problems, problems
+    page.close()
+
+
 def merge_cases(browser, base):
     """Two devices: Setup edits of the same row race (409), and both finish a source at once."""
     problems = []
@@ -470,6 +521,7 @@ def main():
         pool_and_fusen_cases(browser)
         with local_worker() as base:
             merge_cases(browser, base)
+            moved_court_cases(browser)
         browser.close()
     print('PASS grand champion: setup, bracket order and swaps, fill-in, court queue, awards on Results/TV/print, withdrawals, corrections before/after start, pool, two-device race')
 

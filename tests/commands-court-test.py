@@ -6,6 +6,7 @@ undoAction / redoAction do what the old inline handlers did and return a Command
   3. undoAction / redoAction with nothing to undo or redo return {ok:false, reason:'nothing-to-do'}.
   4. finishMatch on a tie in a match that needs a winner returns 'tie-not-allowed' (the alert still shows) and does not
      finish the bout; with a point scored it finishes the bout, one more Undo entry.
+  6. (#13) moveMatches / goToMovedMatch refuse a started or unknown match, a stale press and a spectator.
   5. chooseScoringCourt / followLiveCourt set this device's court and the court Live Scores follows.
 """
 import time
@@ -35,8 +36,7 @@ def main():
         page.evaluate("""() => KSMTest.configure([{name: 'Open SE', format: 'Single Elimination', court: 'A',
           entrants: Array.from({length: 4}, (_, i) => ({name: `S ${i + 1}`, dojo: `D ${i}`, seed: '', status: 'Checked'}))}])""")
         page.evaluate("() => KSMTest.prepareCourt('A')")
-        check(page.evaluate("() => Object.isFrozen(KSMTest.app.KSMCommands) && Object.keys(KSMTest.app.KSMCommands).sort().join()") ==
-              'chooseScoringCourt,finishMatch,followLiveCourt,giveHansoku,redoAction,reopenBracketMatch,scorePoint,undoAction', 'registry')
+        check(page.evaluate("() => Object.isFrozen(KSMTest.app.KSMCommands)"), 'registry')
         hist = "() => KSMTest.app.state.courtActionHistory.A.length"
         score = "() => JSON.stringify(KSMTest.app.state.score)"
         done = "() => KSMTest.app.state.allMatches[KSMTest.app.state.currentDivision].filter(m => m.done).length"
@@ -66,6 +66,27 @@ def main():
         check(page.evaluate("() => KSMTest.app.state.currentCourt") == 'B', 'court chosen')
         check(page.evaluate("() => KSMTest.app.KSMCommands.followLiveCourt('A')") == {'ok': True}, 'follow result')
         check(page.evaluate("() => KSMTest.app.state.publicCourt") == 'A', 'live court followed')
+        # Moving matches (#13): the two commands and their refusals (tests/ksm_move.py names them).
+        check(page.evaluate("() => Object.keys(KSMTest.app.KSMCommands).sort().join()") ==
+              'chooseScoringCourt,finishMatch,followLiveCourt,giveHansoku,goToMovedMatch,moveMatches,redoAction,reopenBracketMatch,scorePoint,undoAction', 'registry names')
+        move = "([keys, court]) => KSMTest.app.KSMCommands.moveMatches('Open SE', keys, court)"
+        state = "() => JSON.stringify([KSMTest.app.state.matchCourts, KSMTest.app.state.allMatches])"
+        unchanged = page.evaluate(state)
+        check(page.evaluate(move, [['elim:SF1'], 'B']) == {'ok': False, 'reason': 'A match that has started cannot be moved to the other court.'}, 'finished match')
+        check(page.evaluate(move, [['elim:SF2', 'elim:SF1'], 'B'])['ok'] is False, 'one started match refuses all')
+        check(page.evaluate(move, [['elim:nothing'], 'B']) == {'ok': False, 'reason': 'This match is not in the draw any more.'}, 'unknown match')
+        check(page.evaluate(move, [['elim:SF2'], 'C']) == {'ok': False, 'reason': 'Choose Court A or Court B.'}, 'no such court')
+        check(page.evaluate(state) == unchanged, 'refusals change nothing')
+        page.evaluate("() => KSMTest.app.KSMCommands.chooseScoringCourt('B')")
+        check(page.evaluate("() => KSMTest.app.KSMCommands.goToMovedMatch('Open SE', 'elim:nothing')") == {'ok': False, 'reason': 'stale'}, 'stale press')
+        check(page.evaluate(move, [['elim:SF2'], 'B']) == {'ok': True}, 'move')
+        check(page.evaluate("() => KSMTest.app.state.matchCourts['Open SE']['elim:SF2']") == 'B', 'moved')
+        check(page.evaluate(hist) == 3, 'a move is not a court action')
+        page.evaluate("() => KSMTest.app.setSessionRole('spectator')")
+        unchanged = page.evaluate(state)
+        check(page.evaluate(move, [['elim:SF2'], 'A']) == {'ok': False, 'reason': 'not-allowed'}, 'spectator move')
+        check(page.evaluate("() => KSMTest.app.KSMCommands.goToMovedMatch('Open SE', 'elim:SF2')") == {'ok': False, 'reason': 'not-allowed'}, 'spectator go')
+        check(page.evaluate(state) == unchanged, 'a spectator changes nothing')
         check(not errors, errors)
         browser.close()
     print(f'PASS commands court: {checks} checks ({time.time() - started:.0f}s)')
