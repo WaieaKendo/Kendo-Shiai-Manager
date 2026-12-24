@@ -18,7 +18,8 @@ Checked (one offline page, strict store: a write the conversion missed, a row ed
      which call the same window functions; random ids, times and the tab id are replaced by marks; keys other than the
      people's and the divisions' are kept as a hash). #216 PR 4b changed one thing on purpose: a team member edited after the draw
      now also renames that member in the team's unstarted bouts, so `allMatches` / `matches` (and the court history that
-     follows from the first team round) differ from the "edits after the draw" step on; nothing else was re-recorded. The order of the top-level keys may differ after a load
+     follows from the first team round) differ from the "edits after the draw" step on. #287 changed another: competitors added
+     on both devices are all kept, so `competitors` has Local D from the "both add players" step on; nothing else was re-recorded. The order of the top-level keys may differ after a load
      (docs/STORE.md section 3 item 5 (3)); the order inside each value, rows included, may not.
   2. The team court: `divisionCourts['Team Tournament']` equals the Setup field after every step.
   3. A row is named by its index, resolved from the row the island showed right before the dispatch: an edit through a

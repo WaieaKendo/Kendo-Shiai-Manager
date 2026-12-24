@@ -9,6 +9,7 @@ its own writer (KSM_TAB_ID): own echo, own outbox slot, own history entries.
    points reach the server and both tabs (also when A saves right after B's update reached it).
 2. Overwrite: A idle, B scores and saves, B's update reaches A, then A scores: B's point survives.
 3. A tab closed with queued work: the next staff tab of the tournament (another court) sends it.
+   3b. With a player this tab saved after that work's base: both players are kept (#287).
 4. Writer ids: a tab opened with a copy of another tab's sessionStorage (a duplicated tab) and a
    reload get their own; an old client's record (writer = bare clientId) is a remote update, and
    old history entries without tabId still rebase (this device's replayed, another device's not);
@@ -130,6 +131,41 @@ def closed_tab(browser, base, problems):
     for app in (c, observer): app.close()
 
 
+def closed_tab_queue_after_own_save(browser, base, problems):
+    """#287: X's new player is queued on a revision after which Y saved one too (and got the answer). Y logs out, X
+    closes, Y logs in: Y sends X's queue on X's older base and meets its own save, which X's copy never held."""
+    tid, y, observer = two_courts(browser, base, problems, 'Closed tab registration')
+    x = second_tab(y, base, tid, 'B', 'Tab X', problems)
+    name = lambda app: app.page.locator(sel('reg-row')).last.locator(sel('reg-name'))
+    names = lambda: [c['name'] for c in fetch_record(base, tid)['payload']['state']['competitors']]
+
+    def registration(app):
+        app.nav('registration'); app.click('reg-tab-individual')
+
+    registration(y); y.click('reg-add-row'); y.save_now(); y.wait_idle()
+    x.wait_revision(fetch_record(base, tid)['revision'])
+    before = [n for n in names() if n]
+    refuse_puts(x)
+    registration(x); x.click('reg-add-row')
+    name(x).fill('Orph'); name(x).press('Tab'); x.save_now()
+    x.wait_for(x.outbox, message="tab X's queue")
+    queued_on = x.outbox()['baseRevision']
+    name(y).fill('Dee'); name(y).press('Tab')
+    y.wait_for(lambda: y.page.title() and 'Dee' in names(), message="Y's player on the server")
+    y.wait_idle()
+    record = fetch_record(base, tid)
+    assert 'Dee' in names() and (record['revision'], record['updatedBy']['clientId']) == (queued_on + 1, y.writer_id()), (names(), queued_on, record['revision'])
+    y.click('staff-auth')
+    y.wait_for(lambda: not y.staff_session(), message='Y to log out')
+    x.page.close(run_before_unload=False)
+    y.page.wait_for_timeout(500)
+    y.staff_login()
+    y.wait_for(lambda: y.page.title() and 'Orph' in names(), message="X's player on the server")
+    y.wait_idle()
+    assert sorted(n for n in names() if n) == sorted(before + ['Dee', 'Orph']), names()
+    y.close(); observer.close()
+
+
 def closed_tab_does_not_block_switching(browser, base, problems):
     """A closed staff tab left queued work for its tournament; a new tab (no Staff Login) on the Library
     can still open another tournament: that work is not this tab's, and it stays in the browser."""
@@ -213,6 +249,7 @@ def main():
         n8_queued(browser, base, problems, a_saves_after_echo=True); print('PASS N8: A saves after B\'s update reached it, B\'s point survives')
         overwrite_idle(browser, base, problems); print('PASS F36: an idle tab applies the other tab\'s update; its next save keeps that point')
         closed_tab(browser, base, problems); print('PASS F36: a closed tab\'s queued work is sent by the next staff tab (other court)')
+        closed_tab_queue_after_own_save(browser, base, problems); print('PASS #287: a closed tab\'s queued player and this tab\'s own saved one are both kept')
         closed_tab_does_not_block_switching(browser, base, problems); print('PASS F36: a closed tab\'s queued work does not keep another tab from switching tournaments')
         writer_ids(browser, base, problems); print('PASS F36: own writer per tab, duplicate and reload; old clients and old entries')
         assert not problems, problems
