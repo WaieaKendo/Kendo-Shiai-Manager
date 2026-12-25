@@ -33,6 +33,8 @@ export type LibraryInput =
     accountEmail?: string;
     accountRole?: string;
     canCreate?: boolean;
+    /** Tournament files (Load, the server copy): admins only where sign-in is on (#261). */
+    canUseFiles?: boolean;
     authInvalid?: boolean;
     accessLabels?: Record<string,string>;
     canManage?: boolean;

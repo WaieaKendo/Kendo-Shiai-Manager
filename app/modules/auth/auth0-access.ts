@@ -21,6 +21,15 @@ export const ksmAccount={enabled:false,token:'',role:'spectator',globalRole:'spe
 /** Resolved by the account module (window.ksmResolveAuthReady); created by initAuth0Access(). */
 export let ksmAuthReady:Promise<void>;
 export function ksmUsesAccountAuth(){return ksmAccount.enabled}
+// #261: tournament files (Download, Load and the Library's server copy) are an admin tool where sign-in is on. Without
+// sign-in there is no admin role, so staff keep them. Not for the copy the app makes
+// itself before a regenerate. The same data still reaches every device that runs the event.
+export function ksmCanUseTournamentFiles(){return !ksmAccount.enabled||(ksmAccount.globalRole==='admin'&&!!ksmAccount.token&&!ksmLibraryAuthInvalid)}
+/** The same, with the reason shown when it is refused. */
+export function ksmRequireTournamentFiles(){
+  if(ksmCanUseTournamentFiles())return true;
+  alert('Only an admin can download or load tournament files.');return false;
+}
 export function ksmReadHeaders(){return typeof ksmAccount!=='undefined'&&ksmAccount.enabled&&ksmAccount.token?{authorization:`Bearer ${ksmAccount.token}`}:{}}
 function ksmAccountCanEdit(){
   const params=ksmLinkParams();
@@ -34,6 +43,7 @@ function ksmAccountChanged(){
   window.dispatchEvent(new CustomEvent('ksm:account'));
 }
 export function setSessionRole(role){
+  document.body.classList.toggle('ksm-no-tournament-files',!ksmCanUseTournamentFiles());
   ksmAccountSetRole(ksmAccountCanEdit()?'staff':ksmAccount.enabled&&!ksmAccount.passwordFallback?'spectator':role);
   window.dispatchEvent(new CustomEvent('ksm:account'));
 }
@@ -70,7 +80,7 @@ export async function ksmCreateTournament(){
   return result;
 }
 export async function loadTournamentFileAsNew(){
-  if(ksmAccount.enabled&&(!['admin','creator'].includes(ksmAccount.globalRole)||ksmLibraryAuthInvalid)){alert('Sign in as an Admin or Creator to load a new tournament.');return}
+  if(!ksmRequireTournamentFiles())return;
   const result=await ksmAccountFileAsNew();
   if(ksmAccount.enabled&&cloudSession.tournamentId){await window.ksmRefreshAccount?.(cloudSession.tournamentId);window.ksmAuthBridge.refreshUi()}
   return result;
