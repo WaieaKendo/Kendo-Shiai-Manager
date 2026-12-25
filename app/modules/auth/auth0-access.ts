@@ -22,8 +22,8 @@ export const ksmAccount={enabled:false,token:'',role:'spectator',globalRole:'spe
 export let ksmAuthReady:Promise<void>;
 export function ksmUsesAccountAuth(){return ksmAccount.enabled}
 // #261: tournament files (Download, Load and the Library's server copy) are an admin tool where sign-in is on. Without
-// sign-in there is no admin role, so staff keep them. Not for the copies the app makes itself: before a regenerate, and
-// the delete dialog's backup (admins only there anyway). The same data still reaches every device that runs the event.
+// sign-in there is no admin role, so staff keep them. Not for the copy the app makes
+// itself before a regenerate. The same data still reaches every device that runs the event.
 export function ksmCanUseTournamentFiles(){return !ksmAccount.enabled||(ksmAccount.globalRole==='admin'&&!!ksmAccount.token&&!ksmLibraryAuthInvalid)}
 /** The same, with the reason shown when it is refused. */
 export function ksmRequireTournamentFiles(){

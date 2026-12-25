@@ -6,7 +6,7 @@ import {ksmOpenCloudModal,ksmOpenDeleteTournament,ksmShellDialogsState} from './
 import {ksmPrintRenderer} from '../results/print.ts';
 import {installRoleBanner,isReadOnlySession,v316StaffPassword} from '../session/staff-session-and-library.ts';
 import {KSM_DETACHED_DRAFT_KEY,ksmCanLeaveTournament,ksmLibraryReturnView,ksmRefreshTournamentChip,ksmResetTournament} from '../session/tournament-switcher.ts';
-import {applyTournamentPayload,manualSaveTournament,showKsmToast,tournamentFileProblem} from '../sync/cloud-realtime-save-and-load.ts';
+import {applyTournamentPayload,downloadTournamentFile,showKsmToast,tournamentFileProblem} from '../sync/cloud-realtime-save-and-load.ts';
 import {cloudSession,downloadJson,ksmClearAutosave,ksmStoreAutosave,updateSaveStatus} from '../sync/cloud-session-and-autosave.ts';
 import {KSM_AUTOSAVE_CLOUD_ID,KSM_SAVE_KEY,cloudBaseFor} from '../sync/sync-state-and-rebase.ts';
 // ==========================================================
@@ -172,7 +172,7 @@ export async function ksmDeleteLibraryTournament(id?){
 export function ksmDownloadDeleteBackup(){
   const id=ksmShellDialogsState().cloud?.body?.libraryId;
   if(id)return ksmExportLibraryTournament(id,'file');
-  manualSaveTournament();
+  downloadTournamentFile();
 }
 
 // Load-time side effect (initReactBridges() in ./index.js runs it from app/main.ts, in the order the files used to load).

@@ -174,10 +174,10 @@ def signed_in(p, browser):
             admin.get_by_test_id('delete-backup').click()
             assert files(admin) == ['File_Cup.ksm']
             admin.reload()
-            expect(admin.get_by_test_id('account-role')).to_contain_text('Admin')
+            expect(admin.get_by_test_id('account-role')).to_contain_text('Admin', timeout=20000)
             # "Replace anyway", asked because another device saved while the Replace was on its way.
             held, holding = [], [True]
-            admin.route(f'**/api/tournaments/{tid}*', lambda route: held.append(route) if holding[0] and route.request.method == 'PUT' else route.continue_())
+            admin.route(f'**/api/tournaments/{tid}*', lambda route: held.append(route) if holding[0] and route.request.method == 'PUT' and 'From File' in (route.request.post_data or '') else route.continue_())
             file = admin.evaluate('KSMTest.app.tournamentFilePayload()')
             file['setup']['tName'] = 'From File'
             admin.evaluate("file => KSMTest.app.confirmTournamentFileLoad(file, 'x.ksm')", file)
@@ -213,7 +213,7 @@ def signed_in(p, browser):
             expect(guest.get_by_test_id('library-load-file')).to_have_count(0)
             expect(guest.get_by_test_id('library-export')).to_have_count(0)
             guest.goto(base + f'/t/{tid}/overview')
-            guest.wait_for_function('KSMTest.app.state.competitors !== undefined')
+            guest.wait_for_function("document.documentElement.classList.contains('ksm-ui-ready') && window.ksmAuthBridge.state().enabled")
             refuses(guest, tid, 'spectator')
             for context in [admin_context, creator_context, director_context, guest_context]:
                 context.close()

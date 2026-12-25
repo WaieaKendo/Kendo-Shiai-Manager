@@ -447,7 +447,7 @@ export function manualSaveTournament(options:any={}){
     updateSaveStatus('Saved file');
   }catch(err){ if(options.throwOnError)throw err;alert('Unable to save tournament file.'); console.error(err); }
 }
-// Setup's Download Tournament File (#261). manualSaveTournament() itself has no role check: it also makes the safety copies.
+// Setup's Download Tournament File and the delete dialog's backup (#261). manualSaveTournament() itself has no role check: it also makes the copy before a regenerate.
 export function downloadTournamentFile(){ if(ksmRequireTournamentFiles())manualSaveTournament(); }
 export function triggerLoadTournament(){ if(ksmRequireTournamentFiles())document.getElementById('ksmLoadFile')?.click(); }
 export function loadTournamentFromFile(event?){
@@ -597,6 +597,7 @@ async function ksmSendFileReplace(replace?,baseRevision=null){
 // Replace anyway: the file again, against the other device's revision (asked again if yet another save came first).
 export function ksmReplaceAnyway(){
   const replace=ksmFileReplace;if(!replace?.record)return;
+  if(!ksmRequireTournamentFiles())return;  // #261: the admin role was lost while the question was open; Cancel still settles it
   const revision=Number(replace.record.revision)||0;
   replace.record=null;ksmCloseCloudModal();
   ksmSendFileReplace(replace,revision);
