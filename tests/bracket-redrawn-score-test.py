@@ -3,6 +3,7 @@
 The save conflict's merge (rebaseLocalPayloadOnRecord) and Redo, on the built app without a server:
   1. The bracket grew on the other device (9 to 10 players), so P1 is another match: the score made here is dropped, the
      scorekeeper is told, and the action leaves the Undo list. The same for a score made on the other court by this tab.
+     Also when a late entry made a play-in of a player's direct place, with one match or the whole bracket scored here.
   2. The bracket was swapped here and then scored, the other device changed something else: swap, score and Undo are kept.
   3. The same, but the other device changed this bracket too and its version is kept: the score goes, with the notice.
   4. Undo, then the bracket is swapped (here, or on the other device): Redo is refused with a notice; without a swap it works.
@@ -33,7 +34,7 @@ def swap(app, a, b):
     app.click('bracket-edit-save')
 
 
-def late_entry(app):
+def late_entry(app, total):
     app.page.evaluate("""div=>{const p=KSMTest.app.tournamentPayload();
       p.state.competitors.push({...p.state.competitors[0],id:undefined,name:'New',dojo:'New Dojo',seed:'',status:'Checked',division:div});
       KSMTest.app.applyTournamentPayload(p,false,{source:'test'})}""", DIV)
@@ -41,7 +42,7 @@ def late_entry(app):
     app.click('pools-regenerate')
     app.click('regenerate-continue')
     app.page.locator('#regenerateModal button', has_text='Update').last.click(timeout=5000)
-    app.wait_for(lambda: len(app.payload()['state']['singleElimComps'][DIV]) == 10, message='the late entry is in the bracket')
+    app.wait_for(lambda: len(app.payload()['state']['singleElimComps'][DIV]) == total, message='the late entry is in the bracket')
 
 
 def main():
@@ -75,7 +76,7 @@ def main():
 
         # 1. The bracket grew there
         app, base = device(9)
-        grown = server_copy(app, base, late_entry)
+        grown = server_copy(app, base, lambda a: late_entry(a, 10))
         assert app.page.evaluate(PLAY, 'A')[:2] == [DIV, 'P1']
         assert history(app.payload()['state']), 'the score is not on the Undo list'
         state, toast = merge(app, grown, base)
@@ -86,6 +87,19 @@ def main():
         assert LOST in toast, f'the scorekeeper is not told: {toast!r}'
         assert history(state) == [], f'the dropped action can still be undone or redone: {history(state)}'
         app.page.close()
+
+        # 1a. It grew there and a match scored here waits for a play-in now (8 to 9), or the whole bracket was scored (7 to 8)
+        for n, played in ((8, 4), (7, 6)):
+            app, base = device(n)
+            grown = server_copy(app, base, lambda a: late_entry(a, n + 1))
+            pairs = {node: (red, white) for _, node, red, white in (app.page.evaluate(PLAY, 'A') for _ in range(played))}
+            state, toast = merge(app, grown, base)
+            got = bouts(state)
+            kept = {node for node, m in got.items() if m['done']}
+            assert all((got[k]['red'], got[k]['white']) == pairs[k] for k in kept), f'{n}: a score is on other players: {got}'
+            assert len(kept) < played and 'F' not in kept, f'{n}: nothing was dropped, or the final is finished before its feeders: {kept}'
+            assert LOST in toast, f'{n}: a score is lost and the scorekeeper is not told: {toast!r}'
+            app.page.close()
 
         # 1b. The same, scored by this tab on the court it is not pinned to
         app, base = device(4)

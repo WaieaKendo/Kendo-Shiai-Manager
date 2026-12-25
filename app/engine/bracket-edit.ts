@@ -50,7 +50,7 @@ export interface BracketDraw { places: Places<SingleElimEntrant>; nodes: readonl
  * Whether the match of node `nodeId` is another match in the draw `now` than in `mine`, so a score of one is not the other's:
  * a player who can reach one side of it in one draw stands elsewhere in the other (swapped, drawn again, or moved by a
  * template of another size: with 9 players P1 is place 8 against 9, with 10 it is 7 against 8), a match on the way to it is
- * another one, or `now` has no such match. A player in only one of the draws (a corrected name, a No Show, a late entry)
+ * another one, one draw has a place where the other waits for a winner, or `now` has no such match. A player in only one of the draws (a corrected name, a No Show, a late entry)
  * does not count.
  */
 export function bracketMatchRedrawn(mine: BracketDraw, now: BracketDraw, nodeId: string): boolean {
@@ -69,6 +69,8 @@ export function bracketMatchRedrawn(mine: BracketDraw, now: BracketDraw, nodeId:
     if (!a) return false;
     if (!b) return true;
     return (['left', 'right'] as const).some(side => {
+      // A direct place in one draw, the winner of an earlier match in the other (a late entry made a play-in of it).
+      if (!!a[side]?.team !== !!b[side]?.team) return true;
       const was = reach(mine, a[side]), is = reach(now, b[side]), ref = a[side]?.ref;
       return was.some(x => inNow.has(x) && !is.includes(x)) || is.some(x => inMine.has(x) && !was.includes(x)) || (!!ref && redrawn(ref, [...seen, id]));
     });

@@ -95,3 +95,18 @@ test('a bracket that grew or shrank: the matches whose places moved are other ma
     }
   }
 });
+
+test('a late entry that makes a play-in of a direct place: the match that waits for it now is another one', () => {
+  for (const [a, b] of [[8, 9], [7, 8], [6, 7], [3, 4]]) {
+    const was = { places: people(a), nodes: teamBracketNodesForCount(a) }, now = { places: people(b), nodes: teamBracketNodesForCount(b) };
+    let changed = 0;
+    for (const n of was.nodes) {
+      const m = now.nodes.find(x => x.id === n.id);
+      if (!m || ['left', 'right'].every(s => !!n[s]?.team === !!m[s]?.team)) continue;
+      changed++;
+      assert.equal(bracketMatchRedrawn(was, now, n.id), true, `${a} to ${b} players, ${n.id}`);
+    }
+    assert.ok(changed, `${a} to ${b}: a place became a play-in`);
+    assert.equal(bracketMatchRedrawn(was, now, 'F'), true, `${a} to ${b}: the final`);
+  }
+});
