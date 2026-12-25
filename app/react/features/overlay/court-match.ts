@@ -19,7 +19,7 @@ import { orderedDivisions } from '../../../engine/division-lists.ts';
 import { matchIndexIn } from '../../../engine/integrity.ts';
 import { waitsForPlayers } from '../../../engine/match-helpers.ts';
 import { drawLeavesCourtFree, drawPlaces, pendingMatchSideLabel, sideLabelGeneric } from '../../../engine/single-elim.ts';
-import { bracketNodeCourt, keepOpenMatch, matchesAfter } from '../../../engine/match-courts.ts';
+import { bracketNodeCourt, guestOnCenterCourt, keepOpenMatch, matchesAfter } from '../../../engine/match-courts.ts';
 
 export interface UpcomingMatch {
   white: string;
@@ -146,7 +146,7 @@ function findNextForCourt(state: State, view: DivisionView, court: Court, prefer
     return { division: d, index: index >= 0 ? index : list.length };
   };
   // #210: off a grand champion that waits for its divisions, to the court's next ready match.
-  if (preferred && !drawLeavesCourtFree(drawPlaces(state, preferred), view.list(preferred), m => matchBelongsToCourt(state, m, court))) return first(preferred);
+  if (preferred && !drawLeavesCourtFree(drawPlaces(state, preferred), view.list(preferred), m => matchBelongsToCourt(state, m, court), guestOnCenterCourt(state, preferred, court))) return first(preferred);
   for (const d of orderedDivisions(Object.keys(state.allMatches || {}).filter(Boolean), state.divisionOrder)) {
     const found = first(d);
     if (found.index < view.list(d).length) return found;

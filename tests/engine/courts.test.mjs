@@ -1,4 +1,4 @@
-import { courtStillUsedBy } from '../../app/engine/index.ts';
+import { courtStillUsedBy, drawLeavesCourtFree, finalsOf, finalsOnCenterCourt, guestOnCenterCourt, splitByMoves } from '../../app/engine/index.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { COURTS, MAIN_COURTS, activeCourts, isCourt, normalizeCourt, otherCourts, byCourt, courtName, courtSettingKey } from '../../app/engine/courts.ts';
@@ -51,4 +51,21 @@ test('courtStillUsedBy: anything on a court, finished or not (#119: the third co
   assert.equal(on({ teamDivisions: [{ id: 'team' }], divisionCourts: { team: 'C' } }), 'team');
   assert.equal(on({ allMatches: { Open: {} }, grandChampions: {} }), null, 'odd shapes count as empty: it runs inside a save');
   assert.equal(on({ divisionCourts: { Open: 'A', Removed: 'C' } }), null, 'a division that is not in use does not hold it');
+});
+
+test('finalsOf / guestOnCenterCourt: the Finals the third court takes, and when it goes on to another (#119)', () => {
+  assert.deepEqual([{}, { centerCourtFinals: 'Enabled' }, { centerCourt: 'Enabled', centerCourtFinals: 'Enabled' }, null].map(finalsOnCenterCourt), [false, false, true, false], 'only while the third court is on');
+  const st = { divisionCourts: { Open: 'split', Home: 'C' }, matchCourts: { Open: { 'elim:F': 'C' } },
+    singleElimNodes: { Open: [{ id: 'SF1', round: 'Semifinal', court: 'A' }, { id: 'F', round: 'Final', court: 'A' }] },
+    teamBracketNodes: { Team: [{ id: 'T3', round: 'Final', court: 'B' }] } };
+  assert.deepEqual(finalsOf(st, 'Open'), [{ key: 'elim:F', drawn: 'A' }], 'the court it was drawn on, not the one it was moved to');
+  assert.deepEqual(finalsOf(st, 'Team'), [{ key: 'team:T3', drawn: 'B' }]);
+  assert.deepEqual(finalsOf(st, 'Round robin'), []);
+  assert.deepEqual([['Open', 'C'], ['Open', 'A'], ['Home', 'C'], ['Not set', 'C']].map(([d, c]) => guestOnCenterCourt(st, d, c)), [true, false, false, true]);
+  const bracket = court => [{ singleElim: true, elimNodeId: 'SF1', court: 'A' }, { singleElim: true, elimNodeId: 'F', court }];
+  assert.deepEqual(['A', 'B', 'C'].map(c => splitByMoves({ Open: { 'elim:F': c } }, 'Open', bracket(c))), [false, true, true], 'each court gets its own queue');
+  const waiting = [{ court: 'C', white: '', red: '' }], here = m => m.court === 'C';
+  assert.equal(drawLeavesCourtFree([], waiting, here), false, 'an ordinary bracket keeps its court');
+  assert.equal(drawLeavesCourtFree([], waiting, here, true), true, 'a visiting one does not');
+  assert.equal(drawLeavesCourtFree([], [{ ...waiting[0], done: true }], here, true), false, 'a finished division stays on screen');
 });

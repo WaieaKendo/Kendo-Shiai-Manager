@@ -11,7 +11,7 @@
 // An entry wins over the node's court and the division's court mode; moving back writes the other letter. The court is
 // also on the match itself (`court`), which is what most of the app reads; the bracket syncs write that field again from
 // the draw, so they ask here first. Pure: nothing here changes its inputs.
-import { isCourt, type CourtId } from './courts.ts';
+import { CENTER_COURT, COURTS, isCourt, type CourtId } from './courts.ts';
 import { drawPlaces, hasWinnerSlots, isPendingPlace, singleElimCourtFor } from './single-elim.ts';
 import { championshipCourtFor } from './championship.ts';
 import { matchHasSyncIdentity, matchSyncIdentity } from './integrity.ts';
@@ -113,13 +113,13 @@ export function applyMatchCourts(matchCourts: unknown, division: string, matches
 }
 
 /**
- * Whether moves put a division's unfinished matches on both courts. A one-court single elimination then needs the split
+ * Whether moves put a division's unfinished matches on more than one court. A one-court single elimination then needs the split
  * presentation (each court's own queue): its bracket alone does not say which bouts are whose.
  */
 export function splitByMoves(matchCourts: unknown, division: string, matches: readonly (object | null | undefined)[] | null | undefined): boolean {
-  if (!divisionMovedTo(matchCourts, division, 'A', matches) && !divisionMovedTo(matchCourts, division, 'B', matches)) return false;
+  if (!COURTS.some(c => divisionMovedTo(matchCourts, division, c, matches))) return false;
   const courts = new Set((matches || []).filter(m => m && !(m as { done?: unknown }).done).map(m => (m as { court?: unknown }).court));
-  return courts.has('A') && courts.has('B');
+  return COURTS.filter(c => courts.has(c)).length > 1;
 }
 
 type NodeState = { divisionCourts?: unknown; matchCourts?: unknown; championshipNodes?: unknown };
@@ -385,6 +385,21 @@ export function mergeMatchCourts({ server, local, base, rebased, own, held, mine
     if (Object.keys(entries).length) out[division] = entries;
   }
   return { matchCourts: theirs || Object.keys(out).length ? out : undefined, conflict, stayed: [...stayed], courts };
+}
+
+/** The Finals of a division's brackets: the key each is moved by, and the court it was drawn on. */
+export function finalsOf(st: NodeState & { singleElimNodes?: unknown; teamBracketNodes?: unknown }, division: string): { key: string; drawn: string | undefined }[] {
+  const of = (all: unknown, kind: BracketKind) => ((all as Record<string, CourtNode[] | undefined> | null | undefined)?.[division] || []).filter(n => n?.round === 'Final')
+    .map(n => ({ key: matchCourtKeyForNode(kind, n), drawn: bracketNodeCourt({ ...st, matchCourts: undefined }, division, kind, n) })).filter(f => f.key);
+  return [...of(st.singleElimNodes, 'elim'), ...of(st.championshipNodes, 'champ'), ...of(st.teamBracketNodes, 'team')];
+}
+
+/**
+ * #119: a division played elsewhere that only has matches moved to the third court, such as its Final. While none of them can
+ * start, that court goes on to another division's match (drawLeavesCourtFree()): the Finals are played as they become ready.
+ */
+export function guestOnCenterCourt(st: NodeState, division: string, court: string): boolean {
+  return court === CENTER_COURT && ((st.divisionCourts as Record<string, string> | undefined)?.[division] || 'A') !== court;
 }
 
 interface CourtUseState {

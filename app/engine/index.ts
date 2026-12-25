@@ -117,13 +117,13 @@ export { boutSides, championshipSides, isBracketBout, leadsTo, settledTeamBracke
 export type { BracketBout, BracketCopy } from './stray-bouts.ts';
 export { forgetReopenedHistory, forgetTiebreakHistory, planReopen, REOPEN_REMOVE, REOPEN_SET } from './bracket-reopen.ts';
 export type { ReopenPlan, ReopenStep } from './bracket-reopen.ts';
-export { COURTS, MAIN_COURTS, CENTER_COURT, CENTER_COURT_NAME, activeCourts, isCourt, otherCourts, courtName, byCourt, courtSettingKey } from './courts.ts';
+export { COURTS, MAIN_COURTS, CENTER_COURT, CENTER_COURT_NAME, activeCourts, finalsOnCenterCourt, isCourt, otherCourts, courtName, byCourt, courtSettingKey } from './courts.ts';
 export type { CourtId, CourtSetting, CourtSettings } from './courts.ts';
 export { reconcileRosterFollow } from './team-substitution.ts';
 export { mergeCompetitorRows } from './competitor-merge.ts';
 export {
   matchCourtKey, matchCourtKeyForNode, tiebreakSeriesKey, movedCourt, divisionMovedTo, applyMatchCourts, splitByMoves, bracketNodeCourt,
   tiebreakMarkerKey, tiebreakMarkerPool, tiebreakPoolOf, movedCourtFor, openNodes, restOfDivisionKeys, sanitizedMatchCourts, matchStarted, mergeMatchCourts,
-  keepOpenMatch, matchesAfter, courtStillUsedBy,
+  keepOpenMatch, matchesAfter, courtStillUsedBy, finalsOf, guestOnCenterCourt,
 } from './match-courts.ts';
 export type { MatchCourt, MatchCourts, BracketKind } from './match-courts.ts';

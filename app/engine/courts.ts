@@ -9,11 +9,13 @@ export const CENTER_COURT = 'C' satisfies CourtId;
 export const CENTER_COURT_NAME = 'Center Court';
 
 /** What the courts need of the Setup's settings. */
-export interface CourtSettings { centerCourt?: unknown; court3Name?: unknown }
+export interface CourtSettings { centerCourt?: unknown; centerCourtFinals?: unknown; court3Name?: unknown }
 
 export const isCourt = (value: unknown): value is CourtId => (COURTS as readonly unknown[]).includes(value);
 
 /** The courts in use: A and B, and the third one when Setup has it on. */
+/** Every bracket's Final is played on the third court (#119). */
+export const finalsOnCenterCourt = (settings: CourtSettings | null | undefined): boolean => settings?.centerCourt === 'Enabled' && settings.centerCourtFinals === 'Enabled';
 export const activeCourts = (settings: CourtSettings | null | undefined): readonly CourtId[] => (settings?.centerCourt === 'Enabled' ? COURTS : MAIN_COURTS);
 
 /** The court a letter names, upper or lower case; anything else is the first court. */

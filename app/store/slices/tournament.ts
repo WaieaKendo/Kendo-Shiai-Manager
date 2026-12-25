@@ -38,7 +38,7 @@ export interface TournamentSetup {
   court1TimerSound: string; court2TimerSound: string; court1TimerEnabled: string; court2TimerEnabled: string;
   court1TvRedSide: string; court2TvRedSide: string;
   /** #119: the optional third court ('Enabled' / 'Disabled') and its own settings. */
-  centerCourt: string; court3Name: string; court3Refs: string; court3RedSide: string; court3TvRedSide: string;
+  centerCourt: string; centerCourtFinals: string; court3Name: string; court3Refs: string; court3RedSide: string; court3TvRedSide: string;
   court3TimerSound: string; court3TimerEnabled: string;
 }
 
@@ -55,7 +55,7 @@ export const initialSettings: TournamentSetup = {
   court1RedSide: 'right', court2RedSide: 'right', timeRegular: '3:00', timeQuarterfinal: '', timeSemifinal: '',
   timeFinal: '', timeTeam: '', timeEncho: '3:00', court1TimerSound: 'whistle01', court2TimerSound: 'whistle02',
   court1TimerEnabled: 'On', court2TimerEnabled: 'On', court1TvRedSide: 'right', court2TvRedSide: 'right',
-  centerCourt: 'Disabled', court3Name: '', court3Refs: '', court3RedSide: 'right', court3TvRedSide: 'right',
+  centerCourt: 'Disabled', centerCourtFinals: 'Disabled', court3Name: '', court3Refs: '', court3RedSide: 'right', court3TvRedSide: 'right',
   court3TimerSound: 'whistle01', court3TimerEnabled: 'On',
 };
 

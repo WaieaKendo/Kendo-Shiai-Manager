@@ -9,6 +9,7 @@ import {renderContext} from './split-court-templates.ts';
 import {buildChampionshipTemplateMatches,championshipTemplateForTotal,syncChampionshipTemplate} from '../engine/engine-championship.ts';
 import {renderPools,setActiveDivision} from '../engine/engine-generation.ts';
 import {assignPoolPlayerSlots,buildPoolMatches} from '../engine/engine-pools.ts';
+import {ksmPlaceFinals} from './center-finals.ts';
 import {ksmClearMatchCourts,ksmOnMovedCourts} from './match-courts-store.ts';
 import {ksmDrawWith,ksmNextManagementRevision,ksmSetDraw} from '../engine/structure-store.ts';
 import {appendApprovedDynamicMatches} from '../engine/engine-standings-and-tiebreaks.ts';
@@ -74,6 +75,7 @@ export function saveEditedPools(){
   const poolMatches=buildPoolMatches(div,pools);
   ksmSetDivisionMatches(div,poolMatches.concat(championshipMatches));
   syncChampionshipTemplate(div);
+  ksmPlaceFinals(div);
 
   // Any saved court pointer into the pre-edit array is now stale because the
   // division Match Objects were intentionally rebuilt. Re-resolve each affected

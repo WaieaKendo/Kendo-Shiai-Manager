@@ -25,6 +25,13 @@ red sides and timer. While it is off, nothing offers it and nothing is saved for
 - On Overview, "Move to another court" first asks which court. "Move back" returns a match to the court it was drawn on.
 - It cannot be switched off while a division, a grand champion or an unfinished match is on it
   (`courtStillUsedBy()`). If two devices do both at the same time, it stays on.
+- Finals → "All on the third court" (`centerCourtFinals`) plays every bracket's Final there: individual, pool championship,
+  team and grand champion. Semifinals stay. Such a Final is a moved match (`matchCourts`, `center-finals.ts`), so it can be
+  moved back from Overview; a new draw, or choosing the setting again, sends it there again.
+- Choosing the setting during the event moves only the Finals that have not started. Switching the third court off sends its
+  waiting Finals back first.
+- The Finals are played as they become ready, while Courts A and B go on. The third court leaves a visiting division whose
+  match cannot start yet and takes the next ready one (`guestOnCenterCourt()`); staff can pick another from its list.
 
 ### Pool play
 
