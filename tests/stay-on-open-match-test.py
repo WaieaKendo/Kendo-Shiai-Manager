@@ -122,19 +122,27 @@ def stays_conflict_case(browser, base, point):
     desk.close(); court.close()
 
 
-def drawn_again_case(browser, base, here):
-    """A bracket drawn again, on the desk or on the court's own device (`here`), reuses the match ids: the court on QF2
-    starts at its first match."""
+def drawn_again_case(browser, base, here, edit=False):
+    """A bracket drawn again (Regenerate, or with `edit` two players swapped in Edit Bracket), on the desk or on the
+    court's own device (`here`), reuses the match ids: the court on QF2 starts at its first match."""
     problems = []
-    desk, court, tid, players = qf2_open(browser, base, f'redraw {here}', problems)
+    desk, court, tid, players = qf2_open(browser, base, f'redraw {here} {edit}', problems)
     reopen(desk, 'QF1'); arrives(court, base, tid)  # nothing is left started, so the division can be drawn again
     device = court if here else desk
-    device.expect_dialog('', accept=True)
-    device.regenerate_division('Kyu'); device.save_now(); device.wait_idle(); arrives(court, base, tid)
+    if edit:
+        device.pools('Kyu'); device.click('bracket-edit')
+        for place in (3, 5):  # QF2 gets another player
+            device.page.locator(f'{sel("bracket-edit-slot")}[data-place="{place}"]').click()
+        device.click('bracket-edit-save')
+    else:
+        device.expect_dialog('', accept=True)
+        device.regenerate_division('Kyu')
+    device.save_now(); device.wait_idle(); arrives(court, base, tid)
     if here:
         court.open_court('A'); court.wait_idle()
     drawn = bouts(court)
-    assert on_screen(court) == names(drawn['QF1']), f'drawn again: {on_screen(court)}'
+    assert not edit or names(drawn['QF2']) != players['QF2'], 'the swap did not change QF2'
+    assert on_screen(court) == names(drawn['QF1']), f'drawn again, here={here}, edit={edit}: {on_screen(court)}'
     assert court.page.evaluate('KSMTest.app.state.courtState.A.index') == 0 and not scored(court), scored(court)
     assert not problems, problems
     desk.close(); court.close()
@@ -146,6 +154,7 @@ def main():
         with local_worker() as base:
             for here in (False, True):
                 drawn_again_case(browser, base, here)
+            drawn_again_case(browser, base, here=True, edit=True)  # from the desk: e2e-bracket-editor-sync-test.py
             for point in (False, True):
                 stays_live_case(browser, base, point)
                 stays_conflict_case(browser, base, point)

@@ -102,6 +102,8 @@ function initCourtStatesForDivision(div?,open?:Record<string,Match|undefined>){
   const state=selectCourtState(getState());
   // `open`: the courts' matches before a No Show made the bouts again: the court stays on its open one (#302).
   ksmResolveCourts(['A','B'],c=>{const cur=state?.[c];if(cur&&cur.division&&cur.division!==div)return {...cur};const next=findNextForCourt(c,cur?.division===div?div:null,0);return open?ksmKeepOpenMatch(c,next,open[c]):next});
+  // Drawn again (Regenerate, Edit Bracket): this screen too starts at the first match; its old index would be any match (#302).
+  if(!open&&selectCurrentDivision(getState())===div){ksmShowMatch(nextIndexForCourt(div,selectCurrentCourt(getState())||'A'));loadScoreFromMatch(selectMatches(getState())[selectCurrentIndex(getState())])}
 }
 // #213: when people were added or removed since the draw, the Regenerate dialog shows what would change and the choices
 // (planDrawUpdate(), or planBracketUpdate() for an individual single-elimination bracket); the plan's pools or places wait
@@ -195,8 +197,6 @@ export function regenerateSingleDivision(div?,keepPools?:readonly import('../../
     ksmDeleteDivisionMatches(div);
     if(!generateDivisionState(div,{type:'divisionRegenerated',fresh:true,redraw,pools:keepPools,places:keepPlaces,lists:{managementRevision:ksmNextManagementRevision()}}))throw new Error('No eligible entrants remain in this division.');
     initCourtStatesForDivision(div);
-    // This screen too starts at the new draw's first match: its old index would be any match (#302).
-    if(selectCurrentDivision(getState())===div){ksmShowMatch(nextIndexForCourt(div,selectCurrentCourt(getState())||'A'));loadScoreFromMatch(selectMatches(getState())[selectCurrentIndex(getState())])}
     bumped=true;renderAll();scheduleAutoSave();ksmRegenerateDone(div);
   }catch(err){
     ksmSetDivisionMatches(div,snapshot.allMatches);ksmPutMatchCourts(moves);
