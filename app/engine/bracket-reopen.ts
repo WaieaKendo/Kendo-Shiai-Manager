@@ -89,3 +89,31 @@ export function forgetReopenedHistory(stack: any[], div: string, ids: readonly s
   }).filter((a: any) => !a || !Array.isArray(a.patches) || a.patches.length || Object.keys(a.matchOps || {}).length);
   return next.length !== stack.length || next.some((a: any, i: number) => a !== stack[i]) ? next : stack;
 }
+
+/**
+ * One court's Undo or Redo list without `div`'s pool tiebreaks (#210): another player came into the pool, so they are gone and
+ * are made again between others. In the Undo list only their parts go: the finish that made them can still be taken back. In
+ * the Redo list (`redo`) that whole entry goes: the finish done again would leave the pool without its tiebreaks. Returns `stack` itself
+ * when nothing changes.
+ */
+export function forgetTiebreakHistory(stack: any[], div: string, redo: boolean): any[] {
+  const isTiebreak = (id: unknown) => String(id || '').startsWith('tiebreak:');
+  const made = (list: any[] | undefined) => (list || []).filter((i: any) => isTiebreak(matchSyncIdentity(i?.match)));
+  const mine = (p: any) => p?.path?.[0] === 'allMatches' && p.path[1] === div && isTiebreak(p.matchIdentity);
+  const next = stack.flatMap((a: any) => {
+    if (!a || !Array.isArray(a.patches)) return [a];
+    const op = a.matchOps?.[div], makes = !!op && (made(op.insert).length > 0 || (op.remove || []).some(isTiebreak));
+    if (makes && redo) return [];
+    if (!makes && !a.patches.some(mine) && !(op?.patches || []).some(mine)) return [a];
+    const { matchOps, ...rest } = a, { [div]: _was, ...ops } = matchOps || {};
+    if (op) {
+      const kept = { ...op, insert: (op.insert || []).filter((i: any) => !made([i]).length), remove: (op.remove || []).filter((id: string) => !isTiebreak(id)), patches: (op.patches || []).filter((p: any) => !mine(p)) };
+      if (op.restore) kept.restore = op.restore.filter((i: any) => !made([i]).length);
+      if (kept.insert.length || kept.remove.length || kept.patches.length) ops[div] = kept;
+    }
+    const patches = a.patches.filter((p: any) => !mine(p));
+    return patches.length || Object.keys(ops).length ? [{ ...rest, patches, ...(Object.keys(ops).length ? { matchOps: ops } : {}) }] : [];
+  });
+  return next.length !== stack.length || next.some((a: any, i: number) => a !== stack[i]) ? next : stack;
+}
+/* eslint-enable @typescript-eslint/no-explicit-any */

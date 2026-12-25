@@ -1,6 +1,7 @@
 // Match predicates and labels (issue #136 step 1b): moved from app/js/02-court-match-order.js,
 // 13-engine-standings-and-tiebreaks.js, 18-sync-state-and-rebase.js and
 // 30-setup-header-and-director.js. Each reads only the match it is given.
+import { isGrandChampionId } from './grand-champion.ts';
 
 /** The Match Object fields these helpers read; any of them may be missing. */
 export interface HelperMatch {
@@ -27,9 +28,9 @@ export function individualMatchReady(m: HelperMatch | null | undefined): boolean
   return !!(m.white && m.red);
 }
 
-/** A single elimination bout whose players are not both known yet (or a bye's): no court opens it or stays on it (#210). */
+/** A single elimination bout, or one of a grand champion's pool, whose players are not both known yet (or a bye's): no court opens it or stays on it (#210). */
 export function waitsForPlayers(m: HelperMatch & { singleElim?: unknown } | null | undefined): boolean {
-  return !!m && !!m.singleElim && !m.done && !individualMatchReady(m);
+  return !!m && (!!m.singleElim || isGrandChampionId(m.division)) && !m.done && !individualMatchReady(m);
 }
 
 /** Work on a match that keeps a court on it: points, a hansoku, or the claim of the device that scores it (`scoredBy`), held for this long. */
