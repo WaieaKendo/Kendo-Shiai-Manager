@@ -30,6 +30,7 @@ ON_A, FOUR, division, local_app = gct.ON_A, gct.FOUR, gct.division, gct.local_ap
 decide, reopen, gc_matches, status, choose, open_decision = gct.decide, gct.reopen, gct.gc_matches, gct.status, gct.choose, gct.open_decision
 shows, texts, court_card = gct.shows, gct.texts, gct.court_card
 
+DRAG_JS = _load('pool_edit_safety', 'pool-edit-safety-test.py').DRAG_JS
 SOURCES = ['Open', 'Women', 'Masters']
 # Not the order their winners' names and dojos would give.
 SETUP_ORDER = ['Masters', 'Women', 'Open']
@@ -340,6 +341,29 @@ def court_case(browser, base, problems):
     app.page.close()
 
 
+def pool_editor_case(browser, base, problems):
+    """The pool editor's order is Setup's order: it is saved there, the places stay, and it is refused once started."""
+    app = local_app(browser, ON_A, problems)
+    page = app.page
+    gc = drawn_gc(app, SOURCES)
+    def edit():  # the first place dragged to the end, then Save
+        app.pools('Champions')
+        app.click('pool-edit')
+        page.evaluate(DRAG_JS, [sel('pool-edit-player'), sel('pool-edit-pool'), 0])
+        app.click('pool-edit-save')
+
+    edit()
+    moved = SOURCES[1:] + SOURCES[:1]
+    assert players(app, gc) == places(moved), players(app, gc)
+    assert page.evaluate('()=>KSMTest.payload().state.grandChampions[0].sources') == moved, 'Setup has another order'
+    won = {d: decide(app, d) for d in SOURCES}
+    assert players(app, gc) == places(moved, **won), players(app, gc)
+    app.open_court('B'); app.score_point('W', 'M')
+    edit()
+    assert players(app, gc) == places(moved, **won), f'a started pool was reordered: {players(app, gc)}'
+    app.page.close()
+
+
 def undo_redo_case(browser, base, problems):
     """A Redo after its place emptied or changed puts no points on an empty side or on another player."""
     for again in (None, 'other'):
@@ -500,7 +524,7 @@ def old_device_case(browser, base, problems):
     a.close()
 
 
-LOCAL = [drawn_and_filled_case, setup_redraw_case, labels_case, correction_case, stand_in_case, court_case, undo_redo_case, old_draw_case]
+LOCAL = [drawn_and_filled_case, setup_redraw_case, labels_case, correction_case, stand_in_case, court_case, pool_editor_case, undo_redo_case, old_draw_case]
 CLOUD = [saved_waiting_case, devices_case, old_device_case]
 
 
