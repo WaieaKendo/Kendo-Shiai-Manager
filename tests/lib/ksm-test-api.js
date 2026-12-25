@@ -181,6 +181,9 @@ window.KSMTest = {
   show(view) { navigateTo(view); },
   // Owner decision 20: this device's test tools (the sample-data buttons) on or off.
   testTools(on) { ksmSetTestTools(!!on); },
+  // #184: this device's recording: what is kept (of a tournament, the open one) and its switch.
+  recording(id) { return ksmRecordingSummary(id); },
+  setRecording(on) { ksmSetRecording(!!on); },
   // Render the TV display in this page (a real TV device opens the ?view=tv link).
   renderTv() { renderTvDisplay(); },
 

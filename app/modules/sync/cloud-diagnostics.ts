@@ -3,11 +3,12 @@ import {selectCourtActionHistory} from '../selectors.ts';
 import {ensureCourtHistory} from '../court/court-scoring-and-history.ts';
 import {cloudSession,downloadJson,tournamentPayload} from './cloud-session-and-autosave.ts';
 import {KSM_CLOUD_DIAGNOSTICS_KEY,KSM_CLOUD_OUTBOX_KEY,KSM_CLOUD_RECOVERY_KEY,KSM_CLOUD_SESSION_KEY,KSM_SAVE_KEY} from './sync-state-and-rebase.ts';
+import {ksmRecordSync} from '../recorder/index.ts';
 import * as KSMEngine from '../../engine/index.ts';
 // Cloud diagnostics and the one-time reset of v3.17.3 (step 3d of #136, from app/js/19-cloud-diagnostics.js).
 // resetLegacyTournamentDataOnce() still runs from app/js/19-cloud-diagnostics.js.
 export function readCloudDiagnosticsState(){try{return JSON.parse(localStorage.getItem(KSM_CLOUD_DIAGNOSTICS_KEY)||'{}')}catch(_){return {}}}
-export function writeCloudDiagnosticsState(patch={}){const next={...readCloudDiagnosticsState(),...patch,updatedAt:new Date().toISOString()};try{localStorage.setItem(KSM_CLOUD_DIAGNOSTICS_KEY,JSON.stringify(next))}catch(err){console.warn('Diagnostics storage failed',err)}return next}
+export function writeCloudDiagnosticsState(patch={}){const next={...readCloudDiagnosticsState(),...patch,updatedAt:new Date().toISOString()};try{localStorage.setItem(KSM_CLOUD_DIAGNOSTICS_KEY,JSON.stringify(next))}catch(err){console.warn('Diagnostics storage failed',err)}ksmRecordSync(patch);return next}
 function clearCloudDiagnosticsError(){writeCloudDiagnosticsState({stage:'Idle',httpStatus:null,errorMessage:'',errorBody:'',retryCount:0})}
 export function formatDiagnosticTime(value){if(!value)return 'None';const parsed=Date.parse(value);return Number.isFinite(parsed)?new Date(parsed).toLocaleString():String(value)}
 export function payloadByteSize(payload){try{return new Blob([JSON.stringify(payload)]).size}catch(_){return 0}}

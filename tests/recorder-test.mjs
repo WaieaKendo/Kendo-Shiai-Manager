@@ -50,6 +50,7 @@ function device({ limit = 1e9, fail = () => false } = {}) {
     who: () => who, now: () => new Date(clock += 1000), schedule: () => {}, limit, used: async () => 0,
     append: async (session, added) => { if (fail()) throw new Error('disk'); sessions.push({ ...session }); rows.push(...added.map(x => JSON.parse(x))); },
   });
+  r.watch(s.getState());
   s.onStep(r.step);
   return { s, r, rows, sessions, who };
 }

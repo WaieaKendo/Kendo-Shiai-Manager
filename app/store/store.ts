@@ -29,6 +29,9 @@ export const rootReducer: Reducer<RootState, UnknownAction, Partial<RootState>> 
   return tournament === next.tournament ? next : { ...next, tournament };
 };
 
+/** See onStep(). */
+export type StepListener = (actions: readonly UnknownAction[], state: RootState) => void;
+
 /** Options of createKsmStore(). */
 export interface KsmStoreOptions {
   /**
@@ -61,9 +64,23 @@ export function createKsmStore(preloadedState?: Partial<RootState>, { developmen
   // action a listener saw dispatched is the step's own last one).
   let held = 0, missed = false;
   const listeners = new Set<() => void>();
-  const notify = () => { for (const listener of [...listeners]) listener(); };
+  // The step hook (#184, the recorder): what was dispatched since the last notification. Its errors stay its own.
+  let stepListener: StepListener | null = null, step: UnknownAction[] = [];
+  const reportStep = () => {
+    const actions = step;
+    step = [];
+    if (stepListener && actions.length) try { stepListener(actions, base.getState()); } catch { /* the listener's own affair */ }
+  };
+  const notify = () => { reportStep(); for (const listener of [...listeners]) listener(); };
+  const plainDispatch = base.dispatch;
   base.subscribe(() => { if (held) missed = true; else notify(); });
   return Object.assign(base, {
+    dispatch: (action => { if (stepListener) step.push(action); return plainDispatch(action); }) as typeof base.dispatch,
+    /**
+     * `listener` gets each step before the subscribers do: the actions of one dispatch, or of one outermost hold(), and
+     * the state they led to. One listener (null: none): the tournament-day recorder (app/modules/recorder, #184).
+     */
+    onStep(listener: StepListener | null): void { stepListener = listener; step = []; },
     subscribe(listener: () => void): () => void {
       const own = () => listener();
       listeners.add(own);

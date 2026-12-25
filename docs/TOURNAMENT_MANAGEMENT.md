@@ -373,3 +373,13 @@ When two devices change the row at once, a draw that has not started is made aga
 row's courts.
 
 Saved format 6 (`KSM_CLIENT_SCHEMA`): the server refuses saves from apps older than this.
+
+## Recording a tournament day (#184)
+
+Every device signed in as staff records what its user does in a saved tournament: points, Next Match, Undo, setup and registration edits, draws, the court and division on its screen, and news of the sync. It is for replaying a real day as a test. Code: `app/modules/recorder`.
+
+- **Get the files the same day.** On each court device and the director's: **Setup → Advanced → Backup → Download Recording**. Any staff member may; the line under the buttons says how much is recorded. A browser can clear its own storage, and a private window loses it when it closes.
+- **Real names are in it**, children's too. Keep the files out of the repository, like backups.
+- It stays in the browser (IndexedDB `ksm-recordings`): nothing goes to the server or into the tournament's record. A recording is removed 30 days after its last entry, or when that device learns that the tournament was deleted. At 50 MB for one tournament it stops and keeps what it has.
+- If storing fails, the recording stops and scoring goes on. **Developer Tools → Stop recording on this device** switches it off.
+- The file (`ksm-recording/1`): `sessions`, one per page load, each with its `entries` in order. `start` is a copy of the tournament, `step` what one action changed (`remote`: it came from another device), `sync` a save, a conflict, online or offline. Device clocks differ: order across devices comes from the revisions (`rev`) and the saves' server times (`lastSuccessAt`). `applyChanges()` (`changes.ts`) applies a step.

@@ -32,7 +32,7 @@ def entries(data):
 
 
 def labels(data, court):
-    return [e['label'] for e in entries(data) if e.get('label') and e.get('court') == court and not e.get('remote')]
+    return ['Next Match' if e['label'].startswith('Next Match') else e['label'] for e in entries(data) if e.get('label') and e.get('court') == court and not e.get('remote')]
 
 
 def apply(value, changes):
@@ -126,7 +126,7 @@ with local_worker() as base, sync_playwright() as p:
     a.open_developer_tools()
     a.page.get_by_test_id('diagnostics-recording').click()
     a.page.get_by_test_id('diagnostics-recording').filter(has_text='Start recording').wait_for()
-    a.page.evaluate('KSMTest.app.closeCloudModal()')
+    a.click('cloud-modal-close')
     count = len(entries(recording(a)))
     a.open_court('A')
     a.score_point('W', 'M')
@@ -134,7 +134,7 @@ with local_worker() as base, sync_playwright() as p:
     assert len(entries(recording(a))) == count, 'recorded while switched off'
     a.open_developer_tools()
     a.page.get_by_test_id('diagnostics-recording').click()
-    a.page.evaluate('KSMTest.app.closeCloudModal()')
+    a.click('cloud-modal-close')
 
     # Storage that refuses: the points still count and are saved.
     c = KsmApp.open_device(browser, base, 'No storage', problems, app_path(tid, 'court', 'A'))
@@ -157,18 +157,18 @@ with local_worker() as base, sync_playwright() as p:
     s = KsmApp.open_device(browser, base, 'Spectator', problems, app_path(tid))
     s.wait_generated()
     s.page.wait_for_timeout(600)
-    assert s.page.evaluate('KSMTest.app.ksmRecordingSummary().then(x => x.sessions)') == 0
+    assert s.page.evaluate('KSMTest.recording().then(x => x.sessions)') == 0
 
     # The time a point takes in the app with recording on and off (median of 41; the write itself comes later).
-    ms = """async on => { KSMTest.app.ksmSetRecording(on); const out = []; for (let i = 0; i < 41; i++) { const t = performance.now();
-      KSMStore.store.dispatch({ type: 'device/matchShown', payload: i % 2 }); out.push(performance.now() - t); } out.sort((x, y) => x - y); return out[20]; }"""
+    ms = """async on => { KSMTest.setRecording(on); const out = []; for (let i = 0; i < 41; i++) { const t = performance.now();
+      KSMStore.dispatch({ type: 'device/matchShown', payload: i % 2 }); out.push(performance.now() - t); } out.sort((x, y) => x - y); return out[20]; }"""
     print('ms per dispatch, recording on / off:', b.page.evaluate(ms, True), b.page.evaluate(ms, False))
-    b.page.evaluate('KSMTest.app.ksmSetRecording(true)')
+    b.page.evaluate('KSMTest.setRecording(true)')
 
     # Deleting the tournament deletes its recording here.
     a.wait_idle()
     a.delete_tournament('Recorder Cup')
     a.wait_for_library()
-    a.page.wait_for_function('id => KSMTest.app.ksmRecordingSummary(id).then(x => x.sessions === 0)', arg=tid)
+    a.page.wait_for_function('id => KSMTest.recording(id).then(x => x.sessions === 0)', arg=tid)
     assert not problems, problems
     print('PASS recorder')
