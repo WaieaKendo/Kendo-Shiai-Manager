@@ -680,5 +680,22 @@ run('39 a score dropped because the side is empty, or the draw is gone, there', 
   check(!toasts.length, `39 an ordinary bracket: ${json(toasts)}`);
 });
 
+run('40 a player put on a place here, with nothing scored yet, stays through a save conflict', () => {
+  const k = KINDS[0], base = k.draw(NOT_OPEN), other = s => { s.allMatches.Women[0].wp = ['D']; };
+  // Decided here and filled; the other court saved something else meanwhile. The saved copy and this court's pointer have the match.
+  const r = rebase(decideOpenHere(k, base), changed(clone(base), other), base);
+  check(sideText(r, k) === '["o1","k1",[]]' && k.places(r)[0].name === 'o1', `40: the player (${sideText(r, k)}, ${json(k.places(r)[0])})`);
+  check(json(r.courtState.A) === json({ division: GC, index: 0 }), `40: Court A stays on the match (${json(r.courtState.A)})`);
+  check(json(r.allMatches.Women[0].wp) === '["D"]' && !toasts.length, `40: the other court's point, no notice (${json(toasts)})`);
+  // Reopened there, or another person: the server's place.
+  asServer(rebase(clone(k.draw(ALL)), k.draw(NOT_OPEN), k.draw(ALL)), k.draw(NOT_OPEN), '40 reopened there');
+  // The same person on another place there already (two divisions won): the place waits for the director.
+  const twice = changed(k.draw(NOT_OPEN), s => { s.singleElimComps[GC][3].name = 'o1'; s.singleElimComps[GC][3].dojo = 'o1 dojo'; });
+  check(k.places(rebase(decideOpenHere(k, base), twice, base))[0].name === '', '40: one person on two places');
+  // The director's stand-in for that division differs: the sync decides.
+  const standIn = changed(k.draw(NOT_OPEN), s => { s.grandChampions[0].standIns = { Open: { kind: 'runner-up', winner: 'o1' } }; });
+  check(k.places(rebase(decideOpenHere(k, base), standIn, base))[0].name === '', '40: a stand-in chosen there');
+});
+
 if (failed) process.exit(1);
 console.log(`PASS matches moved to the other court through save conflicts: ${count} checks`);

@@ -150,13 +150,73 @@ def court_moves_on_devices_case(browser, base):
     a.close(); b.close()
 
 
+def ready_match_stays_case(browser):
+    """#210: a copy saved before a player was put on a "Winner of" place (another device's save, a save conflict) does not
+    move the court off the grand champion match it has ready: the place is filled before the court looks for its match."""
+    problems = []
+    app = local_app(browser, [ON_A[0], division('Women', 'B', 'Cora', 'Dee'), division('Masters', 'B', 'Eli', 'Fay')], problems)
+    gc = bracket_gc(app, ['Open', 'Women'])
+    decide(app, 'Open')
+    app.open_court('B')
+    app.page.evaluate("()=>{KSMTest.app.selectScorekeeperDivision('Women');KSMTest.play([['W','M']]);}")
+    app.switch_division('Champions')
+    ready = on_court(app)
+    assert ready[:2] == ('Champions', gc) and '—' not in ready[2], ready
+    for options in ({'preserveLocalDivision': True, 'source': 'live sync'}, {'preserveLocalDivision': True, 'source': 'concurrent rebase'}, {'source': 'tournament load'}):
+        app.page.evaluate("""([gc, options]) => {
+          const p = KSMTest.app.tournamentPayload(), s = p.state;
+          Object.assign(s.singleElimComps[gc].find(c => c.winnerOf === 'Open'), {name: '', dojo: ''});
+          const m = s.allMatches[gc][0], side = m.white === 'Aki' || m.white === 'Ben' ? ['white', 'wdojo'] : ['red', 'rdojo'];
+          side.forEach(k => { m[k] = ''; }); m.ready = false;
+          KSMTest.app.applyTournamentPayload(p, false, {pinnedCourt: 'B', ...options});
+        }""", [gc, options])
+        assert on_court(app) == ready, f'{options["source"]}: the court left its ready match: {on_court(app)}, was {ready}'
+    assert not problems, problems
+    app.page.close()
+
+
+def ready_match_stays_devices_case(browser, base):
+    """#210: the same in a real save conflict: Court B decides the last division and opens the grand champion while Court A
+    saves. Court B stays on it, and the saved copy (so the TV) has the match and Court B on it."""
+    problems = []
+    a = KsmApp.open_device(browser, base, 'A', problems, tournament_name='Ready match stays')
+    tid = a.create_tournament(); a.wait_idle()
+    a.page.evaluate('entries=>KSMTest.configure(entries)', [ON_A[0], division('Juniors', 'A', 'Gus', 'Hal', 'Ivy', 'Jon'),
+                                                            division('Women', 'B', 'Cora', 'Dee'), division('Masters', 'B', 'Eli', 'Fay')])
+    a.page.evaluate('KSMTest.app.setDraw({generated:false})')
+    gc = bracket_gc(a, ['Open', 'Women'])
+    decide(a, 'Open'); a.save_now(); a.wait_idle()
+    b = KsmApp.open_device(browser, base, 'B', problems, f'?tournament={tid}')
+    b.staff_login(); b.wait_idle(); b.open_court('B')
+    b.switch_division('Women'); b.wait_idle()
+    b.page.context.set_offline(True)
+    b.score_point('W', 'M'); b.next_match()
+    b.switch_division('Champions')
+    ready = on_court(b)
+    assert ready[:2] == ('Champions', gc) and '—' not in ready[2], ready
+    decide(a, 'Juniors'); a.save_now(); a.wait_idle()
+    # The first copy saved after the conflict, before any later save repairs it.
+    saved = []
+    b.page.on('response', lambda r: saved.append(r) if r.request.method == 'PUT' and r.ok else None)
+    b.page.context.set_offline(False); b.save_now(); b.wait_idle()
+    assert on_court(b) == ready, f'Court B left its ready match: {on_court(b)}, was {ready}'
+    first = saved[0].request.post_data_json
+    state = (first.get('payload') or first)['state']
+    assert all(c['name'] for c in state['singleElimComps'][gc]), f"the saved copy lost a player: {state['singleElimComps'][gc]}"
+    assert state['courtState']['B'] == {'division': gc, 'index': 0}, state['courtState']
+    assert not problems, problems
+    a.close(); b.close()
+
+
 def main():
     with sync_playwright() as p:
         browser = launch_chromium(p)
         court_moves_on_case(browser)
         idle_court_pool_case(browser)
+        ready_match_stays_case(browser)
         with local_worker() as base:
             court_moves_on_devices_case(browser, base)
+            ready_match_stays_devices_case(browser, base)
         browser.close()
     print('PASS a court goes on from a waiting grand champion, on every device and after a reload')
 
