@@ -310,6 +310,8 @@ and court can change until its first point; the name and awards always can.
   **Edit Pool** changes it in Setup. Its tiebreaks wait until every match of the pool is done.
 - **Withdrawal.** **Withdraw a player…** on the row: the division's **runner-up** plays instead, or
   the winner loses by **Fusen-sho** (every unplayed bout of theirs, recorded as the court's Fusen-sho).
+  When the match before is undone or won by the other player, the Fusen-sho match opens again and is decided again
+  for the new opponent once they are known.
   Offered until that player's match starts; in a bracket or pool already under way, a runner-up takes
   the place of a winner who has played nothing yet (slot and bouts kept, no question). If the same
   person won two chosen divisions, the row asks who plays for the later one (the runner-up); if a

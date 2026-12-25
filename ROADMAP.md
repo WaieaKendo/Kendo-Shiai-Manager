@@ -14,11 +14,10 @@ Release 4.1.0 before the spring tournament.
 ## Next, in order
 
 1. #91 Rename the production Worker. Needs a backup first.
-2. #304 and #307 Score bugs: points lost after a reconnect, a blank Grand Champion.
-3. #208 Grand champion split across both courts. Needs #13.
-4. #119 Center court for finals. Needs #13.
-5. #218 Bracket tree view (one layout shared with #217 and #63)
-6. #184 Replay a real tournament day
+2. #208 Grand champion split across both courts. Needs #13.
+3. #119 Center court for finals. Needs #13.
+4. #218 Bracket tree view (one layout shared with #217 and #63)
+5. #184 Replay a real tournament day
 
 ## 4.1.0, not yet ordered
 
@@ -35,6 +34,7 @@ Release 4.1.0 before the spring tournament.
 
 ## Done
 
+- [x] #304 No score lost after a reconnect when a grand champion player withdrew, and #307 no finished Final with an empty side or a blank Grand Champion
 - [x] #305 No score stays on players it was not scored for (also #316)
 - [x] #302 A court stays on its open match when an earlier one becomes ready
 - [x] #118 Match a paper draw: Edit Bracket and the Draw column of Import CSV (the round robin final of 3 pool winners moves to 4.2 with #62)

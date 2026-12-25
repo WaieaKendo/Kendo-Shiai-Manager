@@ -417,3 +417,93 @@ test('filled in any order, a grand champion bracket is today\'s draw apart from 
     }
   }
 });
+
+// ---- movedFusenBouts() (#307) ----
+const FF = ['F', 'F'];
+/** A bracket of `n` winners with `play(set)` results on it: set(node, points of white, points of red); sides follow after each. */
+function playedDraw(n, results) {
+  const s = gcDraw(grandChampionCompetitors(GC, winners(n)));
+  const at = id => s.matches.find(m => m.elimNodeId === id);
+  const fill = () => { s.nodes.forEach(x => { x.winner = null; }); apply(s.nodes, s.matches, syncIndividualSingleElim(s.nodes, s.matches, s.comps, 'A')); };
+  fill();
+  for (const [id, wp, rp] of results) { Object.assign(at(id), { wp, rp, wt: 0, rt: 0, done: true }); fill(); }
+  const draw = () => ({ matches: s.matches, singleElimComps: s.comps, singleElimNodes: s.nodes });
+  const player = (id, side) => ({ name: at(id)[side], dojo: at(id)[side === 'white' ? 'wdojo' : 'rdojo'] });
+  const moved = withdrawn => singleElim.movedFusenBouts(draw(), withdrawn).map(i => s.matches[i].elimNodeId);
+  return { at, draw, player, moved };
+}
+/** Three winners: SF1 won by White, and the Final lost F F by the player who waited there. */
+function withdrawnFinal() {
+  const first = playedDraw(3, [['SF1', ['M', 'K'], []]]), semi = first.at('SF1');
+  const waiting = first.at('F').white === semi.white ? 'red' : 'white';
+  const d = playedDraw(3, [['SF1', ['M', 'K'], []], ['F', waiting === 'red' ? FF : [], waiting === 'red' ? [] : FF]]);
+  return { ...d, waiting, other: waiting === 'red' ? 'white' : 'red', out: [d.player('F', waiting)] };
+}
+
+test('movedFusenBouts: a withdrawal\'s F F stays while the bracket sends the same opponent', () => {
+  const { moved, out } = withdrawnFinal();
+  assert.deepEqual(moved(out), []);
+  assert.deepEqual(moved([]), []);
+});
+
+test('movedFusenBouts: the opponent is missing, or another player won the bout before', () => {
+  const { at, moved, out, other } = withdrawnFinal();
+  Object.assign(at('SF1'), { done: false, wp: ['M'] });
+  assert.deepEqual(moved(out), ['F'], 'undone, the old name still there');
+  Object.assign(at('F'), { [other]: '', [other === 'white' ? 'wdojo' : 'rdojo']: '' });
+  assert.deepEqual(moved(out), ['F'], 'undone, an empty side');
+  Object.assign(at('SF1'), { done: true, wp: [], rp: ['M', 'K'] });
+  assert.deepEqual(moved(out), ['F'], 'won by the other player');
+});
+
+test('movedFusenBouts: the withdrawn player did not get there', () => {
+  // The winner of the first bout withdrew before the Final; then that bout is undone, or won by the other player.
+  const { at, player, waiting, other, ...d } = withdrawnFinal(), out = [player('F', other)];
+  const [won, lost] = waiting === 'white' ? ['wp', 'rp'] : ['rp', 'wp'];
+  Object.assign(at('F'), { [won]: FF, [lost]: [] });
+  assert.deepEqual(d.moved(out), []);
+  Object.assign(at('SF1'), { done: false, wp: ['M'] });
+  assert.deepEqual(d.moved(out), ['F'], 'undone');
+  const was = { ...at('F') };
+  Object.assign(at('F'), { [other]: '', [other === 'white' ? 'wdojo' : 'rdojo']: '' });
+  assert.deepEqual(d.moved(out), ['F'], 'undone, an empty side');
+  assert.deepEqual(d.moved([{ name: 'Nobody', dojo: '' }]), [], 'another player withdrew');
+  Object.assign(at('F'), was);
+  Object.assign(at('SF1'), { done: true, wp: [], rp: ['M', 'K'] });
+  assert.deepEqual(d.moved(out), ['F'], 'won by the other player');
+});
+
+test('movedFusenBouts: only an F F the withdrawn player lost', () => {
+  const { at, player, moved, out, waiting, other } = withdrawnFinal();
+  Object.assign(at('SF1'), { wp: [], rp: ['M', 'K'] });
+  const [won, lost] = other === 'white' ? ['wp', 'rp'] : ['rp', 'wp'];
+  assert.deepEqual(moved([]), [], 'nobody withdrew: recorded by hand');
+  assert.deepEqual(moved([player('F', other)]), [], 'the winner of the F F');
+  assert.deepEqual(moved([{ ...player('F', waiting), dojo: 'Elsewhere' }]), [], 'another person of that name');
+  for (const change of [{ [won]: ['M', 'K'] }, { [won]: ['F'] }, { [lost]: ['M'] }, { wt: 1 }, { rt: 1 }, { done: false }]) {
+    const was = { ...at('F') };
+    Object.assign(at('F'), change);
+    assert.deepEqual(moved(out), [], JSON.stringify(change));
+    Object.assign(at('F'), was);
+  }
+  assert.deepEqual(moved(out), ['F']);
+});
+
+test('movedFusenBouts: a later F F that depended on a moved one is moved too; nothing given is changed', () => {
+  // Five or more winners: one bout feeds the next. Two players withdraw on the way of the winner of the first bout.
+  const start = playedDraw(8, []), nodes = start.draw().singleElimNodes, final = nodes.find(n => n.id === 'F');
+  const semi = nodes.find(n => n.id === final.left.ref), quarter = nodes.find(n => n.id === semi.left.ref), next = nodes.find(n => n.id === semi.right.ref);
+  const otherSemi = nodes.find(n => n.id === final.right.ref);
+  const others = [otherSemi.left.ref, otherSemi.right.ref, otherSemi.id];
+  const d = playedDraw(8, [[next.id, ['M', 'M'], []], ...others.map(id => [id, ['M', 'M'], []]), [quarter.id, ['M', 'M'], []], [semi.id, [], FF], [final.id, [], FF]]);
+  const out = [d.player(semi.id, 'white'), d.player(final.id, 'white')];
+  assert.deepEqual(d.moved(out), []);
+  Object.assign(d.at(quarter.id), { done: false, wp: ['M'] });
+  const before = JSON.stringify(d.draw());
+  assert.deepEqual(d.moved(out).sort(), [semi.id, final.id].sort());
+  assert.equal(JSON.stringify(d.draw()), before);
+});
+
+test('movedFusenBouts: a pool of winners has no bout before it', () => {
+  assert.deepEqual(singleElim.movedFusenBouts({ matches: [{ white: 'A', red: '', wdojo: '', rdojo: '', done: true, wp: [], rp: FF }], pools: [] }, [{ name: 'A', dojo: '' }]), []);
+});

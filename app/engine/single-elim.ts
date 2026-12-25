@@ -439,3 +439,37 @@ export function putPlaces(draw: PlacedDraw, places: readonly CarriedPlace[]) {
   });
   return { singleElimComps, singleElimNodes, pools, updates };
 }
+
+/**
+ * The bouts of a bracket that a withdrawal finished (`withdrawn` lost F F) with a player, of either side, who is no longer the
+ * one the bracket sends, or is missing: the bout before was undone or won by the other player (#307). By index into the draw's
+ * matches. The app reopens them, and the withdrawal is recorded again once the opponent is known. A bout with any other points is never one.
+ */
+export function movedFusenBouts(draw: PlacedDraw, withdrawn: readonly { name: string; dojo: string }[]): number[] {
+  const matches = [...(draw.matches || [])], moved: number[] = [];
+  const same = (a: { name: string; dojo?: string } | null, name?: string, dojo?: string) => !!a && a.name === name && (a.dojo || '') === (dojo || '');
+  const fusen = (won?: readonly unknown[], lost?: readonly unknown[]) => won?.length === 2 && won.every(p => p === 'F') && !lost?.length;
+  /** The entrants who can reach a side. */
+  const from = (side: SingleElimSource | null | undefined, comps: readonly (PlacedEntrant | null)[], nodes: readonly SingleElimNode[]): (PlacedEntrant | null)[] => {
+    if (side?.team) return [comps[side.team - 1] || null];
+    const n = side?.ref ? nodes.find(x => x.id === side.ref) : null;
+    return n ? [...from(n.left, comps, nodes), ...from(n.right, comps, nodes)] : [];
+  };
+  if (!withdrawn.length || !draw.singleElimComps?.length) return moved;
+  for (;;) {
+    // The winners from the results alone, without the bouts found so far: a later one may depend on them.
+    const { singleElimComps, singleElimNodes } = putPlaces({ ...draw, matches }, []);
+    const index = matches.findIndex(m => {
+      const node = m.singleElim && m.done && !m.wt && !m.rt ? singleElimNodes.find(n => n.id === m.elimNodeId) : null;
+      if (!node) return false;
+      const sent = (side: SingleElimSource | null) => indivSide(side, singleElimComps, singleElimNodes);
+      const [lost, name, dojo] = fusen(m.wp, m.rp) ? [node.left, m.red, m.rdojo] as const : fusen(m.rp, m.wp) ? [node.right, m.white, m.wdojo] as const : [null];
+      // An Undo of the bout before empties the side of a player who withdrew after it: then it is one who could have got there.
+      const byWithdrawal = !!lost && withdrawn.some(w => (name ? same(w, name, dojo) : from(lost, singleElimComps, singleElimNodes).some(c => same(c, w.name, w.dojo))));
+      return byWithdrawal && !(same(sent(node.right), m.white, m.wdojo) && same(sent(node.left), m.red, m.rdojo));
+    });
+    if (index < 0) return moved;
+    moved.push(index);
+    matches[index] = { ...matches[index]!, done: false, wp: [], rp: [] };
+  }
+}
