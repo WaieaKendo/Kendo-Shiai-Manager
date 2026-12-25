@@ -666,16 +666,24 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
       screens follow at its next save.
       **In a save conflict (#210)**: before this device's actions are replayed, a place the server copy has empty and this
       device has filled gets this device's player, in the place and its bouts, when both copies have the same places and
-      that player's bout has started here (points or finished; a claim alone does not count). Otherwise the #215 rule for
-      an emptied side would drop the score (`ksmCarryFilledPlaces()`, `placesToCarry()` / `putPlaces()`). After the
-      replay (`ksmSettleCarriedPlaces()`), a started bout on such a player's way through the bracket keeps its score only
-      if both its players got there: when this device's result of the bout before it was refused (another device holds
-      it), the later bout takes its result from the server copy again and the court is told (`strayMatches()`). A player
-      with no started bout left then leaves the place empty again. A place the
+      that player's bout has started here (points or finished; a claim alone does not count). Otherwise the score would be
+      dropped (`ksmCarryFilledPlaces()`, `placesToCarry()` / `putPlaces()`). The replay then judges its bouts as in every bracket
+      (#305, below). A player with no started bout left leaves the place empty again (`ksmSettleCarriedPlaces()`). A place the
       server filled with someone else is left to it. The sync that follows keeps a started place (it is locked), so all
-      devices agree. A score that is dropped because the player or the whole draw is gone on the server copy is told on the
-      device that scored it (`resolveRebasePatch()`, `ksmNoteGrandChampionPatchDropped()`), and no match is added to a draw
+      devices agree. A pool score that is dropped because the player or the whole draw is gone on the server copy is told on the
+      device that scored it (`resolveRebasePatch()`), and no match is added to a draw
       with other places (`ksmSameGrandChampionDraw()`).
+      **Scores in a bracket (#305, every bracket: single elimination, the championship after pools, teams, grand champion)**:
+      a score of this device is kept only if the merged copy's bracket sends the same players (or teams) to that match.
+      `strayBouts()` (`app/engine/stray-bouts.ts`) is the one rule: it looks at the matches this device scored, first round
+      first, and at who the bracket sends to each side, not at the names written there. When it cannot say (a pool not decided),
+      the names on the match count, so a doubtful score stays. Before that, `ksmRefusedByServer()` leaves out a match another
+      device holds, or finished with another winner: the first saved result stands, but not over a result this device had and
+      reopened on purpose. An action that scored such a match is left out whole: `rebaseLocalPayloadOnRecord()` starts the replay
+      over without it until nothing more is refused, so no winner stays in a next match without the result. Then the bracket is
+      filled again (`ksmSettleBrackets()`), the actions leave Undo and Redo (`ksmForgetRefusedScores()`), and the one notice of
+      the save names each match (`ksmRefusedScoreTexts()`). All of it is in `app/modules/sync/refused-scores.ts`. The matches of
+      a pool keep the rule per change in `resolveRebasePatch()`.
       **The row of a started draw**: one device changes the row's divisions, format or court (or removes it) while another
       starts the match. The started draw is kept, so after the merge of the rows `ksmKeepStartedGrandChampions()` puts back
       the divisions and format it was made from (`drawnRow()`: the places' `winnerOf`), and the court, moved matches and,
