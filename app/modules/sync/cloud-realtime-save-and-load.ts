@@ -713,8 +713,9 @@ function rehydrateLoadedTournamentState(options?){
       normalized=findNextForCourt(court,cs.division,0);
     }
     // The court's open match: the one this device is at work on, else the loaded pointer's, else this device's screen
-    // (before an update of the same tournament only), whatever became ready before it (#302). The screen comes first too when no other device moved the court since the copy loaded before (#210): it was moved off a
-    // match that lost its player, which the pointer (in the same division) still names. The other screens follow the pointer, so this one is saved then.
+    // (before an update of the same tournament only), whatever became ready before it (#302). The screen comes first too when no
+    // other device moved the court since the copy loaded before (#210): it was moved off a match that lost its player, which the
+    // pointer (in the same division) still names. The other screens follow the pointer, so this one is saved then.
     const screen=preserveLocalDivision?own.match:undefined,first=normalized;
     const unmoved=screen&&pointer?.division===cs.division&&isCourtScorekeeper(court)&&courtPointerUnmoved(KSM_CLOUD_BASE.payload?.state,{courtState:selectCourtState(getState())},court);
     normalized=ksmKeepOpenMatch(court,first,...(own.inUse||unmoved?[screen,pointer]:[pointer,screen]));
