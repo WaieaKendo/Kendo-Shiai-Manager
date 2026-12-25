@@ -44,7 +44,7 @@ const subscribeAuthMessage = (listener: () => void) => {
 };
 
 /** libraryCardMarkup(x): the card and the name below it, both opening the tournament. */
-function LibraryCard({ card, canManage, canDelete = true, accounts = false, role = '' }: { card: LibraryCardView; canManage: boolean; canDelete?: boolean; accounts?: boolean; role?: string }) {
+function LibraryCard({ card, canManage, canDelete = true, canUseFiles = true, accounts = false, role = '' }: { card: LibraryCardView; canManage: boolean; canDelete?: boolean; canUseFiles?: boolean; accounts?: boolean; role?: string }) {
   const open = () => { libraryWindow().openTournamentFromHome?.(card.id); };
   return (
     <div className={accounts ? "home-tournament-item account-tournament-card" : "home-tournament-item"} data-testid="home-tournament">
@@ -59,7 +59,7 @@ function LibraryCard({ card, canManage, canDelete = true, accounts = false, role
         <details data-testid="library-export"><summary>Export</summary><div className="actions">
           <button type="button" data-testid="library-export-brackets" onClick={() => libraryWindow().ksmExportLibraryTournament?.(card.id, 'brackets')}>Tournament Brackets</button>
           <button type="button" data-testid="library-export-results" onClick={() => libraryWindow().ksmExportLibraryTournament?.(card.id, 'results')}>Results &amp; Awards</button>
-          <button type="button" data-testid="library-export-file" onClick={() => libraryWindow().ksmExportLibraryTournament?.(card.id, 'file')}>Tournament File / Archive (server copy)</button>
+          {canUseFiles && <button type="button" data-testid="library-export-file" onClick={() => libraryWindow().ksmExportLibraryTournament?.(card.id, 'file')}>Tournament File / Archive (server copy)</button>}
         </div></details>
         {canDelete && <button type="button" data-testid="library-delete" onClick={() => libraryWindow().ksmDeleteLibraryTournament?.(card.id)}>Delete</button>}
       </div>}
@@ -76,6 +76,7 @@ export function Library() {
   const activeId = input.kind === 'library' ? input.activeId ?? '' : '';
   const accounts = input.kind === 'library' && input.authEnabled;
   const admin = input.kind !== 'library' || input.canCreate !== false;
+  const canUseFiles = input.kind !== 'library' || input.canUseFiles !== false;
   const draft = input.kind === 'library' ? input.draft : null;
   const [discarding, setDiscarding] = useState(false);
   return (
@@ -97,7 +98,7 @@ export function Library() {
         <div className="actions">
         {input.kind === 'library' && input.hasActive && <button type="button" data-testid="library-return" onClick={() => libraryWindow().ksmReturnFromLibrary?.()}>{accounts ? `Continue · ${input.activeName || 'tournament'}` : 'Back to tournament'}</button>}
         {accounts && input.accountRole === 'admin' && !input.authInvalid && <button type="button" data-testid="library-people" onClick={()=>window.dispatchEvent(new CustomEvent('ksm:people'))}>People &amp; access</button>}
-        {admin && <button type="button" data-testid="library-load-file" onClick={() => libraryWindow().triggerLoadTournament?.()}>Load Tournament File</button>}
+        {canUseFiles && <button type="button" data-testid="library-load-file" onClick={() => libraryWindow().triggerLoadTournament?.()}>Load Tournament File</button>}
         {admin && <button className="home-new-button" type="button" data-testid="home-new-tournament" onClick={() => { libraryWindow().createNewTournament?.(); }}>{NEW_TOURNAMENT_TEXT}</button>}
         </div>
       </div>
@@ -116,7 +117,7 @@ export function Library() {
         {view.message !== null
           ? <div className="home-empty"><b>{view.message}</b></div>
           // The rows' order is the key: IDs may repeat (the cache and the cloud are not checked).
-          : view.cards.map((card, i) => <LibraryCard key={i} card={card} accounts={!!accounts} role={input.kind === 'library' ? input.accessLabels?.[card.id] : ''} canDelete={input.kind !== 'library' || input.canDelete !== false} canManage={(canManage && activeId === card.id) || (input.kind === 'library' && !!input.authorizedIds?.includes(card.id))} />)}
+          : view.cards.map((card, i) => <LibraryCard key={i} card={card} accounts={!!accounts} role={input.kind === 'library' ? input.accessLabels?.[card.id] : ''} canDelete={input.kind !== 'library' || input.canDelete !== false} canUseFiles={canUseFiles} canManage={(canManage && activeId === card.id) || (input.kind === 'library' && !!input.authorizedIds?.includes(card.id))} />)}
       </div>
     </>
   );

@@ -340,8 +340,11 @@ and the general [Rollback](#rollback) procedure. For an approved rollback of use
 ### Sign-in and live permissions
 
 Choose **Sign in** in Account or Library. Role strips use the reserved palette plus text; TV has no
-header/strip and explicit spectator links stay read-only. Creators see New tournament and Load
-Tournament File; new creation/import uses the signed-in account and no shared staff password.
+header/strip and explicit spectator links stay read-only. Creators see New tournament,
+which uses the signed-in account and no shared staff password. Tournament files (Load Tournament File,
+Download Tournament File and the Library's server copy) are for admins only (#261). Directors keep restore points,
+the recovery files and the bracket and results exports. This hides a tool, not the data: a director's device
+still reads the whole tournament to run it.
 With Auth0 enabled, passwords and old staff sessions cannot authorize access, even without grants.
 With Auth0 unconfigured, the existing password/session behavior remains unchanged.
 
@@ -381,8 +384,8 @@ setting remain **Public**. Admins, owners and directors can change **Public list
 tournament publicly** under Setup → Sharing & access. This setting is stored separately from the
 snapshot, so an old file or concurrent save cannot publish a private tournament accidentally.
 
-The signed-out Library lists public tournaments and offers Sign in beside the branding; New and
-Load Tournament File appear for admins and creators. Signed-in users see tournaments they manage first,
+The signed-out Library lists public tournaments and offers Sign in beside the branding; New appears for
+admins and creators, and Load Tournament File for admins. Signed-in users see tournaments they manage first,
 including their private tournaments. Private tournaments require an admin, owner or director
 account for snapshots, status, discovery and live connections. A shared password cannot open a
 private tournament. A valid private link shows **Tournament not viewable** with sign-in / switch

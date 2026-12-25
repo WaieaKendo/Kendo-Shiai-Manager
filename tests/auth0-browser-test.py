@@ -152,6 +152,9 @@ def main():
             admin_context, admin = signed_device('admin@example.com', a)
             admin.reload()
             expect(admin.get_by_test_id('account-role')).to_contain_text('Admin')
+            # The role shows before the tournament is loaded, and the end of the load opens the address's screen
+            # (Overview): wait for it, or a slow load leaves the Setup opened below.
+            admin.wait_for_function('window.ksmBootstrapReady === true')
             expect(admin.get_by_test_id('library-account')).to_contain_text('admin@example.com')
             assert admin.get_by_test_id('account-role').evaluate('(el) => getComputedStyle(el).backgroundColor') == 'rgb(237, 233, 254)'
             assert write_status(admin, a) == 409 and write_status(admin, b) == 409

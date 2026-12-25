@@ -46,7 +46,8 @@ def main():
             dialog.get_by_role('button', name='Close People & access').click()
             creator_context, creator = device('creator@example.com')
             expect(creator.get_by_test_id('library-account')).to_contain_text('Creator')
-            expect(creator.get_by_test_id('library-load-file')).to_be_visible()
+            expect(creator.get_by_test_id('home-new-tournament')).to_be_visible()
+            expect(creator.get_by_test_id('library-load-file')).to_have_count(0)  # admins only (#261)
             expect(creator.get_by_test_id('library-people')).to_have_count(0)
             prompts = []
             def create_prompt(dialog):
