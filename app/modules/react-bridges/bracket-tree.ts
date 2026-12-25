@@ -35,6 +35,7 @@ export function ksmBracketTree(div:string):TreeInput|null{
   const empty=(source:any):boolean=>{
     if(!source)return true;
     if(source.team)return !pending(source)&&!(places[source.team-1]?.team||places[source.team-1]?.name);
+    if(kind==='team')return false; // syncTeamBracket() waits for a match before this one, whoever is in it
     const from=source.ref&&nodes.find(n=>n.id===source.ref);
     return !!from&&!from.winner&&!played(from)&&empty(from.left)&&empty(from.right);
   };

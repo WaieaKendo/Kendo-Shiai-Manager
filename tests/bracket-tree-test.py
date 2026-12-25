@@ -198,6 +198,11 @@ def main():
         wait_for_react(page)
         expect(here).to_have_text('Final')
         assert page.evaluate("document.querySelector('#resultsBracketBody').scrollTop") == before
+        # Closed and opened again, it starts at the round being played.
+        page.evaluate('KSMTest.app.closeResultsBracket()')
+        page.evaluate('() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0))))')
+        open_bracket('Big')
+        expect(here).to_have_text('Play-in')
         over = page.evaluate("[document.documentElement.scrollWidth, document.querySelector('#resultsBracketBody').scrollWidth - document.querySelector('#resultsBracketBody').clientWidth]")
         assert over == [PHONE['width'], 0], over
         open_bracket('Open')

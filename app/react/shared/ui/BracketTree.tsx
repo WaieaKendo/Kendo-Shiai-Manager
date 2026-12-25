@@ -31,12 +31,20 @@ const Arrow = ({ back }: { back?: boolean }) => (
 export function BracketTree({ tree, onList }: { tree: TreeInput; onList: () => void }) {
   const view = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
-  const [step, setStep] = useState(() => openingRound(tree)); // chosen once: results that come in do not move the viewer
+  const [step, setStep] = useState(() => openingRound(tree)); // chosen when the bracket is opened: results that come in do not move the viewer
   const [who, setWho] = useState<TreeEntrant | null>(null);
+  const latest = useRef(tree);
+  latest.current = tree;
   const swipe = useRef({ x: 0, y: 0, moved: false });
   useLayoutEffect(() => {
     const el = view.current!;
-    const measure = () => { if (el.clientWidth) setWidth(el.clientWidth); };
+    // A closed dialog is only hidden (width 0): opened again, it starts at the round being played.
+    let hidden = false;
+    const measure = () => {
+      if (!el.clientWidth) { hidden = true; return; }
+      if (hidden) { hidden = false; setStep(openingRound(latest.current)); }
+      setWidth(el.clientWidth);
+    };
     measure();
     const watch = new ResizeObserver(measure);
     watch.observe(el);
