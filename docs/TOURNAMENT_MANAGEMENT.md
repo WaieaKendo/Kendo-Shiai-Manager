@@ -103,6 +103,16 @@ Registration includes a Regenerate Single Division workflow:
 
 The operation replaces only the selected division's pools/bracket, Match Objects, queues, Court Context, Results state, and Director projections. If generation fails, the prior division snapshot is restored. Ordinary scorekeeper Undo is not used for this structural operation.
 
+## Edit Bracket (#118)
+
+Registration → Pools offers **Edit Bracket** for an individual single-elimination division, to match a draw made on paper. Tap a player and then another, or drag one onto another, to swap their places, play-in places included. Teams and grand champions do not have it (a grand champion's order is set in Setup).
+
+- **Save Bracket Changes** draws the division again on the edited places, as "Keep the bracket" does in Regenerate Single Division: everyone who was not swapped keeps their place, and every match keeps the court it was drawn on. A match moved to the other court goes back to its drawn court (the editor says so).
+- **Two players of one club** in a first match: a warning, never a refusal. Clubs are grouped as the draw groups them.
+- **Locked at the first point**, hansoku or result in the division: the button is disabled and says why. An editor open at that moment closes, and says so when swaps are lost.
+- The editor stays open while other divisions are scored. Cancel or choosing another division drops the swaps.
+- **Two devices:** when another device changed the division first, the director is asked, as for any regenerate. When the swap was saved first, a score still on its way for a match whose players changed is dropped whole, and the scorekeeper is told to check who is in the match now (`bracketMatchRedrawn()`, `ksmRedrawnBracketOf()`). This also covers a division drawn again by Regenerate.
+
 ## Persistence
 
 Save schema is `1.1`; engine version is `3.12.0`. New state includes frozen team-elimination entries and a management revision counter. Older saves default to existing single-court assignments and initialize missing management state safely.

@@ -26,7 +26,7 @@ Release 4.1.0 before the spring tournament.
 
 - #9 Login and security
 - #15 Store, commands and stable IDs
-- #118 Match a paper draw
+- #118 Match a paper draw (done: Edit Bracket swaps players by hand; left: draw positions in Import CSV, after #210. The round robin final of 3 pool winners moves to 4.2 with #62)
 
 ## Not yet scheduled
 

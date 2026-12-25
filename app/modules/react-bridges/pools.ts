@@ -1,7 +1,12 @@
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectPools} from '../selectors.ts';
-import {renderPools} from '../engine/engine-generation.ts';
+import {selectAllMatches,selectDivisionTypes,selectPools,selectSingleElimComps} from '../selectors.ts';
+import {applyBracketPlaces,renderPools} from '../engine/engine-generation.ts';
+import {renderAll} from '../court/court-context-and-pool-editing.ts';
+import {isReadOnlySession} from '../session/staff-session-and-library.ts';
+import {scheduleAutoSave} from '../sync/cloud-session-and-autosave.ts';
+import {showKsmToast} from '../sync/cloud-realtime-save-and-load.ts';
 import {cloneJson} from '../sync/sync-state-and-rebase.ts';
+import * as KSMEngine from '../../engine/index.ts';
 // ==========================================================
 // React Pools view (app/react/features/pools/, roadmap M.13, #136 step 2)
 // The Pools view (Registration -> Pools, #poolsReg) draws #poolOutput with one React island,
@@ -30,7 +35,7 @@ import {cloneJson} from '../sync/sync-state-and-rebase.ts';
 export function ksmRenderPools(div){
   // The view replaces the editor: an edit not saved is dropped (F12, see below).
   ksmPoolEdit=null;
-  window.ksmPoolsRequested={kind:'pools',div};
+  window.ksmPoolsRequested={kind:ksmKeepBracketEdit(div)?'bracketEditor':'pools',div};
   window.dispatchEvent(new CustomEvent('ksm:pools'));
 }
 // F12: Edit Pool works on a copy of the division's pools. The drops (dropPoolPlayer(),
@@ -44,7 +49,7 @@ export function ksmPoolEditPools(div){
   if(!ksmPoolEdit||ksmPoolEdit.div!==div)ksmPoolEdit={div,pools:cloneJson(selectPools(getState())[div]||[])};
   return ksmPoolEdit.pools;
 }
-export function ksmPoolEditorClick(target){return !!ksmPoolEdit&&!!target?.closest?.('#poolOutput')}
+export function ksmPoolEditorClick(target){return !!(ksmPoolEdit||ksmBracketEdit)&&!!target?.closest?.('#poolOutput')}
 // Save Pool Changes: the edited pools to apply, or null (nothing to do). Without a move it only
 // closes the editor (nothing is rebuilt). With matches already played it asks first: rebuilding
 // the division's matches deletes their results; Cancel keeps them and the editor (nothing saved).
@@ -62,6 +67,51 @@ export function ksmRenderPoolEditor(div){
   ksmPoolEditPools(div);
   window.ksmPoolsRequested={kind:'editor',div};
   window.dispatchEvent(new CustomEvent('ksm:pools'));
+}
+
+// Edit Bracket (#118): a single-elimination division's places, edited on a copy as Edit Pool does (F12): Save applies it,
+// Cancel and the division select drop it. Unlike the pools' copy it stays open over a redraw that leaves this bracket as it
+// was (another court's score arrives every few seconds on the day). It closes, and says so when swaps are lost, once the
+// bracket changed or one of its matches started. `from`: the places it was opened on (JSON).
+let ksmBracketEdit:{div:string,from:string,places:readonly any[]}|null=null;
+const storedPlaces=(div:string):any[]=>(selectSingleElimComps(getState()) as any)?.[div]||[];
+const bracketMatches=(div:string):Match[]=>(selectAllMatches(getState()) as any)?.[div]||[];
+const bracketEditStands=(edit:{div:string,from:string}):boolean=>selectDivisionTypes(getState())?.[edit.div]==='Single Elimination'&&KSMEngine.bracketEditable(bracketMatches(edit.div))&&JSON.stringify(storedPlaces(edit.div))===edit.from;
+const bracketEdited=(edit:{from:string,places:readonly any[]}):boolean=>JSON.stringify(edit.places)!==edit.from;
+function ksmKeepBracketEdit(div:string):boolean{
+  const edit=ksmBracketEdit;if(!edit)return false;
+  if(edit.div===div&&!isReadOnlySession()&&bracketEditStands(edit))return true;
+  ksmBracketEdit=null;
+  if(edit.div===div&&bracketEdited(edit))bracketEditLost(div);
+  return false;
+}
+function bracketEditLost(div:string){
+  showKsmToast(KSMEngine.bracketEditable(bracketMatches(div))?`The ${div} bracket changed, so your swaps were not saved. Open Edit Bracket to see it as it is now.`
+    :`A ${div} match has started, so the bracket is locked and your swaps were not saved.`,10000,true);
+}
+/** The places the editor shows (Pools view, app/react/features/pools/publish.ts). */
+export function ksmBracketEditPlaces(div:string):readonly any[]{return ksmBracketEdit?.div===div?ksmBracketEdit.places:storedPlaces(div)}
+export function ksmOpenBracketEditor(div:string){
+  if(isReadOnlySession()||KSMEngine.isGrandChampionId(div)||!KSMEngine.bracketEditable(bracketMatches(div)))return renderPools();
+  const places=cloneJson(storedPlaces(div));if(!places.length)return;
+  ksmBracketEdit={div,from:JSON.stringify(places),places};
+  renderPools();
+}
+/** Swaps the players of two places (1-based) in the copy. */
+export function ksmSwapBracketPlaces(a:number,b:number){
+  if(!ksmBracketEdit)return;
+  ksmBracketEdit={...ksmBracketEdit,places:KSMEngine.swapBracketPlaces(ksmBracketEdit.places,a,b)};
+  renderPools();
+}
+export function ksmCancelBracketEdit(){ksmBracketEdit=null;renderPools()}
+export function ksmSaveBracketEdit(){
+  const edit=ksmBracketEdit;if(!edit)return;
+  // Checked again: the bracket may have changed since the last redraw.
+  if(!bracketEditStands(edit))return renderPools();
+  ksmBracketEdit=null;
+  if(!bracketEdited(edit))return renderPools();
+  if(!applyBracketPlaces(edit.div,edit.places)){bracketEditLost(edit.div);return renderPools()}
+  renderAll();scheduleAutoSave();
 }
 
 // If the React module (app/react/main.tsx, a module script after app.js) did not run, say so in the
@@ -82,6 +132,6 @@ function ksmShowPoolsModuleMissing(){
 
 // Load-time side effects (initReactBridges() in ./index.js runs them from app/main.ts, in the order the files used to load).
 export function initPoolsBridge(){
-  ksmPoolEdit=null;
+  ksmPoolEdit=null;ksmBracketEdit=null;
   document.addEventListener('DOMContentLoaded',ksmShowPoolsModuleMissing);
 }

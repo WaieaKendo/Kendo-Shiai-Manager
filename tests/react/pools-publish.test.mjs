@@ -121,3 +121,23 @@ test('the view follows the state it is given (a later state shows the later pool
   assert.equal(before.pools[0].players.length, 1);
   assert.equal(after.pools[0].players.length, 2);
 });
+
+test('Edit Bracket is offered for a drawn individual bracket, locked once a match started, never to a read-only device', () => {
+  const comps = ['Ann', 'Bo', 'Cy'].map(n => player(n));
+  const nodes = [{ id: 'SF1', round: 'Semifinal', left: { team: 1 }, right: { team: 2 } }, { id: 'F', round: 'Final', left: { ref: 'SF1' }, right: { team: 3 } }];
+  const offer = (matches, { list = comps, type = 'Single Elimination', readOnly = false } = {}) => {
+    fakeWindow({ state: { allMatches: { S: matches }, divisionTypes: { S: type }, singleElimComps: { S: list }, singleElimNodes: { S: nodes } } });
+    globalThis.window.isReadOnlySession = () => readOnly;
+    return viewInput('S').bracketEdit;
+  };
+  assert.equal(offer([{ wp: [], rp: [] }]), 'open');
+  assert.equal(offer([{ wp: ['M'], rp: [] }]), 'locked');
+  assert.equal(offer([{ wp: [], rp: [] }], { readOnly: true }), null);
+  assert.equal(offer([{ wp: [], rp: [] }], { list: [comps[0], null, null] }), null);
+  assert.equal(offer([{ wp: [], rp: [] }], { type: 'Round Robin' }), null);
+  // The editor shows the copy, not the stored places.
+  globalThis.window.ksmBracketEditPlaces = () => [comps[2], comps[1], comps[0]];
+  const input = poolsInputFor({ ...S, matchCourts: { S: { 'elim:F': 'B' } } }, { kind: 'bracketEditor', div: 'S' });
+  assert.deepEqual(input.matches.map(m => [m.red.name ?? m.red.ref, m.white.name]), [['Cy', 'Bo'], ['SF1', 'Ann']]);
+  assert.equal(input.moved, true);
+});
