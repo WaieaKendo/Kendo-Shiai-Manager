@@ -82,7 +82,7 @@ export function ksmDismissMovedNotices(){
 
 /** A move that is gone is told again when it is made again. */
 function ksmForgetSeenMoves(){
-  for(const court of ['A','B']){
+  for(const court of KSMEngine.COURTS){
     const seen=storedList('device',seenKey(court));if(!seen)continue;
     const now=new Set(movedTo(court)),kept=seen.filter(x=>now.has(x));
     if(kept.length!==seen.length)storeList('device',seenKey(court),kept);

@@ -6,6 +6,7 @@
 // callers pass the division's matches, teams, nodes and settings in; bracket advancement
 // and new bouts come back as data for the legacy wrappers to apply to `state`.
 // Match and node objects keep the legacy field order (saved data and goldens compare JSON).
+import { type CourtId } from './courts.ts';
 import { kachinukiPairWinner } from './kachinuki.ts';
 import { tiebreakBlocks, unresolvedRequiredTiebreakGroup } from './standings.ts';
 import type { StandingsMatch, StandingRow } from './standings.ts';
@@ -143,7 +144,7 @@ export function teamNode<C extends string>(id: string, round: string, court: C, 
   return { id, round, court, left, right, slot, winner: null };
 }
 
-type Court = 'A' | 'B';
+type Court = CourtId;
 type PlayIn = readonly [Court, number, number, number, string];
 type Pair = readonly [number | string, number | string];
 const LARGE_SPECS: Readonly<Record<number, { P: readonly PlayIn[]; R: readonly Pair[] }>> = {

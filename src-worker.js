@@ -7,6 +7,7 @@ import packageJson from './package.json' with { type: 'json' };
 import { isValidSlug, suggestSlug } from './app/slug-rules.mjs';
 // Wrangler (esbuild) bundles the .ts module; Node (>= 23.6, and the tests' --experimental-strip-types) strips its types.
 import { stageChanges } from './app/engine/checkpoints.ts';
+import { isCourt } from './app/engine/courts.ts';
 const APP_VERSION = packageJson.version;
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
 const VALID_ROLES = new Set(['spectator', 'staff']);
@@ -990,14 +991,14 @@ export class TournamentState {
     if (keys.join(',') === 'court,source,state,type') {
       // Ephemeral court clock state for the TV border; never stored. Each reporting device names itself
       // (`source`); the TV combines the sources, so a second device can never overwrite the scorer's clock.
-      if (flash.type !== 'clock' || !['A', 'B'].includes(flash.court) || !['running', 'stopped', 'off'].includes(flash.state)) return;
+      if (flash.type !== 'clock' || !isCourt(flash.court) || !['running', 'stopped', 'off'].includes(flash.state)) return;
       if (typeof flash.source !== 'string' || !flash.source.length || flash.source.length > 40) return;
       if (!(await this.socketMayWrite(socket))) return;
       await this.broadcast({ type: 'clock', court: flash.court, source: flash.source, state: flash.state, at: new Date().toISOString() });
       return;
     }
     if (keys.length !== 4 || keys.join(',') !== 'court,id,kind,type') return;
-    if (flash.type !== 'flash' || !['A', 'B'].includes(flash.court) || !['encho', 'hikiwake'].includes(flash.kind)) return;
+    if (flash.type !== 'flash' || !isCourt(flash.court) || !['encho', 'hikiwake'].includes(flash.kind)) return;
     if (typeof flash.id !== 'string' || !flash.id.length || flash.id.length > 40) return;
     if (!(await this.socketMayWrite(socket))) return;
     await this.broadcast({ type: 'flash', court: flash.court, kind: flash.kind, id: flash.id, at: new Date().toISOString() });

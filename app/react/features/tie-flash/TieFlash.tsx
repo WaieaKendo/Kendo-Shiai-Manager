@@ -1,3 +1,4 @@
+import { isCourt } from '../../../engine/courts.ts';
 import { useSyncExternalStore } from 'react';
 import { isTied, type ScoreboardInput } from '../../shared/ui/scoreboard-model.ts';
 
@@ -16,7 +17,7 @@ const notify = () => listeners.forEach(fn => fn());
 // One shared receiver for TV and Live Scores. Only five-second display state is retained.
 window.addEventListener('ksm:tie-flash', event => {
   const flash = (event as CustomEvent<Flash>).detail;
-  if (!flash || !['A', 'B'].includes(flash.court) || !['encho', 'hikiwake'].includes(flash.kind)
+  if (!flash || !isCourt(flash.court) || !['encho', 'hikiwake'].includes(flash.kind)
       || typeof flash.id !== 'string' || !flash.id.length || flash.id.length > 40 || typeof flash.at !== 'string') return;
   const at = Date.parse(flash.at), now = Date.now();
   if (!Number.isFinite(at) || now - at > 30000 || at - now > 30000) return;
@@ -38,7 +39,7 @@ type ClockState = 'running' | 'stopped';
 const clocks = new Map<string, Map<string, { state: ClockState; timer: number }>>();
 window.addEventListener('ksm:court-clock', event => {
   const clock = (event as CustomEvent<{ court: string; source: string; state: string }>).detail;
-  if (!clock || !['A', 'B'].includes(clock.court) || typeof clock.source !== 'string' || !clock.source.length
+  if (!clock || !isCourt(clock.court) || typeof clock.source !== 'string' || !clock.source.length
       || clock.source.length > 40 || !['running', 'stopped', 'off'].includes(clock.state)) return;
   const sources = clocks.get(clock.court) ?? new Map();
   clocks.set(clock.court, sources);

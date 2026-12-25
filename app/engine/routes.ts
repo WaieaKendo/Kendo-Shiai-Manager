@@ -1,3 +1,5 @@
+import { COURTS, isCourt, normalizeCourt, type CourtId } from './courts.ts';
+
 /** Shared landing screen for tournament links and the header name. */
 export const TOURNAMENT_HOME = { screen: 'overview', view: 'director', label: 'Overview' } as const;
 export const DEFAULT_TOURNAMENT_SCREEN = TOURNAMENT_HOME.screen;
@@ -22,7 +24,7 @@ export const DEFAULT_TOURNAMENT_SCREEN = TOURNAMENT_HOME.screen;
 import { isValidSlug } from '../slug-rules.mjs';
 export { isValidSlug, suggestSlug, RESERVED_SLUGS } from '../slug-rules.mjs';
 
-export type RouteCourt = 'A' | 'B';
+export type RouteCourt = CourtId;
 export type Route = (
   | { screen: 'home' }
   | { screen: 'tournament'; id: string }
@@ -44,8 +46,8 @@ const LINK_KEYS = ['tournament', 'spectator', 'court', 'view'];
 const OVERLAY_KEYS = ['tournament', 'court'];
 
 const courtLetter = (court: RouteCourt): string => court.toLowerCase();
-/** The old links' court rule (normalizeCourt()): B, case-insensitive, is Court B; anything else Court A. */
-const legacyCourt = (value: string | null): RouteCourt => (value || '').toUpperCase() === 'B' ? 'B' : 'A';
+/** The old links' court rule: a court's letter, case-insensitive; anything else Court A. */
+const legacyCourt = (value: string | null): RouteCourt => normalizeCourt(value);
 
 /** The path of a route, e.g. /t/abc/court/a. */
 export function routePath(route: Route): string {
@@ -114,9 +116,8 @@ export function parseRoutePath(pathname: string): Route {
   if (lower === 'court' && letter === undefined) return { screen: 'tournament', id };
   if (lower !== 'court' && lower !== 'tv' && lower !== 'overlay') return { screen: 'invalid' };
   const screen = lower as 'court' | 'tv' | 'overlay';
-  const court = letter === undefined ? 'a' : letter.toLowerCase();
-  if (court !== 'a' && court !== 'b') return { screen: 'invalid' };
-  return { screen, id, court: court === 'b' ? 'B' : 'A' };
+  const court = letter === undefined ? COURTS[0] : letter.toUpperCase();
+  return isCourt(court) ? { screen, id, court } : { screen: 'invalid' };
 }
 
 /** An old query link (?tournament=..., /overlay?tournament=...): its route and the query left over. */

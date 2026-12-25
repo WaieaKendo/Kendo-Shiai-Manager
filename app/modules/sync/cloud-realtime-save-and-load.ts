@@ -153,14 +153,14 @@ export function ksmTieFlashConnectionChanged(){window.dispatchEvent(new Event('k
 export function ksmClockId(){try{return crypto.randomUUID()}catch(_){return Math.random().toString(36).slice(2)+Date.now().toString(36)}}
 let ksmClockSource;
 export function ksmSendCourtClock(court?,state?){
-  if(!ksmTieFlashConnected()||(court!=='A'&&court!=='B')||!['running','stopped','off'].includes(state))return;
+  if(!ksmTieFlashConnected()||!KSMEngine.isCourt(court)||!['running','stopped','off'].includes(state))return;
   try{ksmCloudSocket.send(JSON.stringify({type:'clock',court,source:ksmClockSource,state}))}catch(_){ksmTieFlashConnectionChanged()}
 }
 export function ksmSendTieFlash(){
   const input=window.ksmCourtScoreboardInput,header=window.ksmCourtHeaderInput;
   if(!ksmTieFlashConnected()||!input?.match||!header||input.score.W.length!==input.score.R.length)return;
   const court=header.court,kind=header.requiresWinner?'encho':'hikiwake';
-  if(court!=='A'&&court!=='B')return;
+  if(!KSMEngine.isCourt(court))return;
   try{ksmCloudSocket.send(JSON.stringify({type:'flash',court,kind,id:crypto.randomUUID()}))}catch(_){ksmTieFlashConnectionChanged()}
 }
 export function disconnectCloudSocket(){clearTimeout(ksmCloudReconnectTimer);ksmCloudReconnectTimer=null;clearTvSyncTimers();if(ksmCloudSocket){const socket=ksmCloudSocket;ksmCloudSocket=null;ksmTieFlashConnectionChanged();try{socket.close(1000,'Reconnect')}catch(_){}}}
@@ -511,11 +511,11 @@ export function applyTournamentFilePayload(payload?,saveAfter?){
   const before=tournamentPayload();
   // This device's view before the file (#177 review): a load that throws after ksmLoadTournamentState() may already have moved
   // it to the file's court entry, so the restore is given this view, not the one the failed load left.
-  const view={division:selectCurrentDivision(getState()),local:{A:localCourtDivision('A'),B:localCourtDivision('B')}};
+  const view={division:selectCurrentDivision(getState()),local:KSMEngine.byCourt(c=>localCourtDivision(c))};
   // The load and, when it throws, the restore are one held step (one store notification); the alert is outside it.
   const ok=holdNotifications(()=>{
     try{applyTournamentPayload(payload,saveAfter);return true}
-    catch(err){console.error(err);try{setLocalCourtDivision('A',view.local.A);setLocalCourtDivision('B',view.local.B);ksmShowDivision(view.division);applyTournamentPayload(before,false,{deviceView:{division:view.division}})}catch(_){}return false}
+    catch(err){console.error(err);try{KSMEngine.COURTS.forEach(c=>setLocalCourtDivision(c,view.local[c]));ksmShowDivision(view.division);applyTournamentPayload(before,false,{deviceView:{division:view.division}})}catch(_){}return false}
   });
   if(!ok)alert('Unable to load this tournament file. Nothing was changed.');
   return ok;

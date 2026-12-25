@@ -3,6 +3,7 @@
 // legacy renderer) pin; text is what esc() showed (ksmText(), String(x||'')); the brackets are
 // the court screen's data (ksmBracket(), ksmTeamResults(), app/js/35-react-court.js). Legacy is
 // read only through shared/legacy.ts.
+import { COURTS, byCourt, isCourt, type CourtId } from '../../../engine/courts.ts';
 import { orderedDivisions } from '../../../engine/division-lists.ts';
 import { legacy, setupSetting } from '../../shared/legacy.ts';
 import {
@@ -25,7 +26,7 @@ const resultsWindow = (): ResultsWindow => window as unknown as ResultsWindow;
 
 const state = (): TournamentState => legacy('ksmLegacyState')();
 
-type ActiveCourts = { A: string | null; B: string | null; lists: Record<'A' | 'B', string[]> };
+type ActiveCourts = Record<CourtId, string | null> & { lists: Record<CourtId, string[]> };
 type CourtFields = Pick<ResultCardInput, 'courts' | 'nowOn' | 'places'>;
 
 /**
@@ -37,24 +38,24 @@ type CourtFields = Pick<ResultCardInput, 'courts' | 'nowOn' | 'places'>;
 function ksmResultCourts(div: string, active: ActiveCourts): CourtFields {
   const s = state();
   const all = s.allMatches?.[div] || [];
-  let courts: string[] = (['A', 'B'] as const).filter(c => all.some(m => legacy('matchBelongsToCourt')(m, c)));
+  let courts: string[] = COURTS.filter(c => all.some(m => legacy('matchBelongsToCourt')(m, c)));
   if (!all.length) {
     // Defaults as ksmCourtDivisionList(): a division without a court is on A, a team event on both.
     const team = legacy('ksmTeamDivisions')().find(d => d.id === div);
     const mode = String(s.divisionCourts?.[div] || team?.court || (team || legacy('isTeamDivision')(div) ? 'Both' : 'A')).toLowerCase();
-    courts = mode === 'a' ? ['A'] : mode === 'b' ? ['B'] : (mode === 'both' || mode === 'split') ? ['A', 'B'] : [];
+    courts = isCourt(mode.toUpperCase()) ? [mode.toUpperCase()] : (mode === 'both' || mode === 'split') ? ['A', 'B'] : [];
   }
-  const nowOn = all.length && !legacy('divisionComplete')(div) ? (['A', 'B'] as const).filter(c => active[c] === div) : [];
+  const nowOn = all.length && !legacy('divisionComplete')(div) ? COURTS.filter(c => active[c] === div) : [];
   const places: Record<string, number> = {};
-  courts.forEach(c => { const i = (active.lists?.[c as 'A' | 'B'] || []).indexOf(div); if (i >= 0) places[c] = i + 1; });
+  courts.forEach(c => { const i = (active.lists?.[c as CourtId] || []).indexOf(div); if (i >= 0) places[c] = i + 1; });
   return { courts, nowOn: [...nowOn], places };
 }
 
 /** Each court's active division (Overview's rule) and running order, worked out once per Brackets render. */
 function ksmActiveCourtDivisions(): ActiveCourts {
   return {
-    A: legacy('courtSummaryFor')('A').division, B: legacy('courtSummaryFor')('B').division,
-    lists: { A: legacy('ksmCourtDivisionList')('A'), B: legacy('ksmCourtDivisionList')('B') },
+    ...byCourt(c => legacy('courtSummaryFor')(c).division),
+    lists: byCourt(c => legacy('ksmCourtDivisionList')(c)),
   };
 }
 
@@ -146,7 +147,7 @@ export function ksmResultDetail(div: string): ResultDetailInput {
     // #217: a pool's court when the division is split between the courts: its unfinished bouts' (all its bouts' once
     // done), none when they are on both.
     const matches = state().allMatches?.[div] || [];
-    const on = (court: 'A' | 'B', list: typeof matches) => list.some(m => legacy('matchBelongsToCourt')(m, court));
+    const on = (court: CourtId, list: typeof matches) => list.some(m => legacy('matchBelongsToCourt')(m, court));
     const split = on('A', matches) && on('B', matches);
     const poolData = pools.map(pool => {
       const own = matches.filter(m => m.pool === pool.label);

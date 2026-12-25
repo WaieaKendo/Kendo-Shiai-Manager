@@ -2,6 +2,8 @@
 // (app/store, bundled on its own into app.js, docs/STORE.md section 5) uses these, and must not pull in the rest of the
 // engine. app/engine/divisions.ts builds the whole rename on them (renamedDivisionState()). Pure.
 
+import { type CourtId } from './courts.ts';
+
 /** One rename, as recorded in state.divisionRenames. */
 export interface DivisionRename { id: string; from: string; to: string }
 
@@ -9,7 +11,7 @@ export interface DivisionRename { id: string; from: string; to: string }
  * The standard divisions a new tournament starts with: name, format, court (#15 PR 9: here so the store's initial
  * `tournament` slice and app/modules/app-state.ts build the same values).
  */
-export const DIVISION_PRESETS: readonly (readonly [string, string, 'A' | 'B'])[] = [
+export const DIVISION_PRESETS: readonly (readonly [string, string, CourtId])[] = [
   ['Yonenbu (11 years and under)', 'Round Robin', 'A'], ['Shonenbu (12–14 years old)', 'Round Robin', 'A'],
   ['Seinenbu (15+ years without dan)', 'Round Robin', 'A'], ['Women’s Open', 'Round Robin', 'B'],
   ['Yudansha 1–3 Dan', 'Round Robin', 'A'], ['Yudansha 4 Dan+', 'Round Robin', 'B'], ['Masters Open (50+ years old)', 'Round Robin', 'B'],

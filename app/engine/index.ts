@@ -117,6 +117,8 @@ export { boutSides, championshipSides, isBracketBout, leadsTo, settledTeamBracke
 export type { BracketBout, BracketCopy } from './stray-bouts.ts';
 export { forgetReopenedHistory, forgetTiebreakHistory, planReopen, REOPEN_REMOVE, REOPEN_SET } from './bracket-reopen.ts';
 export type { ReopenPlan, ReopenStep } from './bracket-reopen.ts';
+export { COURTS, isCourt, otherCourts, courtName, byCourt, courtSettingKey } from './courts.ts';
+export type { CourtId, CourtSetting } from './courts.ts';
 export { reconcileRosterFollow } from './team-substitution.ts';
 export { mergeCompetitorRows } from './competitor-merge.ts';
 export {

@@ -51,8 +51,8 @@ const KSM_HISTORY_MISSING={__ksmMissing:true};
 export function ensureCourtHistory(){
   const out:any={};
   for(const key of ['courtActionHistory','courtRedoHistory']){
-    const map=((selectTournamentField(getState(),(key as any))) as any);let changed=!map;const next={...(map||{A:[],B:[]})};
-    for(const c of ['A','B']){
+    const map=((selectTournamentField(getState(),(key as any))) as any);let changed=!map;const next={...(map||KSMEngine.byCourt(()=>[]))};
+    for(const c of KSMEngine.COURTS){
       const list=Array.isArray(next[c])?next[c]:(changed=true,[]);
       // Legacy snapshot entries are intentionally discarded because they can exceed storage limits.
       const kept=list.filter(action=>action?.format==='patch-v1');
@@ -107,7 +107,7 @@ function buildHistoryPatches(before?,after?,path=[],patches=[]){
   patches.push({path:[...path],before:cloneHistoryValue(before),after:cloneHistoryValue(after)});
   return patches;
 }
-function currentHistoryCourt(){const c=String(selectCurrentCourt(getState())||cloudSession?.court||'A').toUpperCase();return c==='B'?'B':'A'}
+function currentHistoryCourt(){const c=String(selectCurrentCourt(getState())||cloudSession?.court||'A').toUpperCase();return KSMEngine.normalizeCourt(c)}
 function stampHistoryPatchMatchIdentity(patch?,before?,after?){return KSMEngine.stampHistoryPatchMatchIdentity(patch,before,after);// moved to app/engine/sync-helpers.ts
   }
 /**

@@ -3,6 +3,7 @@
 // renderDivisionSetup()) as a GrandChampionSetupInput (ksm:setup-grand-champions). The legacy code
 // decides everything (the rows, what is locked, who plays); this module turns it into what a row
 // shows. Rules: app/engine/grand-champion.ts.
+import { COURTS, courtName } from '../../../engine/courts.ts';
 import { teamBracketNodesForCount } from '../../../engine/teams.ts';
 import { grandChampionCanSplit, type GrandChampion } from '../../../engine/grand-champion.ts';
 
@@ -87,7 +88,7 @@ export const GC_TEXTS = {
  */
 export const GC_MULTIPLE = false;
 export const GC_FORMAT_OPTIONS = [['Single Elimination', 'Single elimination'], ['Round Robin', 'Pool of winners']] as const;
-export const GC_COURT_OPTIONS = [['A', 'Court A'], ['B', 'Court B']] as const;
+export const GC_COURT_OPTIONS: readonly (readonly [string, string])[] = COURTS.map(c => [c, courtName(c)] as const);
 /** #208: Split Between Courts is offered for a bracket of four or more divisions (also shown when it is the setting). */
 export function gcCourtOptions(row: Pick<GrandChampionRowInput, 'sources' | 'format' | 'court'>): readonly (readonly [string, string])[] {
   return row.court === 'split' || grandChampionCanSplit(row as Pick<GrandChampion, 'sources' | 'format'>) ? [...GC_COURT_OPTIONS, ['split', 'Split Between Courts']] : GC_COURT_OPTIONS;

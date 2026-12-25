@@ -52,7 +52,7 @@ export function ksmMoveUnits(division:string):Map<string,MoveUnit>{
     }
     unit.matches.push(m);
     if(KSMEngine.matchStarted(m)||claimIsFresh(m.scoredBy))unit.started=true;
-    if(!m.done){unit.open=true;unit.at??=['A','B'].find(c=>matchBelongsToCourt(m,c));if(individualMatchReady(m))unit.playable=true}
+    if(!m.done){unit.open=true;unit.at??=KSMEngine.COURTS.find(c=>matchBelongsToCourt(m,c));if(individualMatchReady(m))unit.playable=true}
   }
   // A pairing whose teams are not known yet has no bouts: its node stands for it.
   nodes.forEach((node,key)=>{if(!units.has(key))units.set(key,{key,matches:[],node,at:KSMEngine.bracketNodeCourt(st,division,node.kind,node.node as any),open:true,started:false,playable:false,white:teamSideLabel(node.node.right,division),red:teamSideLabel(node.node.left,division)})});
@@ -63,7 +63,7 @@ export function ksmMoveUnits(division:string):Map<string,MoveUnit>{
 function ksmDrawnCourt(division:string,unit:MoveUnit):string|undefined{
   if(unit.node)return KSMEngine.bracketNodeCourt({...drawState(),matchCourts:undefined},division,unit.node.kind,unit.node.node);
   const m=unit.matches[0] as any,mode=(selectDivisionCourts(getState()) as any)?.[division]||'A';
-  if(m?.teamPair&&mode!=='A'&&mode!=='B'){const pair=/^(\d+)-(\d+)$/.exec(m.teamPair);return pair?((Number(pair[1])+Number(pair[2]))%2?'B':'A'):undefined}
+  if(m?.teamPair&&!KSMEngine.isCourt(mode)){const pair=/^(\d+)-(\d+)$/.exec(m.teamPair);return pair?((Number(pair[1])+Number(pair[2]))%2?'B':'A'):undefined}
   const pools=selectPools(getState())?.[division]||[],at=pools.findIndex(p=>p.label===m?.pool);
   return pools[at]?.court||(mode==='split'?(at>=0&&at<Math.floor(pools.length/2)?'A':'B'):mode);
 }
@@ -104,5 +104,5 @@ export function ksmMoveOptions(court:string):MoveOptions|undefined{
   });
   const movedHere=all.flatMap(({division,units})=>Object.entries(selectMatchCourts(getState())?.[division]||{}).filter(([key,to])=>to===court&&movable(units.get(key))&&ksmDrawnCourt(division,units.get(key)!)!==court)
     .map(([key])=>({division,key,white:units.get(key)!.white,red:units.get(key)!.red,...(open?.division===division&&key===openKey?{ask}:{})})));
-  return {to:court==='A'?'B':'A',next,rest,movedHere};
+  return {to:KSMEngine.otherCourts(court)[0],next,rest,movedHere};
 }

@@ -79,7 +79,7 @@ export function saveEditedPools(){
   // division Match Objects were intentionally rebuilt. Re-resolve each affected
   // court against the canonical queue before tournament play begins: with the
   // division's queue position back at 0, one court/pointersResolved (#15 PR 13a).
-  ksmResolveCourts(['A','B'].filter(court=>selectCourtState(getState())?.[court]?.division===div||selectCourtActiveDivision(getState())?.[court]===div),court=>findNextForCourt(court,div,0),{[div]:0});
+  ksmResolveCourts(KSMEngine.COURTS.filter(court=>selectCourtState(getState())?.[court]?.division===div||selectCourtActiveDivision(getState())?.[court]===div),court=>findNextForCourt(court,div,0),{[div]:0});
   if(div===selectCurrentDivision(getState()))setActiveDivision(div,false,[]);
   renderPools();
   scheduleAutoSave();

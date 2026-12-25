@@ -1,5 +1,6 @@
 // Pure logic of the stream overlay page (/t/<id>/overlay/a|b, app/overlay.html): URL options, what the bar shows,
 // and where it sits (normal lower third, or "band mode" for PRISM's portrait widgets).
+import { normalizeCourt } from '../../../engine/courts.ts';
 import { grandChampionName } from '../../../engine/grand-champion.ts';
 import { teamDivisionName } from '../../../engine/team-divisions.ts';
 import { courtDivision, individualSideLabel, matchMetaLine, selectCourtMatch } from './court-match.ts';
@@ -24,7 +25,7 @@ export const DESIGN_WIDTH = 1920;
 
 export function parseOverlayParams(search: string): OverlayParams {
   const q = new URLSearchParams(search);
-  const court = (q.get('court') || 'A').toUpperCase() === 'B' ? 'B' : 'A';
+  const court = normalizeCourt(q.get('court'));
   const yRaw = q.get('y');
   const y = yRaw !== null && yRaw.trim() !== '' && Number.isFinite(Number(yRaw)) ? Math.min(100, Math.max(0, Number(yRaw))) : null;
   const bandRaw = q.get('band');

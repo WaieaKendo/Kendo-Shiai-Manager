@@ -5,7 +5,7 @@
 //
 // Divisions, pool labels, people and teams are identified by name (see ROADMAP 2.4).
 
-type Court = 'A' | 'B';
+type Court = import('../engine/courts.ts').CourtId;
 /** Setup court choice: one court, both courts (teams), or pools/bracket split over A and B. */
 type CourtMode = Court | 'Both' | 'split';
 type DivisionFormat = 'Round Robin' | 'Single Elimination' | string;

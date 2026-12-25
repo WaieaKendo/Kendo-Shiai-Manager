@@ -105,20 +105,20 @@ export const KSM_PINNED_COURT_PREFIX='ksm.pinned.court.v3_17_11';
 // preference per pinned court outside the serialized tournament state: the store's device.localCourtDivision (#15 PR 6),
 // written only through rememberLocalCourtDivision() / setLocalCourtDivision() / clearLocalCourtDivisions().
 /** This device's division per court (read-only: the store's device.localCourtDivision). */
-export const ksmLocalCourtDivision=Object.freeze({get A(){return getState().device.localCourtDivision.A},get B(){return getState().device.localCourtDivision.B}});
+export const ksmLocalCourtDivision=Object.freeze(Object.defineProperties({},Object.fromEntries(KSMEngine.COURTS.map(c=>[c,{enumerable:true,get:()=>getState().device.localCourtDivision[c]}])))) as Readonly<Record<KSMEngine.CourtId,string|null>>;
 // This device's court view (and its alias `matches` and working `score`): a court-action replay in the rebase and an
 // Undo/Redo (applyHistoryPatch(), court-scoring-and-history.js) never write these keys (docs/STORE.md section 2 point 6).
 export const KSM_LOCAL_VIEW_STATE_KEYS=new Set(['currentCourt','publicCourt','currentDivision','matches','current','score']);
 export function normalizeCourt(value?){return KSMEngine.normalizeCourt(value);// moved to app/engine/sync-helpers.ts
   }
 // Red/White sides are mirrored per court to match the scoring table's view (Setup → Referees).
-export function redOnLeftForCourt(court?){return getState().tournament.settings[normalizeCourt(court)==='B'?'court2RedSide':'court1RedSide']==='left'}
+export function redOnLeftForCourt(court?){return getState().tournament.settings[KSMEngine.courtSettingKey(court,'RedSide')]==='left'}
 export function applyCourtSides(){document.body.classList.toggle('ksm-red-left',redOnLeftForCourt(selectCurrentCourt(getState())))}
 /** Sets this device's division for a court (null clears it). */
 export function setLocalCourtDivision(court?,division?){const c=normalizeCourt(court);if(ksmLocalCourtDivision[c]!==division)dispatch(deviceSlice.actions.localCourtDivisionChosen({court:c,division}))}
 export function rememberLocalCourtDivision(court?,division?){const c=normalizeCourt(court);if(division&&typeof division==='string')setLocalCourtDivision(c,division);return ksmLocalCourtDivision[c]}
 export function localCourtDivision(court?){return ksmLocalCourtDivision[normalizeCourt(court)]||null}
-export function clearLocalCourtDivisions(){if(ksmLocalCourtDivision.A!==null||ksmLocalCourtDivision.B!==null)dispatch(deviceSlice.actions.localCourtDivisionsCleared())}
+export function clearLocalCourtDivisions(){if(KSMEngine.COURTS.some(c=>ksmLocalCourtDivision[c]!==null))dispatch(deviceSlice.actions.localCourtDivisionsCleared())}
 // F3: the pin belongs to the device, not the session role: a scorekeeper reloads as a spectator
 // until Staff Login and must come back on the same court. TV displays keep their own key.
 export function storedCourtPin(tournamentId?){const key=courtPinStorageKey(tournamentId),value=sessionStorage.getItem(key)||localStorage.getItem(key);return value?normalizeCourt(value):null}
@@ -296,7 +296,7 @@ export function sanitizeLoadedTournamentState(targetState?,source='load'){
     const kept=((arr.filter(isValidMatchObject)) as Match[]);
     ksmSetDivisionMatches(div,kept,targetState);
     if(targetState.currentByDivision&&targetState.currentByDivision[div]!=null)targetState.currentByDivision[div]=Math.min(adjust(targetState.currentByDivision[div]),kept.length);
-    for(const court of ['A','B'])if(targetState.courtState?.[court]?.division===div)targetState.courtState[court].index=Math.min(adjust(targetState.courtState[court].index),kept.length);
+    for(const court of KSMEngine.COURTS)if(targetState.courtState?.[court]?.division===div)targetState.courtState[court].index=Math.min(adjust(targetState.courtState[court].index),kept.length);
     repaired+=invalid.length;divisions.push({division:div,removed:invalid.length,indexes:invalid});
   }
   if(repaired)console.warn(`[KSM State Integrity] Removed ${repaired} invalid match entr${repaired===1?'y':'ies'} from ${source}`,divisions);
@@ -553,7 +553,7 @@ function mergeCourtHistoryStacks(rebasedState?,localState?,court?,ownOnly=false)
   rebasedState.courtRedoHistory[court]=[...(rebasedState.courtRedoHistory[court]||[]).filter(fromOtherDevice),...localUndoneList]
     .filter(e=>{const id=historyEntryIdentity(e);if(seen.has(id))return false;seen.add(id);return true}).map(cloneJson).slice(-80);
   const byKey=new Map();[...(rebasedState.courtUndoLog?.[court]||[]),...(localState.courtUndoLog?.[court]||[]).filter(mine)].forEach(e=>{if(e?.format==='history-op-v1')byKey.set(undoLogEntryIdentity(e),e)});
-  if(byKey.size){rebasedState.courtUndoLog=rebasedState.courtUndoLog||{A:[],B:[]};rebasedState.courtUndoLog[court]=[...byKey.values()].sort((a,b)=>String(a.when||'').localeCompare(String(b.when||''))).slice(-KSM_UNDO_LOG_LIMIT)}
+  if(byKey.size){rebasedState.courtUndoLog=rebasedState.courtUndoLog||KSMEngine.byCourt(()=>[]);rebasedState.courtUndoLog[court]=[...byKey.values()].sort((a,b)=>String(a.when||'').localeCompare(String(b.when||''))).slice(-KSM_UNDO_LOG_LIMIT)}
 }
 // F4: director/staff edits that are not court actions (Setup fields, registration, divisions,
 // awards) are merged three-way against the cloud copy the local edit started from, so a
@@ -711,7 +711,7 @@ function ksmMergeMatchCourts(rebased?,localPayload?,basePayload?,serverPayload?,
   if(merged.conflict&&!conflicts.includes(KSM_MERGE_LABELS.matchCourts))conflicts.push(KSM_MERGE_LABELS.matchCourts);
   const touched=[...new Set(merged.courts.map(c=>c.division))];
   touched.forEach(d=>ksmUpdateMatches(d,merged.courts.filter(c=>c.division===d).map(c=>({index:c.index,set:{court:c.court as Court}})),st));
-  ['A','B'].forEach(c=>{
+  KSMEngine.COURTS.forEach(c=>{
     const cs=st.courtState?.[c];if(!cs||!touched.includes(cs.division))return;
     const m=st.allMatches[cs.division]?.[cs.index];
     // This device's court was put on its next match before the moves were known (preserveOwnedCourtRuntimeState()). It stays on
@@ -860,7 +860,7 @@ function replayStructuralEdit(rebased?,localPayload?,basePayload?,serverPayload?
   // Court pointers into a replayed (or removed) division are re-resolved, as the edit does.
   rebased.state.courtState=rebased.state.courtState||{};rebased.state.courtActiveDivision=rebased.state.courtActiveDivision||{};
   // The edit has put its courts where they belong (a new draw's first match, #302; the open match after a No Show), so they come first.
-  ['A','B'].forEach(c=>{
+  KSMEngine.COURTS.forEach(c=>{
     const div=rebased.state.courtState[c]?.division;
     if(div&&!changed.includes(div))return;
     const target=div&&Array.isArray(rebased.state.allMatches?.[div])?div:localState.courtState?.[c]?.division;
@@ -908,8 +908,8 @@ export function rebaseLocalPayloadOnRecord(localPayload?,serverRecord?,originalB
   // Preserve only this device's pinned court while retaining the other court from
   // the newest server record. Recompute the index against the rebased match list.
   preserveOwnedCourtRuntimeState(rebased.state,localState,court,basePayload?.state);
-  rebased.state.courtActionHistory=rebased.state.courtActionHistory||{A:[],B:[]};
-  rebased.state.courtRedoHistory=rebased.state.courtRedoHistory||{A:[],B:[]};
+  rebased.state.courtActionHistory=rebased.state.courtActionHistory||KSMEngine.byCourt(()=>[]);
+  rebased.state.courtRedoHistory=rebased.state.courtRedoHistory||KSMEngine.byCourt(()=>[]);
   mergeCourtHistoryStacks(rebased.state,localState,court);
   otherCourts.forEach(c=>{rebased.state.courtActionHistory[c]=rebased.state.courtActionHistory[c]||[];rebased.state.courtRedoHistory[c]=rebased.state.courtRedoHistory[c]||[];mergeCourtHistoryStacks(rebased.state,localState,c,true)});
   ksmForgetMovedPlayers(rebased.state,localState);

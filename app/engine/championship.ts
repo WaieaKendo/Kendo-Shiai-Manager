@@ -3,6 +3,7 @@
 // division's matches, nodes, pools, court choice and seed lookups in; nothing here reads
 // `state`. Match and node objects keep the legacy field order (saved data and goldens
 // compare JSON). Team brackets and direct single elimination are not here (2.5/2.6).
+import { type CourtId } from './courts.ts';
 import {
   winnerOf, pendingTiebreak, initialPoolStandings, resolveTiebreakBaseGroup, poolStandings,
 } from './standings.ts';
@@ -109,7 +110,7 @@ export function roundMatchCount(initial: number, round: string): number {
   if (round === 'Semifinal') return 2; if (round === 'Final') return 1; return initial;
 }
 /** Court of a championship bout: the division's court, or (split) first half A / second half B, Final on A. */
-export function championshipCourtFor<M extends string>(mode: M, round: string, slot: number | null | undefined, totalInRound: number): M | 'A' | 'B' {
+export function championshipCourtFor<M extends string>(mode: M, round: string, slot: number | null | undefined, totalInRound: number): M | CourtId {
   if (mode !== 'split') return mode;
   if (round === 'Final') return 'A';
   const total = Math.max(1, totalInRound || 1);
@@ -122,7 +123,7 @@ export function championshipCourtFor<M extends string>(mode: M, round: string, s
  * split between courts after the draw would otherwise put its bouts back on the old court the
  * next time the bracket is filled (syncChampionshipTemplate copies node.court onto the bouts).
  */
-export function championshipNodesForCourtMode<C extends string, M extends string>(nodes: readonly ChampNode<C>[], mode: M): ChampNode<M | 'A' | 'B'>[] {
+export function championshipNodesForCourtMode<C extends string, M extends string>(nodes: readonly ChampNode<C>[], mode: M): ChampNode<M | CourtId>[] {
   const perRound: Record<string, number> = {};
   nodes.forEach(n => { perRound[n.round] = (perRound[n.round] || 0) + 1; });
   return nodes.map(n => ({ ...n, court: championshipCourtFor(mode, n.round, n.slot, perRound[n.round] || 1) }));

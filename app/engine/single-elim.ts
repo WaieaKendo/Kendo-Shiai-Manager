@@ -3,6 +3,7 @@
 // (teamBracketNodesForCount, still in app/js with the team bracket until 2.6), the
 // division's matches, competitors and court choice in; nothing here reads `state`.
 // Match and node objects keep the legacy field order (saved data and goldens compare JSON).
+import { type CourtId } from './courts.ts';
 import { clubGroup, poolPlayerSlot } from './pools.ts';
 import { individualMatchReady, matchInWork } from './match-helpers.ts';
 import type { HelperMatch } from './match-helpers.ts';
@@ -18,7 +19,7 @@ export interface SingleElimSource { team?: number | undefined; ref?: string | nu
 export interface SingleElimTemplateNode<C extends string = string> {
   id: string; round: string; court: C; left: SingleElimSource | null; right: SingleElimSource | null; slot: number;
   /** #208: the court of the Final when the bracket is split between the courts (on the Final's node only; none: Court A). */
-  finalCourt?: 'A' | 'B' | undefined;
+  finalCourt?: CourtId | undefined;
 }
 
 export interface SingleElimWinner { name: string; dojo: string }
@@ -33,7 +34,7 @@ export interface SingleElimEntrant { name: string; dojo: string; seed?: string |
 
 /** Placement metadata for bracket position `pos` (1-based). */
 export interface SlotInfo<C extends string = string> {
-  pos: number; nodeId?: string; round?: string; slot: number; opponent: number | null; court: C | 'A' | 'B';
+  pos: number; nodeId?: string; round?: string; slot: number; opponent: number | null; court: C | CourtId;
   isPlayIn: boolean; order: number; quadrant?: number; half?: number; protectedSeed?: number;
 }
 
@@ -41,7 +42,7 @@ export interface SlotInfo<C extends string = string> {
 export interface SingleElimMatch<C extends string = string> {
   division: string; pool: 'Championship'; white: string; red: string; wdojo: string; rdojo: string;
   position: string; done: boolean; wp: never[]; rp: never[]; type: 'individual'; championship: true;
-  singleElim: true; templateNode: true; origin: 'TEMPLATE'; ready: boolean; elimNodeId: string; court: C | 'A' | 'B'; bracketSlot: number;
+  singleElim: true; templateNode: true; origin: 'TEMPLATE'; ready: boolean; elimNodeId: string; court: C | CourtId; bracketSlot: number;
 }
 
 /** The fields of a match the single-elimination rules read. */
@@ -169,7 +170,7 @@ export function placeIndividualsForSingleElim<T extends SingleElimEntrant>(comps
 // ---- Nodes, Match Objects and advancement ------------------------------------------------
 
 /** Court of a node's bout: split courts use the node's court (the Final: its `finalCourt`, else Court A), else the division's court. */
-export function singleElimCourtFor<C extends string>(courtMode: C | 'split', node: SingleElimTemplateNode<C>): C | 'A' | 'B' {
+export function singleElimCourtFor<C extends string>(courtMode: C | 'split', node: SingleElimTemplateNode<C>): C | CourtId {
   return courtMode === 'split' ? (node.round === 'Final' ? (node.finalCourt === 'B' ? 'B' : 'A') : node.court) : courtMode;
 }
 
@@ -293,7 +294,7 @@ export function indivSide(side: SingleElimSource | null | undefined, comps: read
 /** Field values syncIndividualSingleElim writes on an unfinished bout (keys in legacy write order). */
 export interface SingleElimUpdate<C extends string = string> {
   index: number;
-  set: { position?: string; court?: C | 'A' | 'B'; bracketSlot?: number; red?: string; rdojo?: string; white?: string; wdojo?: string; ready?: boolean };
+  set: { position?: string; court?: C | CourtId; bracketSlot?: number; red?: string; rdojo?: string; white?: string; wdojo?: string; ready?: boolean };
 }
 
 /**

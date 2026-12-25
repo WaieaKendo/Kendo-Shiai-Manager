@@ -323,7 +323,7 @@ export function ksmOpenDiagnostics(details?,analysis?,historyAnalysis?,retry?){
       breakdown:(analysis.stateBreakdown||[]).slice(0,16).map(x=>({label:`state.${ksmHtmlText(x.key)}`,value:ksmSizeText(x.bytes),summary:ksmHtmlText(x.summary)})),
       largest:(analysis.largest||[]).slice(0,16).map(x=>({label:ksmHtmlText(x.path),value:ksmSizeText(x.bytes),summary:ksmHtmlText(x.summary)})),
     }:null,
-    history:['A','B'].map(court=>{const c=historyAnalysis.courts[court];return {court,entries:ksmHtmlText(`${c.entryCount}`),
+    history:KSMEngine.COURTS.map(court=>{const c=historyAnalysis.courts[court];return {court,entries:ksmHtmlText(`${c.entryCount}`),
       total:ksmSizeText(c.totalBytes),average:ksmSizeText(c.averageBytes),largest:ksmSizeText(c.largest?.totalBytes||0),
       cards:[ksmHistoryEntryCard('First entry',c.first),ksmHistoryEntryCard('Latest entry',c.latest),ksmHistoryEntryCard('Largest entry',c.largest)]}}),
     retry:!!retry,testTools:ksmTestToolsOn(),canDelete:ksmCanDeleteTournament()});

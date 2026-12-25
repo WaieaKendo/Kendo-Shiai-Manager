@@ -23,7 +23,7 @@ export function moveMatches(division:string,keys:readonly string[],court:string)
   const units=ksmMoveUnits(division),entries=selectMatchCourts(getState())?.[division],named=[...new Set(keys)].filter(key=>KSMEngine.tiebreakMarkerPool(key)===null);
   // Work on it that only this device has (points on the pad, a running clock) is a start too.
   const moved=named.map(key=>units.get(key));
-  if((court==='A'||court==='B')&&moved.some(u=>u?.open&&u.started))return refuse('A match that has started cannot be moved to the other court.');
+  if(KSMEngine.isCourt(court)&&moved.some(u=>u?.open&&u.started))return refuse('A match that has started cannot be moved to the other court.');
   const refused=holdNotifications(()=>{
     const reason=ksmSetMatchCourts(division,keys,court);if(reason)return reason;
     ksmNoteOwnMoves(moved.flatMap(u=>u?[{division,key:u.key,court,from:u.at||'',before:entries?.[u.key]??null,white:u.white,red:u.red}]:[]));

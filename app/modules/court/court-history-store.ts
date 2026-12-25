@@ -5,6 +5,7 @@
 // whole before it is recorded and never edited afterwards. What is not in the store yet (`allMatches`: PR 13c) the
 // caller writes as before, in the same synchronous step, before the dispatch.
 // Like the old in-place writes, none of these schedules a save or renders: the caller does what it did before.
+import * as KSMEngine from '../../engine/index.ts';
 import {storeWrites} from '../app-state.ts';
 import {courtHistoryActions,dispatch,getState} from '../../store/index.ts';
 import {selectTournamentField} from '../selectors.ts';
@@ -24,7 +25,7 @@ const listOf=(key:HistoryKey,court:string):CourtHistoryEntry[]=>{const list=sele
  * The writes that set court `court`'s list in `key`'s map; when the map is missing, both courts' empty lists first, as the
  * old `state[key] = state[key] || {A: [], B: []}` made it.
  */
-const courtList=(key:HistoryKey,court:string,list:CourtHistoryEntry[]):StoreWrite[]=>[...(selectTournamentField(getState(),key)?[]:[{path:['tournament',key],value:{A:[],B:[]}}]),{path:['tournament',key,court],value:list}];
+const courtList=(key:HistoryKey,court:string,list:CourtHistoryEntry[]):StoreWrite[]=>[...(selectTournamentField(getState(),key)?[]:[{path:['tournament',key],value:KSMEngine.byCourt(()=>[])}]),{path:['tournament',key,court],value:list}];
 /**
  * `list` with `entry` pushed, its oldest dropped beyond `limit`.
  */
@@ -62,7 +63,7 @@ export function ksmForgetBoutHistory(div:string,ids:string[],indexes:number[]){f
 export function ksmForgetTiebreakHistory(div:string){forgetInHistory((stack,key)=>forgetTiebreakHistory(stack,div,key==='courtRedoHistory'))}
 function forgetInHistory(forget:(stack:any[],key:HistoryKey)=>any[]){
   const out:any={};
-  for(const key of ['courtActionHistory','courtRedoHistory'] as const)for(const c of ['A','B']){
+  for(const key of ['courtActionHistory','courtRedoHistory'] as const)for(const c of KSMEngine.COURTS){
     const map=selectTournamentField(getState(),key as any) as any,stack=map?.[c];if(!Array.isArray(stack))continue;
     const next=forget(stack,key);
     if(next!==stack)(out[key]||={...map})[c]=next;

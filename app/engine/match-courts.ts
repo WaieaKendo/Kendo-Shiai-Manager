@@ -11,12 +11,13 @@
 // An entry wins over the node's court and the division's court mode; moving back writes the other letter. The court is
 // also on the match itself (`court`), which is what most of the app reads; the bracket syncs write that field again from
 // the draw, so they ask here first. Pure: nothing here changes its inputs.
+import { isCourt, type CourtId } from './courts.ts';
 import { drawPlaces, hasWinnerSlots, isPendingPlace, singleElimCourtFor } from './single-elim.ts';
 import { championshipCourtFor } from './championship.ts';
 import { matchHasSyncIdentity, matchSyncIdentity } from './integrity.ts';
 import { individualMatchReady, matchBelongsToCourtInState } from './match-helpers.ts';
 
-export type MatchCourt = 'A' | 'B';
+export type MatchCourt = CourtId;
 /** `state.matchCourts` as saved. It is read as `unknown` everywhere: a file or another version may hold anything. */
 export type MatchCourts = Record<string, Record<string, MatchCourt>>;
 export type BracketKind = 'elim' | 'champ' | 'team';
@@ -29,7 +30,6 @@ type KeyedMatch = {
 };
 
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
-const isCourt = (v: unknown): v is MatchCourt => v === 'A' || v === 'B';
 
 /** What the keys of one tie's bouts start with (a pool's series, a team round robin's daihyosen series); '' for any other match. */
 export function tiebreakSeriesKey(m: object | null | undefined): string {

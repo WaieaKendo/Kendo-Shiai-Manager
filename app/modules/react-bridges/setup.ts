@@ -84,7 +84,7 @@ export function ksmRenameSetupDivision(from?,to?){
   ksmRenameDivisionLists(rest);
   if(poolViewDivision!==undefined)dispatch(deviceSlice.actions.poolViewDivisionChanged(poolViewDivision));
   if(currentDivision!==undefined)ksmShowDivision(currentDivision??null);
-  ['A','B'].forEach(c=>{if(ksmLocalCourtDivision[c]===from)setLocalCourtDivision(c,name)});
+  KSMEngine.COURTS.forEach(c=>{if(ksmLocalCourtDivision[c]===from)setLocalCourtDivision(c,name)});
   renderDivisionSetup();renderDivisions();renderReg();renderTournamentStatus();
   scheduleAutoSave('Division renamed');
   return null;

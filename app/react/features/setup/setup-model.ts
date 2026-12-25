@@ -16,6 +16,8 @@
 
 // ------------------------------------------------------------------------------ input
 
+import { COURTS, courtName } from '../../../engine/courts.ts';
+
 /** The signals legacy sends (react-bridges/setup.js); the islands build a new input on each. */
 export const SETUP_DIVISIONS_EVENT = 'ksm:setup-divisions';
 export const SETUP_HEADER_EVENT = 'ksm:setup-header';
@@ -104,8 +106,7 @@ export function teamCourtText(court: string): string {
 export const FORMAT_OPTIONS = ['Round Robin', 'Single Elimination'] as const;
 /** The court select's options. */
 export const COURT_OPTIONS = [
-  { value: 'A', label: 'Court A' },
-  { value: 'B', label: 'Court B' },
+  ...COURTS.map(c => ({ value: c, label: courtName(c) })),
   { value: 'split', label: 'Split Between Courts' },
 ] as const;
 
