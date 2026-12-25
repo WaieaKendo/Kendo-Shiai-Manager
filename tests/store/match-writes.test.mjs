@@ -273,7 +273,7 @@ test('source: no app code outside match-writes.js assigns, deletes or mutates al
   // Plan objects in the engine (pure: the app writes them through the helpers), allowed by their exact line.
   const allowed = {
     'app/engine/integrity.ts': ['set.wp = [...snapshot.wp]', 'set.rp = [...snapshot.rp]', 'set.wt = Number(totals.wt)', 'set.rt = Number(totals.rt)'], // a repair plan's `set`
-    'app/engine/single-elim.ts': ['set.ready = false', 'set.bracketSlot = node.slot', "set.red = red?.name || ''", "set.white = white?.name || ''", 'set.ready = !!(red && white)'], // a sync plan's `set`
+    'app/engine/single-elim.ts': ['set.ready = false', 'set.bracketSlot = node.slot', "set.red = red?.name || ''", "set.white = white?.name || ''", 'set.ready = !!(red?.name && white?.name)'], // a sync plan's `set`
     'app/engine/teams.ts': ['bouts.forEach(x => { x.teamNodeId = node.id; x.bracketSlot = node.slot || 0; })'], // new bouts, before the plan returns them
     // An Undo/Redo's values for its one court/undo or court/redo (a plain object of new values, not the store's map).
     'app/modules/court/court-scoring-and-history.ts': ['historyStoreValues().allMatches=planned.allMatches;'],

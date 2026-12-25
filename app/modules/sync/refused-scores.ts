@@ -13,9 +13,9 @@ import * as KSMEngine from '../../engine/index.ts';
 
 /**
  * A bracket match with scores of this device the server copy does not have. `here`: the match on this device; `live`: false
- * when all of them were undone here again (only a Redo is left); `done` / `winner`: its result before the first of them.
+ * when all of them were undone here again (only a Redo is left); `wasDone` / `wasWinner`: its result before the first of them.
  */
-type PendingScore={div:string;id:string;here:any;live:boolean;done?:boolean;winner?:string};
+type PendingScore={div:string;id:string;here:any;live:boolean;wasDone?:boolean;wasWinner?:string};
 /** Why it is not kept: another device scores the match, finished it with another result, or other players are in it now. */
 type RefusedScore=PendingScore&{why:'held'|'finished'|'changed'};
 /** By division and match (ksmScoreKey()). */
@@ -51,8 +51,8 @@ export function ksmPendingScores(courts:{court:string;actions:any[];undoLog:any[
       const key=ksmScoreKey({div,id}),b=out.get(key)||{div,id,here,live:false};
       out.set(key,b);if(!live)return;
       b.live=true;
-      if(field==='done'&&b.done===undefined)b.done=was===true;
-      if(field==='completedResult'&&b.winner===undefined)b.winner=was?.winner||'';
+      if(field==='done'&&b.wasDone===undefined)b.wasDone=was===true;
+      if(field==='completedResult'&&b.wasWinner===undefined)b.wasWinner=was?.winner||'';
     });
   });
   return [...out.values()];
@@ -73,7 +73,7 @@ export function ksmRefusedByServer(pending:PendingScore[],serverState,baseState)
     // The same side won on both: the bracket decides whether it is the same player (ksmStrayScores()).
     if(!there.done||(b.here.done&&won(b.here)===won(there)))return;
     const base=baseState&&ksmMatchIn(baseState,b);
-    if((b.done&&(!b.winner||b.winner===KSMEngine.winnerOf(there)))||(baseState?base?.done&&won(base)===won(there):b.here.winner===''))return;
+    if((b.wasDone&&(!b.wasWinner||b.wasWinner===KSMEngine.winnerOf(there)))||(baseState?base?.done&&won(base)===won(there):b.here.winner===''))return;
     // A grand champion's walkover there is a player who withdrew (Setup), not a match someone scored.
     const points=[...(there.wp||[]),...(there.rp||[])],withdrawn=KSMEngine.isGrandChampionId(b.div)&&points.length>0&&points.every(p=>p==='F');
     out.set(ksmScoreKey(b),{...b,why:withdrawn||!same?'changed':'finished'});
