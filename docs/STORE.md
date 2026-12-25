@@ -680,7 +680,8 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
       starts the match. The started draw is kept, so after the merge of the rows `ksmKeepStartedGrandChampions()` puts back
       the divisions and format it was made from (`drawnRow()`: the places' `winnerOf`), and the court, moved matches and,
       if removed, the row, of the copy that started it (the server's, else this device's). A saved row that differs from
-      its started draw is repaired the same way by the sync, divisions and format only. The device that made the change
+      its started draw is repaired the same way by the sync, divisions and format only. When the format was changed and that draw saved first, the device that started
+      the match puts its own draw back in the merge (`ksmCarryGrandChampionDraws()`). The device that made the change
       tells the director once (`ksmTellUnappliedEdit()`; it remembers its change until the draw starts, not over a reload).
       **One list for both formats**: a pool holds such places in `pools[division][].players`. `drawPlaces()` (engine;
       `ksmDrawPlaces()` in the app) gives a draw's places in one list, and every check above takes that list: a match
