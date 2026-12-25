@@ -208,6 +208,51 @@ def ready_match_stays_devices_case(browser, base):
     a.close(); b.close()
 
 
+def open_match_stays_devices_case(browser, base):
+    """#210: Court B has the second semifinal open while the first one waits. When its players come from another device
+    (a live save, or a save conflict), Court B stays on the match it has open, with or without a point on it: the next
+    point pressed is on that match. The first semifinal comes next."""
+    for conflict in (False, True):
+        for point in (False, True):
+            tag, problems = f'{"conflict" if conflict else "live"}, point={point}', []
+            a = KsmApp.open_device(browser, base, 'A', problems, tournament_name=f'Open match stays {tag}')
+            tid = a.create_tournament(); a.wait_idle()
+            a.page.evaluate('entries=>KSMTest.configure(entries)', gct.FOUR)
+            a.page.evaluate('KSMTest.app.setDraw({generated:false})')
+            gc = bracket_gc(a, [d['name'] for d in gct.FOUR])
+            sources = a.page.evaluate('id=>KSMTest.app.state.singleElimNodes[id].slice(0,2).map(n=>[n.left.team,n.right.team])', gc)
+            first, second = [[gct.FOUR[i - 1]['name'] for i in pair] for pair in sources]
+            for div in second:
+                decide(a, div)
+            a.save_now(); a.wait_idle()
+            b = KsmApp.open_device(browser, base, 'B', problems, f'?tournament={tid}')
+            b.staff_login(); b.wait_idle(); b.open_court('B')
+            opened = on_court(b)
+            assert opened[:2] == ('Champions', gc) and '—' not in opened[2], f'{tag}: {opened}'
+            if conflict:
+                b.page.context.set_offline(True)
+            if point:
+                b.score_point('W', 'M')
+            if not conflict:
+                b.wait_idle(); a.wait_revision(fetch_record(base, tid)['revision'])
+            for div in first:
+                decide(a, div)
+            a.save_now(); a.wait_idle()
+            if conflict:
+                b.page.context.set_offline(False); b.save_now()
+            b.wait_idle(); b.wait_revision(fetch_record(base, tid)['revision'])
+            assert all(name for _, name in gct.comps(b, gc)), f'{tag}: {gct.comps(b, gc)}'
+            assert on_court(b) == opened, f'{tag}: Court B left its open match: {on_court(b)}, was {opened}'
+            b.score_point('W', 'K'); b.wait_idle()
+            scored = {node: m['wp'] for node, m in gct.bouts(b, gc).items()}
+            assert scored == {'SF1': [], 'SF2': ['M', 'K'] if point else ['K'], 'F': []}, f'{tag}: {scored}'
+            b.next_match(); b.wait_idle()
+            nxt = on_court(b)
+            assert nxt[0] == 'Champions' and '—' not in nxt[2] and nxt[2] != opened[2], f'{tag}: the first semifinal comes next: {nxt}'
+            assert not problems, problems
+            a.close(); b.close()
+
+
 def main():
     with sync_playwright() as p:
         browser = launch_chromium(p)
@@ -217,6 +262,7 @@ def main():
         with local_worker() as base:
             court_moves_on_devices_case(browser, base)
             ready_match_stays_devices_case(browser, base)
+            open_match_stays_devices_case(browser, base)
         browser.close()
     print('PASS a court goes on from a waiting grand champion, on every device and after a reload')
 

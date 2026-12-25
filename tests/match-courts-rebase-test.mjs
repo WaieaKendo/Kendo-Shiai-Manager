@@ -683,7 +683,8 @@ run('39 a score dropped because the side is empty, or the draw is gone, there', 
 run('40 a player put on a place here, with nothing scored yet, stays through a save conflict', () => {
   const k = KINDS[0], base = k.draw(NOT_OPEN), other = s => { s.allMatches.Women[0].wp = ['D']; };
   // Decided here and filled; the other court saved something else meanwhile. The saved copy and this court's pointer have the match.
-  const r = rebase(decideOpenHere(k, base), changed(clone(base), other), base);
+  const here = changed(decideOpenHere(k, base), s => { s.courtState.A = { division: GC, index: 0 }; s.courtActiveDivision.A = GC; });
+  const r = rebase(here, changed(clone(base), other), base);
   check(sideText(r, k) === '["o1","k1",[]]' && k.places(r)[0].name === 'o1', `40: the player (${sideText(r, k)}, ${json(k.places(r)[0])})`);
   check(json(r.courtState.A) === json({ division: GC, index: 0 }), `40: Court A stays on the match (${json(r.courtState.A)})`);
   check(json(r.allMatches.Women[0].wp) === '["D"]' && !toasts.length, `40: the other court's point, no notice (${json(toasts)})`);
