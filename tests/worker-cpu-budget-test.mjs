@@ -101,15 +101,23 @@ async function timeRoute(makeRequest, handler = worker, runs = 25) {
 // each request to the stand-in DO and returns its answer untouched. Subtracted from each route.
 const passThrough = { fetch: (request, env_) => env_.TOURNAMENTS.get(ID).fetch(new Request(request.url.includes('/api/tournaments/') ? 'https://durable-object/snapshot' : 'https://durable-object/bootstrap', { method: request.method, headers: request.headers, body: request.body })) };
 
+const ATTEMPTS = 3;
 let failed = false;
 const parseMs = timeSync(() => JSON.parse(recordText));
 console.log(`one JSON.parse of the ${Math.round(recordBytes.length / 1024)} KB record: ${parseMs.toFixed(2)} ms`);
 for (const [name, makeRequest] of Object.entries(routes)) {
-  const [harnessMs] = await timeRoute(makeRequest, passThrough);
-  const [ms, response] = await timeRoute(makeRequest);
-  const own = Math.max(0, ms - harnessMs);
-  // Half a parse: the old code cost about five per save, a pass-through about none.
-  const ok = response.status === 200 && own < parseMs / 2;
+  // A busy machine can slow one measurement (a CI run measured 0.61 parses where others measure about 0.1), so a
+  // route over the budget is measured again. Real parsing is over it every time.
+  let ms, response, harnessMs, own, ok = false;
+  for (let attempt = 1; attempt <= ATTEMPTS && !ok; attempt++) {
+    [harnessMs] = await timeRoute(makeRequest, passThrough);
+    [ms, response] = await timeRoute(makeRequest);
+    own = Math.max(0, ms - harnessMs);
+    // Half a parse: the old code cost about five per save, a pass-through about none.
+    ok = response.status === 200 && own < parseMs / 2;
+    if (response.status !== 200) break; // a wrong answer is not a slow machine
+    if (!ok && attempt < ATTEMPTS) console.log(`     ${name}: ${(own / parseMs).toFixed(2)} parses; measured again`);
+  }
   console.log(`${ok ? 'PASS' : 'FAIL'} ${name}: Worker ${own.toFixed(2)} ms of its own work (${(own / parseMs).toFixed(2)} parses; ${ms.toFixed(2)} ms total, harness ${harnessMs.toFixed(2)} ms), status ${response.status}`);
   if (!ok) failed = true;
 }
