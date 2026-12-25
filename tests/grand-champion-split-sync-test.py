@@ -101,6 +101,29 @@ def started_elsewhere_case(browser, base):
         assert not problems, problems
 
 
+def one_court_case(browser, base):
+    """A split choice that cannot be used now (three divisions, or a pool) stays on the Final's court through a save conflict."""
+    for name, patch in (('three divisions', {'sources': FOUR[:3]}), ('pool', {'format': 'Round Robin'})):
+        problems = []
+        a, b, tid, gc = cloud(browser, base, f'Split unused {name}', problems)
+        update(a, gc, patch)
+        a.save_now(); a.wait_idle()
+        b.wait_revision(fetch_record(base, tid)['revision']); b.wait_idle()
+        b.open_court('B'); b.switch_division('Champions')
+        a.page.context.set_offline(True)
+        update(a, gc, {'name': 'Grand Final'})
+        b.score_point('W', 'M'); b.save_now(); b.wait_idle()
+        a.page.context.set_offline(False); a.save_now()
+        state = settle(base, tid, a, b)
+        row = row_of(state, gc)
+        assert (row['name'], row['court'], row['finalCourt']) == ('Grand Final', 'split', 'B'), f'{name}: {row}'
+        assert state['divisionCourts'][gc] == 'B', f'{name}: the court setting became {state["divisionCourts"][gc]}'
+        assert {m['court'] for m in state['allMatches'][gc]} == {'B'}, f'{name}: a match left Court B'
+        assert any(m['wp'] == ['M'] for m in state['allMatches'][gc]), f'{name}: the point is lost'
+        a.close(); b.close()
+        assert not problems, problems
+
+
 def main():
     with sync_playwright() as p:
         browser = launch_chromium(p)
@@ -108,6 +131,7 @@ def main():
             two_tablets_case(browser, base)
             merged_edits_case(browser, base)
             started_elsewhere_case(browser, base)
+            one_court_case(browser, base)
         browser.close()
     print('PASS a split grand champion with two tablets, and through save conflicts')
 

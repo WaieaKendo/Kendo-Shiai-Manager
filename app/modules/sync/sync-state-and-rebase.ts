@@ -629,7 +629,7 @@ export function mergeLocalEditsThreeWay(rebased?,localPayload?,basePayload?,stru
   }
   Object.assign(rebased.state,KSMEngine.reconcileTeamAssignments(rebased.state,conflicts));
   (rebased.state.teamDivisions||[]).forEach(d=>{rebased.state.divisionCourts=rebased.state.divisionCourts||{};rebased.state.divisionCourts[d.id]=d.court});
-  (rebased.state.grandChampions||[]).forEach(g=>{rebased.state.divisionCourts=rebased.state.divisionCourts||{};rebased.state.divisionCourts[g.id]=g.court});
+  (rebased.state.grandChampions||[]).forEach(g=>{rebased.state.divisionCourts=rebased.state.divisionCourts||{};rebased.state.divisionCourts[g.id]=KSMEngine.grandChampionCourt(g)});
   return conflicts;
 }
 // F32: a replayed division's registration entries (players, teams) belong to its structure: when
