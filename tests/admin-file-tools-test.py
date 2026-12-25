@@ -16,8 +16,18 @@ KEPT = ['setup-download-recovery', 'setup-load-recovery', 'setup-export-brackets
 
 
 def open_advanced(page):
+    # The live connection opens last, so nothing in the startup can still move the page or redraw Setup.
+    page.wait_for_function("KSMTest.pendingReason().socket === 'open'")
     page.get_by_test_id('setup-tournament-name').wait_for()
     page.evaluate("document.querySelector('[data-testid=setup-download-file]').closest('details').open = true")
+
+
+def open_export(page):
+    """The Library card with its Export menu open. The list is drawn again when the account's rows arrive, which closes the menu."""
+    page.wait_for_load_state('networkidle')
+    card = page.get_by_test_id('home-tournament').filter(has_text='File Cup')
+    card.locator('summary').click()
+    return card
 
 
 def downloads(page):
@@ -94,8 +104,7 @@ def signed_in(p, browser):
             # Admin: everything, in the Library and in Setup.
             admin_context, admin = device('admin@example.com')
             expect(admin.get_by_test_id('library-load-file')).to_be_visible()
-            card = admin.get_by_test_id('home-tournament').filter(has_text='File Cup')
-            card.locator('summary').click()
+            card = open_export(admin)
             expect(card.get_by_test_id('library-export-file')).to_be_visible()
             downloads(admin)
             card.get_by_test_id('library-export-file').click()
@@ -137,8 +146,7 @@ def signed_in(p, browser):
             # Director.
             director_context, director = device('director@example.com')
             expect(director.get_by_test_id('library-load-file')).to_have_count(0)
-            card = director.get_by_test_id('home-tournament').filter(has_text='File Cup')
-            card.locator('summary').click()
+            card = open_export(director)
             expect(card.get_by_test_id('library-export-brackets')).to_be_visible()
             expect(card.get_by_test_id('library-export-results')).to_be_visible()
             expect(card.get_by_test_id('library-export-file')).to_have_count(0)
