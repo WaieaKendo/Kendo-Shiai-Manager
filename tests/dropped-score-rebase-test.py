@@ -578,6 +578,91 @@ def many_offline(first_there, kind='Single Elimination'):
     return run
 
 
+POOL_REDRAW = """names=>{const st=KSMTest.app.state;KSMTest.app.setPeople({competitors:st.competitors.filter(c=>c.division!=='Op'||!names.includes(c.name))});
+  return KSMTest.app.regenerateSingleDivision('Op')}"""
+
+
+def slim(base):
+    """The base copy as the app keeps it: without the court lists, with the identities of their entries."""
+    st = base['state']
+    lists = [e for k in ('courtActionHistory', 'courtRedoHistory') for c in 'AB' for e in (st.get(k) or {}).get(c, [])]
+    ids = ['|'.join(str(e.get(k) or '') for k in ('clientId', 'when', 'court', 'label')) for e in lists]
+    kept = {k: v for k, v in st.items() if k not in ('courtActionHistory', 'courtRedoHistory', 'courtUndoLog')}
+    return {**base, 'state': {**kept, 'courtHistoryIds': ids}}
+
+
+def long_entries(kind='Single Elimination'):
+    sizes = (32, 16) if kind == 'Single Elimination' else (30, 15)
+    return [{'name': n, 'format': kind, 'court': 'A', 'entrants': people(size, n[0])} for n, size in zip((DIV, 'Sr'), sizes)]
+
+
+def landed_then_open(how, small=False):
+    """A finish landed but its reply was lost, the other device took it back, and this one scored on for long: it stays open."""
+    def run(browser, problems):
+        c = Case(browser, long_entries(), problems)
+        base = c.app.payload()
+        c.as_device('me')
+        first = c.play('W')
+        landed = c.app.payload()
+
+        def change():
+            if how == 'reopened':
+                assert c.page.evaluate(REOPEN, [DIV, first['node']]) == {'ok': True}
+            else:
+                c.page.evaluate("()=>{KSMTest.prepareCourt('A');for(let i=0;i<3;i++)KSMTest.app.undo()}")
+        server = c.server(landed, change)
+        find = lambda st: next(m for m in rows(st, DIV) if (m['white'], m['red']) == (first['white'], first['red']))
+        assert not find(server['state'])['done'], find(server['state'])
+        for _ in range(40):
+            c.play('W')
+        state, _toast = c.merge(c.app.payload(), server, slim(base) if small else base)
+        c.check(find(state) == find(server['state']), f'the match taken back there is finished again: {find(state)}')
+        return c
+    return run
+
+
+def in_progress(kind):
+    """A match with a point when the court went offline is finished, then ages out of the Undo list: it comes along too."""
+    def run(browser, problems):
+        c = Case(browser, [*long_entries(kind), {'name': 'Kid', 'format': 'Single Elimination', 'court': 'B', 'entrants': people(4, 'K')}], problems)
+        c.as_device('me')
+        c.play('W', finish=0)
+        base = c.app.payload()
+        server = c.server(base, lambda: c.play('W', finish=0, court='B'))
+        c.page.evaluate("()=>{KSMTest.prepareCourt('A');KSMTest.app.point('W','K');nextMatch()}")
+        for _ in range(45):
+            c.play('W')
+        mine = c.state()
+        state, toast = c.run(server, slim(base))
+        for div in (DIV, 'Sr'):
+            lost = [(m['white'], m['red']) for m, g in zip(rows(mine, div), rows(state, div)) if m != g]
+            c.check(not lost, f'{div}: lost {lost}')
+        c.quiet(toast)
+        return c
+    return run
+
+
+def pools_redrawn(browser, problems):
+    """The pools were drawn again there without a player: no result aged out here is put on the new draw."""
+    c = Case(browser, long_entries('Round Robin'), problems)
+    c.as_device('me')
+    base = c.app.payload()
+    server = c.server(base, lambda: c.page.evaluate(POOL_REDRAW, ['O2']))
+    for _ in range(60):
+        c.play('W')
+    mine = c.state()
+    pair = lambda m: tuple(sorted((m['white'], m['red'])))
+    listed = {pair(mine['allMatches'][DIV][p['path'][2]]) for e in mine['courtActionHistory']['A'] for p in e['patches']
+              if p['path'][0] == 'allMatches' and p['path'][1] == DIV and p['path'][3] in RESULT}
+    state, _toast = c.merge(c.app.payload(), server, base)
+    there = {pair(m) for m in server['state']['allMatches'][DIV]}
+    done = {pair(m) for m in state['allMatches'][DIV] if m['done']}
+    c.check(done <= listed, f'results without an action came along: {sorted(done - listed)}')
+    extra = {pair(m) for m in state['allMatches'][DIV] if m.get('pool') != 'Championship'} - there
+    c.check(extra <= listed, f'old pairings came back: {sorted(extra - listed)}')
+    return c
+
+
 # ---- The later match was started there first ---------------------------------------------------
 
 def started_text(div, m):
@@ -658,6 +743,12 @@ CASES = {
     'more than 100 actions offline': many_offline(None),
     'more than 100 actions offline, first match finished there': many_offline('finished'),
     'more than 100 actions offline, pools': many_offline(None, 'Round Robin'),
+    'reply lost, reopened there, then more than 100 actions': landed_then_open('reopened'),
+    'reply lost, reopened there, the base as the app keeps it': landed_then_open('reopened', small=True),
+    'reply lost, undone there, then more than 100 actions': landed_then_open('undone'),
+    'in progress when it went offline, bracket': in_progress('Single Elimination'),
+    'in progress when it went offline, pools': in_progress('Round Robin'),
+    'pools drawn again there, then more than 100 actions': pools_redrawn,
     'later match started there, result edited here': later_started('edit'),
     'later match started there, result edited and Final scored here': later_started('edit and Final'),
     'later match finished there, result edited here': later_started('edit', finished=True),

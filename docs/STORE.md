@@ -682,8 +682,10 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
       reopened on purpose (`ksmOwnOnServer()`: also one it saved itself, when only the reply was lost). The other way round,
       `ksmUpsets()` refuses a change to an earlier match, or to a pool, after which the bracket would send others to a match
       another device has started, unless this device had seen it started. The Undo list keeps 100 actions, so a result scored since
-      the last loaded copy also comes along without its actions when the server copy has nothing on the match
-      (`ksmAgedScores()`, `ksmBringAgedScores()`). An action that scored such a match is left out whole: `rebaseLocalPayloadOnRecord()` starts the replay
+      the last loaded copy also comes along without its actions when the server copy lacks it
+      (`ksmAgedScores()`, `ksmBringAgedScores()`). Only when it is certain that nobody touched the match: the server copy of it equals
+      the base copy (started or not), the division has the same draw in both, and no save of this device landed unseen since
+      (`ksmSaveLanded()`; the base copy keeps the listed actions' identities as `courtHistoryIds`, in this browser only). An action that scored such a match is left out whole: `rebaseLocalPayloadOnRecord()` starts the replay
       over without it until nothing more is refused, so no winner stays in a next match without the result. Then the bracket is
       filled again (`ksmSettleBrackets()`), the actions leave Undo and Redo (`ksmForgetRefusedScores()`), and the one notice of
       the save names each match (`ksmRefusedScoreTexts()`). All of it is in `app/modules/sync/refused-scores.ts`. The matches of

@@ -9,6 +9,7 @@ import type {MatchUpdate} from '../court/match-writes.ts';
 import {ksmPutPlaces} from '../registration/grand-champion.ts';
 import {ksmDivisionName} from '../registration/team-divisions.ts';
 import {MATCH_RESULT_FIELDS,cloneJson,historyEntryIdentity,ksmRedrawnBracketOf,matchHasSyncIdentity,matchSyncIdentity} from './sync-state-and-rebase.ts';
+import {cloudSession} from './cloud-session-and-autosave.ts';
 import {ksmOwnHistoryEntry} from './two-tabs.ts';
 import * as KSMEngine from '../../engine/index.ts';
 
@@ -70,18 +71,52 @@ export function ksmPendingScores(courts:{court:string;actions:any[];undoLog:any[
 function ksmMatchIn(st,{div,id}:{div:string;id:string}){return (st?.allMatches?.[div]||[]).find(m=>matchHasSyncIdentity(m,id))}
 /**
  * The matches scored here since the copy this device last loaded (`baseState`). The Undo list keeps the last 100 actions, so
- * after a long time offline the replay alone would lose the first ones, and the later rounds with them. Nothing without that
- * copy: a match reopened on another device looks the same then.
+ * after a long time offline the replay alone would lose the first ones, and the later rounds with them. A result is brought
+ * along only when it is certain that the server never had it and nobody touched the match; in doubt it is left to the replay:
+ * nothing without that copy, after a save of this device landed unseen (ksmSaveLanded()), or in a division drawn again.
  */
 function ksmAgedScores(localState,serverState,baseState):PendingScore[]{
   if(!baseState)return [];
-  return Object.keys(localState?.allMatches||{}).filter(div=>[baseState,serverState].every(st=>Array.isArray(st?.allMatches?.[div]))).flatMap(div=>localState.allMatches[div].flatMap((here,index)=>{
+  const landed=ksmSaveLanded(localState,serverState,baseState);
+  return Object.keys(localState?.allMatches||{}).filter(div=>[baseState,serverState].every(st=>Array.isArray(st?.allMatches?.[div]))&&ksmDrawOf(baseState,div)===ksmDrawOf(serverState,div)).flatMap(div=>localState.allMatches[div].flatMap((here,index)=>{
     const id=matchSyncIdentity(here),b={div,id,here,live:true},was=id&&ksmMatchIn(baseState,b),there=id&&ksmMatchIn(serverState,b);
     // A match missing in that copy was made here (the next round of teams, a tiebreak), or the division was drawn again.
-    if(!id||!KSMEngine.matchStarted(here)||(was?KSMEngine.matchStarted(was):!here.teamNodeId&&!here.tiebreak))return [];
+    if(!id||!KSMEngine.matchStarted(here)||(was?ksmResultOf(was)===ksmResultOf(here):!here.teamNodeId&&!here.tiebreak))return [];
     if(ksmRedrawnBracketOf({patches:[{path:['allMatches',div,index,'done'],matchIdentity:id}]},localState,serverState))return [];
-    return [there&&(KSMEngine.matchStarted(there)||claimHeldByOther(there))?{...b,gone:true}:{...b,bring:true}];
+    if(!there||ksmUntouched(was,there,here))return landed?[]:[{...b,bring:true}];
+    return KSMEngine.matchStarted(there)||claimHeldByOther(there)?[{...b,gone:true}]:[];
   }));
+}
+const ksmResultOf=m=>JSON.stringify([!!m.done,m.wp||[],m.rp||[],m.wt||0,m.rt||0,m.winner??null,m.completedResult?.winner||'']);
+/** Whether the server's copy of a match (`there`) is as this device last loaded it (`was`), and no other device holds it. A later round can have got the player there that it got here. */
+function ksmUntouched(was,there,here){
+  if(claimHeldByOther(there))return false;
+  if(!was)return !KSMEngine.matchStarted(there);
+  return ksmResultOf(was)===ksmResultOf(there)&&['white','red','teamWhite','teamRed'].every(k=>(there[k]||'')===(was[k]||'')||(!was[k]&&there[k]===here[k]));
+}
+/** A division's draw: its entrants, pools, nodes and drawn matches, without what scoring changes (winners, team bouts, tiebreaks) and without courts. */
+function ksmDrawOf(st,div:string){
+  const parts=['pools','teamPools','brackets','singleElimComps','teamElimTeams','singleElimNodes','championshipNodes','teamBracketNodes'].map(k=>st?.[k]?.[div]??null);
+  const drawn=st.allMatches[div].filter(m=>!m.teamWhite&&!m.teamRed&&!m.teamNodeId&&!m.tiebreak).map(matchSyncIdentity).sort();
+  return JSON.stringify([parts,drawn],(k,v)=>k==='winner'||k==='court'||k==='status'?undefined:v);
+}
+const KSM_HISTORY_LISTS=['courtActionHistory','courtRedoHistory'];
+/** The identities of the court actions a copy lists, also the ones its Undo log names. The base copy keeps them as `courtHistoryIds` (cloudBaseSubset()). */
+export function ksmHistoryIds(st):string[]{
+  return ['A','B'].flatMap(c=>[...KSM_HISTORY_LISTS.flatMap(k=>(st?.[k]?.[c]||[]).map(historyEntryIdentity)),...(st?.courtUndoLog?.[c]||[]).map(e=>e?.target||'')]);
+}
+/**
+ * Whether a save of this device may have landed after the copy it last loaded, with the reply lost: the server copy lists an
+ * action of this device, or an Undo of one, which that copy does not have. Then a match that looks untouched can be one another
+ * device reopened. Also true when it cannot be told: no list of that copy, or a full one here that no longer reaches back to it.
+ */
+function ksmSaveLanded(localState,serverState,baseState){
+  if(!baseState.courtHistoryIds&&!baseState.courtActionHistory)return true;
+  const known=new Set(baseState.courtHistoryIds||ksmHistoryIds(baseState)),lists=['A','B'].map(c=>({c,entries:KSM_HISTORY_LISTS.flatMap(k=>serverState?.[k]?.[c]||[])}));
+  const own=localState?.courtActionHistory||{},client=`${cloudSession.clientId}|`;
+  return lists.some(({c,entries})=>entries.some(e=>ksmOwnHistoryEntry(e)&&!known.has(historyEntryIdentity(e)))
+    ||(serverState?.courtUndoLog?.[c]||[]).some(e=>String(e?.target||'').startsWith(client)&&!known.has(e.target))
+    ||(entries.length>=80&&(own[c]||[]).some(ksmOwnHistoryEntry)&&!entries.some(e=>known.has(historyEntryIdentity(e)))));
 }
 /** Marks the results marked `bring` that the replay did not make whole, with their players; true when there are new ones, so the replay starts over with them. */
 export function ksmReplayLacks(rebasedState,pending:PendingScore[],refused:RefusedScores):boolean{
@@ -96,11 +131,11 @@ export function ksmBringAgedScores(rebasedState,localState,baseState,pending:Pen
     const {div,here}=b,list=rebasedState.allMatches?.[div];if(!list)return;
     const m=ksmMatchIn(rebasedState,b),was=ksmMatchIn(baseState,b),result={};
     if(m){
-      if(KSMEngine.matchStarted(m)||claimHeldByOther(m))return;// a grand champion's match found only now that its places are filled
-      // With the names of a later round, which no copy but this one has filled yet: the bracket decides below whether they are right.
-      const names=KSMEngine.isBracketBout(m)?[['white','wdojo'],['red','rdojo']].flatMap(([side,dojo])=>m[side]||was?.[side]?[]:[side,dojo]):[];
+      if(!ksmUntouched(was,m,here))return;// a grand champion's match found only now that its places are filled
+      // With the names of a later round as they are here: the bracket decides below whether they are right.
+      const names=KSMEngine.isBracketBout(m)?[['white','wdojo'],['red','rdojo']].flatMap(([side,dojo])=>here[side]?[side,dojo]:[]):[];
       [...MATCH_RESULT_FIELDS,...names].forEach(k=>{if(here[k]!==undefined)result[k]=cloneJson(here[k])});
-      ksmUpdateMatches(div,[{index:list.indexOf(m),set:result}] as MatchUpdate[],rebasedState);return;
+      ksmUpdateMatches(div,[{index:list.indexOf(m),set:result,remove:[...MATCH_RESULT_FIELDS].filter(k=>here[k]===undefined&&m[k]!==undefined)}] as MatchUpdate[],rebasedState);return;
     }
     if(was||KSMEngine.isGrandChampionId(div))return;
     const mine=localState.allMatches[div],before=mine.slice(0,mine.indexOf(here)).map(matchSyncIdentity),{scoredBy,...bout}=cloneJson(here);
