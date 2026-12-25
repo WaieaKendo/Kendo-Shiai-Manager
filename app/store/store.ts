@@ -66,12 +66,12 @@ export function createKsmStore(preloadedState?: Partial<RootState>, { developmen
   const listeners = new Set<() => void>();
   // The step hook (#184, the recorder): what was dispatched since the last notification. Its errors stay its own.
   let stepListener: StepListener | null = null, step: UnknownAction[] = [];
-  const reportStep = () => {
+  const notify = () => {
     const actions = step;
     step = [];
-    if (stepListener && actions.length) try { stepListener(actions, base.getState()); } catch { /* the listener's own affair */ }
+    try { stepListener?.(actions, base.getState()); } catch { /* the listener's own affair */ }
+    for (const listener of [...listeners]) listener();
   };
-  const notify = () => { reportStep(); for (const listener of [...listeners]) listener(); };
   const plainDispatch = base.dispatch;
   base.subscribe(() => { if (held) missed = true; else notify(); });
   return Object.assign(base, {
