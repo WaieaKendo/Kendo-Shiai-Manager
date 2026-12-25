@@ -441,3 +441,51 @@ test('guard: an old pool (no places) keeps its draw while nothing changes, and t
   const ask = grandChampionPlan(row, grandChampionEntrants(row, { ...three, Open: done('Ben', 'Aki') }), s);
   assert.equal(ask.kind, 'ask'); assert.equal(ask.source, undefined);
 });
+
+// ---- #208: one grand champion on both courts
+const { grandChampionCourt, grandChampionCanSplit } = await import('../../app/engine/grand-champion.ts');
+const { teamBracketNodesForCount } = await import('../../app/engine/teams.ts');
+const { grandChampionStatus, gcCourtOptions } = await import('../../app/react/features/setup/grand-champion-model.ts');
+const divisions = n => Array.from({ length: n }, (_, i) => `Div ${i + 1}`);
+
+test('#208: split is for a bracket of four or more divisions; else the choice is kept and the match is on the Final\'s court', () => {
+  const split = (n, over = {}) => gc({ sources: divisions(n), court: 'split', ...over });
+  assert.equal(grandChampionCourt(split(4)), 'split');
+  assert.equal(grandChampionCourt(split(3)), 'A');
+  assert.equal(grandChampionCourt(split(3, { finalCourt: 'B' })), 'B');
+  assert.equal(grandChampionCourt(split(4, { format: 'Round Robin', finalCourt: 'B' })), 'B');
+  assert.equal(grandChampionCanSplit(split(4, { format: 'Round Robin' })), false);
+  assert.equal(grandChampionCourt(gc({ court: 'B' })), 'B');
+  assert.equal(grandChampionSetupError(split(4), divisions(4)), null);
+  assert.equal(grandChampionSetupError(split(3), divisions(3)), null);
+  assert.match(grandChampionSetupError(gc({ court: 'C' }), ['Open', 'Women']), /Choose Court A/);
+});
+
+test('#208: a split draw puts half of the bracket on each court and the Final on the chosen one, also after its sync', () => {
+  for (let n = 4; n <= 8; n++) for (const finalCourt of [undefined, 'A', 'B']) {
+    const plan = generateDivision({ division: 'gc:1', competitors: divisions(n).map(name => ({ name, dojo: '', division: 'gc:1', seed: '', status: 'Checked', winnerOf: name })), keepOrder: true,
+      teams: [], divisionType: 'Single Elimination', courtMode: 'split', finalCourt, settings: readSettings({}) });
+    const template = teamBracketNodesForCount(n), want = Object.fromEntries(template.map(x => [x.id, x.round === 'Final' ? finalCourt || 'A' : x.court]));
+    assert.deepEqual(Object.fromEntries(plan.matches.map(m => [m.elimNodeId, m.court])), want, `${n} divisions, Final on ${finalCourt}`);
+    assert.deepEqual([...new Set(plan.matches.filter(m => m.position === 'Semifinal').map(m => m.court))].sort(), ['A', 'B']);
+    const synced = syncIndividualSingleElim(plan.singleElimNodes, plan.matches, plan.singleElimComps, 'split');
+    (synced.updates || []).forEach(u => { if (u.set.court) assert.equal(u.set.court, want[plan.matches[u.index].elimNodeId]); });
+  }
+});
+
+test('#208: load keeps the split and the Final\'s court, and tidies a wrong value; rows without them are unchanged', () => {
+  const load = row => migrateGrandChampions({ grandChampions: [gc(row)] }).grandChampions[0];
+  assert.deepEqual([load({ court: 'split', finalCourt: 'B' }).court, load({ court: 'split', finalCourt: 'B' }).finalCourt], ['split', 'B']);
+  assert.equal(load({ court: 'split', finalCourt: 'x' }).finalCourt, 'A');
+  assert.equal(load({ court: 'x' }).court, 'A');
+  assert.equal('finalCourt' in load({ court: 'B' }), false);
+});
+
+test('#208: Setup offers the split from four divisions as a bracket, and its status names both courts', () => {
+  const row = { sources: divisions(4), format: 'Single Elimination', court: 'A' }, values = r => gcCourtOptions(r).map(o => o[0]);
+  assert.deepEqual(values(row), ['A', 'B', 'split']);
+  assert.deepEqual(values({ ...row, sources: divisions(3) }), ['A', 'B']);
+  assert.deepEqual(values({ ...row, format: 'Round Robin' }), ['A', 'B']);
+  const status = grandChampionStatus({ ...row, court: 'split', finalCourt: 'B', drawn: true, waiting: ['Open'], duplicates: [], entrants: [] });
+  assert.equal(status.text, 'On both courts (Final on Court B). Waiting for Open');
+});

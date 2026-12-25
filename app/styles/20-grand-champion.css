@@ -3,6 +3,7 @@
 .setup-gc-note{margin:0;color:var(--muted)}
 .setup-gc-card{display:grid;gap:12px;padding:16px;border:1px solid var(--line);border-radius:var(--ksm-radius-small);background:var(--card)}
 .setup-gc-fields{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:12px}
+.setup-gc-fields:has([data-testid="grand-champion-finalCourt"]){grid-template-columns:minmax(0,2fr) repeat(4,minmax(0,1fr))}
 .setup-gc-chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .setup-gc-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 12px;border:1px solid var(--line-strong);border-radius:999px;background:var(--ksm-gold-soft);color:var(--ink);font-weight:600;white-space:nowrap}
 .setup-gc-chip button{min-height:28px;min-width:28px;padding:0;border-radius:999px;line-height:1}
@@ -31,6 +32,8 @@ button.setup-gc-slot:hover{background:var(--ksm-gold-soft)}
 @media(max-width:760px){
   .setup-gc-fields{grid-template-columns:1fr 1fr}
   .setup-gc-fields .field:first-child,.setup-gc-fields .field:last-child{grid-column:1/-1}
+  .setup-gc-fields:has([data-testid="grand-champion-finalCourt"]){grid-template-columns:1fr 1fr}
+  .setup-gc-fields:has([data-testid="grand-champion-finalCourt"]) .field:last-child{grid-column:auto}
   .setup-gc-chip button,.setup-gc-card .setup-move-btn{min-height:44px;min-width:44px}
   .setup-gc-bracket{grid-auto-flow:row;grid-auto-columns:auto}
   .setup-gc-slot{min-height:44px}

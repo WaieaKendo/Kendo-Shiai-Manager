@@ -14,10 +14,9 @@ Release 4.1.0 before the spring tournament.
 ## Next, in order
 
 1. #91 Rename the production Worker. Needs a backup first.
-2. #208 Grand champion split across both courts. Needs #13.
-3. #119 Center court for finals. Needs #13.
-4. #218 Bracket tree view (one layout shared with #217 and #63)
-5. #184 Replay a real tournament day
+2. #119 Center court for finals. Needs #13.
+3. #218 Bracket tree view (one layout shared with #217 and #63)
+4. #184 Replay a real tournament day
 
 ## 4.1.0, not yet ordered
 
@@ -39,6 +38,7 @@ Release 4.1.0 before the spring tournament.
 - [x] #302 A court stays on its open match when an earlier one becomes ready
 - [x] #118 Match a paper draw: Edit Bracket and the Draw column of Import CSV (the round robin final of 3 pool winners moves to 4.2 with #62)
 - [x] #210 Grand champion: show it early and start ready bouts
+- [x] #208 Grand champion split across both courts
 - [x] #182 Replay real days as end-to-end tests
 - [x] #215 Two devices on one court (merge guard, per-match Undo, one scorer per match, bracket checks)
 - [x] #213 Regenerate keeps slots and leaves the other court alone

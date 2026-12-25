@@ -48,7 +48,10 @@ export interface GrandChampion {
   /** Source division keys, in order (individual division names). */
   sources: string[];
   format: GrandChampionFormat;
-  court: 'A' | 'B';
+  /** 'split' (#208): half of the bracket on each court; grandChampionCourt() says where it is really played. */
+  court: 'A' | 'B' | 'split';
+  /** The Final's court when split (none: Court A). */
+  finalCourt?: 'A' | 'B';
   awardMode: GrandChampionAwardMode;
   order: number;
   standIns?: Record<string, GrandChampionStandIn>;
@@ -296,6 +299,23 @@ export function grandChampionFusenBouts(matches: GrandChampionStructure['matches
   return bouts;
 }
 
+/** #208: the fewest divisions a bracket can be split between the courts for: with fewer, no two of its matches can be played at once. */
+export const GRAND_CHAMPION_SPLIT_MIN = 4;
+type CourtRow = Pick<GrandChampion, 'sources' | 'format' | 'court' | 'finalCourt'>;
+/** Whether the row can be played on both courts: a bracket of enough divisions. A pool of winners stays on one court. */
+export function grandChampionCanSplit(gc: Pick<GrandChampion, 'sources' | 'format'>): boolean {
+  return gc.sources.length >= GRAND_CHAMPION_SPLIT_MIN && gc.format === 'Single Elimination';
+}
+/** The court of the Final when the row is split. */
+export const grandChampionFinalCourt = (gc: Pick<GrandChampion, 'finalCourt'>): 'A' | 'B' => (gc.finalCourt === 'B' ? 'B' : 'A');
+/**
+ * The court setting the row is drawn with. The choice to split is kept while the row cannot be split (a division taken out,
+ * played as a pool): it is then all on the Final's court, and split again once it can be.
+ */
+export function grandChampionCourt(gc: CourtRow): 'A' | 'B' | 'split' {
+  return gc.court === 'split' && !grandChampionCanSplit(gc) ? grandChampionFinalCourt(gc) : gc.court;
+}
+
 export interface Placement { place: string; name: string; tier: string }
 /** The division's placements as awards: 1st is the Grand Champion; 2nd the Runner-up (top2). */
 export function grandChampionPlacements(placements: readonly Placement[], awardMode: GrandChampionAwardMode | string | undefined, withdrawn: readonly string[] = []): Placement[] {
@@ -320,7 +340,7 @@ export function grandChampionSetupError(gc: Pick<GrandChampion, 'name' | 'source
   if (new Set(gc.sources).size !== gc.sources.length) return 'Each division can be chosen once.';
   const missing = gc.sources.find(s => !divisions.includes(s));
   if (missing !== undefined) return `"${missing}" is not one of the divisions in use.`;
-  if (gc.court !== 'A' && gc.court !== 'B') return 'Choose Court A or Court B.';
+  if (gc.court !== 'A' && gc.court !== 'B' && gc.court !== 'split') return 'Choose Court A, Court B or Split Between Courts.';
   if (grandChampionFormat(gc as GrandChampion) === 'Round Robin' && (gc.sources.length < GRAND_CHAMPION_POOL_MIN || gc.sources.length > GRAND_CHAMPION_POOL_MAX))
     return `A pool of winners holds ${GRAND_CHAMPION_POOL_MIN}–${GRAND_CHAMPION_POOL_MAX} divisions; choose Single elimination for more.`;
   return null;
@@ -364,7 +384,8 @@ export function migrateGrandChampions<S extends { grandChampions?: unknown }>(st
       name: String(r.name ?? ''),
       sources: Array.isArray(r.sources) ? r.sources.map(String) : [],
       format: (GRAND_CHAMPION_FORMATS as readonly string[]).includes(r.format) ? r.format : 'Single Elimination',
-      court: r.court === 'B' ? 'B' : 'A',
+      court: r.court === 'B' || r.court === 'split' ? r.court : 'A',
+      ...(r.finalCourt === undefined ? {} : { finalCourt: r.finalCourt === 'B' ? 'B' : 'A' }),
       awardMode: r.awardMode === 'top2' ? 'top2' : 'top1',
       order: Number.isFinite(r.order) ? r.order : 0,
     } as GrandChampion));

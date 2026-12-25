@@ -9,7 +9,7 @@
 // No colors of its own: the Setup CSS, app/styles/20-grand-champion.css and theme tokens.
 import { Fragment, useEffect, useState, useSyncExternalStore } from 'react';
 import {
-  EMPTY_GRAND_CHAMPION_SETUP, GC_AWARD_OPTIONS, GC_COURT_OPTIONS, GC_FORMAT_OPTIONS, GC_MULTIPLE, GC_TEXTS,
+  EMPTY_GRAND_CHAMPION_SETUP, GC_AWARD_OPTIONS, GC_COURT_OPTIONS, gcCourtOptions, GC_FORMAT_OPTIONS, GC_MULTIPLE, GC_TEXTS,
   gcMoveLabel, gcRemoveLabel, gcSourceRemoveLabel, gcSwapLabel, grandChampionBracket, grandChampionControls, grandChampionSourceOptions, grandChampionStatus,
   type GcBracketSide, type GrandChampionRowInput, type GrandChampionSetupInput,
 } from './grand-champion-model.ts';
@@ -97,7 +97,7 @@ function Card({ input, row }: { input: GrandChampionSetupInput; row: GrandChampi
   const can = grandChampionControls(input, row), status = grandChampionStatus(row), w = gcWindow();
   const run = (result: string | null | undefined) => setError(result || null);
   const fixedTip = row.started && !input.readOnly ? GC_TEXTS.fixedTip : undefined;
-  const select = (field: 'format' | 'court' | 'awardMode', label: string, options: readonly (readonly [string, string])[], enabled: boolean, tip?: string) => (
+  const select = (field: 'format' | 'court' | 'finalCourt' | 'awardMode', label: string, options: readonly (readonly [string, string])[], enabled: boolean, tip?: string) => (
     <div className="field">
       <label>{label}</label>
       <select value={row[field]} disabled={!enabled} title={!enabled ? tip : undefined} aria-label={`${label} — ${row.name}`} data-testid={`grand-champion-${field}`}
@@ -118,7 +118,8 @@ function Card({ input, row }: { input: GrandChampionSetupInput; row: GrandChampi
             onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
         </div>
         {select('format', 'Format', GC_FORMAT_OPTIONS, can.format, fixedTip || (row.sources.length <= 2 ? GC_TEXTS.formatTwoTip : undefined))}
-        {select('court', 'Court', GC_COURT_OPTIONS, can.court, fixedTip)}
+        {select('court', 'Court', gcCourtOptions(row), can.court, fixedTip)}
+        {row.court === 'split' && select('finalCourt', 'Final court', GC_COURT_OPTIONS, can.court, fixedTip)}
         {select('awardMode', 'Awards', GC_AWARD_OPTIONS, can.awards)}
       </div>
       <div className="field">

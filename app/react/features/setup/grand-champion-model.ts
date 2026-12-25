@@ -4,6 +4,7 @@
 // decides everything (the rows, what is locked, who plays); this module turns it into what a row
 // shows. Rules: app/engine/grand-champion.ts.
 import { teamBracketNodesForCount } from '../../../engine/teams.ts';
+import { grandChampionCanSplit, type GrandChampion } from '../../../engine/grand-champion.ts';
 
 export interface GrandChampionEntrantView {
   name: string;
@@ -18,7 +19,10 @@ export interface GrandChampionRowInput {
   /** Source division keys, in bracket order (added in Setup's running order, then reordered by the director). */
   sources: string[];
   format: string;
+  /** Where it is played now: 'A', 'B' or 'split' (#208). */
   court: string;
+  /** The Final's court when split. */
+  finalCourt?: string;
   awardMode: string;
   move: { up: boolean; down: boolean };
   /** Why it cannot be drawn as set up, or null. */
@@ -84,6 +88,11 @@ export const GC_TEXTS = {
 export const GC_MULTIPLE = false;
 export const GC_FORMAT_OPTIONS = [['Single Elimination', 'Single elimination'], ['Round Robin', 'Pool of winners']] as const;
 export const GC_COURT_OPTIONS = [['A', 'Court A'], ['B', 'Court B']] as const;
+/** #208: Split Between Courts is offered for a bracket of four or more divisions (also shown when it is the setting). */
+export function gcCourtOptions(row: Pick<GrandChampionRowInput, 'sources' | 'format' | 'court'>): readonly (readonly [string, string])[] {
+  return row.court === 'split' || grandChampionCanSplit(row as Pick<GrandChampion, 'sources' | 'format'>) ? [...GC_COURT_OPTIONS, ['split', 'Split Between Courts']] : GC_COURT_OPTIONS;
+}
+const onCourt = (row: Pick<GrandChampionRowInput, 'court' | 'finalCourt'>) => row.court === 'split' ? `both courts (Final on Court ${row.finalCourt || 'A'})` : `Court ${row.court}`;
 export const GC_AWARD_OPTIONS = [['top1', 'Grand Champion only'], ['top2', 'Grand Champion + Runner-up']] as const;
 
 export interface GrandChampionControls {
@@ -123,14 +132,14 @@ export function grandChampionStatus(row: GrandChampionRowInput): { tone: 'info' 
   if (row.complete && row.champion) return { tone: 'done', text: `Grand Champion: ${row.champion}` };
   if (row.unavailable?.length) return { tone: 'warn', text: `${row.unavailable.join(', ')}: the runner-up chosen to play is not there. Choose again (Withdraw a player…).` };
   if (row.duplicates.length) return { tone: 'warn', text: `The same person won ${row.duplicates.join(', ')} and an earlier division: choose who plays.` };
-  if (row.drawn && row.waiting.length) return { tone: 'info', text: `On Court ${row.court}. Waiting for ${row.waiting.join(', ')}` };
+  if (row.drawn && row.waiting.length) return { tone: 'info', text: `On ${onCourt(row)}. Waiting for ${row.waiting.join(', ')}` };
   const entrants = row.entrants.filter((e): e is GrandChampionEntrantView => !!e);
-  if (row.drawn) return { tone: 'info', text: `${row.started ? 'Playing' : 'Ready'} on Court ${row.court}: ${entrants.map(plays).join(' vs ')}` };
+  if (row.drawn) return { tone: 'info', text: `${row.started ? 'Playing' : 'Ready'} on ${onCourt(row)}: ${entrants.map(plays).join(' vs ')}` };
   if (row.waiting.length) {
     const known = entrants.length ? ` (so far: ${entrants.map(e => `${plays(e)} from ${e.source}`).join(', ')})` : '';
     return { tone: 'info', text: `Waiting for ${row.waiting.join(', ')}${known}` };
   }
-  return { tone: 'info', text: `Fills in on Court ${row.court} when the divisions finish.` };
+  return { tone: 'info', text: `Fills in on ${onCourt(row)} when the divisions finish.` };
 }
 
 export const gcMoveLabel = (name: string, direction: 'up' | 'down') => `Move ${direction} — ${name}`;
