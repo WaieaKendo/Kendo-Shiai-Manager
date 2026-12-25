@@ -95,17 +95,17 @@ export function championshipTemplateForPools(sizes: readonly number[]): string[]
   return (templatesForPools(sizes)[0]?.pairs || []).map(p => [...p]);
 }
 
-/** Whether every place the championship takes from these pools can be filled (always for one pool: it has no championship). */
+/** Whether every place the championship takes from these pools can be filled (always when they have none: one pool, or more than ten). */
 export function championshipFitsPools(sizes: readonly number[]): boolean {
-  return sizes.length < 2 || !!templatesForPools(sizes)[0]?.fits;
+  return templatesForPools(sizes)[0]?.fits ?? true;
 }
 
 /**
  * The division's seed pairs. Once generated, the stored bracket stays authoritative
- * even if a no-show reduces the number of active pool competitors.
+ * even if a no-show reduces the number of active pool competitors. A stored empty one means the draw has no championship (#317).
  */
 export function championshipLabels<L>(generated: unknown, brackets: L[] | null | undefined, pools: readonly StandingsPool[]): L[] | string[][] {
-  if (generated && Array.isArray(brackets) && brackets.length) return brackets;
+  if (generated && Array.isArray(brackets)) return brackets;
   return championshipTemplateForPools(pools.map(p => (p.players ? p.players.length : 0)));
 }
 

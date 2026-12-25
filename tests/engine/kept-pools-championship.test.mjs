@@ -62,6 +62,7 @@ test('a small pool that could never fill its places is not offered', () => {
   assert.equal(championshipFitsPools([4, 4, 1]), false, 'a pool of one has no bouts');
   assert.equal(championshipFitsPools([2, 4, 4, 4, 4, 4, 4]), false, 'seven pools ask pool A for a third place');
   assert.ok(championshipFitsPools([4, 4, 2]) && championshipFitsPools([2]));
+  assert.ok(championshipFitsPools([...Array(10).fill(4), 2]), 'more than ten pools have no championship to fill');
   const rows = people(9), pools = drawn(rows), out = pools[2].players.slice(1).map(p => p.name);
   assert.deepEqual(planDrawUpdate(pools, rows.filter(r => !out.includes(r.name))).options.map(o => o.id), ['merge', 'redraw']);
 });
@@ -71,4 +72,10 @@ test('one pool of six or more has no championship: its standings give the places
   assert.deepEqual(sizesOf(plan.pools), [6]);
   assert.deepEqual(plan.brackets, []);
   assert.deepEqual(championshipLabels(true, plan.brackets, plan.pools), []);
+});
+
+test('a division drawn without a championship does not show one it has no bouts for', () => {
+  const pools = [{ label: 'A', players: people(3, 'A') }, { label: 'B', players: people(2, 'B') }];
+  assert.deepEqual(championshipLabels(true, [], pools), []);
+  assert.deepEqual(championshipLabels(true, undefined, pools), championshipTemplateForTotal(6), 'nothing stored: from the pools');
 });
