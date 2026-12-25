@@ -628,26 +628,27 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
       unstarted draw is cleared, as any draw with a setup error. The bouts, then one `drawEntriesUpdated` with the entrants and nodes: one notification, none when
       nothing changes. The fill is no court action, so it is in no Undo entry: an Undo, a Redo or a rebase runs the sync
       again. A save without one is unchanged.
-      **Drawn at generation (#210)**: a single elimination grand champion always has one place per source, in the row's
-      order (`grandChampionPlaces()`); an undecided source, or the later one of two the same person won, is an empty
-      place. The row stays editable until the first point (`ksmGrandChampionFixed()`), and each edit draws it again. Pools
-      are still drawn when every source is decided (left: early pools). A started draw without places (from before #210) is
+      **Drawn at generation (#210)**: a grand champion, bracket or pool, always has one place per source, in the row's
+      order (`grandChampionPlaces()`), so a pool's matches follow Setup's order; an undecided source, or the later one of two the same person won, is an empty
+      place. The row stays editable until the first point (`ksmGrandChampionFixed()`), and each edit draws it again (Save Pool
+      Changes on such a pool is an edit of the row's order: `ksmReorderGrandChampionPool()`). A started draw without places (from before #210) is
       never converted and keeps the whole-draw question; an unstarted one gets places when a source changes. A waiting
       tournament gets its draw at a staff load or at Staff Login (`ksmGrandChampionsForStaff()`).
       **Corrections**: `grandChampions[].decisions[source] = {kind: 'keep' | 'replace', signature}`, merged per source on a
       save conflict like `standIns`. 'replace' clears the results of the bouts on that place's way (`placeBouts()`,
-      `ksmClearStartedPlace()`) and no other. The Undo and Redo entries of bouts whose players changed are dropped
-      (`ksmForgetBoutHistory()`; after a rebase `ksmForgetMovedPlayers()`), as such an entry does not name its players.
-      **Courts**: `waitsForPlayers()` (an open single elimination bout without both players) counts like a finished bout
+      `ksmClearStartedPlace()`) and no other; in a pool those are that player's matches, and its tiebreaks are removed. The Undo and Redo entries of bouts whose players changed are dropped
+      (`ksmForgetBoutHistory()`; after a rebase `ksmForgetMovedPlayers()`), as such an entry does not name its players. A pool match's identity has its players' names, so
+      the ones from before and after the fill are both dropped; its tiebreaks go with `ksmForgetTiebreakHistory()`.
+      **Courts**: `waitsForPlayers()` (an open single elimination or grand champion pool bout without both players) counts like a finished bout
       in `courtCurrentMatch()`, `courtSummaryFor()` and the overlay, and takes no court action.
       `ksmGrandChampionWaiting()` is the one text of what a court waits for. Older apps would clear these draws, so the
-      saved format is 4 (`KSM_CLIENT_SCHEMA`, `MIN_CLIENT_SCHEMA`).
+      saved format is 5 (4 for the brackets, 5 for the pools; `KSM_CLIENT_SCHEMA`, `MIN_CLIENT_SCHEMA`).
       A court whose division is such a draw, with none of its matches there able to start, goes on by itself to its next
       ready match in another division (`findNextForCourt()`, `ksmGrandChampionLeavesCourt()`, `drawLeavesCourtFree()`; the
       overlay and `courtSummaryFor()` with the same rule). It stays while one of those matches is in use: points, a hansoku
       or a claim not lapsed (`matchInWork()`, seen by every device), and on the court's own device also points on the pad.
       A clock that was started does not hold it: the match lost a player and is off the screen. The pointer is moved by the court's scorekeeper only, as in section 1.2. Ordinary
-      brackets and pools stay on their division. A new draw takes an idle court along only when it has places (not a pool).
+      brackets and pools stay on their division. A new draw takes an idle court along only when it has places.
       **A copy without the player**: another device's save, or the merge of a save conflict, can lack a player this device
       has put on a place. So a load follows the sources (`ksmSyncGrandChampions()`) before the court looks for its match
       (`rehydrateLoadedTournamentState()`); the other way round the court left a match that was ready. The merge also keeps
@@ -681,8 +682,10 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
       if removed, the row, of the copy that started it (the server's, else this device's). A saved row that differs from
       its started draw is repaired the same way by the sync, divisions and format only. The device that made the change
       tells the director once (`ksmTellUnappliedEdit()`; it remembers its change until the draw starts, not over a reload).
-      Pools hold such places in `pools[division][].players`, matched by pool and `poolSlot` (only the
-      rebase knows them so far).
+      **One list for both formats**: a pool holds such places in `pools[division][].players`. `drawPlaces()` (engine;
+      `ksmDrawPlaces()` in the app) gives a draw's places in one list, and every check above takes that list: a match
+      side is a bracket place's by its node and a pool place's by `whitePoolSlot` / `redPoolSlot`. Only a grand champion's
+      pool has `winnerOf`, so ordinary pools are as before.
     - **Order, and why no half-drawn division is visible**: `generateDivisionState()` writes the plain parts first
       (`allMatches`, `currentByDivision`, the nodes, `teamElimTeams`), then dispatches the division's draw, then runs what
       reads the new draw from the store (`syncChampionshipTemplate()`, the division court); Generate Tournament resets the
