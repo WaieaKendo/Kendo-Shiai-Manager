@@ -20,6 +20,8 @@
 // Sources are individual division names for 4.0.0 (team divisions, `state.teamDivisions[].id`,
 // are refused by grandChampionSetupError() until a team grand champion exists).
 // Pure: every function returns new values and never changes its inputs.
+import { type CourtId } from './courts.ts';
+
 export const GRAND_CHAMPION_PREFIX = 'gc:';
 export const GRAND_CHAMPION_FORMATS = ['Single Elimination', 'Round Robin'] as const;
 export type GrandChampionFormat = typeof GRAND_CHAMPION_FORMATS[number];
@@ -49,9 +51,9 @@ export interface GrandChampion {
   sources: string[];
   format: GrandChampionFormat;
   /** 'split' (#208): half of the bracket on each court; grandChampionCourt() says where it is really played. */
-  court: 'A' | 'B' | 'split';
+  court: CourtId | 'split';
   /** The Final's court when split (none: Court A). */
-  finalCourt?: 'A' | 'B';
+  finalCourt?: CourtId;
   awardMode: GrandChampionAwardMode;
   order: number;
   standIns?: Record<string, GrandChampionStandIn>;
@@ -307,12 +309,12 @@ export function grandChampionCanSplit(gc: Pick<GrandChampion, 'sources' | 'forma
   return gc.sources.length >= GRAND_CHAMPION_SPLIT_MIN && gc.format === 'Single Elimination';
 }
 /** The court of the Final when the row is split. */
-export const grandChampionFinalCourt = (gc: Pick<GrandChampion, 'finalCourt'>): 'A' | 'B' => (gc.finalCourt === 'B' ? 'B' : 'A');
+export const grandChampionFinalCourt = (gc: Pick<GrandChampion, 'finalCourt'>): CourtId => (gc.finalCourt === 'B' ? 'B' : 'A');
 /**
  * The court setting the row is drawn with. The choice to split is kept while the row cannot be split (a division taken out,
  * played as a pool): it is then all on the Final's court, and split again once it can be.
  */
-export function grandChampionCourt(gc: CourtRow): 'A' | 'B' | 'split' {
+export function grandChampionCourt(gc: CourtRow): CourtId | 'split' {
   return gc.court === 'split' && !grandChampionCanSplit(gc) ? grandChampionFinalCourt(gc) : gc.court;
 }
 

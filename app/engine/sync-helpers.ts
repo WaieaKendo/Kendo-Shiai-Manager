@@ -5,10 +5,7 @@ import { isValidMatchObject, matchSyncIdentity } from './integrity.ts';
 import { individualMatchReady, matchBelongsToCourtInState } from './match-helpers.ts';
 import type { HelperMatch } from './match-helpers.ts';
 
-/** Court letter: 'B' for "b"/"B", otherwise 'A'. */
-export function normalizeCourt(value: unknown): 'A' | 'B' {
-  return String(value || '').toUpperCase() === 'B' ? 'B' : 'A';
-}
+export { normalizeCourt } from './courts.ts';
 
 /** Strict equality, except that NaN equals NaN. */
 export function historyValuesEqual(a: unknown, b: unknown): boolean {

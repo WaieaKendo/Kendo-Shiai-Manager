@@ -8,6 +8,8 @@
 // Class strings are kept character for character (with the legacy empty-class spaces), so the
 // court CSS and the tests see the same attribute.
 
+import { type CourtId } from '../../../engine/courts.ts';
+
 /** alignedMatchRowHtml(match, options) after its option defaults are resolved. */
 export interface AlignedRowInput {
   kind: 'aligned';
@@ -27,7 +29,7 @@ export interface AlignedRowInput {
   /** #215: staff only; the bracket match this row can reopen (a finished individual bracket match). */
   reopen?: { div: string; nodeId: string };
   /** #217: the court, in the opened bracket of a division split between the courts. */
-  court?: 'A' | 'B';
+  court?: CourtId;
 }
 
 /** placeholderMatchHtml(red, white, status): a bracket match whose sides are not known yet. */
@@ -36,7 +38,7 @@ export interface BracketMatchInput {
   white: string;
   red: string;
   status: string;
-  court?: 'A' | 'B';
+  court?: CourtId;
 }
 
 export type BracketRowInput = AlignedRowInput | BracketMatchInput;
@@ -65,7 +67,7 @@ export interface AlignedRowView {
   warning?: string;
   /** #215: staff only; the bracket match this row can reopen (a finished individual bracket match). */
   reopen?: { div: string; nodeId: string };
-  court?: 'A' | 'B';
+  court?: CourtId;
 }
 
 export function alignedRow(values: Partial<Omit<AlignedRowInput, 'kind'>>): AlignedRowInput {

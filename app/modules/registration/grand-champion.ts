@@ -221,7 +221,7 @@ const KSM_GC_STRUCTURE_KEYS=['pools','teamPools','allMatches','singleElimNodes',
 // The history is store data (#15 PR 13b): the lists that change go in one court/historyForgotten (none when none does).
 function ksmForgetGrandChampionHistory(id?){
   const out:any={};
-  ['courtActionHistory','courtRedoHistory'].forEach(key=>['A','B'].forEach(c=>{
+  ['courtActionHistory','courtRedoHistory'].forEach(key=>KSMEngine.COURTS.forEach(c=>{
     const stack=selectTournamentField(getState(),(key as any))?.[c];if(!Array.isArray(stack))return;
     const next=stack.map(a=>a&&Array.isArray(a.patches)&&(a.patches.some(p=>p?.path?.[0]==='allMatches'&&p.path[1]===id)||a.matchOps?.[id])
       ?{...a,patches:a.patches.filter(p=>!(p?.path?.[0]==='allMatches'&&p.path[1]===id)),...(a.matchOps?.[id]?{matchOps:Object.fromEntries(Object.entries(a.matchOps).filter(([d])=>d!==id))}:{})}:a)
@@ -239,7 +239,7 @@ function ksmClearGrandChampionStructure(id?,keepCourts=false){return holdNotific
   // A court on the draw is re-resolved in the same tournament/divisionCleared (#15 PR 13b, #201 review L2): no store
   // notification shows it on the deleted list. Its next bout is found on the lists without this draw (allMatches, deleted
   // above), as the court/pointersResolved after the clear found it; a draw already gone keeps that separate action.
-  const draw=ksmDrawWith(id,{},[...KSM_DRAW_KEYS,'currentByDivision']),courts=keepCourts?[]:['A','B'].filter(c=>selectCourtState(getState())?.[c]?.division===id);
+  const draw=ksmDrawWith(id,{},[...KSM_DRAW_KEYS,'currentByDivision']),courts=keepCourts?[]:KSMEngine.COURTS.filter(c=>selectCourtState(getState())?.[c]?.division===id);
   if(courts.length&&Object.keys(draw).length){
     const courtState={...selectCourtState(getState())},courtActiveDivision={...selectCourtActiveDivision(getState())};
     for(const c of courts){const cs=findNextForCourt(c,null,0);courtState[c]=cs;courtActiveDivision[c]=cs.division}
@@ -254,14 +254,14 @@ function ksmClearGrandChampionStructure(id?,keepCourts=false){return holdNotific
   return had;
 })}
 function ksmDrawGrandChampion(gc?){
-  const courts=['A','B'].filter(c=>selectCourtState(getState())?.[c]?.division===gc.id);
+  const courts=KSMEngine.COURTS.filter(c=>selectCourtState(getState())?.[c]?.division===gc.id);
   ksmClearGrandChampionStructure(gc.id,true);
   ksmSetDivisionCourt(gc.id,KSMEngine.grandChampionCourt(gc));
   const drawn=generateDivisionState(gc.id);// its queue position starts at 0 with its draw (#15 PR 13a)
   // A court that was on the grand champion stays on it (its new first match); none moves elsewhere. A court with no match of
   // its division (it has only the grand champion, drawn after the courts' first matches were found) goes on to it.
-  const idle=drawn&&ksmGrandChampionPlaceRows(gc.id)?['A','B'].filter(c=>!courts.includes(c)&&!(selectAllMatches(getState())?.[selectCourtState(getState())?.[c]?.division as string]||[]).some(m=>matchBelongsToCourt(m,c))):[];
-  ksmResolveCourts([...courts,...idle],c=>findNextForCourt(c,drawn&&courts.includes(c)?gc.id:null,0));
+  const idle=drawn&&ksmGrandChampionPlaceRows(gc.id)?KSMEngine.COURTS.filter(c=>!courts.includes(c)&&!(selectAllMatches(getState())?.[selectCourtState(getState())?.[c]?.division as string]||[]).some(m=>matchBelongsToCourt(m,c))):[];
+  ksmResolveCourts([...courts,...idle],c=>findNextForCourt(c,drawn&&courts.some(x=>x===c)?gc.id:null,0));
   if(selectCurrentDivision(getState())===gc.id)ksmShowMatch(0);
   return drawn;
 }
@@ -360,7 +360,7 @@ function ksmClearStartedPlace(gc?,source?){return holdNotifications(()=>{
   if(kept.length<all.length){
     ksmSetDivisionMatches(gc.id,kept);
     // A court that was on a tiebreak finds its match again (and never one of the tiebreaks made later by the old place in the list).
-    ksmResolveCourts(['A','B'].filter(c=>{const cs=selectCourtState(getState())?.[c];return cs?.division===gc.id&&cs.index>=kept.length}),c=>findNextForCourt(c,gc.id,0));
+    ksmResolveCourts(KSMEngine.COURTS.filter(c=>{const cs=selectCourtState(getState())?.[c];return cs?.division===gc.id&&cs.index>=kept.length}),c=>findNextForCourt(c,gc.id,0));
   }
   if(open){ksmSetScore(ksmEmptyScore());ksmClearHistory()}
 })}
@@ -497,7 +497,7 @@ export function ksmForgetMovedPlayers(rebasedState?,localState?){
   Object.keys(rebasedState.allMatches||{}).filter(id=>KSMEngine.isGrandChampionId(id)&&ksmHasPlaces(localState,id)).forEach(id=>{
     const moved=(a,b)=>!!a&&a!==(b||''),bouts=(rebasedState.allMatches[id]||[]).map((m,index)=>({m,index,was:ksmSameBout(localState,id,m)}))
       .filter(({m,was})=>was&&(moved(was.white,m.white)||moved(was.red,m.red)));
-    if(bouts.length)for(const key of ['courtActionHistory','courtRedoHistory'])for(const c of ['A','B'])if(Array.isArray(rebasedState[key]?.[c]))
+    if(bouts.length)for(const key of ['courtActionHistory','courtRedoHistory'])for(const c of KSMEngine.COURTS)if(Array.isArray(rebasedState[key]?.[c]))
       rebasedState[key][c]=KSMEngine.forgetTiebreakHistory(KSMEngine.forgetReopenedHistory(rebasedState[key][c],id,bouts.flatMap(b=>[b.m,b.was]).map(KSMEngine.matchSyncIdentity),bouts.map(b=>b.index)),id,key==='courtRedoHistory');
   });
 }

@@ -48,15 +48,15 @@ export function ksmPadHasPoints(){const s=selectScore(getState());return !!s&&!!
  * on the pool's own: moved there with matches that are all back since, they would be made on a court that has none of them.
  * `moved`: what was just moved.
  */
-function ksmTiebreaksBack(division:string,entries:Record<string,'A'|'B'>,moved:ReadonlySet<string>):Record<string,'A'|'B'>{
+function ksmTiebreaksBack(division:string,entries:Record<string,KSMEngine.CourtId>,moved:ReadonlySet<string>):Record<string,KSMEngine.CourtId>{
   const list=(selectAllMatches(getState())?.[division]||[]),left=(court:string,pool?:string)=>list.some(m=>!m.done&&matchBelongsToCourt(m,court)&&(pool===undefined||KSMEngine.tiebreakPoolOf(m)===pool));
-  const back:Record<string,'A'|'B'>={};
+  const back:Record<string,KSMEngine.CourtId>={};
   for(const [key,court] of Object.entries(entries)){
     const pool=KSMEngine.tiebreakMarkerPool(key);
     if(pool===null||moved.has(key)||left(court,pool)||!(list.some(m=>KSMEngine.tiebreakPoolOf(m)===pool&&moved.has(KSMEngine.matchCourtKey(m)))||!left(court)))continue;
     const own=poolCourtFor(division,pool);
     // The other letter, as for a match moved back: a cleared entry could not be told from one another device never had.
-    if((own==='A'||own==='B')&&own!==court)back[key]=own;
+    if(KSMEngine.isCourt(own)&&own!==court)back[key]=own;
   }
   return Object.keys(back).length?{...entries,...back}:entries;
 }
@@ -65,7 +65,7 @@ function ksmTiebreaksBack(division:string,entries:Record<string,'A'|'B'>,moved:R
  * changed: one match that has started, or is held by a device, refuses the whole call.
  */
 export function ksmSetMatchCourts(division:string,keys:readonly string[],court:string):string|null{
-  if(court!=='A'&&court!=='B')return 'Choose Court A or Court B.';
+  if(!KSMEngine.isCourt(court))return 'Choose Court A or Court B.';
   const wanted=new Set(keys),list=selectAllMatches(getState())?.[division]||[];
   const moves=(m:Match|undefined)=>!!m&&wanted.has(KSMEngine.matchCourtKey(m));
   // A bracket place whose bouts are not made yet has its node to stand for it, and a pool's tiebreaks have the pool.
@@ -76,9 +76,9 @@ export function ksmSetMatchCourts(division:string,keys:readonly string[],court:s
   if(list.some((m,i)=>moves(m)&&(KSMEngine.matchStarted(m)||claimIsFresh(m.scoredBy)||(i===shown&&ksmPadHasPoints()))))return 'A match that has started cannot be moved to the other court.';
   return holdNotifications(()=>{
     const now=selectMatchCourts(getState())||{};
-    ksmPutMatchCourts({...now,[division]:{...now[division],...(Object.fromEntries([...wanted].map(key=>[key,court])) as Record<string,'A'|'B'>)}});
+    ksmPutMatchCourts({...now,[division]:{...now[division],...(Object.fromEntries([...wanted].map(key=>[key,court])) as Record<string,KSMEngine.CourtId>)}});
     // The courts that were on a moved match, read before the look-up below can sort the list.
-    const left=['A','B'].filter(c=>{const cs=selectCourtState(getState())?.[c];return c!==court&&cs?.division===division&&moves(list[cs.index])});
+    const left=KSMEngine.COURTS.filter(c=>{const cs=selectCourtState(getState())?.[c];return c!==court&&cs?.division===division&&moves(list[cs.index])});
     const own=selectCurrentCourt(getState())||'A',ownLeft=own!==court&&moves(list[shown]);
     ksmUpdateMatches(division,KSMEngine.applyMatchCourts(selectMatchCourts(getState()),division,list.map(m=>moves(m)?m:null)));
     const entries=selectMatchCourts(getState())![division]!,settled=ksmTiebreaksBack(division,entries,wanted);

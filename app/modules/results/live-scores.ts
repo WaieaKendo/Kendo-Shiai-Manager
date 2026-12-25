@@ -92,7 +92,7 @@ export async function launchTvDisplay(court?){closeNavMenus();if(!cloudSession.t
 // The TV's assigned court (step 4a of #136; was app/js/25-live-scores.js). Read from the address by initTvAssignedCourt()
 // (app/js, where 25- used to load): ksmLinkParams() cannot be read while the modules load. Tests read the name.
 let KSM_TV_ASSIGNED_COURT;
-export function initTvAssignedCourt(){KSM_TV_ASSIGNED_COURT=(()=>{const value=(ksmLinkParams().get('court')||'A').toUpperCase();return value==='B'?'B':'A'})()}
+export function initTvAssignedCourt(){KSM_TV_ASSIGNED_COURT=(()=>{const value=(ksmLinkParams().get('court')||'A').toUpperCase();return KSMEngine.normalizeCourt(value)})()}
 export function tvAssignedCourt(){return KSM_TV_ASSIGNED_COURT}
 
 // ==========================================================

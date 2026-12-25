@@ -61,10 +61,10 @@ export function ksmReassignDivisionCourt(d?,moved=true){
   });
   ksmUpdateMatches(d,updates);
   // A court on this division goes to its first ready bout (one court/pointersResolved, #15 PR 13a).
-  ksmResolveCourts(['A','B'].filter(c=>selectCourtState(getState())?.[c]?.division===d),c=>{const open=ksmPointerMatch(c);return ksmKeepOpenMatch(c,findNextForCourt(c,null,0),open)});
+  ksmResolveCourts(KSMEngine.COURTS.filter(c=>selectCourtState(getState())?.[c]?.division===d),c=>{const open=ksmPointerMatch(c);return ksmKeepOpenMatch(c,findNextForCourt(c,null,0),open)});
   // A court with nothing of its own to play picks the division up, when the court setting really changed.
   if(moved){
-    const idle=['A','B'].filter(c=>selectCourtState(getState())?.[c]?.division!==d&&ksmCourtIdle(c,selectCourtState(getState())?.[c])&&ksmDivisionReadyOnCourt(d,c));
+    const idle=KSMEngine.COURTS.filter(c=>selectCourtState(getState())?.[c]?.division!==d&&ksmCourtIdle(c,selectCourtState(getState())?.[c])&&ksmDivisionReadyOnCourt(d,c));
     ksmResolveCourts(idle,c=>findNextForCourt(c,d,0));
     // This device's own court view follows its court (a view left behind would push the old division back onto the court at
     // the next Staff Login or role change: syncOwnCourtPointer()); another court's view catches up when that device loads.

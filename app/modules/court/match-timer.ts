@@ -1,3 +1,4 @@
+import * as KSMEngine from '../../engine/index.ts';
 import {getState} from '../../store/index.ts';
 import {selectCurrentCourt,selectCurrentIndex,selectMatches,selectScore,selectTeamBracketNodes} from '../selectors.ts';
 import {renderAll} from './court-context-and-pool-editing.ts';
@@ -33,12 +34,12 @@ export function ksmSaveTimerSettings(){
 }
 export function ksmSetCourtTimerSound(sound){
   if(sound!=='whistle01'&&sound!=='whistle02')return;
-  const key=selectCurrentCourt(getState())==='B'?'court2TimerSound':'court1TimerSound',el=document.getElementById(key);
+  const key=KSMEngine.courtSettingKey(selectCurrentCourt(getState()),'TimerSound'),el=document.getElementById(key);
   // The field's own change path (ksmSaveTimerSettings(), the autosave), as a Setup edit.
   if(el){ksmSetSetting(key,sound);el.dispatchEvent(new Event('change',{bubbles:true}))}
 }
 export function ksmSetCourtTimerEnabled(enabled){
-  const key=selectCurrentCourt(getState())==='B'?'court2TimerEnabled':'court1TimerEnabled',el=document.getElementById(key);
+  const key=KSMEngine.courtSettingKey(selectCurrentCourt(getState()),'TimerEnabled'),el=document.getElementById(key);
   if(el){ksmSetSetting(key,enabled?'On':'Off');el.dispatchEvent(new Event('change',{bubbles:true}))}
 }
 /** The clock of the match on this court's screen was started (and not reset): it is kept on this device only (MatchTimer.tsx). */
@@ -62,6 +63,6 @@ export function ksmMatchTimerInput(){
   const ms=value=>{if(!value)return 0;const [minutes,seconds]=value.split(':').map(Number);return (minutes*60+seconds)*1000};
   // Unassigned local tournaments have one local autosave slot; cloud tournaments use their ID.
   return {tournamentId:cloudSession.tournamentId||'local',court,matchKey:matchSyncIdentity(m),
-    sound:settings[court==='B'?'court2TimerSound':'court1TimerSound'],enabled:settings[court==='B'?'court2TimerEnabled':'court1TimerEnabled']!=='Off',durationMs:ms((isTeamMatch(m)&&settings.timeTeam)||settings[field]||settings.timeRegular),enchoMs:ms(settings.timeEncho),
+    sound:settings[KSMEngine.courtSettingKey(court,'TimerSound')],enabled:settings[KSMEngine.courtSettingKey(court,'TimerEnabled')]!=='Off',durationMs:ms((isTeamMatch(m)&&settings.timeTeam)||settings[field]||settings.timeRegular),enchoMs:ms(settings.timeEncho),
     tied:(selectScore(getState())?.W||[]).length===(selectScore(getState())?.R||[]).length,scored:(selectScore(getState())?.W||[]).length+(selectScore(getState())?.R||[]).length>0,requiresWinner:!!matchRequiresWinner(m)};
 }

@@ -5,6 +5,7 @@
 // classes, ids, titles and test IDs; tests/golden/shell pins them.
 //
 // A tile or item is one object: a new tile is one more entry here.
+import { COURTS, courtName } from '../../../engine/courts.ts';
 import type { NavIcons } from '../../shared/ui/branding.ts';
 
 // ------------------------------------------------------------------------------ input
@@ -87,19 +88,17 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
     kind: 'menu', wrapClassName: 'nav-menu nav-tile-wrap role-court-access', menuId: 'courtsMenu', menuClassName: 'nav-dropdown',
     trigger: { title: 'Courts', testId: 'nav-courts', icon: 'courts', label: 'Courts' },
     entries: [
-      { kind: 'item', label: 'Court A', testId: 'nav-court-a', action: call('chooseCourt', 'A') },
-      { kind: 'item', label: 'Court B', testId: 'nav-court-b', action: call('chooseCourt', 'B') },
+      ...COURTS.map((c): NavMenuEntry => ({ kind: 'item', label: courtName(c), testId: `nav-court-${c.toLowerCase()}`, action: call('chooseCourt', c) })),
     ],
   },
   {
     kind: 'menu', wrapClassName: 'nav-menu nav-tile-wrap role-court-access tv-role-access', menuId: 'tvMenu', menuClassName: 'nav-dropdown',
     trigger: { title: 'TV Display', testId: 'nav-tv', icon: 'liveScores', label: 'TV' },
     entries: [
-      { kind: 'item', label: 'Court A TV', testId: 'nav-tv-a', action: call('launchTvDisplay', 'A') },
-      { kind: 'item', label: 'Court B TV', testId: 'nav-tv-b', action: call('launchTvDisplay', 'B') },
+      ...COURTS.map((c): NavMenuEntry => ({ kind: 'item', label: `${courtName(c)} TV`, testId: `nav-tv-${c.toLowerCase()}`, action: call('launchTvDisplay', c) })),
       // The stream overlay links (feat/react-overlay), which app/js added at startup.
       { kind: 'heading', label: 'Stream overlay' },
-      ...(['A', 'B'] as const).map((c): NavMenuEntry => ({
+      ...COURTS.map((c): NavMenuEntry => ({
         kind: 'item', label: `Copy Court ${c} overlay link`, testId: `nav-overlay-${c.toLowerCase()}`,
         title: `Copy the Court ${c} stream overlay link (OBS / PRISM browser source)`, action: call('copyStreamOverlayLink', c),
       })),

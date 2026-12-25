@@ -3,7 +3,9 @@
 // facts in `action.meta`, so the action log answers "what happened on Court B?" and Phase 3 can replay actions on the
 // server. Everything is plain JSON (the serializable-action check enforces it).
 
-export type StoreCourt = 'A' | 'B';
+import { isCourt, type CourtId } from '../engine/courts.ts';
+
+export type StoreCourt = CourtId;
 
 export interface ActionMeta {
   /** Who did it: the signed-in account or the session role's display name; '' when unknown (local use). */
@@ -26,7 +28,7 @@ export interface ActionMetaInput {
 /** 'A' or 'B' for a court value ('a', ' b ', 'B'), null for anything else. */
 export function metaCourt(value: unknown): StoreCourt | null {
   const c = typeof value === 'string' ? value.trim().toUpperCase() : '';
-  return c === 'A' || c === 'B' ? c : null;
+  return isCourt(c) ? c : null;
 }
 
 /** A complete, serializable ActionMeta: missing fields become '' / now / null. */

@@ -91,14 +91,14 @@ export function ksmHansokuCounts(m?){
 // it saves and syncs exactly like a Setup edit (the field's own onchange, and the document's change
 // listener that schedules the autosave).
 export function ksmSetCourtRedSide(side?){
-  const key=normalizeCourt(selectCurrentCourt(getState()))==='B'?'court2RedSide':'court1RedSide',el=document.getElementById(key);
+  const key=KSMEngine.courtSettingKey(selectCurrentCourt(getState()),'RedSide'),el=document.getElementById(key);
   if(!el||ksmSetting(key)===side||(side!=='left'&&side!=='right'))return;
   ksmSetSetting(key,side);
   el.dispatchEvent(new Event('change',{bubbles:true}));
 }
 // #40: the audience setting uses the same Setup change path, independently of the table.
 export function ksmSetCourtTvRedSide(side?){
-  const key=normalizeCourt(selectCurrentCourt(getState()))==='B'?'court2TvRedSide':'court1TvRedSide',el=document.getElementById(key);
+  const key=KSMEngine.courtSettingKey(selectCurrentCourt(getState()),'TvRedSide'),el=document.getElementById(key);
   if(!el||ksmSetting(key)===side||(side!=='left'&&side!=='right'))return;
   ksmSetSetting(key,side);
   el.dispatchEvent(new Event('change',{bubbles:true}));
@@ -106,7 +106,7 @@ export function ksmSetCourtTvRedSide(side?){
 // "More court settings in Setup": Setup, scrolled to this court's Red side field.
 export function ksmOpenCourtSetup(){
   navigateTo('setup');
-  const el=document.getElementById(normalizeCourt(selectCurrentCourt(getState()))==='B'?'court2RedSide':'court1RedSide');
+  const el=document.getElementById(KSMEngine.courtSettingKey(selectCurrentCourt(getState()),'RedSide'));
   if(el){el.scrollIntoView({block:'center'});el.focus()}
 }
 // divisionCompletePanelHtml() (32-; removed in M.13, the TV was its last user) as data: esc()

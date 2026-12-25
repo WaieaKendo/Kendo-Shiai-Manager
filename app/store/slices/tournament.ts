@@ -7,6 +7,7 @@
 // (`championshipNodes`, `singleElimNodes`, `teamBracketNodes`, `teamElimTeams`); PR 13a the court pointers (`courtState`,
 // `courtActiveDivision`, `currentByDivision`); PR 13b the court history (`courtActionHistory`, `courtRedoHistory`,
 // `courtUndoLog`); PR 13c-2 the bouts (`allMatches`). `state` reads them through getters (app/modules/app-state.ts).
+import { byCourt, type CourtId } from '../../engine/courts.ts';
 import { createAction, createNextState, createSlice, type ActionCreatorWithPreparedPayload, type PayloadAction } from '@reduxjs/toolkit';
 import { DIVISION_PRESETS, TEAM_COURT_KEY, type DivisionRename } from '../../engine/division-lists.ts';
 import { statusCycle } from '../../engine/registration.ts';
@@ -136,7 +137,7 @@ export interface TournamentSliceState {
    * A court per match (#13, `state.matchCourts`), by division: the matches moved to another court than their draw gave them,
    * by unit key (app/engine/match-courts.ts). Written by tournament/matchCourtsChanged; absent until the first move.
    */
-  matchCourts?: Record<string, Record<string, 'A' | 'B'>> | undefined;
+  matchCourts?: Record<string, Record<string, CourtId>> | undefined;
   /** The dead saved keys (`state.history`, `contextMode`, `teamBracketState`; #15 item 14c-6): opaque values, only saved and loaded. */
   legacyKeys?: { history?: unknown; contextMode?: unknown; teamBracketState?: unknown } | undefined;
 }
@@ -193,9 +194,9 @@ export const initialTournamentState: TournamentSliceState = {
   // Where the literal of app/modules/app-state.ts had them.
   currentByDivision: {},
   courtState: { A: { division: null, index: 0 }, B: { division: null, index: 0 } },
-  courtActiveDivision: { A: null, B: null },
-  courtActionHistory: { A: [], B: [] },
-  courtRedoHistory: { A: [], B: [] },
+  courtActiveDivision: byCourt(() => null),
+  courtActionHistory: byCourt(() => []),
+  courtRedoHistory: byCourt(() => []),
   allMatches: {},
 };
 

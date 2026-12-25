@@ -20,6 +20,7 @@
 // next division) with the row and card builders they use, ksmSingleElimContext() and
 // ksmFinalResults() (they read top-level `const`s the module cannot reach), the Red side and
 // Setup actions, and the module-missing notice.
+import { otherCourts, type CourtId } from '../../../engine/courts.ts';
 import { findMatchAgain, legacy, matchIndexIn, setupSetting } from '../../shared/legacy.ts';
 import { matchesAfter } from '../../../engine/match-courts.ts';
 import { ACTIONS_EVENT, type CourtActionsInput } from './actions-model.ts';
@@ -451,7 +452,7 @@ const MAX_WAITING_NAMES = 12;
  * belong to the other court (findNextForCourt() and individualMatchReady() decide readiness).
  * null: the court is not waiting, or nothing can be named. Names: 'Semifinal 1 (Court B)'.
  */
-function ksmWaitingFor(court: 'A' | 'B', div: string): string[] | null {
+function ksmWaitingFor(court: CourtId, div: string): string[] | null {
   const state = legacy('ksmLegacyState')();
   const valid = legacy('isValidMatchObject'), ready = legacy('individualMatchReady'), here = legacy('matchBelongsToCourt');
   if (legacy('divisionComplete')(div)) return null;
@@ -459,7 +460,7 @@ function ksmWaitingFor(court: 'A' | 'B', div: string): string[] | null {
   const current = state.matches?.[state.current] || null;
   if (current && !current.done) return null;
   if (all.some(m => ready(m) && here(m, court))) return null;
-  const other = court === 'A' ? 'B' : 'A', isTeam = legacy('isTeamMatch');
+  const others = otherCourts(court), isTeam = legacy('isTeamMatch');
   const bracket = (m: Match): boolean => !!(m.championship || m.singleElim || m.pool === 'Championship');
   const stage = (m: Match): string => String(m.position || 'Championship');
   const seen = new Set<string>(), names: string[] = [];
@@ -482,7 +483,7 @@ function ksmWaitingFor(court: 'A' | 'B', div: string): string[] | null {
     } else {
       name = `${m.pool ? `Pool ${text(m.pool)}: ` : ''}${text(m.white || 'TBD')} vs ${text(m.red || 'TBD')}`;
     }
-    names.push(`${name} (Court ${other})`);
+    names.push(`${name} (Court ${others.find(c => here(m, c)) ?? others[0]})`);
     if (names.length >= MAX_WAITING_NAMES) break;
   }
   return names.length ? names : null;
@@ -494,9 +495,9 @@ function ksmWaitingFor(court: 'A' | 'B', div: string): string[] | null {
  * (ksmCourtDivisionList(), from the one after it as ksmNextCourtDivision() looks), finished and
  * undrawn ones left out: names and the matches left on this court only.
  */
-function ksmCourtRunningOrder(court: 'A' | 'B', div: string | null | undefined): CourtRunningOrderInput | null {
+function ksmCourtRunningOrder(court: CourtId, div: string | null | undefined): CourtRunningOrderInput | null {
   const state = legacy('ksmLegacyState')();
-  const list = legacy('ksmCourtDivisionList')(court), other = court === 'A' ? 'B' : 'A', otherList = legacy('ksmCourtDivisionList')(other);
+  const list = legacy('ksmCourtDivisionList')(court), otherLists = otherCourts(court).map(c => ({ court: c, list: legacy('ksmCourtDivisionList')(c) }));
   const i = div ? list.indexOf(div) : -1, rest = i < 0 ? list : [...list.slice(i + 1), ...list.slice(0, i)];
   const name = (d: string): string => text(legacy('ksmDivisionName')(d) || d);
   const later = rest.filter(d => d !== div && !legacy('divisionComplete')(d)).map(d => {
@@ -504,8 +505,8 @@ function ksmCourtRunningOrder(court: 'A' | 'B', div: string | null | undefined):
     const ms = (state.allMatches?.[d] || []).filter(m => legacy('isValidMatchObject')(m) && !m.done && legacy('matchBelongsToCourt')(m, court));
     // A team division counts its pairings, not the bouts.
     const matches = ms.some(m => legacy('isTeamMatch')(m)) ? new Set(ms.map(m => m.teamPair || `${m.teamWhite}|${m.teamRed}|${m.pool || m.position || ''}`)).size : ms.length;
-    return matches ? { name: name(d), matches, alsoOn: otherList.includes(d) ? other : null } : null;
-  }).filter((x): x is { name: string; matches: number; alsoOn: string | null } => x !== null);
+    return matches ? { name: name(d), matches, alsoOn: otherLists.find(o => o.list.includes(d))?.court ?? null } : null;
+  }).filter((x): x is { name: string; matches: number; alsoOn: CourtId | null } => x !== null);
   const current = div && !legacy('divisionComplete')(div) ? { name: name(div) } : null;
   return current || later.length ? { current, later } : null;
 }

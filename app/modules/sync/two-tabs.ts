@@ -1,3 +1,4 @@
+import * as KSMEngine from '../../engine/index.ts';
 import {noteLocalMutation} from './sync-state-and-rebase.ts';
 import {isReadOnlySession} from '../session/staff-session-and-library.ts';
 import {ksmStartupHasCache,ksmStartupLoadFailed} from '../session/tournament-switcher.ts';
@@ -33,10 +34,9 @@ export function ksmWriterId(){return `${cloudSession.clientId||''}/${KSM_TAB_ID}
 // This tab's entries, and this device's entries of a tab that is gone (an earlier load of this tab after a
 // crash, whose cached copy still holds them; a closed tab's work): another live tab's entries are its own.
 export function ksmOwnHistoryEntry(entry){return Boolean(entry)&&entry.clientId===cloudSession.clientId&&(!entry.tabId||entry.tabId===KSM_TAB_ID||!ksmTabAlive(entry.tabId))}
-/** The other court, when this tab has actions or Undo/Redo there that the server copy lacks (see rebaseLocalPayloadOnRecord()). */
+/** The other courts where this tab has actions or Undo/Redo that the server copy lacks (see rebaseLocalPayloadOnRecord()). */
 export function ksmOtherRebaseCourts(localPayload,serverRecord,originalBaseRevision,court){
-  const other=normalizeCourt(court)==='A'?'B':'A';
-  return pendingLocalCourtActionsForRebase(localPayload,serverRecord,originalBaseRevision,other).length||pendingLocalUndoLogForRebase(localPayload,serverRecord,originalBaseRevision,other).length?[other]:[];
+  return KSMEngine.otherCourts(normalizeCourt(court)).filter(other=>pendingLocalCourtActionsForRebase(localPayload,serverRecord,originalBaseRevision,other).length||pendingLocalUndoLogForRebase(localPayload,serverRecord,originalBaseRevision,other).length);
 }
 let ksmTabHidden=false;
 function ksmTabBeat(){if(ksmTabHidden)return;try{localStorage.setItem(KSM_TAB_ALIVE_PREFIX+KSM_TAB_ID,String(Date.now()))}catch(_){}}

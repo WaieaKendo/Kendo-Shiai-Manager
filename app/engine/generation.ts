@@ -5,6 +5,7 @@
 // Pure: the plan comes back as data. The legacy generateDivisionState() writes it to
 // `state` and then runs the advancement syncs (championship seeds, single-elimination byes,
 // team bracket byes), which read other state (standings, court modes) and stay legacy.
+import { isCourt, type CourtId } from './courts.ts';
 import { buildPools, buildPoolMatches, assignPoolPlayerSlots } from './pools.ts';
 import type { BuiltPool, PoolEntrant, PoolMatch, SlottedPlayer } from './pools.ts';
 import { championshipTemplateForTotal, championshipCourtFor, buildChampionshipTemplateMatches } from './championship.ts';
@@ -46,10 +47,10 @@ export interface GenerationInput {
   /** state.divisionCourts[division] as saved (may be missing). */
   courtMode?: string | undefined;
   /** #208: the Final's court when a single elimination is split (none: Court A). */
-  finalCourt?: 'A' | 'B' | undefined;
+  finalCourt?: CourtId | undefined;
   settings: Pick<TournamentSettings, 'teamFormat' | 'teamTournamentFormat' | 'exhibitionEnabled'>;
   /** Bracket template for n entrants; the legacy caller passes its alerting wrapper. */
-  bracketNodesForCount?: ((n: number) => TeamBracketNode<'A' | 'B'>[]) | undefined;
+  bracketNodesForCount?: ((n: number) => TeamBracketNode<CourtId>[]) | undefined;
   /** Single elimination: bracket slots follow the competitors' order (a grand champion's sources), no seed or dojo placement. */
   keepOrder?: boolean | undefined;
   /** Round robin: these pools (labels, people in order) are used as they are instead of drawing new ones (#213, updating the draw). */
@@ -60,17 +61,17 @@ export interface GenerationInput {
   keepPlaces?: { places: readonly (CompetitorRow | null)[]; courts: Readonly<Record<string, string>> } | undefined;
 }
 
-export type RoundRobinPool = BuiltPool<SlottedPlayer<CompetitorRow>> & { court?: 'A' | 'B' };
+export type RoundRobinPool = BuiltPool<SlottedPlayer<CompetitorRow>> & { court?: CourtId };
 type PoolPlayer = { name: string; dojo: string; team?: true; exhibition?: true };
 export interface ExhibitionMatch { division: string; pool: string; white: string; red: string; wdojo: string; rdojo: string; done: boolean; wp: never[]; rp: never[]; type: 'exhibition'; court: string }
 
 export type DivisionPlan =
-  | { kind: 'team'; generated: true; pools: BuiltPool<PoolPlayer>[]; teamPools: BuiltPool<PoolPlayer>[]; teamElimTeams: (TeamRow | null)[]; singleElim: boolean; teamBracketNodes: TeamBracketNode<'A' | 'B'>[] | null; matches: TeamBout[]; divisionCourt: string }
+  | { kind: 'team'; generated: true; pools: BuiltPool<PoolPlayer>[]; teamPools: BuiltPool<PoolPlayer>[]; teamElimTeams: (TeamRow | null)[]; singleElim: boolean; teamBracketNodes: TeamBracketNode<CourtId>[] | null; matches: TeamBout[]; divisionCourt: string }
   | { kind: 'exhibition'; generated: boolean; pools: BuiltPool<PoolPlayer>[]; matches: ExhibitionMatch[]; divisionCourt: string }
   | { kind: 'singleElim'; generated: true; pools: never[]; singleElimComps: (CompetitorRow | null)[]; singleElimNodes: SingleElimNode<string>[]; matches: SingleElimMatch<string>[] }
   | { kind: 'roundRobin'; generated: true; pools: RoundRobinPool[]; brackets: string[][]; championshipNodes: ChampNode<string>[] | null; matches: (PoolMatch<string> | ChampionshipMatch<string>)[] };
 
-const defaultNodes = (n: number): TeamBracketNode<'A' | 'B'>[] => teamBracketNodesForCount(n) || [];
+const defaultNodes = (n: number): TeamBracketNode<CourtId>[] => teamBracketNodesForCount(n) || [];
 
 /**
  * The generated structure of one division, or null when it has nobody to generate
@@ -93,7 +94,7 @@ export function generateDivision(input: GenerationInput): DivisionPlan | null {
     // F21: Setup's team court A or B puts every team bout on that court (round robin
     // pairings and every bracket node, so the bouts syncTeamBracket adds later follow);
     // 'Both' (or nothing saved) keeps the alternating pairings and the template's courts.
-    const only = input.courtMode === 'A' || input.courtMode === 'B' ? input.courtMode : null;
+    const only = isCourt(input.courtMode) ? input.courtMode : null;
     const nodes = plan.singleElim ? nodesFor(teams.length) : null;
     const matches = only ? plan.matches.map(m => ({ ...m, court: only })) : plan.matches;
     return {
@@ -123,7 +124,7 @@ export function generateDivision(input: GenerationInput): DivisionPlan | null {
     const built = buildIndividualSingleElimMatches(div, (nodesFor(ordered.length) as SingleElimTemplateNode<string>[]).map(n => (mode === 'split' && input.finalCourt === 'B' && n.round === 'Final' ? { ...n, finalCourt: 'B' as const } : n)), mode);
     // An update keeps each existing match on the court it had (the plan's `courts`); a new match keeps the template's.
     // The nodes carry the court too: the bracket's sync writes each match's court from its node.
-    const court = <W extends string>(id: string, was: W): W | 'A' | 'B' => { const c = keep?.courts[id]; return c === 'A' || c === 'B' ? c : was; };
+    const court = <W extends string>(id: string, was: W): W | CourtId => { const c = keep?.courts[id]; return isCourt(c) ? c : was; };
     const nodes = keep ? built.nodes.map(n => ({ ...n, court: court(n.id, n.court) })) : built.nodes;
     const matches = keep ? built.matches.map(m => ({ ...m, court: court(m.elimNodeId, m.court) })) : built.matches;
     return { kind: 'singleElim', generated: true, pools: [], singleElimComps: ordered, singleElimNodes: nodes, matches };

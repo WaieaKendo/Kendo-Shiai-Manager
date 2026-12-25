@@ -24,7 +24,7 @@ export function ksmPrintRenderer(payload){
   const requiredSeedPlaces=div=>KSMEngine.requiredSeedPlaces(isPoolOnlyDivision(div)?state.pools[div][0]:null,isPoolOnlyDivision(div)?[]:championshipLabels(div));
   const seedNameForLabel=(div,label,finalized)=>KSMEngine.seedNameForLabel(label,poolLabel=>KSMEngine.poolSeedResolution((state.pools?.[div]||[]).find(p=>p.label===poolLabel),poolLabel,matches(div),requiredSeedPlaces(div)[poolLabel]||2),finalized);
   const sideLabelGeneric=(side,div)=>KSMEngine.sideLabelGeneric(side,state.singleElimComps?.[div]||[],state.singleElimNodes?.[div]||[]);
-  const redOnLeftForCourt=court=>setup[court==='B'?'court2RedSide':'court1RedSide']==='left';
+  const redOnLeftForCourt=court=>setup[KSMEngine.courtSettingKey(court,'RedSide')]==='left';
   const isTeamRoundRobinDivision=div=>isTeamDivision(div)&&!(state.teamBracketNodes?.[div]||[]).length&&matches(div).some(m=>m.teamPair&&['teamPosition','teamPlayoff','kachinuki'].includes(m.type));
   const divisionComplete=div=>{const ms=matches(div).filter(KSMEngine.isValidMatchObject);return ms.some(m=>m.championship&&m.position==='Final'&&m.done)||((isTeamDivision(div)||isPoolOnlyDivision(div))&&ms.length&&ms.every(m=>m.done))};
   const bracketPlaces=div=>{const s=state.teamElimTeams?.[div];return s?.length?s:eligibleTeams(div)};// the drawn places, not registration order (#216)

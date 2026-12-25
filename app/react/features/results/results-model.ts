@@ -10,6 +10,7 @@
 // (resultCardHtml(), awardsEditorHtml(), completedResultDetailHtml()) is mirrored here: its
 // texts, classes and test IDs (result-card, result-card-title, placement-row, placement-place,
 // placement-name), which tests/golden/results (recorded from it) pin.
+import { type CourtId } from '../../../engine/courts.ts';
 import { bracketView, type BracketInput, type BracketView } from '../../shared/ui/context-model.ts';
 
 // ------------------------------------------------------------------------------ events
@@ -83,7 +84,7 @@ export interface ResultPoolInput {
   standings: Array<{ name: string; dojo: string; wins: string; pts: string; tiebreak?: boolean }>;
   tiebreakNote?: string;
   /** #217: in a division split between the courts. */
-  court?: 'A' | 'B';
+  court?: CourtId;
 }
 
 /** completedResultDetailHtml(div) as data. */

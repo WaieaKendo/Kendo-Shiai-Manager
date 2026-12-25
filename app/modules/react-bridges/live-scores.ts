@@ -1,3 +1,4 @@
+import * as KSMEngine from '../../engine/index.ts';
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectTeamBracketNodes} from '../selectors.ts';
 import {individualMatchReady,isTeamMatch,sortIndividualDivisionMatches,sortTeamMatches} from '../court/court-match-order.ts';
@@ -36,12 +37,13 @@ function ksmStageLabel(m){
 // unfinished match of the division on the other court ("Final waits for the semifinal on Court B").
 function ksmWaitingReason(court,div){
   const places=ksmGrandChampionWaiting(div,court);if(places)return places;// a "Winner of" place (#210)
-  const other=court==='A'?'B':'A',arr=selectAllMatches(getState())?.[div]||[];
+  const arr=selectAllMatches(getState())?.[div]||[];
   const mine=arr.find(m=>isValidMatchObject(m)&&!m.done&&matchBelongsToCourt(m,court));
-  const theirs=arr.find(m=>isValidMatchObject(m)&&!m.done&&matchBelongsToCourt(m,other)&&!matchBelongsToCourt(m,court));
+  const courtOf=m=>KSMEngine.otherCourts(court).find(c=>matchBelongsToCourt(m,c));
+  const theirs=arr.find(m=>isValidMatchObject(m)&&!m.done&&!matchBelongsToCourt(m,court)&&courtOf(m));
   if(!mine||!theirs)return null;
   const stage=ksmStageLabel(theirs),what=/^Pool /.test(stage)?stage:`the ${stage.toLowerCase()}`;
-  return `${ksmStageLabel(mine)} waits for ${what} on Court ${other}`;
+  return `${ksmStageLabel(mine)} waits for ${what} on Court ${courtOf(theirs)}`;
 }
 // "Up next on this court": the next division in the court's running order (#31, as Continue
 // picks it) and its first two matches ready on this court (a team pairing once), or null.

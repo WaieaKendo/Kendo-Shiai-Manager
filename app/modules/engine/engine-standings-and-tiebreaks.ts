@@ -136,14 +136,14 @@ function reindexPointersAfterMatchReorder(targetState:TournamentState,div:string
     targetState.courtState=targetState.courtState||(({}) as ByCourt<CourtState>);
     targetState.courtActiveDivision=targetState.courtActiveDivision||(({}) as ByCourt<string|null>);
   }
-  for(const court of ['A','B']){
+  for(const court of KSMEngine.COURTS){
     const cs=targetState.courtState?.[court];
     if(cs?.division!==div)continue;
     const index=findMovedIndex(cs.index,court);
     if(live)moved.courtState[court]={...cs,index};else cs.index=index;
   }
   if(targetState.currentDivision===div){
-    const court=String(targetState.currentCourt||'A').toUpperCase()==='B'?'B':'A';
+    const court=KSMEngine.normalizeCourt(targetState.currentCourt);
     const currentIndex=findMovedIndex(targetState.current,court);
     // On the live `state`, current is a store getter (#15 PR 7): its helper; a payload copy is a plain object.
     if(live){ksmShowMatch(currentIndex);moved.currentByDivision={[div]:currentIndex}}

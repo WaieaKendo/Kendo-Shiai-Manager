@@ -2,6 +2,7 @@
 // merged from other devices, and a load never overwrites it (ksmLoadTournamentState() skips device keys). Still written into the
 // snapshot for 4.0 devices: `state` reads these through getters (moveToStore()). docs/STORE.md lists the fields that
 // move here; PR 5 moved the first two, PR 6 the court view, PR 7 the shown match index and the score pad.
+import { byCourt, type CourtId } from '../../engine/courts.ts';
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 /** Bumped when the shape of this slice changes. */
@@ -47,9 +48,9 @@ export const initialDeviceState: DeviceSliceState = {
   currentCourt: 'A',
   publicCourt: 'A',
   currentDivision: 'Women’s Open',
-  localCourtDivision: { A: null, B: null },
+  localCourtDivision: byCourt(() => null),
   currentMatchIndex: 0,
-  activeScore: { A: emptyActiveScore(), B: emptyActiveScore() },
+  activeScore: byCourt(emptyActiveScore),
 };
 
 export const deviceSlice = createSlice({
@@ -67,11 +68,11 @@ export const deviceSlice = createSlice({
     /** The division this device's court screen shows (a view choice; the court's shared pointer is separate). */
     divisionShown(state, action: PayloadAction<string | null>) { state.currentDivision = action.payload; },
     /** The division this device chose for a court (a court opened, a division picked, a load's rehydrate). */
-    localCourtDivisionChosen(state, action: PayloadAction<{ court: 'A' | 'B'; division: string | null }>) {
+    localCourtDivisionChosen(state, action: PayloadAction<{ court: CourtId; division: string | null }>) {
       state.localCourtDivision[action.payload.court] = action.payload.division;
     },
     /** A new tournament: no court division chosen yet. */
-    localCourtDivisionsCleared(state) { state.localCourtDivision = { A: null, B: null }; },
+    localCourtDivisionsCleared(state) { state.localCourtDivision = byCourt(() => null); },
     /** The match this device's court screen shows: its index in the shown division's match list. */
     matchShown(state, action: PayloadAction<number>) { state.currentMatchIndex = action.payload; },
     /** A court's score pad changed (a point, a hansoku, a fusen, a match loaded or the pad emptied). */
@@ -80,6 +81,6 @@ export const deviceSlice = createSlice({
       state.activeScore[action.payload.court] = { W: [...W], R: [...R], WT, RT };
     },
     /** A tournament closed: every court's pad is empty again. */
-    scoresCleared(state) { state.activeScore = { A: emptyActiveScore(), B: emptyActiveScore() }; },
+    scoresCleared(state) { state.activeScore = byCourt(emptyActiveScore); },
   },
 });

@@ -5,6 +5,7 @@
 // ksmNavOpenMenu, ...), so that state stays classic; classic only signals, and this copies it.
 // Same output as the classic publisher gave, which tests/golden/shell/*.json pin. Legacy is read
 // only through shared/legacy.ts.
+import { COURTS } from '../../../engine/courts.ts';
 import { legacy, legacyNavState } from '../../shared/legacy.ts';
 import { DIALOGS_EVENT, type DialogsInput } from './dialogs-model.ts';
 import { HEADER_EVENT, type HeaderInput } from './header-model.ts';
@@ -34,7 +35,7 @@ export function ksmNavLinks(): Record<string, string> {
   const ksmLinkUrl = legacy('ksmLinkUrl');
   const tvLink = legacy('tvLink');
   const links: Record<string, string> = {};
-  for (const c of ['A', 'B']) {
+  for (const c of COURTS) {
     links[`nav-court-${c.toLowerCase()}`] = ksmLinkUrl({ screen: 'court', id, court: c });
     const tv = tvLink(c);
     if (tv) links[`nav-tv-${c.toLowerCase()}`] = tv;

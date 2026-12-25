@@ -60,7 +60,7 @@ export function ksmPendingScores(courts:{court:string;actions:any[];undoLog:any[
     });
   });
   // A result with an action on the Undo list that is not one of the pending ones (another device's, or an older one) is not aged out.
-  const pendingIds=new Set(courts.flatMap(c=>c.actions.map(historyEntryIdentity))),listed=new Set(['A','B'].flatMap(c=>localState?.courtActionHistory?.[c]||[])
+  const pendingIds=new Set(courts.flatMap(c=>c.actions.map(historyEntryIdentity))),listed=new Set(KSMEngine.COURTS.flatMap(c=>localState?.courtActionHistory?.[c]||[])
     .filter(e=>!pendingIds.has(historyEntryIdentity(e))).flatMap(e=>ksmScoresOf(e,localState).map(ksmScoreKey)));
   ksmAgedScores(localState,serverState,baseState).filter(b=>!listed.has(ksmScoreKey(b))).forEach(b=>{
     const known=out.get(ksmScoreKey(b));
@@ -103,7 +103,7 @@ function ksmDrawOf(st,div:string){
 const KSM_HISTORY_LISTS=['courtActionHistory','courtRedoHistory'];
 /** The identities of the court actions a copy lists, also the ones its Undo log names. The base copy keeps them as `courtHistoryIds` (cloudBaseSubset()). */
 export function ksmHistoryIds(st):string[]{
-  return ['A','B'].flatMap(c=>[...KSM_HISTORY_LISTS.flatMap(k=>(st?.[k]?.[c]||[]).map(historyEntryIdentity)),...(st?.courtUndoLog?.[c]||[]).map(e=>e?.target||'')]);
+  return KSMEngine.COURTS.flatMap(c=>[...KSM_HISTORY_LISTS.flatMap(k=>(st?.[k]?.[c]||[]).map(historyEntryIdentity)),...(st?.courtUndoLog?.[c]||[]).map(e=>e?.target||'')]);
 }
 /**
  * Whether a save of this device may have landed after the copy it last loaded, with the reply lost: the server copy lists an
@@ -112,7 +112,7 @@ export function ksmHistoryIds(st):string[]{
  */
 function ksmSaveLanded(localState,serverState,baseState){
   if(!baseState.courtHistoryIds&&!baseState.courtActionHistory)return true;
-  const known=new Set(baseState.courtHistoryIds||ksmHistoryIds(baseState)),lists=['A','B'].map(c=>({c,entries:KSM_HISTORY_LISTS.flatMap(k=>serverState?.[k]?.[c]||[])}));
+  const known=new Set(baseState.courtHistoryIds||ksmHistoryIds(baseState)),lists=KSMEngine.COURTS.map(c=>({c,entries:KSM_HISTORY_LISTS.flatMap(k=>serverState?.[k]?.[c]||[])}));
   const own=localState?.courtActionHistory||{},client=`${cloudSession.clientId}|`;
   return lists.some(({c,entries})=>entries.some(e=>ksmOwnHistoryEntry(e)&&!known.has(historyEntryIdentity(e)))
     ||(serverState?.courtUndoLog?.[c]||[]).some(e=>String(e?.target||'').startsWith(client)&&!known.has(e.target))
@@ -144,7 +144,7 @@ export function ksmBringAgedScores(rebasedState,localState,baseState,pending:Pen
 }
 /** Whether the last action that scored match `b` on the server copy (with `finish`: that finished it) is this device's: a save that landed though its reply was lost. */
 function ksmOwnOnServer(serverState,b:{div:string;id:string},finish=false){
-  const last=['A','B'].flatMap(c=>serverState?.courtActionHistory?.[c]||[]).filter(e=>ksmScoresOf(e,serverState).some(s=>s.div===b.div&&s.id===b.id&&(!finish||s.field==='done')))
+  const last=KSMEngine.COURTS.flatMap(c=>serverState?.courtActionHistory?.[c]||[]).filter(e=>ksmScoresOf(e,serverState).some(s=>s.div===b.div&&s.id===b.id&&(!finish||s.field==='done')))
     .sort((x,y)=>String(x.when||'').localeCompare(String(y.when||''))).at(-1);
   return ksmOwnHistoryEntry(last);
 }
@@ -235,7 +235,7 @@ export function ksmSettleBrackets(rebasedState,serverState,pending:PendingScore[
 /** Takes this device's actions on refused matches off the Undo and Redo lists and the Undo log: a later conflict must not replay them. */
 export function ksmForgetRefusedScores(rebasedState,refused:RefusedScores,localState){
   if(!refused.size)return;
-  for(const c of ['A','B']){
+  for(const c of KSMEngine.COURTS){
     const mine=['courtActionHistory','courtRedoHistory','courtUndoLog'].flatMap(k=>localState?.[k]?.[c]||[]).filter(e=>ksmOwnHistoryEntry(e)&&ksmScoresRefused(e,refused,localState));
     const gone=new Set(mine.map(e=>e.target||historyEntryIdentity(e)));
     for(const key of ['courtActionHistory','courtRedoHistory','courtUndoLog'])if(Array.isArray(rebasedState[key]?.[c]))
