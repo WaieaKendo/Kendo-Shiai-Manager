@@ -95,16 +95,18 @@ test('#215: the view carries the staff-only bracket problems', () => {
 // ---- #13 PR 2: moving matches to the other court (names: tests/ksm_move.py) ------------------------------
 
 const move = {
-  to: 'B',
+  to: [{ court: 'B', name: 'Court B' }],
   next: { division: 'open', divisionName: 'Open', key: 'elim:QF2', white: 'P 3', red: 'P 4' },
   rest: [{ division: 'open', divisionName: 'Open', keys: ['elim:QF2', 'elim:SF1'], count: 2 }, { division: 'kids', divisionName: 'Kids', keys: ['pool:A:1-2'], count: 1 }],
-  movedHere: [{ division: 'kids', key: 'pool:A:1-3', white: 'K 1', red: 'K 3' }],
+  movedHere: [{ division: 'kids', key: 'pool:A:1-3', white: 'K 1', red: 'K 3', back: 'B' }],
 };
 
 test('#13: a court card for staff carries the move button and panel texts', () => {
   const view = overviewCourtView(court({ move })).move;
   assert.equal(view.label, 'Move to Court B');
-  assert.equal(view.to, 'B');
+  assert.deepEqual(view.to, move.to);
+  const three = overviewCourtView(court({ move: { ...move, to: [...move.to, { court: 'C', name: 'Main Hall' }] } })).move;
+  assert.equal(three.label, 'Move to another court', 'with three courts staff pick which one (#119)');
   assert.deepEqual(view.next, move.next);
   assert.deepEqual(view.rest.map(r => r.label), ['Rest of Open (2 matches)', 'Rest of Kids (1 match)']);
   assert.deepEqual(view.rest.map(r => [r.division, r.keys]), move.rest.map(r => [r.division, r.keys]));

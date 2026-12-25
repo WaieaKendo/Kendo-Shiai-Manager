@@ -166,7 +166,9 @@ export function ksmRenderTeamDivisions(){
     if(!note){note=document.createElement('p');note.id='teamDivisionNote';note.className='small team-division-note';note.dataset.testid='team-division-note';note.setAttribute('role','status');add.after(note)}
     note.textContent=text;
   }
-  const key=JSON.stringify(rows.map(d=>d.id));
+  const third=KSMEngine.activeCourts(getState().tournament.settings).length>2?KSMEngine.courtName(KSMEngine.CENTER_COURT,getState().tournament.settings):undefined;
+  // The third court's name is part of the key while it is on: its choice comes, goes and is renamed at once (#119).
+  const key=JSON.stringify(third?[rows.map(d=>d.id),third]:rows.map(d=>d.id));
   // Keep existing controls while typing. A sync redraw must not discard an uncommitted name
   // or remove the button receiving the click that commits it.
   if(root.dataset.divisionIds===key){
@@ -203,7 +205,7 @@ export function ksmRenderTeamDivisions(){
     const cell=document.createElement('td'),name=document.createElement('input');
     name.value=d.name;name.dataset.testid='team-division-name';name.setAttribute('aria-label','Team division name');name.disabled=off;
     name.onchange=()=>{const error=ksmUpdateTeamDivision(d.id,{name:name.value});if(error){alert(error);name.value=ksmTeamDivision(d.id)?.name||''}};
-    cell.append(name);row.append(cell,select(d,'teamFormat','Match format',['3-Person Team','5-Person Team','Kachinuki'].map(x=>[x,x])),select(d,'teamTournamentFormat','Tournament format',['Single Elimination','Round Robin'].map(x=>[x,x])),select(d,'court','Court',['A','B','Both'].map(x=>[x,x])),select(d,'awardMode','Awards',[['top1','Champion only'],['top2','Champion + Runner-up'],['dual3','Champion + Runner-up + 3rd place(s)']]));
+    cell.append(name);row.append(cell,select(d,'teamFormat','Match format',['3-Person Team','5-Person Team','Kachinuki'].map(x=>[x,x])),select(d,'teamTournamentFormat','Tournament format',['Single Elimination','Round Robin'].map(x=>[x,x])),select(d,'court','Court',[...KSMEngine.activeCourts(getState().tournament.settings).map(c=>[c,c===KSMEngine.CENTER_COURT?KSMEngine.courtName(c,getState().tournament.settings):c]),['Both','Both']]),select(d,'awardMode','Awards',[['top1','Champion only'],['top2','Champion + Runner-up'],['dual3','Champion + Runner-up + 3rd place(s)']]));
     const actions=document.createElement('td'),buttons=document.createElement('span');buttons.className='setup-division-moves';actions.append(buttons);
     [['up','Move up',i===0],['down','Move down',i===rows.length-1],['remove','Remove',ksmTeamDivisionDrawn(d.id)]].forEach(([action,text,disabled])=>{
       const button=document.createElement('button');button.textContent=action==='up'?'↑':action==='down'?'↓':'×';button.className='setup-move-btn';button.title=text+' — '+d.name;button.setAttribute('aria-label',text+' — '+d.name);button.disabled=off||!!disabled;button.dataset.testid='team-division-'+action;if(action==='remove'&&button.disabled&&!off)button.title=ksmTeamDivisionLockTip(d);

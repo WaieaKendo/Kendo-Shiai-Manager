@@ -3,7 +3,7 @@
 // renderDivisionSetup()) as a GrandChampionSetupInput (ksm:setup-grand-champions). The legacy code
 // decides everything (the rows, what is locked, who plays); this module turns it into what a row
 // shows. Rules: app/engine/grand-champion.ts.
-import { COURTS, courtName } from '../../../engine/courts.ts';
+import { CENTER_COURT, CENTER_COURT_NAME, MAIN_COURTS, courtName } from '../../../engine/courts.ts';
 import { teamBracketNodesForCount } from '../../../engine/teams.ts';
 import { grandChampionCanSplit, type GrandChampion } from '../../../engine/grand-champion.ts';
 
@@ -53,6 +53,8 @@ export interface GrandChampionSetupInput {
   /** The enabled individual divisions, in running order: the possible sources. */
   divisions: { key: string; name: string }[];
   rows: GrandChampionRowInput[];
+  /** The third court's name when it is in use (#119). */
+  thirdCourt?: string;
 }
 
 export const EMPTY_GRAND_CHAMPION_SETUP: GrandChampionSetupInput = { locked: false, readOnly: false, divisions: [], rows: [] };
@@ -88,12 +90,13 @@ export const GC_TEXTS = {
  */
 export const GC_MULTIPLE = false;
 export const GC_FORMAT_OPTIONS = [['Single Elimination', 'Single elimination'], ['Round Robin', 'Pool of winners']] as const;
-export const GC_COURT_OPTIONS: readonly (readonly [string, string])[] = COURTS.map(c => [c, courtName(c)] as const);
+export const GC_COURT_OPTIONS: readonly (readonly [string, string])[] = MAIN_COURTS.map(c => [c, courtName(c)] as const);
 /** #208: Split Between Courts is offered for a bracket of four or more divisions (also shown when it is the setting). */
-export function gcCourtOptions(row: Pick<GrandChampionRowInput, 'sources' | 'format' | 'court'>): readonly (readonly [string, string])[] {
-  return row.court === 'split' || grandChampionCanSplit(row as Pick<GrandChampion, 'sources' | 'format'>) ? [...GC_COURT_OPTIONS, ['split', 'Split Between Courts']] : GC_COURT_OPTIONS;
+export function gcCourtOptions(row: Pick<GrandChampionRowInput, 'sources' | 'format' | 'court'>, third?: string): readonly (readonly [string, string])[] {
+  const one: readonly (readonly [string, string])[] = third || row.court === CENTER_COURT ? [...GC_COURT_OPTIONS, [CENTER_COURT, third || `${CENTER_COURT_NAME} (off)`]] : GC_COURT_OPTIONS;
+  return row.court === 'split' || grandChampionCanSplit(row as Pick<GrandChampion, 'sources' | 'format'>) ? [...one, ['split', 'Split Between Courts']] : one;
 }
-const onCourt = (row: Pick<GrandChampionRowInput, 'court' | 'finalCourt'>) => row.court === 'split' ? `both courts (Final on Court ${row.finalCourt || 'A'})` : `Court ${row.court}`;
+const onCourt = (row: Pick<GrandChampionRowInput, 'court' | 'finalCourt'>, third?: string) => row.court === 'split' ? `both courts (Final on Court ${row.finalCourt || 'A'})` : courtName(row.court, { court3Name: third });
 export const GC_AWARD_OPTIONS = [['top1', 'Grand Champion only'], ['top2', 'Grand Champion + Runner-up']] as const;
 
 export interface GrandChampionControls {
@@ -127,20 +130,20 @@ export function grandChampionSourceOptions(input: Pick<GrandChampionSetupInput, 
 const plays = (e: GrandChampionEntrantView) => e.via === 'runner-up' ? `${e.name} (for ${e.source}, runner-up)` : e.via === 'fusen-sho' ? `${e.name} (withdrew: Fusen-sho)` : e.name;
 
 /** The row's status line: what the match is waiting for, who plays, or who won. */
-export function grandChampionStatus(row: GrandChampionRowInput): { tone: 'info' | 'warn' | 'done'; text: string } {
+export function grandChampionStatus(row: GrandChampionRowInput, third?: string): { tone: 'info' | 'warn' | 'done'; text: string } {
   if (row.error) return { tone: 'warn', text: row.error };
   if (row.decide) return { tone: 'warn', text: 'A source division changed after this match started: decide whether it stands.' };
   if (row.complete && row.champion) return { tone: 'done', text: `Grand Champion: ${row.champion}` };
   if (row.unavailable?.length) return { tone: 'warn', text: `${row.unavailable.join(', ')}: the runner-up chosen to play is not there. Choose again (Withdraw a player…).` };
   if (row.duplicates.length) return { tone: 'warn', text: `The same person won ${row.duplicates.join(', ')} and an earlier division: choose who plays.` };
-  if (row.drawn && row.waiting.length) return { tone: 'info', text: `On ${onCourt(row)}. Waiting for ${row.waiting.join(', ')}` };
+  if (row.drawn && row.waiting.length) return { tone: 'info', text: `On ${onCourt(row, third)}. Waiting for ${row.waiting.join(', ')}` };
   const entrants = row.entrants.filter((e): e is GrandChampionEntrantView => !!e);
-  if (row.drawn) return { tone: 'info', text: `${row.started ? 'Playing' : 'Ready'} on ${onCourt(row)}: ${entrants.map(plays).join(' vs ')}` };
+  if (row.drawn) return { tone: 'info', text: `${row.started ? 'Playing' : 'Ready'} on ${onCourt(row, third)}: ${entrants.map(plays).join(' vs ')}` };
   if (row.waiting.length) {
     const known = entrants.length ? ` (so far: ${entrants.map(e => `${plays(e)} from ${e.source}`).join(', ')})` : '';
     return { tone: 'info', text: `Waiting for ${row.waiting.join(', ')}${known}` };
   }
-  return { tone: 'info', text: `Fills in on ${onCourt(row)} when the divisions finish.` };
+  return { tone: 'info', text: `Fills in on ${onCourt(row, third)} when the divisions finish.` };
 }
 
 export const gcMoveLabel = (name: string, direction: 'up' | 'down') => `Move ${direction} — ${name}`;

@@ -31,8 +31,8 @@ export function moveMatches(division:string,keys:readonly string[],court:string)
     return null;
   });
   if(refused)return refuse(refused);
-  showKsmToast(`Moved to Court ${court}: ${moved.length===1&&moved[0]?`${moved[0].white} vs ${moved[0].red}`:`${moved.length} matches of ${ksmDivisionName(division)}`}`,4000);
-  criticalAutoSave(`Matches moved to Court ${court}`);
+  showKsmToast(`Moved to ${KSMEngine.courtName(court,getState().tournament.settings)}: ${moved.length===1&&moved[0]?`${moved[0].white} vs ${moved[0].red}`:`${moved.length} matches of ${ksmDivisionName(division)}`}`,4000);
+  criticalAutoSave(`Matches moved to ${KSMEngine.courtName(court,getState().tournament.settings)}`);
   return OK;
 }
 

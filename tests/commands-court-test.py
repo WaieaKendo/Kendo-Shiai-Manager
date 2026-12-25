@@ -75,7 +75,7 @@ def main():
         check(page.evaluate(move, [['elim:SF1'], 'B']) == {'ok': False, 'reason': 'A match that has started cannot be moved to the other court.'}, 'finished match')
         check(page.evaluate(move, [['elim:SF2', 'elim:SF1'], 'B'])['ok'] is False, 'one started match refuses all')
         check(page.evaluate(move, [['elim:nothing'], 'B']) == {'ok': False, 'reason': 'This match is not in the draw any more.'}, 'unknown match')
-        check(page.evaluate(move, [['elim:SF2'], 'C']) == {'ok': False, 'reason': 'Choose Court A or Court B.'}, 'no such court')
+        check(page.evaluate(move, [['elim:SF2'], 'C']) == {'ok': False, 'reason': 'Choose a court that is in use.'}, 'the third court is off (#119)')
         check(page.evaluate(state) == unchanged, 'refusals change nothing')
         page.evaluate("() => KSMTest.app.KSMCommands.chooseScoringCourt('B')")
         check(page.evaluate("() => KSMTest.app.KSMCommands.goToMovedMatch('Open SE', 'elim:nothing')") == {'ok': False, 'reason': 'stale'}, 'stale press')

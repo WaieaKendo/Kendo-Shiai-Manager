@@ -11,6 +11,7 @@
 // LiveScoresInput (window.ksmLiveScoresInput) instead of #publicLive being written. liveScoresView() adds what the
 // legacy liveScoresCourtCard() derived: test IDs, classes, the "Court X" title, the meta line and
 // the point strings.
+import { courtLabel } from '../../shared/legacy.ts';
 import { courtCompleteView, type CourtCompleteInput, type CourtCompleteView } from '../../shared/ui/complete-model.ts';
 import {
   kachinukiSheetView, teamSheetView,
@@ -136,6 +137,8 @@ export type LiveCourtBodyView =
   | { kind: 'complete'; complete: CourtCompleteView };
 
 export interface LiveCourtView {
+  /** The court's letter ('A'); `title` is its name. */
+  court: string;
   testId: string;
   className: string;
   title: string;
@@ -168,7 +171,7 @@ export function pointText(points: readonly string[]): string {
 }
 
 export function liveCourtView(input: LiveCourtInput): LiveCourtView {
-  const base = { testId: `live-court-${input.court}`, title: `Court ${input.court}` };
+  const base = { testId: `live-court-${input.court}`, title: courtLabel(input.court), court: input.court };
   if (input.kind === 'idle') {
     const body: Extract<LiveCourtBodyView, { kind: 'idle' }> = input.waiting ? { kind: 'idle', waiting: true } : { kind: 'idle' };
     if (input.waiting && input.reason) body.reason = input.reason;

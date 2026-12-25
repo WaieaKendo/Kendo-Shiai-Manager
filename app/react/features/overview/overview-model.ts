@@ -44,17 +44,20 @@ export interface OverviewMovableInput {
 
 /** #13: ksmMoveOptions(court) (app/modules/court/move-units.ts). */
 export interface OverviewMoveInput {
-  /** The other court. */
-  to: string;
+  /** The other courts in use, each with its name. */
+  to: { court: string; name: string }[];
   next: (OverviewMovableInput & { divisionName: string }) | null;
   /** The rest of each division on this court (`count` matches; the keys can also hold a pool's tiebreaks to come). */
   rest: Array<{ division: string; divisionName: string; keys: string[]; count: number }>;
   /** Matches moved to this court that have not started. */
-  movedHere: OverviewMovableInput[];
+  /** `back`: the court it was drawn on, where "Move back" sends it. */
+  movedHere: (OverviewMovableInput & { back: string })[];
 }
 
 /** courtSummaryFor(court) as data. */
 export interface OverviewCourtInput extends OverviewProgressInput {
+  /** The court's own name, when it has one (the third court). */
+  name?: string;
   /** 'A' or 'B'. */
   court: string;
   /** The court's division, or 'No active division'. */
@@ -126,12 +129,12 @@ export interface OverviewCourtView {
 }
 
 export interface OverviewMoveView {
-  /** 'Move to Court B'. */
+  /** 'Move to Court B'; with three courts 'Move to another court'. */
   label: string;
-  to: string;
+  to: { court: string; name: string }[];
   next: OverviewMoveInput['next'];
   rest: Array<{ label: string; division: string; keys: string[] }>;
-  movedHere: OverviewMovableInput[];
+  movedHere: OverviewMoveInput['movedHere'];
 }
 
 export interface OverviewView {
@@ -149,14 +152,14 @@ const percent = (completed: number, total: number | null): number => (total ? Ma
 
 function moveView(m: OverviewMoveInput): OverviewMoveView {
   return {
-    label: `Move to Court ${m.to}`, to: m.to, next: m.next, movedHere: m.movedHere,
+    label: m.to.length === 1 ? `Move to ${m.to[0]?.name}` : 'Move to another court', to: m.to, next: m.next, movedHere: m.movedHere,
     rest: m.rest.map(r => ({ label: `Rest of ${r.divisionName} (${r.count} ${r.count === 1 ? 'match' : 'matches'})`, division: r.division, keys: r.keys })),
   };
 }
 
 export function overviewCourtView(x: OverviewCourtInput): OverviewCourtView {
   return {
-    title: `Court ${x.court}`,
+    title: x.name ?? `Court ${x.court}`,
     court: x.court,
     ...(x.live ? { live: liveCourtView(x.live) } : {}),
     ...(x.href ? { href: x.href } : {}),

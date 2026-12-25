@@ -4,8 +4,9 @@
 // text is what esc() showed (ksmText(), String(x||'')). The state is a parameter: Setup.tsx reads
 // it from the store (useStoreSelector), so nothing publishes the input any more. The engine's
 // helpers are still called through shared/legacy.ts.
+import { CENTER_COURT } from '../../../engine/courts.ts';
 import { setupRunningOrder } from '../../../engine/division-lists.ts';
-import { legacy } from '../../shared/legacy.ts';
+import { courtLabel, courtsInUse, legacy } from '../../shared/legacy.ts';
 import type { TournamentSliceState } from '../../../store/slices/tournament.ts';
 import type { SetupDivisionRowInput, SetupDivisionsInput, SetupHeaderInput, SetupTeamEventRowInput } from './setup-model.ts';
 
@@ -52,6 +53,7 @@ export function ksmSetupDivisionsData(state: SetupDivisionsState): SetupDivision
       ...off.map(d => row(d, false, false, null)),
       ...customOff.map(d => row(d, false, true, null)),
     ],
+    ...(courtsInUse().length > 2 ? { thirdCourt: courtLabel(CENTER_COURT) } : {}),
     hiddenPresets: presets.filter(d => hidden.includes(d) && !on.includes(d)).length,
   };
 }

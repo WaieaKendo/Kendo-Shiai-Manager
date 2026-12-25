@@ -8,6 +8,7 @@
 // string here too, so the page has the same text nodes. No colors or images of its own: the
 // styles are the existing Live Scores CSS (theme tokens), the team sheets and the placements
 // are the court screen's components.
+import { courtLabel } from '../../shared/legacy.ts';
 import { TieFlashBanner } from '../tie-flash/TieFlash.tsx';
 import { useSyncExternalStore } from 'react';
 import { useStoreSelector } from '../../../store/react.ts';
@@ -103,7 +104,7 @@ export function LiveCourtBlock({ card }: { card: LiveCourtView }) {
     <div className={`${card.className} live-embedded`} data-testid={card.testId}>
       <div className="live-court-head"><span data-testid="live-meta">{card.meta}</span></div>
       <Body body={card.body} />
-      <TieFlashBanner court={card.title.replace('Court ', '')} />
+      <TieFlashBanner court={card.court} />
     </div>
   );
 }
@@ -113,7 +114,7 @@ function CourtCard({ card }: { card: LiveCourtView }) {
     <section className={card.className} data-testid={card.testId}>
       <div className="live-court-head"><h2>{card.title}</h2><span data-testid="live-meta">{card.meta}</span></div>
       <Body body={card.body} />
-      <TieFlashBanner court={card.title.replace('Court ', '')} />
+      <TieFlashBanner court={card.court} />
       {card.next && (
         <div className="live-next">
           <span>Next</span>

@@ -43,7 +43,7 @@ function ksmWaitingReason(court,div){
   const theirs=arr.find(m=>isValidMatchObject(m)&&!m.done&&!matchBelongsToCourt(m,court)&&courtOf(m));
   if(!mine||!theirs)return null;
   const stage=ksmStageLabel(theirs),what=/^Pool /.test(stage)?stage:`the ${stage.toLowerCase()}`;
-  return `${ksmStageLabel(mine)} waits for ${what} on Court ${courtOf(theirs)}`;
+  return `${ksmStageLabel(mine)} waits for ${what} on ${KSMEngine.courtName(courtOf(theirs)!,getState().tournament.settings)}`;
 }
 // "Up next on this court": the next division in the court's running order (#31, as Continue
 // picks it) and its first two matches ready on this court (a team pairing once), or null.

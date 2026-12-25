@@ -66,7 +66,7 @@ async function checkStaffPasswordHash(password, stored) {
 // page (app/overlay.html, which the assets serve at /overlay); every other /t/... path is the app
 // (the assets' single-page fallback: index.html). wrangler.jsonc sends /t/* here first.
 // tests/engine/routes.test.mjs checks this rule against routes.ts servesOverlay().
-const OVERLAY_PATH = /^\/t\/([^/]+)\/overlay(?:\/[ab])?\/?$/i;
+const OVERLAY_PATH = /^\/t\/([^/]+)\/overlay(?:\/[abc])?\/?$/i;
 function isOverlayPath(pathname) {
   const match = OVERLAY_PATH.exec(pathname);
   if (!match) return false;
@@ -1214,7 +1214,7 @@ export default {
       assetUrl.pathname = '/' + printPage.replace(/\.html$/, '');
       return env.ASSETS.fetch(new Request(assetUrl, request));
     }
-    const friendly = url.pathname.match(/^\/([a-z0-9-]+)(\/(?:live|overview|results|brackets|setup|registration|pools|court(?:\/[ab])?|tv(?:\/[ab])?|overlay(?:\/[ab])?))?\/?$/i);
+    const friendly = url.pathname.match(/^\/([a-z0-9-]+)(\/(?:live|overview|results|brackets|setup|registration|pools|court(?:\/[abc])?|tv(?:\/[abc])?|overlay(?:\/[abc])?))?\/?$/i);
     if (friendly && isValidSlug(friendly[1])) {
       const pageRoute={slug:friendly[1],screen:(friendly[2]||'').split('/')[1]?.toLowerCase()};
       const identity = await libraryStub().fetch(`https://durable-object/library/resolve/${pageRoute.slug}`);

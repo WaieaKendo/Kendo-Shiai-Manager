@@ -21,6 +21,7 @@
 // continueRegenerateDivision() reads the one chosen from the page.
 // No colors or images of their own (the dialog CSS and theme tokens; the QR code is the address
 // the legacy code built).
+import { courtLabel } from '../../shared/legacy.ts';
 import { Fragment, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -324,7 +325,7 @@ function HistoryAnalysis({ courts }: { courts: HistoryCourtView[] }) {
     <>
       {courts.map(c => (
         <Fragment key={c.court}>
-          <h3 ref={rawStyle('margin-top:18px')}>{`Court ${c.court}`}</h3>
+          <h3 ref={rawStyle('margin-top:18px')}>{courtLabel(c.court)}</h3>
           <div className="cloud-detail-grid">
             <div className="cloud-detail"><div className="small">{CLOUD_TEXTS.entries}</div><b>{c.entries}</b></div>
             <div className="cloud-detail"><div className="small">{CLOUD_TEXTS.totalHistory}</div><b>{c.total}</b></div>

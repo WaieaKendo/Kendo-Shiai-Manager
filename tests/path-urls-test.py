@@ -134,7 +134,7 @@ def main():
         # --- Unknown and malformed: the Tournament Library ------------------------------------------
         for path, address in ((app_path('00000000-0000-4000-8000-000000000000'), app_path('00000000-0000-4000-8000-000000000000')),
                               ('/?tournament=00000000-0000-4000-8000-000000000000', app_path('00000000-0000-4000-8000-000000000000')),
-                              (f'/t/{tid}/nonsense', '/'), (f'/t/{tid}/court/c?x=1', '/'), ('/t/', '/')):
+                              (f'/t/{tid}/nonsense', '/'), (f'/t/{tid}/court/d?x=1', '/'), ('/t/', '/')):
             opens(path, '/', 'home', path)
             assert page.evaluate("document.body.classList.contains('ksm-home')"), path
             page.wait_for_selector(f'{sel("home-tournament-name")}:has-text("Paths Cup")')

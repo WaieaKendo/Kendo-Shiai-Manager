@@ -9,6 +9,7 @@
 // renderScore() updates the tournament name alone and the rest keeps what it showed before.
 // courtHeaderView() turns that into what CourtHeader renders.
 
+import { courtLabel } from '../../shared/legacy.ts';
 /** Signalled by the legacy writers (renderDivisions(), renderScore(), ...); publish.ts computes the input and the island redraws. */
 export const HEADER_EVENT = 'ksm:court-header';
 
@@ -76,7 +77,7 @@ export const EMPTY_HEADER: CourtHeaderInput = {
 export function courtHeaderView(input: CourtHeaderInput): CourtHeaderView {
   return {
     tournamentName: input.tournamentName,
-    title: `Court ${input.court}`,
+    title: courtLabel(input.court),
     divisions: [...input.divisions],
     ...(input.divisionNames ? {divisionNames:input.divisionNames} : {}),
     selectValue: input.currentDivision ? input.currentDivision : null,

@@ -64,7 +64,7 @@ import {KSM_DETACHED_DRAFT_KEY,initEmptySetup,initEmptyState,initTournamentSwitc
 import {ksmDangerRegenerate,ksmSyncDangerZone} from './modules/setup/danger-zone.ts';
 import {staffBracketProblems} from './modules/engine/bracket-problems.ts';
 import {courtSummaryFor,directorDivisionProgress,directorSingleElimTotal,initDirectorRefresh,ksmDirectorRefreshTimer,renderDirector,setDirectorRefreshTimer,tournamentSummary} from './modules/setup/director-progress.ts';
-import {addCustomDivision,initSetupHeader,renderDivisionSetup,saveSetup,setDivisionCourt,setDivisionFormat,setSetDivisionCourt,syncSetupHeader,toggleDivision} from './modules/setup/division-setup.ts';
+import {addCustomDivision,initSetupHeader,ksmSaveCenterCourt,renderDivisionSetup,saveSetup,setDivisionCourt,setDivisionFormat,setSetDivisionCourt,syncSetupHeader,toggleDivision} from './modules/setup/division-setup.ts';
 import {ksmReplaceDivisions} from './modules/setup/divisions-store.ts';
 import {ksmLoadPeople} from './modules/registration/people-store.ts';
 import {ksmLoadAwards,ksmSetAward} from './modules/results/awards-store.ts';
@@ -211,7 +211,7 @@ Object.assign(window, {
   ksmAddGrandChampion, ksmDecideGrandChampion, ksmGrandChampion, ksmGrandChampionChoose, ksmGrandChampionWaiting, ksmGrandChampions, ksmMoveGrandChampion,
   ksmOpenGrandChampionWithdraw, ksmRemoveGrandChampion, ksmSwapGrandChampionSources, ksmToggleGrandChampionSource, ksmUpdateGrandChampion,
   // app/modules/setup/division-setup.js
-  saveSetup, addCustomDivision, renderDivisionSetup, setDivisionFormat, syncSetupHeader, toggleDivision,
+  saveSetup, ksmSaveCenterCourt, addCustomDivision, renderDivisionSetup, setDivisionFormat, syncSetupHeader, toggleDivision,
   // app/modules/setup/divisions-store.js: the division lists in one action (tests/lib/ksm-test-api.js)
   ksmReplaceDivisions,
   // app/modules/registration/people-store.js: the people lists in one action (tests/lib/ksm-test-api.js)

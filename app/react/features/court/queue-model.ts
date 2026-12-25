@@ -7,6 +7,7 @@
 // publishes a CourtQueueInput (ksm:court-queue). courtQueueView() adds what the legacy HTML
 // helpers derived: row classes, group titles (normalizeQueueGroupLabel()) and empty groups left
 // out (as groupedQueueSection() did).
+import { courtLabel } from '../../shared/legacy.ts';
 import { alignedRowView, type AlignedRowInput, type AlignedRowView } from '../../shared/ui/rows-model.ts';
 
 /** Signalled by renderQueue() (32-); publish.ts computes the input and the island redraws. */
@@ -139,7 +140,7 @@ export function runningOrderView(order: CourtRunningOrderInput, nextShown?: stri
     later: later.map((d, i) => ({
       name: d.name,
       upNext: i === 0 && !nextShown,
-      meta: [`${d.matches} ${d.matches === 1 ? 'match' : 'matches'}`, ...(d.alsoOn ? [`also on Court ${d.alsoOn}`] : [])].join(' · '),
+      meta: [`${d.matches} ${d.matches === 1 ? 'match' : 'matches'}`, ...(d.alsoOn ? [`also on ${courtLabel(d.alsoOn)}`] : [])].join(' · '),
     })),
   };
 }

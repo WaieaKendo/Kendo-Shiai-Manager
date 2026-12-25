@@ -93,7 +93,7 @@ test('keys: pool, tiebreak and exhibition matches are told apart, names do not c
 // ---- The saved map -------------------------------------------------------------------------
 
 const MALFORMED = [undefined, null, 'B', 5, true, [], [['B']], { Open: null }, { Open: 'B' }, { Open: ['B'] },
-  { Open: { 'elim:SF1': 'C' } }, { Open: { 'elim:SF1': 1 } }, { Open: { 'elim:SF1': '' } }, { Open: { 'elim:SF1': null } }, { Open: { 'elim:SF1': { court: 'B' } } }];
+  { Open: { 'elim:SF1': 'D' } }, { Open: { 'elim:SF1': 1 } }, { Open: { 'elim:SF1': '' } }, { Open: { 'elim:SF1': null } }, { Open: { 'elim:SF1': { court: 'B' } } }];
 
 test('movedCourt: the saved court of a unit, nothing for anything else or malformed', async () => {
   const { movedCourt } = await mc();

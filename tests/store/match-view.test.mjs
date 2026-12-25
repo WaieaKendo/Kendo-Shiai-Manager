@@ -25,14 +25,14 @@ function withOpen() { setMatches('Open', [bout(1), bout(2), bout(3)]); ksmShowDi
 test('the slice: the shown index and a pad per court, one action each', () => {
   const s = createKsmStore();
   assert.equal(s.getState().device.currentMatchIndex, 0);
-  assert.deepEqual(s.getState().device.activeScore, { A: empty(), B: empty() });
+  assert.deepEqual(s.getState().device.activeScore, { A: empty(), B: empty(), C: empty() });
   assert.deepEqual([actions.matchShown, actions.scoreChanged, actions.scoresCleared].map(a => a.type), ['device/matchShown', 'device/scoreChanged', 'device/scoresCleared']);
   s.dispatch(actions.matchShown(2));
   s.dispatch(actions.scoreChanged({ court: 'B', score: { W: ['M'], R: [], WT: 1, RT: 0 } }));
   assert.equal(s.getState().device.currentMatchIndex, 2);
-  assert.deepEqual(s.getState().device.activeScore, { A: empty(), B: { W: ['M'], R: [], WT: 1, RT: 0 } });
+  assert.deepEqual(s.getState().device.activeScore, { A: empty(), B: { W: ['M'], R: [], WT: 1, RT: 0 }, C: empty() });
   s.dispatch(actions.scoresCleared());
-  assert.deepEqual(s.getState().device.activeScore, { A: empty(), B: empty() });
+  assert.deepEqual(s.getState().device.activeScore, { A: empty(), B: empty(), C: empty() });
 });
 
 test('matches, current and score are enumerable getters in their old place; the snapshot carries their values', () => {
@@ -89,11 +89,11 @@ test('state.score is the pad of this device\'s court', () => {
   ksmSetCurrentCourt('B');
   assert.deepEqual(state.score, empty(), 'Court B has its own pad');
   ksmSetScore({ W: [], R: ['K'], WT: 1, RT: 0 });
-  assert.deepEqual(getState().device.activeScore, { A: { W: ['M'], R: [], WT: 0, RT: 0 }, B: { W: [], R: ['K'], WT: 1, RT: 0 } });
+  assert.deepEqual(getState().device.activeScore, { A: { W: ['M'], R: [], WT: 0, RT: 0 }, B: { W: [], R: ['K'], WT: 1, RT: 0 }, C: empty() });
   ksmSetCurrentCourt('A');
   assert.deepEqual(state.score, { W: ['M'], R: [], WT: 0, RT: 0 });
   ksmResetCourtPads();
-  assert.deepEqual(getState().device.activeScore, { A: empty(), B: empty() });
+  assert.deepEqual(getState().device.activeScore, { A: empty(), B: empty(), C: empty() });
   reset();
 });
 

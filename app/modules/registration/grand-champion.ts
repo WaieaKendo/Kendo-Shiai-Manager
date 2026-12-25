@@ -260,7 +260,7 @@ function ksmDrawGrandChampion(gc?){
   const drawn=generateDivisionState(gc.id);// its queue position starts at 0 with its draw (#15 PR 13a)
   // A court that was on the grand champion stays on it (its new first match); none moves elsewhere. A court with no match of
   // its division (it has only the grand champion, drawn after the courts' first matches were found) goes on to it.
-  const idle=drawn&&ksmGrandChampionPlaceRows(gc.id)?KSMEngine.COURTS.filter(c=>!courts.includes(c)&&!(selectAllMatches(getState())?.[selectCourtState(getState())?.[c]?.division as string]||[]).some(m=>matchBelongsToCourt(m,c))):[];
+  const idle=drawn&&ksmGrandChampionPlaceRows(gc.id)?KSMEngine.activeCourts(getState().tournament.settings).filter(c=>!courts.includes(c)&&!(selectAllMatches(getState())?.[selectCourtState(getState())?.[c]?.division as string]||[]).some(m=>matchBelongsToCourt(m,c))):[];
   ksmResolveCourts([...courts,...idle],c=>findNextForCourt(c,drawn&&courts.some(x=>x===c)?gc.id:null,0));
   if(selectCurrentDivision(getState())===gc.id)ksmShowMatch(0);
   return drawn;
@@ -662,7 +662,7 @@ function ksmGrandChampionRowData(gc?,i?,rows?){
 function ksmGrandChampionSetupData(){
   const rows=ksmGrandChampions();
   return {
-    locked:rows.some(gc=>ksmGrandChampionFixed(gc.id)),readOnly:isReadOnlySession(),
+    locked:rows.some(gc=>ksmGrandChampionFixed(gc.id)),readOnly:isReadOnlySession(),...(KSMEngine.activeCourts(getState().tournament.settings).length>2?{thirdCourt:KSMEngine.courtName(KSMEngine.CENTER_COURT,getState().tournament.settings)}:{}),
     divisions:ksmIndividualDivisions().map(d=>({key:String(d),name:String(d)})),
     rows:rows.map((gc,i)=>ksmGrandChampionRowData(gc,i,rows)),
   };

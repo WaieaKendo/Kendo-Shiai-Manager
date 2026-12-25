@@ -10,6 +10,8 @@
 // (resultCardHtml(), awardsEditorHtml(), completedResultDetailHtml()) is mirrored here: its
 // texts, classes and test IDs (result-card, result-card-title, placement-row, placement-place,
 // placement-name), which tests/golden/results (recorded from it) pin.
+import { CENTER_COURT } from '../../../engine/courts.ts';
+import { courtLabel } from '../../shared/legacy.ts';
 import { type CourtId } from '../../../engine/courts.ts';
 import { bracketView, type BracketInput, type BracketView } from '../../shared/ui/context-model.ts';
 
@@ -132,11 +134,11 @@ export function ordinal(n: number): string {
 export interface CourtTagView { text: string; live: boolean }
 export function courtTag(card: Pick<ResultCardInput, 'courts' | 'nowOn' | 'places'>): CourtTagView | null {
   const now = card.nowOn ?? [], courts = card.courts ?? [], places = card.places ?? {};
-  const list = (cs: string[]) => cs.length > 1 ? `Courts ${cs.slice(0, -1).join(', ')} & ${cs[cs.length - 1]}` : `Court ${cs[0]}`;
+  const list = (cs: string[]) => cs.length > 1 ? (cs.includes(CENTER_COURT) ? cs.map(courtLabel).join(' & ') : `Courts ${cs.slice(0, -1).join(', ')} & ${cs[cs.length - 1]}`) : courtLabel(cs[0] ?? '');
   if (now.length) return { text: `Now on ${list(now)}`, live: true };
   if (!courts.length) return null;
   if (!courts.some(c => places[c])) return { text: list(courts), live: false };
-  return { text: courts.map(c => places[c] ? `Court ${c} · ${ordinal(places[c])}` : `Court ${c}`).join(' · '), live: false };
+  return { text: courts.map(c => places[c] ? `${courtLabel(c)} · ${ordinal(places[c])}` : courtLabel(c)).join(' · '), live: false };
 }
 
 export type ResultCardView = {name?: string; court?: CourtTagView} & (
@@ -232,7 +234,7 @@ export function resultDetailView(detail: ResultDetailInput): ResultDetailView {
   return {
     kind: 'pools',
     pools: detail.pools.map(pool => ({
-      title: pool.court ? `Pool ${pool.label} · Court ${pool.court}` : `Pool ${pool.label}`,
+      title: pool.court ? `Pool ${pool.label} · ${courtLabel(pool.court)}` : `Pool ${pool.label}`,
       tiebreakNote: pool.tiebreakNote || '',
       standings: pool.standings.map((row, i) => ({ rank: String(i + 1), ...row })),
     })),

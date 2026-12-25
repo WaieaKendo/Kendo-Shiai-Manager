@@ -27,7 +27,7 @@ test('pointText: letters with spaces, a dash before the first point (liveScorePo
 
 test('liveCourtView: an idle court has its title, "No active match" and no Next line', () => {
   assert.deepEqual(liveCourtView({ court: 'B', kind: 'idle' }), {
-    testId: 'live-court-B', className: 'live-court-card', title: 'Court B', meta: 'No active match', body: { kind: 'idle' }, next: null,
+    testId: 'live-court-B', className: 'live-court-card', title: 'Court B', court: 'B', meta: 'No active match', body: { kind: 'idle' }, next: null,
   });
 });
 
@@ -85,7 +85,7 @@ test('liveScoresView: a complete division shows its placements (the court\'s div
 test('liveCourtView: a court whose division is complete shows its placements in its card (F16)', () => {
   const view = liveCourtView({ court: 'B', kind: 'complete', division: 'Women', complete: { complete: true, placements: [{ place: '1st', name: 'W 2', tier: 'gold' }] } });
   assert.deepEqual(view, {
-    testId: 'live-court-B', className: 'live-court-card', title: 'Court B', meta: 'Women • Final Results',
+    testId: 'live-court-B', className: 'live-court-card', title: 'Court B', court: 'B', meta: 'Women • Final Results',
     body: { kind: 'complete', complete: { complete: true, rows: [{ place: '1st', name: 'W 2', placeClass: 'gold' }] } }, next: null,
   });
   assert.equal(COMPLETE_LINE, 'Final Results');

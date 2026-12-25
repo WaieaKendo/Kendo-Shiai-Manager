@@ -10,9 +10,21 @@ Individual divisions support:
 
 - `A` — Court A only
 - `B` — Court B only
-- `split` — Split Between Courts
+- `C` — the optional third court, when it is on (below)
+- `split` — Split Between Courts (always Courts A and B)
 
 Split mode requires at least four eligible competitors.
+
+### The optional third court (#119)
+
+Setup → Third court switches it on (`centerCourt`), names it (default "Center Court") and holds its referees,
+red sides and timer. While it is off, nothing offers it and nothing is saved for it. While it is on:
+
+- It is a court like A and B: menus, court screen, TV, stream overlay, Live Scores, Overview and results show it by its name.
+- A division, a team division or a grand champion can be set to it. Split Between Courts (and `Both`) stays Courts A and B.
+- On Overview, "Move to another court" first asks which court. "Move back" returns a match to the court it was drawn on.
+- It cannot be switched off while a division, a grand champion or an unfinished match is on it
+  (`courtStillUsedBy()`). If two devices do both at the same time, it stays on.
 
 ### Pool play
 

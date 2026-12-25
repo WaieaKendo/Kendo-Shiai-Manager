@@ -52,6 +52,7 @@ export const SETUP_KEYS = [
   'teamAwardMode', 'exhibitionEnabled', 'court1Refs', 'court2Refs', 'court1RedSide', 'court2RedSide', 'timeRegular',
   'timeQuarterfinal', 'timeSemifinal', 'timeFinal', 'timeTeam', 'timeEncho', 'court1TimerSound', 'court2TimerSound',
   'court1TimerEnabled', 'court2TimerEnabled', 'court1TvRedSide', 'court2TvRedSide',
+  'centerCourt', 'court3Name', 'court3Refs', 'court3RedSide', 'court3TvRedSide', 'court3TimerSound', 'court3TimerEnabled',
 ] as const;
 
 export type SetupKey = typeof SETUP_KEYS[number];
@@ -65,12 +66,14 @@ export const SETUP_SELECT_OPTIONS: Readonly<Partial<Record<SetupKey, readonly st
   teamEnabled: ['Enabled', 'Disabled'],
   teamFormat: ['3-Person Team', '5-Person Team', 'Kachinuki'],
   teamTournamentFormat: ['Single Elimination', 'Round Robin'],
-  teamCourt: ['A', 'B', 'Both'],
+  teamCourt: ['A', 'B', 'C', 'Both'],
   teamAwardMode: ['top1', 'top2', 'dual3'],
   exhibitionEnabled: ['Disabled', 'Enabled'],
   court1RedSide: SIDES, court2RedSide: SIDES, court1TvRedSide: SIDES, court2TvRedSide: SIDES,
   court1TimerSound: ['whistle01', 'whistle02'], court2TimerSound: ['whistle01', 'whistle02'],
   court1TimerEnabled: ['On', 'Off'], court2TimerEnabled: ['On', 'Off'],
+  centerCourt: ['Disabled', 'Enabled'], court3RedSide: SIDES, court3TvRedSide: SIDES,
+  court3TimerSound: ['whistle01', 'whistle02'], court3TimerEnabled: ['On', 'Off'],
 };
 
 /** Whether `key` is a Setup field. */
@@ -99,7 +102,7 @@ export function normalizeSetupValue(key: SetupKey, value: unknown): string {
   const options = SETUP_SELECT_OPTIONS[key];
   if (options) { const v = String(value); return options.includes(v) ? v : ''; }
   const v = value === null ? '' : String(value);
-  if (key === 'court1Refs' || key === 'court2Refs') return v.replace(/\r\n?/g, '\n');
+  if (key === 'court1Refs' || key === 'court2Refs' || key === 'court3Refs') return v.replace(/\r\n?/g, '\n');
   if (key === 'tDate') return v === '' || validDate(v) ? v : '';
   if (key === 'tCourts') return v === '' || (/^-?(\d+(\.\d+)?|\.\d+)([eE][-+]?\d+)?$/.test(v) && Number.isFinite(Number(v))) ? v : '';
   return v.replace(/[\r\n]/g, '');

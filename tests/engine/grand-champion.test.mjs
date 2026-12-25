@@ -458,7 +458,8 @@ test('#208: split is for a bracket of four or more divisions; else the choice is
   assert.equal(grandChampionCourt(gc({ court: 'B' })), 'B');
   assert.equal(grandChampionSetupError(split(4), divisions(4)), null);
   assert.equal(grandChampionSetupError(split(3), divisions(3)), null);
-  assert.match(grandChampionSetupError(gc({ court: 'C' }), ['Open', 'Women']), /Choose Court A/);
+  assert.match(grandChampionSetupError(gc({ court: 'D' }), ['Open', 'Women']), /Choose a court/);
+  assert.equal(grandChampionSetupError(gc({ court: 'C' }), ['Open', 'Women']), null, 'the third court (#119)');
 });
 
 test('#208: a split draw puts half of the bracket on each court and the Final on the chosen one, also after its sync', () => {

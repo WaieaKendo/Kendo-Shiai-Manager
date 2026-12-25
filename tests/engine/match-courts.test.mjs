@@ -83,7 +83,7 @@ test('the node rule, the split presentation and the load\'s clean-up', () => {
   const one = moved(elim(), 'elim:SF2', 'B');
   assert.equal(splitByMoves(one.matchCourts, 'Open', one.allMatches.Open), true);
   assert.equal(splitByMoves(undefined, 'Open', one.allMatches.Open), false);
-  assert.deepEqual(sanitizedMatchCourts({ Open: { a: 'B', b: 'C', c: 1 }, X: 'B', Y: [] }), { Open: { a: 'B' } });
+  assert.deepEqual(sanitizedMatchCourts({ Open: { a: 'B', b: 'D', c: 1, d: 'C' }, X: 'B', Y: [] }), { Open: { a: 'B', d: 'C' } });
   for (const bad of [null, 'x', 3, ['A']]) assert.equal(sanitizedMatchCourts(bad), undefined);
 });
 

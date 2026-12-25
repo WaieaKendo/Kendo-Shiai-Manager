@@ -9,6 +9,7 @@
 // labels) is one text node here too. No colors or images of its own: the TV CSS (theme tokens
 // and the fixed red/white side colors); the Final Results are the court screen's
 // division-complete panel.
+import { courtLabel } from '../../shared/legacy.ts';
 import { TieFlashBanner, useCourtClockStopped } from '../tie-flash/TieFlash.tsx';
 import { useEffect, useSyncExternalStore } from 'react';
 import { DivisionCompletePanel } from '../../shared/ui/CourtComplete.tsx';
@@ -205,7 +206,7 @@ function Footer({ footer }: { footer: TvFooterView }) {
 /** The contents of #tvLive. */
 export function Tv() {
   const view = tvView(useSyncExternalStore(subscribe, snapshot, snapshot));
-  const clockStopped = useCourtClockStopped(view.kind === 'empty' ? '' : view.header.court.replace('Court ', ''));
+  const clockStopped = useCourtClockStopped(view.kind === 'empty' ? '' : view.header.courtId);
   // The border belongs to the screen, not the scaled 1920×1080 canvas, so it is a body class.
   useEffect(() => {
     document.body.classList.toggle('ksm-clock-stopped', clockStopped);
@@ -221,7 +222,7 @@ export function Tv() {
       </div>
       <Body body={view.body} />
       <Footer footer={view.footer} />
-      <TieFlashBanner court={view.header.court.replace('Court ', '')} />
+      <TieFlashBanner court={view.header.courtId} />
     </div>
   );
 }

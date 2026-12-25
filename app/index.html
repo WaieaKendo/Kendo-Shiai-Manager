@@ -188,6 +188,7 @@
             <select id="customDivCourt" data-testid="custom-division-court">
               <option value="A">Court A</option>
               <option value="B">Court B</option>
+              <option value="C" data-third-court hidden disabled>Center Court</option>
               <option value="split">Split Between Courts</option>
             </select>
             <button class="primary" disabled onclick="addCustomDivision()" data-testid="custom-division-add">Add division</button>
@@ -243,6 +244,7 @@
             <select id="teamCourt" onchange="saveSetup()" data-testid="team-court">
               <option>A</option>
               <option>B</option>
+              <option value="C" data-third-court hidden disabled>Center Court</option>
               <option selected>Both</option>
             </select>
           </div>
@@ -309,6 +311,20 @@
             <label for="court2TvRedSide">Court B — TV: Red side (as seen by the audience)</label>
             <select id="court2TvRedSide" onchange="saveSetup();applyCourtSides();renderAll()" data-testid="setup-tv-red-side-b"><option value="right">Red on the right</option><option value="left">Red on the left</option></select>
           </div>
+        </div>
+      </section>
+
+      <section class="setup-panel setup-panel-wide" data-testid="setup-center-court">
+        <div class="setup-panel-head"><h2>Third court</h2></div>
+        <p class="setup-helper">Optional. Any division can be played on it, and staff can move matches to it from Overview. "Split Between Courts" still means Court A and Court B.</p>
+        <div class="setup-form-grid">
+          <div class="field"><label for="centerCourt">Third court</label><select id="centerCourt" onchange="ksmSaveCenterCourt()" data-testid="setup-centerCourt"><option value="Disabled" selected>Off</option><option value="Enabled">On</option></select></div>
+          <div class="field"><label for="court3Name">Name</label><input id="court3Name" value="" maxlength="24" placeholder="Center Court" onchange="ksmSaveCenterCourt()" data-testid="setup-court3Name"></div>
+          <div class="field"><label for="court3Refs">Referees</label><textarea id="court3Refs" rows="4" placeholder="Names only"></textarea></div>
+          <div class="field"><label for="court3RedSide">Red side (as seen from the scoring table)</label><select id="court3RedSide" onchange="saveSetup();applyCourtSides();renderAll()" data-testid="setup-red-side-c"><option value="right">Red on the right</option><option value="left">Red on the left</option></select></div>
+          <div class="field"><label for="court3TvRedSide">TV: Red side (as seen by the audience)</label><select id="court3TvRedSide" onchange="saveSetup();applyCourtSides();renderAll()" data-testid="setup-tv-red-side-c"><option value="right">Red on the right</option><option value="left">Red on the left</option></select></div>
+          <div class="field"><label for="court3TimerSound">Time-up sound</label><select id="court3TimerSound" onchange="ksmSaveTimerSettings()" data-testid="setup-court3TimerSound"><option value="whistle01" selected>Whistle 1</option><option value="whistle02">Whistle 2</option></select></div>
+          <div class="field"><label for="court3TimerEnabled">Match timer</label><select id="court3TimerEnabled" onchange="ksmSaveTimerSettings()" data-testid="setup-court3TimerEnabled"><option value="On" selected>On</option><option value="Off">Off</option></select></div>
         </div>
       </section>
 

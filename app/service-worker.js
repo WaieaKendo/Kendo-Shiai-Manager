@@ -12,7 +12,7 @@ const APP_SHELL = [
 // Path URLs (M.9, the scheme in app/engine/routes.ts): the app answers /, /index.html and every
 // /t/... path (/t/<id>, /t/<id>/court/a, /t/<id>/tv/b, ...) except the stream overlay's
 // /t/<id>/overlay[/a|b]. tests/engine/routes.test.mjs checks this rule against servesAppShell().
-const OVERLAY_PATH = /^\/t\/([^/]+)\/overlay(?:\/[ab])?\/?$/i;
+const OVERLAY_PATH = /^\/t\/([^/]+)\/overlay(?:\/[abc])?\/?$/i;
 function isOverlayPath(pathname) {
   const match = OVERLAY_PATH.exec(pathname);
   if (!match) return false;
@@ -24,7 +24,7 @@ const RESERVED_SLUGS = ['api', 't', 'print', 'privacy', 'overlay', 'assets', 'ic
 function servesAppShell(pathname) {
   if (pathname === '/' || pathname === '/index.html') return true;
   if (pathname === '/t' || pathname.startsWith('/t/')) return !isOverlayPath(pathname);
-  const match=pathname.match(/^\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:\/(live|overview|results|brackets|setup|registration|pools|court|tv)(?:\/([ab]))?)?\/?$/i);
+  const match=pathname.match(/^\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:\/(live|overview|results|brackets|setup|registration|pools|court|tv)(?:\/([abc]))?)?\/?$/i);
   if (!match || match[1].length>80 || match[1]!==match[1].toLowerCase() || RESERVED_SLUGS.includes(match[1])) return false;
   return !(!['court','tv'].includes(match[2]?.toLowerCase()) && match[3]);
 }

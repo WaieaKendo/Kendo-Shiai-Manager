@@ -27,8 +27,8 @@ test('two slices, tournament (its version and the Setup settings) and device (it
       courtActionHistory: { A: [], B: [] }, courtRedoHistory: { A: [], B: [] },
       // The bouts (PR 13c-2): none drawn.
       allMatches: {} },
-    device: { sliceVersion: DEVICE_SLICE_VERSION, regMode: 'individual', poolViewDivision: 'Women’s Open', currentCourt: 'A', publicCourt: 'A', currentDivision: 'Women’s Open', localCourtDivision: { A: null, B: null },
-      currentMatchIndex: 0, activeScore: { A: { W: [], R: [], WT: 0, RT: 0 }, B: { W: [], R: [], WT: 0, RT: 0 } } },
+    device: { sliceVersion: DEVICE_SLICE_VERSION, regMode: 'individual', poolViewDivision: 'Women’s Open', currentCourt: 'A', publicCourt: 'A', currentDivision: 'Women’s Open', localCourtDivision: { A: null, B: null, C: null },
+      currentMatchIndex: 0, activeScore: { A: { W: [], R: [], WT: 0, RT: 0 }, B: { W: [], R: [], WT: 0, RT: 0 }, C: { W: [], R: [], WT: 0, RT: 0 } } },
   });
   assert.deepEqual(Object.keys(rootReducer(undefined, { type: '@@init' })), ['tournament', 'device']);
 });
@@ -87,7 +87,7 @@ test('actionMeta: who / when / device / court, all plain JSON', () => {
 test('metaCourt', () => {
   assert.equal(metaCourt('A'), 'A');
   assert.equal(metaCourt('b'), 'B');
-  for (const v of ['C', '', null, undefined, 1, {}]) assert.equal(metaCourt(v), null);
+  for (const v of ['D', '', null, undefined, 1, {}]) assert.equal(metaCourt(v), null);
 });
 
 test('withMeta() as a slice prepare callback: the action carries payload and meta and passes the checks', () => {
