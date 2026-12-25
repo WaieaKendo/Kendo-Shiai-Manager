@@ -182,7 +182,7 @@ export function applyTeamDrawUpdate(div:string,id:string){
 }
 export function regenerateSingleDivision(div?,keepPools?:readonly import('../../engine/pools.ts').BuiltPool<any>[],keepPlaces?:{places:readonly any[],courts:Record<string,string>},redraw?:boolean){
   if(!['ready','new'].includes(divisionRegenerationStatus(div))){alert('This division cannot be regenerated after matches have started.');return}
-  let validation=validateTournament({division:div});if(!validation.valid){closeManagementModal('regenerateModal');showValidationDialog(validation,()=>{});return}
+  let validation=validateTournament({division:div,keepsDraw:!!(keepPools||keepPlaces)});if(!validation.valid){closeManagementModal('regenerateModal');showValidationDialog(validation,()=>{});return}
   let snapshot=JSON.parse(JSON.stringify({pools:selectPools(getState())[div],teamPools:selectTeamPools(getState())[div],allMatches:selectAllMatches(getState())[div],teamBracketNodes:selectTeamBracketNodes(getState())[div],singleElimNodes:selectSingleElimNodes(getState())[div],singleElimComps:selectSingleElimComps(getState())?.[div],teamElimTeams:selectTeamElimTeams(getState())?.[div],brackets:selectBrackets(getState())[div],championshipNodes:selectChampionshipNodes(getState())?.[div],byeWinners:selectByeWinners(getState())?.[div],currentByDivision:selectCurrentByDivision(getState())[div]}));
   // The managementRevision bump goes with the new draw (one tournament/divisionRegenerated); a failure before the
   // court pointers were re-resolved puts the old revision back with the old draw, as the bump came after them.

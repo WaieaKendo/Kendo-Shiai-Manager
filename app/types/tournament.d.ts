@@ -32,6 +32,8 @@ interface Competitor {
   division: string;
   /** '' or a number as text ('1' = top seed). */
   seed: string;
+  /** The place given on a paper draw (#118): a bracket line ('5') or a pool and letter ('A-a'). Absent or '': KSM places the player. */
+  draw?: string;
   status: EntryStatus;
 }
 

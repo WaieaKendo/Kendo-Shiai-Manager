@@ -8,6 +8,8 @@ export {
 export type { PoolEntrant, SlottedPlayer, BuiltPool, PoolMatch, PoolNoShowMatch } from './pools.ts';
 export { readSettings, DEFAULT_SETTINGS, SETUP_KEYS, SETUP_SELECT_OPTIONS, isSetupKey, normalizeSetup, normalizeSetupValue } from './settings.ts';
 export { statusCycle, validationIssue } from './registration.ts';
+export { parseDraw, bracketLines, planDrawPositions } from './draw-positions.ts';
+export type { DrawPlan, DrawPosition, DrawRow } from './draw-positions.ts';
 export {
   isTeamMatch, teamPositionOrder, individualMatchReady, waitsForPlayers, CLAIM_HELD_MS, isIndividualPoolTiebreakMatch, directorMatchLabel,
   matchBelongsToCourtInState,

@@ -60,13 +60,15 @@ export function ksmRegistrationData(): PlayersInput {
   const htmlText = legacy('ksmHtmlText');
   const bind = legacy('ksmBindRegistrationRow');
   const divisions = orderedDivisions(state.divisions, state.divisionOrder); // the running order (#200)
+  const draws = state.competitors.some(c => c.draw); // #118: the Draw column, once a player has one
   const f = (legacyInput('regFilter')?.value || '').toLowerCase();
   const rows = state.competitors.map((c, i) => ({ ...c, i })).filter(c => !f || [c.name, c.dojo, c.division, c.status, ksmStatusLabel(c.status)].join(' ').toLowerCase().includes(f));
   return {
     divisions: divisions.map(htmlText),
+    ...(draws ? { draws: true as const } : {}),
     rows: rows.map(c => bind(state.competitors[c.i]!, {
       index: c.i,
-      name: htmlText(c.name), dojo: htmlText(c.dojo), seed: htmlText(c.seed),
+      name: htmlText(c.name), dojo: htmlText(c.dojo), seed: htmlText(c.seed), ...(draws ? { draw: htmlText(c.draw) } : {}),
       // The class printed as `status ${c.status}` (not escaped; see F19) and the status as compared.
       status: String(c.status).replace(/\r\n?/g, '\n'),
       checked: c.status === 'Checked', noShow: c.status === 'NoShow',

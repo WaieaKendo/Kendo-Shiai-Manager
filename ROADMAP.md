@@ -24,7 +24,6 @@ Release 4.1.0 before the spring tournament.
 
 - #9 Login and security
 - #15 Store, commands and stable IDs
-- #118 Match a paper draw (done: Edit Bracket swaps players by hand; left: draw positions in Import CSV, after #210. The round robin final of 3 pool winners moves to 4.2 with #62)
 
 ## Not yet scheduled
 
@@ -36,6 +35,7 @@ Release 4.1.0 before the spring tournament.
 
 ## Done
 
+- [x] #118 Match a paper draw: Edit Bracket and the Draw column of Import CSV (the round robin final of 3 pool winners moves to 4.2 with #62)
 - [x] #210 Grand champion: show it early and start ready bouts
 - [x] #182 Replay real days as end-to-end tests
 - [x] #215 Two devices on one court (merge guard, per-match Undo, one scorer per match, bracket checks)
