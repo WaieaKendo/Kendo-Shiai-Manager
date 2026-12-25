@@ -655,14 +655,14 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
       such a place when both copies have the same results and stand-in for its division (`ksmKeepDecidedPlaces()`), so the
       saved copy, and with it the TV, has the match and the right pointer.
       **An earlier match ready meanwhile**: places fill one by one, so a match before the court's open one can become ready.
-      The court stays on its open match, as with a moved match (#13): `keepOpenMatch()` and `matchesAfter()` take the
-      draw's entrants, and the earlier match comes next. Ordinary brackets and pools still go to their first ready match.
+      The court stays on its open match and the earlier match comes next, as in every division (#302:
+      `keepOpenMatch()`). Only such a draw, or a moved match that is first, also puts a half-played match before a first one.
       **Moved off its match**: a court whose open match loses a player shows its next ready one. That move is not saved, so
       the shared pointer still names the match it left. When that match is ready again, the court stays where it is if the
       pointer is the one in the copy this device last loaded (`courtPointerUnmoved()`: no other device moved the court), in a
       load and in a save conflict; a pointer another device moved is followed, as before. The court's scorekeeper device then
-      saves its place once, so the TV, the overlay, Overview and a second device on the court show the same match. Only
-      within one draw with "Winner of" places: a court that left for another division stays there, and the other
+      saves its place once, so the TV, the overlay, Overview and a second device on the court show the same match. The same
+      in every division (#302), only within one: a court that left for another division stays there, and the other
       screens follow at its next save.
       **In a save conflict (#210)**: before this device's actions are replayed, a place the server copy has empty and this
       device has filled gets this device's player, in the place and its bouts, when both copies have the same places and
@@ -1160,13 +1160,15 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
       with the tournament. What a device has seen is in `localStorage` (`ksm.movedSeen.v1:<tournament>:<court>`), a tab's own
       moves in `sessionStorage` (`ksm.ownMoves.v1:<tournament>`). It never switches the court's screen.
       A list the browser refuses to keep lasts as long as the page (`storeList()`).
-    - A move never changes the match a court has open. Every path that puts a court on its division's first ready match (a
-      load or update, a court opened, a division picked, a No Show, a rebase) goes through `KSMEngine.keepOpenMatch()`
-      (`ksmKeepOpenMatch()` on the live state): when that first match is there by a move, back included, the court stays on
-      its open match while that is ready and on this court. Without moves it returns the first match, as before. A team
-      pairing counts as one match: Next Match takes the first ready one, but goes on with the pairing it is in before a
-      match that is first because of a move. What comes after the open match on a screen is `matchesAfter()`, which
-      puts a moved match ahead of it first.
+    - **A court stays on its open match (#302)**, in every division, when an earlier one is moved there, becomes ready or is
+      reopened. Every path that puts a court on its division's first ready match (a load or update, a court opened, a No
+      Show, a rebase) goes through `KSMEngine.keepOpenMatch()` (`ksmKeepOpenMatch()` on the live state): the court stays on
+      its open match, with or without a point, while that is ready, on this court and between the same players (a team
+      pairing: the same teams), as a bracket drawn again reuses the ids. A team pairing counts as one match: Next Match
+      takes the first ready one, but goes on with the pairing it is in first. What comes after the open match on a screen is
+      `matchesAfter()`: a ready match ahead of it comes first. A division picked again after another one starts at its first
+      ready match. So does a division drawn again: its own device passes no open match (`setActiveDivision()`), and
+      `replayStructuralEdit()` takes the court's place from the device that drew it.
     - A refused move is told once to the tab that made it: by the rebase of its own save (`noteMergeConflicts()` with
       `ksmTakeRefusedMoves()`; not when the conflicts name "Match court"), else by the update that shows it (`ksmMovesAfterLoad()`).
     - Undo/Redo puts bouts back with the court they were recorded with; the entry's batch then writes the moved court on

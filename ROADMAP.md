@@ -14,7 +14,7 @@ Release 4.1.0 before the spring tournament.
 ## Next, in order
 
 1. #91 Rename the production Worker. Needs a backup first.
-2. #302, #305, #304 and #307 Score bugs: a court that jumps to another match, points for the wrong player or lost after a reconnect, a blank Grand Champion.
+2. #305, #304 and #307 Score bugs: points for the wrong player or lost after a reconnect, a blank Grand Champion.
 3. #208 Grand champion split across both courts. Needs #13.
 4. #119 Center court for finals. Needs #13.
 5. #218 Bracket tree view (one layout shared with #217 and #63)
@@ -36,6 +36,7 @@ Release 4.1.0 before the spring tournament.
 
 ## Done
 
+- [x] #302 A court stays on its open match when an earlier one becomes ready
 - [x] #210 Grand champion: show it early and start ready bouts
 - [x] #182 Replay real days as end-to-end tests
 - [x] #215 Two devices on one court (merge guard, per-match Undo, one scorer per match, bracket checks)
