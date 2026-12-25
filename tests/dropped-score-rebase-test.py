@@ -629,7 +629,7 @@ def in_progress(kind):
         c.play('W', finish=0)
         base = c.app.payload()
         server = c.server(base, lambda: c.play('W', finish=0, court='B'))
-        c.page.evaluate("()=>{KSMTest.prepareCourt('A');KSMTest.app.point('W','K');nextMatch()}")
+        c.page.evaluate("()=>{KSMTest.prepareCourt('A');KSMTest.app.point('W','K');KSMTest.app.nextMatch()}")
         for _ in range(45):
             c.play('W')
         mine = c.state()
