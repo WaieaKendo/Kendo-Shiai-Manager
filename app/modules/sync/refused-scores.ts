@@ -62,7 +62,7 @@ const ksmMatchIn=(st,{div,id}:{div:string;id:string})=>(st?.allMatches?.[div]||[
  * The scores refused for what the server copy has on the match itself: another device holds it, or finished it with another
  * result. The first saved result stands, but not over a result this device had and changed on purpose: its first action here
  * started from that result, or the copy it last loaded (`baseState`) has it, so the match was reopened here. Without that
- * copy (a reload), a match that was ever reopened counts as one.
+ * copy (a reload), a match that was ever reopened counts as one. With other names on the match there, the notice says the players changed.
  */
 export function ksmRefusedByServer(pending:PendingScore[],serverState,baseState):RefusedScores{
   const out:RefusedScores=new Map();
@@ -70,13 +70,13 @@ export function ksmRefusedByServer(pending:PendingScore[],serverState,baseState)
     const there=ksmMatchIn(serverState,b);if(!there)return;
     const sides=KSMEngine.boutSides,same=JSON.stringify(sides(there))===JSON.stringify(sides(b.here)),won=KSMEngine.winningSide;
     if(claimHeldByOther(there)){out.set(ksmScoreKey(b),{...b,why:same?'held':'changed'});return}
-    // With other players there, the bracket decides (ksmStrayScores()).
-    if(!there.done||!same||(b.here.done&&won(b.here)===won(there)))return;
+    // The same side won on both: the bracket decides whether it is the same player (ksmStrayScores()).
+    if(!there.done||(b.here.done&&won(b.here)===won(there)))return;
     const base=baseState&&ksmMatchIn(baseState,b);
     if((b.done&&(!b.winner||b.winner===KSMEngine.winnerOf(there)))||(baseState?base?.done&&won(base)===won(there):b.here.winner===''))return;
     // A grand champion's walkover there is a player who withdrew (Setup), not a match someone scored.
     const points=[...(there.wp||[]),...(there.rp||[])],withdrawn=KSMEngine.isGrandChampionId(b.div)&&points.length>0&&points.every(p=>p==='F');
-    out.set(ksmScoreKey(b),{...b,why:withdrawn?'changed':'finished'});
+    out.set(ksmScoreKey(b),{...b,why:withdrawn||!same?'changed':'finished'});
   });
   return out;
 }

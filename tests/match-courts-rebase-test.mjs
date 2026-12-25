@@ -251,6 +251,11 @@ run('14 finished on both', () => {
   // The same score on both: nothing was replaced, the server's court stays.
   r = rebase(playSF2({ wp: ['M', 'K'], done: true }), there({ wp: ['M', 'K'] }));
   check(court(r, 'Open', 'SF2') === 'B' && entry(r, 'Open', 'SF2') === 'B', `14 same score: the server's court (${court(r, 'Open', 'SF2')}, ${json(r.matchCourts)})`);
+  // Finished there and a name corrected there too: still the first saved result.
+  const corrected = there({ rp: ['D'], white: 'o3 corrected' });
+  corrected.state.singleElimComps.Open[2].name = 'o3 corrected';
+  r = rebase(playSF2({ wp: ['M', 'K'], done: true }), corrected);
+  check(json([r.allMatches.Open[1].wp, r.allMatches.Open[1].rp]) === '[[],["D"]]' && toasts.length === 1, `14 name corrected there: the server's score (${json(r.allMatches.Open[1])}, ${json(toasts)})`);
   // Moved here and finished; finished there where it was.
   r = rebase(playSF2({ wp: ['M', 'K'], done: true }, move(tournament(), 'Open', 'SF2', 'B')), there({ rp: ['D'] }, tournament()));
   check(json(r.allMatches.Open[1].rp) === '["D"]' && court(r, 'Open', 'SF2') === 'A' && entry(r, 'Open', 'SF2') === undefined && toasts.length === 1 && toasts[0].startsWith(FINISHED) && noticed(), `14 moved here: the server's court (${court(r, 'Open', 'SF2')}, ${json(r.matchCourts)}, ${json(toasts)})`);
