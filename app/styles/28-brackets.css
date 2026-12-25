@@ -68,7 +68,7 @@ button.tree-name:focus-visible{outline:3px solid var(--ksm-gold);outline-offset:
 .tree-champion b{display:block;overflow:hidden;font-size:17px;line-height:1.3;text-overflow:ellipsis;white-space:nowrap}
 .tree-arrows{position:sticky;z-index:5;bottom:-22px;display:grid;grid-template-columns:56px minmax(0,1fr) 56px;align-items:center;margin:12px -22px 0;padding:8px 12px;border-top:1px solid var(--ksm-line);background:var(--ksm-paper);text-align:center}
 .tree-arrows button{display:grid;place-items:center;min-width:0;height:52px;margin:0;padding:0;border:0;border-radius:14px;background:var(--ksm-navy);color:var(--ksm-paper);box-shadow:none}
-.tree-arrows button:disabled{opacity:.3}
+.tree-arrows button[aria-disabled="true"]{opacity:.3}
 .tree-arrows b{display:block;color:var(--ksm-navy);font-size:17px;font-weight:850}
 .tree-arrows small{color:var(--muted);font-size:13px;font-weight:650}
 .bracket-tree~.context-box{margin-top:22px}

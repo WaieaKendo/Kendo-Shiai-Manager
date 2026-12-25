@@ -209,15 +209,16 @@ let showList = false; // the last choice, for the next bracket opened on this pa
 function ResultTree({ tree, detail }: { tree: TreeInput; detail: ResultDetailView }) {
   const [list, setList] = useState(showList);
   const choose = (next: boolean) => { showList = next; setList(next); };
+  const listButton = useRef<HTMLButtonElement>(null);
   const staff = tree.rounds.some(r => r.matches.some(m => m.reopen));
   return (
     <>
       <div className="bracket-view-choice" role="group" aria-label="Show as">
         <button type="button" aria-pressed={!list} data-testid="bracket-view-tree" onClick={() => choose(false)}>Bracket</button>
-        <button type="button" aria-pressed={list} data-testid="bracket-view-list" onClick={() => choose(true)}>List</button>
+        <button ref={listButton} type="button" aria-pressed={list} data-testid="bracket-view-list" onClick={() => choose(true)}>List</button>
       </div>
       {list ? <ResultDetail detail={detail} /> : <>
-        <BracketTree tree={tree} onList={() => choose(true)} />
+        <BracketTree tree={tree} onList={() => { choose(true); listButton.current?.focus(); }} />
         {staff && <p className="small tree-staff-note">To reopen a finished match, choose List.</p>}
         {detail.kind === 'pools' && <PoolResults pools={detail.pools} />}
       </>}

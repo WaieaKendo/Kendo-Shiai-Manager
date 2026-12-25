@@ -85,6 +85,19 @@ test('a bye goes on without a match', () => {
   assert.deepEqual(Object.keys(path.won), ['QF1', 'SF1']);
 });
 
+test('empty places: the other entrant goes on, and a match with nobody in it does not hold the bracket open', () => {
+  const bye = { name: 'Bye', points: [], known: false, bye: true }, tree = bracket(4);
+  const [sf1, sf2] = tree.rounds[0].matches, final = tree.rounds[1].matches[0];
+  sf1.white = bye;
+  final.red = { ...final.red, name: sf1.red.name, known: true };
+  assert.equal(treePath(tree, { match: 'SF1', side: 'red' }, court).status, 'Next: Final, Court A');
+  sf2.red = sf2.white = bye;
+  final.white = { ...bye, from: 'SF2' };
+  assert.equal(openingRound(tree), 1);
+  assert.equal(treePath(tree, { match: 'SF1', side: 'red' }, court).status, 'Champion');
+  assert.equal(treeLayout(tree).champion.name, sf1.red.name);
+});
+
 test('titles of matches', () => {
   assert.equal(matchTitle('Round of 16', { label: 'R16-3' }), 'Round of 16, match 3');
   assert.equal(matchTitle('Final', { label: 'Final' }), 'Final');

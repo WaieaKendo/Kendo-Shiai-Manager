@@ -35,7 +35,7 @@ const parentOf = (tree: TreeInput, id: string) => matchesOf(tree).find(m => m.re
 
 /** The side that goes on from a match: its winner, or the only side when the other is a bye. */
 function goesOn(m: TreeMatchInput): TreeSide | undefined {
-  return m.red.bye ? 'white' : m.white.bye ? 'red' : m.winner;
+  return m.red.bye && m.white.bye ? undefined : m.red.bye ? 'white' : m.white.bye ? 'red' : m.winner;
 }
 
 // ------------------------------------------------------------------------------ path
@@ -148,9 +148,10 @@ export function treeLayout(tree: TreeInput, base = 0): TreeLayout {
   let height = Math.max(...Object.values(at).map(p => p.y)) + CARD;
   const last = tree.rounds.at(-1)?.matches ?? [], final = last.length === 1 ? last[0] : undefined;
   let champion: TreeLayout['champion'] = null;
-  if (final?.winner) {
+  const first = final && goesOn(final);
+  if (final && first && final[first].known) {
     const f = at[final.id]!, above = f.y - CHAMPION - 12;
-    champion = { col: f.col, y: above >= 0 ? above : f.y + CARD + 12, name: final[final.winner].name };
+    champion = { col: f.col, y: above >= 0 ? above : f.y + CARD + 12, name: final[first].name };
     height = Math.max(height, champion.y + CHAMPION);
   }
   return { height, at, champion };
@@ -175,6 +176,6 @@ export function treeShift(fit: TreeFit, at: number, width: number): number {
 /** The round to open on: the one being played, or the first with a match to come; the last when all are done. */
 export function openingRound(tree: TreeInput): number {
   const live = tree.rounds.findIndex(r => r.matches.some(m => m.live));
-  const open = live >= 0 ? live : tree.rounds.findIndex(r => r.matches.some(m => !goesOn(m)));
+  const open = live >= 0 ? live : tree.rounds.findIndex(r => r.matches.some(m => !goesOn(m) && !(m.red.bye && m.white.bye)));
   return open >= 0 ? open : tree.rounds.length - 1;
 }

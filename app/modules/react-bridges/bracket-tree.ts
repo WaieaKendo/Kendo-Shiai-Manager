@@ -29,6 +29,15 @@ export function ksmBracketTree(div:string):TreeInput|null{
   const rounds:any[]=list.kind==='cards'?(list as any).cards:list.kind==='team-bracket'?(list as any).rounds:[];
   const matchOf=(node:any)=>all.find(m=>kind==='elim'?m.singleElim&&m.elimNodeId===node.id:kind==='team'?m.teamNodeId===node.id:m.championship&&m.champNodeId===node.id);
   const places:any[]=kind==='elim'?selectSingleElimComps(s)?.[div]||[]:kind==='team'?teamBracketPlaces(div):[];
+  // An empty place (a player removed after the draw, a No Show) is a bye, as when the winners are advanced (syncIndividualSingleElim).
+  const pending=(source:any)=>!!source?.team&&KSMEngine.isPendingPlace(places[source.team-1]);
+  const played=(node:any)=>all.some(m=>m.done&&(m.elimNodeId||m.teamNodeId||m.champNodeId)===node.id);
+  const empty=(source:any):boolean=>{
+    if(!source)return true;
+    if(source.team)return !pending(source)&&!(places[source.team-1]?.team||places[source.team-1]?.name);
+    const from=source.ref&&nodes.find(n=>n.id===source.ref);
+    return !!from&&!from.winner&&!played(from)&&empty(from.left)&&empty(from.right);
+  };
   const live=new Set<string>();
   KSMEngine.activeCourts(s.tournament?.settings as any).forEach(court=>{
     const now=courtSummaryFor(court),m:any=now.current;
@@ -47,18 +56,18 @@ export function ksmBracketTree(div:string):TreeInput|null{
     if(kind==='champ')own.sort((a,b)=>a.slot-b.slot);
     if(own.length!==rows.length)return null; // not the bracket the list shows: the list alone
     out.rounds.push({round,matches:own.map((node,i):TreeMatchInput=>{
-      const row=rows[i],match=matchOf(node);
+      const row=rows[i],match=matchOf(node),open=!played(node);
       const side=(source:any,name:string,points:string[],actual:any):TreeSideInput=>{
-        if(!source)return {name:'Bye',points:[],known:false,bye:true};
+        if(!source||(open&&empty(source)))return {name:'Bye',points:[],known:false,bye:true,...(source?.ref?{from:source.ref}:{})};
         const from=source.ref?nodes.find(n=>n.id===source.ref):null;
-        const known=!!(actual||(from?.winner)||(source.team&&(places[source.team-1]?.team||places[source.team-1]?.name)));
+        const known=!!(actual||(from?.winner)||(source.team&&!pending(source)&&(places[source.team-1]?.team||places[source.team-1]?.name)));
         return {name:!known&&from?`Winner ${labelOf(from)}`:name,points:(points||[]).filter(Boolean),known,...(source.ref?{from:source.ref}:{})};
       };
       const on=match?KSMEngine.COURTS.filter(c=>matchBelongsToCourt(match,c)):[ksmNodeCourt(div,kind,node)];
-      const bye=!node.left||!node.right,winner=winnerOfNode(node,match,row);
+      const bye=!node.left||!node.right||(open&&(empty(node.left)||empty(node.right))),winner=winnerOfNode(node,match,row);
       return {id:node.id,label:labelOf(node),
         red:side(node.left,row.red,row.rp,match?.red||match?.teamRed),white:side(node.right,row.white,row.wp,match?.white||match?.teamWhite),
-        ...(winner&&!bye?{winner}:{}),...(!bye&&on.length===1&&on[0]?{court:on[0]}:{}),...(live.has(node.id)?{live:true}:{}),
+        ...(winner&&!bye?{winner}:{}),...(!bye&&on.length===1&&on[0]?{court:on[0]}:{}),...(!bye&&live.has(node.id)?{live:true}:{}),
         ...(row.warning?{warning:row.warning}:{}),...(row.reopen?{reopen:true}:{})};
     })});
   }

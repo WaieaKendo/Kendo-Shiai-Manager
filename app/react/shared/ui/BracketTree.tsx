@@ -31,7 +31,7 @@ const Arrow = ({ back }: { back?: boolean }) => (
 export function BracketTree({ tree, onList }: { tree: TreeInput; onList: () => void }) {
   const view = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
-  const [step, setStep] = useState<number | null>(null);
+  const [step, setStep] = useState(() => openingRound(tree)); // chosen once: results that come in do not move the viewer
   const [who, setWho] = useState<TreeEntrant | null>(null);
   const swipe = useRef({ x: 0, y: 0, moved: false });
   useLayoutEffect(() => {
@@ -44,7 +44,7 @@ export function BracketTree({ tree, onList }: { tree: TreeInput; onList: () => v
   }, []);
 
   const fit = treeFit(tree.rounds.length, width || 1154);
-  const at = Math.min(step ?? openingRound(tree), fit.steps - 1);
+  const at = Math.min(step, fit.steps - 1);
   const go = (to: number) => setStep(Math.max(0, Math.min(fit.steps - 1, to)));
   const layout = treeLayout(tree, Math.max(0, at - 1));
   const path = treePath(tree, who, courtLabel);
@@ -79,7 +79,7 @@ export function BracketTree({ tree, onList }: { tree: TreeInput; onList: () => v
         {path && <button type="button" onClick={() => setWho(null)}>Show everyone</button>}
       </div>
       <div ref={view} className="tree-view" onPointerDown={down} onPointerUp={up}
-        onClickCapture={e => { if (swipe.current.moved) { swipe.current.moved = false; e.stopPropagation(); } }}>
+        onClickCapture={e => { const swiped = swipe.current.moved; swipe.current.moved = false; if (swiped && e.detail) e.stopPropagation(); /* detail 0: the keyboard */ }}>
         <div className="tree-canvas" style={{ width: left(tree.rounds.length) - fit.gap, height: layout.height + 34, transform: `translateX(${treeShift(fit, at, width || 1154)}px)` }}>
           {tree.rounds.map((r, i) => <h3 key={r.round} className="tree-round" style={px(left(i), 0, { width: fit.column })}>{r.round}</h3>)}
           {all.flatMap(m => (['red', 'white'] as const).map(side => {
@@ -117,9 +117,9 @@ export function BracketTree({ tree, onList }: { tree: TreeInput; onList: () => v
       </div>
       {fit.slides && (
         <div className="tree-arrows" data-testid="tree-arrows">
-          <button type="button" aria-label="Previous round" disabled={at === 0} onClick={() => go(at - 1)}><Arrow back /></button>
+          <button type="button" aria-label="Previous round" aria-disabled={at === 0} onClick={() => go(at - 1)}><Arrow back /></button>
           <div aria-live="polite"><b>{shown.length > 1 ? `${shown[0]} to ${shown.at(-1)}` : shown[0]}</b>{shown.length === 1 && <small>Round {at + 1} of {tree.rounds.length}</small>}</div>
-          <button type="button" aria-label="Next round" disabled={at === fit.steps - 1} onClick={() => go(at + 1)}><Arrow /></button>
+          <button type="button" aria-label="Next round" aria-disabled={at === fit.steps - 1} onClick={() => go(at + 1)}><Arrow /></button>
         </div>
       )}
     </div>

@@ -141,6 +141,17 @@ def main():
         geometry(5)
         shot('team')
 
+        # A No Show leaves an empty place: the opponent goes on without a match, and the tree says so.
+        page.evaluate("() => KSMTest.app.applyIndividualNoShow('Six', 'S3')")
+        wait_for_react(page)
+        open_bracket('Six')
+        expect(match('QF3')).to_contain_text('Bye')
+        expect(match('QF3')).not_to_contain_text('S3')
+        expect(match('QF3')).not_to_contain_text('Court')
+        match('QF3').get_by_role('button', name='S6', exact=True).click()
+        expect(follow).to_contain_text('S6 Next: Final, Court B')
+        shot('no-show')
+
         # 6. Pools.
         open_bracket('Pools')
         geometry(7)
@@ -177,6 +188,16 @@ def main():
         page.mouse.move(box['x'] + 260, box['y'] + 64)
         page.mouse.up()
         expect(here).to_have_text('Semifinal')
+        # The first press from the keyboard after a swipe counts; an arrow at its end keeps the focus.
+        arrows.get_by_role('button', name='Next round').press('Enter')
+        expect(here).to_have_text('Final')
+        expect(arrows.get_by_role('button', name='Next round')).to_be_focused()
+        # A result that comes in leaves the viewer on the round they are reading.
+        before = page.evaluate("document.querySelector('#resultsBracketBody').scrollTop")
+        page.evaluate("() => { const a = KSMTest.app; a.point('W', 'M'); a.point('W', 'K'); a.nextMatch(); }")
+        wait_for_react(page)
+        expect(here).to_have_text('Final')
+        assert page.evaluate("document.querySelector('#resultsBracketBody').scrollTop") == before
         over = page.evaluate("[document.documentElement.scrollWidth, document.querySelector('#resultsBracketBody').scrollWidth - document.querySelector('#resultsBracketBody').clientWidth]")
         assert over == [PHONE['width'], 0], over
         open_bracket('Open')
