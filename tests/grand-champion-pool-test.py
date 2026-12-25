@@ -432,13 +432,14 @@ def devices_case(browser, base, problems):
     a.page.evaluate('KSMTest.app.setDraw({generated:false})')
     gc = pool_gc(a, SOURCES)
     a.save_now(); a.wait_idle()
+    decide(a, 'Women'); decide(a, 'Masters'); a.save_now(); a.wait_idle()
+    # An idle court's overlay shows no match (as before): the waiting place is read on the next match, once one can start.
     ctx = browser.new_context(service_workers='block')
     overlay = ctx.new_page()
     overlay.goto(f'{base}/t/{tid}/overlay/b')
     overlay.wait_for_function("()=>(document.querySelector('[data-testid=overlay]')?.textContent||'').includes('Winner of Open')", timeout=8000)
     ctx.close()
 
-    decide(a, 'Women'); decide(a, 'Masters'); a.save_now(); a.wait_idle()
     b = KsmApp.open_device(browser, base, 'B', problems, f'?tournament={tid}')
     b.staff_login(); b.wait_idle(); b.open_court('B')
     opened = on_court(b)  # slots C and B: the second match, while the first waits for Open
