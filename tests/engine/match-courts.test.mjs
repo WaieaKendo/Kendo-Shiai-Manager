@@ -174,7 +174,7 @@ test('keepOpenMatch: the open match, when the one that would replace it is there
   assert.equal(keep(st(list, entries), [third]), 2);
   assert.equal(keep(st(list, entries), [null, undefined, third]), 2);
   assert.equal(keep(st(list, entries), []), 0, 'no open match');
-  assert.equal(keep(st(list, entries), [third], 3), 3, 'nothing ready');
+  assert.equal(keep(st(list.map(m => ({ ...m, done: true })), entries), [third], 3), 3, 'nothing ready');
   assert.equal(keep(st([first, list[1], { ...third, done: true }], entries), [third]), 0, 'finished');
   assert.equal(keep(st([first, list[1], { ...third, court: 'B' }], entries), [third]), 0, 'moved away');
   assert.equal(keep(st([first, list[1], { ...third, wp: ['M'] }], entries), []), 2, 'half played, though the court had left it');

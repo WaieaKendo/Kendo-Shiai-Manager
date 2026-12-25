@@ -720,12 +720,19 @@ for (const [what, wp] of [['with a point', ['M']], ['without a point', []]]) {
   });
 }
 
-run('#302 guard: SF2 finished on this device', () => {
+run('#302 Court A is on SF3 before it hears of the reopen', () => {
   const base = changed(tournament(), s => { s.allMatches.Open[0].done = true; s.courtState.A.index = 1; });
   const local = changed(base, s => { s.allMatches.Open[1].wp = ['M', 'K']; s.allMatches.Open[1].done = true; s.courtState.A.index = 2; });
   const server = changed(base, s => { s.allMatches.Open[0].done = false; });
   const r = rebase(local, server, base);
-  check(r.courtState.A.index === 0, `#302 guard: after it the earlier one is next (${json(r.courtState.A)})`);
+  check(r.courtState.A.index === 2, `#302: Court A stays on the SF3 it has open (${json(r.courtState.A)})`);
+});
+
+run('#302 guard: the open match was finished on the other device', () => {
+  const base = changed(tournament(), s => { s.allMatches.Open[0].done = true; s.courtState.A.index = 1; });
+  const server = changed(base, s => { s.allMatches.Open[0].done = false; Object.assign(s.allMatches.Open[1], { wp: ['M', 'K'], done: true }); });
+  const r = rebase(clone(base), server, base);
+  check(r.courtState.A.index === 0, `#302 guard: the court goes on (${json(r.courtState.A)})`);
 });
 
 if (failed) process.exit(1);
