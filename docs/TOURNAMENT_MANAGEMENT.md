@@ -88,6 +88,8 @@ Each asks first and states how many entries it removes ("Clear all 42 individual
 
 ## Load Tournament File: Replace
 
+Where sign-in is on, only admins can download or load tournament files. Without sign-in, staff can.
+
 When a file is a copy of the open tournament, the Replace question gives both finished-match counts ("The open tournament has 37 finished matches; the file has 12.") so the loss is visible before confirming.
 
 ## Regenerate Single Division
