@@ -125,15 +125,17 @@ const seedNum = (c: SingleElimEntrant): number => parseInt(String(c.seed));
 /**
  * Bracket order for `comps` into the template `nodes` for comps.length entrants: seeds
  * 1–4 into protected quadrants, then the rest spread apart by dojo (same opponent,
- * quadrant, half, court). Returns `comps` itself for 0–1 entrants.
+ * quadrant, half, court). Returns `comps` itself for 0–1 entrants. `fixed`: entrants whose place (1-based) is
+ * given (the Draw column, #118); they stand there whatever their seed, and the others are placed around them.
  */
-export function placeIndividualsForSingleElim<T extends SingleElimEntrant>(comps: T[], nodes: readonly SingleElimTemplateNode[]): T[] {
+export function placeIndividualsForSingleElim<T extends SingleElimEntrant>(comps: T[], nodes: readonly SingleElimTemplateNode[], fixed?: ReadonlyMap<T, number>): T[] {
   const n = comps.length; if (n <= 1) return comps;
   const sorted = [...comps].sort((a, b) => (seedNum(a) || 999) - (seedNum(b) || 999) || a.name.localeCompare(b.name));
   const info = singleElimSlotInfo(n, nodes), positions: (T | null)[] = Array(n).fill(null), used = new Set<T>();
   const allPositions = Object.keys(info).map(Number).sort((a, b) => a - b);
 
-  sorted.filter(c => seedNum(c) >= 1 && seedNum(c) <= 4).sort((a, b) => seedNum(a) - seedNum(b)).forEach(c => {
+  fixed?.forEach((place, c) => { positions[place - 1] = c; used.add(c); });
+  sorted.filter(c => !used.has(c) && seedNum(c) >= 1 && seedNum(c) <= 4).sort((a, b) => seedNum(a) - seedNum(b)).forEach(c => {
     const q = protectedSeedQuadrant(seedNum(c));
     const slot = chooseBestSeedSlot(q, positions, info, allPositions);
     if (slot) { positions[slot - 1] = c; used.add(c); }

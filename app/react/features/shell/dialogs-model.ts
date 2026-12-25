@@ -64,7 +64,8 @@ export interface ValidationIssueView {
   action: string;
 }
 
-export type ValidationContent = { valid: true } | { valid: false; issues: ValidationIssueView[] };
+/** `issues` of a valid check are warnings: Generate is offered with them. */
+export type ValidationContent = { valid: true; issues?: ValidationIssueView[] } | { valid: false; issues: ValidationIssueView[] };
 
 export interface ValidationInput {
   open: boolean;

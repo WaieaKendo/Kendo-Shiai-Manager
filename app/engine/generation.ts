@@ -11,6 +11,7 @@ import { championshipTemplateForTotal, championshipCourtFor, buildChampionshipTe
 import type { ChampNode, ChampionshipMatch } from './championship.ts';
 import { placeIndividualsForSingleElim, buildIndividualSingleElimMatches, hasWinnerSlots } from './single-elim.ts';
 import type { SingleElimMatch, SingleElimNode, SingleElimTemplateNode } from './single-elim.ts';
+import { planDrawPositions } from './draw-positions.ts';
 import { isGrandChampionId } from './grand-champion.ts';
 import { buildTeamMatches, keepTeamPlaces, teamBracketNodesForCount } from './teams.ts';
 import type { TeamBout, TeamBracketNode, TeamEntry } from './teams.ts';
@@ -20,7 +21,7 @@ export const TEAM_DIVISION = 'Team Tournament';
 export const EXHIBITION_DIVISION = 'Exhibition Matches';
 
 /** `winnerOf` (#210): a grand champion's row for the winner of that division, its name '' until it is decided. */
-export interface CompetitorRow extends PoolEntrant { division?: string | undefined; status?: string | undefined; winnerOf?: string | undefined }
+export interface CompetitorRow extends PoolEntrant { division?: string | undefined; status?: string | undefined; winnerOf?: string | undefined; draw?: string | undefined }
 export type TeamRow = TeamEntry & { status?: string | undefined; teamDivisionId?: string | undefined };
 export interface ExhibitionRow { white?: string | undefined; red?: string | undefined; status?: string | undefined }
 
@@ -109,8 +110,13 @@ export function generateDivision(input: GenerationInput): DivisionPlan | null {
   }
   const comps = eligibleIndividuals(input.competitors, div); if (!comps.length) return null;
   const mode = input.courtMode || 'A';
+  // The Draw column (#118): the places or pools given on paper, unless an update keeps the ones already drawn. A Draw that
+  // does not fit is refused by the check before Generate; the division is not drawn some other way here.
+  const paper = input.keepPlaces || input.keepPools || input.keepOrder || isGrandChampionId(div) ? null
+    : planDrawPositions(input.competitors.filter(c => c.division === div), input.divisionType, n => nodesFor(n) as SingleElimTemplateNode[]);
+  if (paper?.problems.length) return null;
   if ((input.divisionType || 'Round Robin') === 'Single Elimination') {
-    const keep = input.keepPlaces;
+    const keep = input.keepPlaces || (paper?.places ? { places: paper.places, courts: {} as Record<string, string> } : undefined);
     const ordered = keep ? [...keep.places] : input.keepOrder ? comps : placeIndividualsForSingleElim(comps, comps.length > 1 ? nodesFor(comps.length) : []);
     const built = buildIndividualSingleElimMatches(div, nodesFor(ordered.length) as SingleElimTemplateNode<string>[], mode);
     // An update keeps each existing match on the court it had (the plan's `courts`); a new match keeps the template's.
@@ -121,7 +127,7 @@ export function generateDivision(input: GenerationInput): DivisionPlan | null {
     return { kind: 'singleElim', generated: true, pools: [], singleElimComps: ordered, singleElimNodes: nodes, matches };
   }
   // A grand champion's pool of winners (#210): one pool of its places, in the order given (the divisions' in Setup), decided or not.
-  const placed = isGrandChampionId(div) && hasWinnerSlots(comps) ? [{ label: 'A', size: comps.length, players: comps }] : null, kept = input.keepPools || placed;
+  const placed = isGrandChampionId(div) && hasWinnerSlots(comps) ? [{ label: 'A', size: comps.length, players: comps }] : null, kept = input.keepPools || paper?.pools || placed;
   const pools: RoundRobinPool[] = kept ? assignPoolPlayerSlots<CompetitorRow, BuiltPool<CompetitorRow>>(kept.map(p => ({ ...p }))) : buildPools(comps.map(c => { if (!c.winnerOf) return c; const { winnerOf, ...row } = c; return row; }));
   // Split courts: the first half of the pools on Court A, the rest on B (saved on the pool).
   const aCount = Math.floor(pools.length / 2);
@@ -130,7 +136,8 @@ export function generateDivision(input: GenerationInput): DivisionPlan | null {
     pool.court = idx < aCount ? 'A' : 'B';
     return pool.court;
   });
-  const brackets = championshipTemplateForTotal(comps.length);
+  // A No Show with a Draw still counts for the championship's size, as one marked after the draw does.
+  const brackets = championshipTemplateForTotal(paper ? paper.total : comps.length);
   let championshipNodes: ChampNode<string>[] | null = null, champMatches: ChampionshipMatch<string>[] = [];
   if ((brackets || []).length) {
     const built = buildChampionshipTemplateMatches(div, brackets, (round, slot, total) => championshipCourtFor(mode, round, slot, total), brackets.length);

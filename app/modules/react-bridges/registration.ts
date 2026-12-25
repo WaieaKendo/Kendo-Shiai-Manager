@@ -65,7 +65,7 @@ export function ksmBindRegistrationRow(competitor?,row?){
   if(!ksmRegistrationRowCompetitors)ksmRegistrationRowCompetitors=new WeakMap();
   ksmRegistrationRowCompetitors.set(row,competitor);return row;
 }
-function ksmSameCompetitor(a?,b?){return ['name','dojo','division','seed','status'].every(k=>String(a?.[k]??'')===String(b?.[k]??''))}
+function ksmSameCompetitor(a?,b?){return ['name','dojo','division','seed','status','draw'].every(k=>String(a?.[k]??'')===String(b?.[k]??''))}
 // A row's field changed (its change event): what the inline onchange's updateComp(index,...) did,
 // for the competitor the row belongs to.
 export function ksmUpdateCompetitor(row?,key?,value?){
@@ -166,13 +166,13 @@ function ksmOfferedDivision(division?){
   const key=d=>String(d).toLowerCase().replace(/[‐-―−]/g,'-').replace(/[‘’ʼ′]/g,"'").replace(/\s+/g,' ').trim();
   return selectDivisions(getState()).find(d=>key(d)===key(division))||'';
 }
-export function ksmPasteRow(name?,dojo?,division?,seed?,status?){
+export function ksmPasteRow(name?,dojo?,division?,seed?,status?,draw?){
   const st=KSM_PASTE_STATUSES[String(status||'').trim().toLowerCase()],why=[];
   if(division)division=ksmOfferedDivision(division)||division;
   if(division&&!selectDivisions(getState()).includes(division))why.push(`division "${division}" is not offered`);
   if(st===undefined)why.push(`status "${status}" is not Registered, Checked In or No Show`);
   if(why.length){ksmPasteRefused.push(`${name}: ${why.join('; ')}`);return}
-  ksmAddPeople('competitor',[{name,dojo:dojo||'',division:division||ksmIndividualDivisions()[0],seed:seed||'',status:st}]);
+  ksmAddPeople('competitor',[{name,dojo:dojo||'',division:division||ksmIndividualDivisions()[0],seed:seed||'',status:st,...(draw?{draw}:{})}]);
 }
 export function ksmPasteNotice(){
   if(!ksmPasteRefused.length)return;
@@ -188,7 +188,10 @@ export function ksmPasteHelp(){
 // Academy), Division, Seed, Status. Other columns are ignored. Each row is added like a pasted row
 // (ksmPasteRow(): an unknown division or status is not added and is listed); a player already
 // registered in that division is skipped, so Export CSV's own file can be imported again.
-const KSM_IMPORT_COLUMNS={name:'name',player:'name',firstname:'first',lastname:'last',dojo:'dojo',club:'dojo',academy:'dojo',division:'division',seed:'seed',status:'status'};
+// Draw (#118, optional): the player's place on a paper draw, kept as typed and used by Generate (KSMEngine.planDrawPositions()).
+// It is the one column that also changes a registered player, so a corrected file can be imported again: not when the cell
+// is empty, and not in a division already drawn (listed).
+const KSM_IMPORT_COLUMNS={name:'name',player:'name',firstname:'first',lastname:'last',dojo:'dojo',club:'dojo',academy:'dojo',division:'division',seed:'seed',status:'status',draw:'draw'};
 function ksmParseCsv(text?){
   const rows=[];let row=[],cell='',quoted=false;
   text=String(text||'').replace(/^﻿/,'');
@@ -216,12 +219,13 @@ function ksmImportCSVText(text?,fileName?){
   const rows=ksmParseCsv(text),cols={};
   (rows[0]||[]).forEach((h,i)=>{const key=KSM_IMPORT_COLUMNS[h.toLowerCase().replace(/[^a-z]/g,'')];if(key&&!(key in cols))cols[key]=i});
   if(!('name' in cols)&&!('first' in cols||'last' in cols)){
-    alert(`${fileName||'This file'} has no Name column. The first row must name the columns: Name (or First Name and Last Name), Dojo, Division, Seed, Status. Only Name is required; Export CSV writes this layout.`);
+    alert(`${fileName||'This file'} has no Name column. The first row must name the columns: Name (or First Name and Last Name), Dojo, Division, Seed, Status, Draw. Only Name is required; Export CSV writes this layout.`);
     return;
   }
   const get=(r,key)=>key in cols?String(r[cols[key]]??'').trim():'';
   const known=new Set(selectCompetitors(getState()).map(c=>`${String(c.name).trim().toLowerCase()}\n${c.division}`));
-  let added=0,skipped=0;ksmPasteRefused=[];
+  let added=0,skipped=0,redrawn=0;ksmPasteRefused=[];
+  const drawn=new Map(),twice=[],inFile=new Map();// Draw: not changed, by the drawn division; two rows of one player that differ
   const missing=new Map();// a division not in Setup: its rows' names, listed once per division
   rows.slice(1).forEach(r=>{
     const name=get(r,'name')||[get(r,'first'),get(r,'last')].filter(Boolean).join(' ');
@@ -229,14 +233,27 @@ function ksmImportCSVText(text?,fileName?){
     const typed=get(r,'division'),division=typed&&ksmOfferedDivision(typed);
     if(typed&&!division){missing.set(typed,[...(missing.get(typed)||[]),name]);return}
     const key=`${name.toLowerCase()}\n${division||ksmIndividualDivisions()[0]}`;
-    if(known.has(key)){skipped++;return}
+    const draw=get(r,'draw');
+    if(inFile.has(key)){skipped++;if(draw&&draw!==inFile.get(key))twice.push(`${name}: "${inFile.get(key)||'empty'}" kept, "${draw}" not used`);return}
+    inFile.set(key,draw);
+    if(known.has(key)){
+      const people=selectCompetitors(getState()),same=people.map((c,i)=>`${String(c.name).trim().toLowerCase()}\n${c.division}`===key?i:-1).filter(i=>i>=0);
+      const div=people[same[0]].division;
+      if(!draw||same.length!==1||String(people[same[0]].draw||'')===draw)skipped++;
+      else if(selectAllMatches(getState())?.[div]?.length){skipped++;drawn.set(div,[...(drawn.get(div)||[]),name])}
+      else{ksmUpdatePerson('competitor',same[0],{draw});redrawn++}
+      return;
+    }
     const before=selectCompetitors(getState()).length;
-    ksmPasteRow(name,get(r,'dojo'),division,get(r,'seed'),get(r,'status'));
+    ksmPasteRow(name,get(r,'dojo'),division,get(r,'seed'),get(r,'status'),draw);
     if(selectCompetitors(getState()).length>before){added++;known.add(key)}
   });
   const refused=ksmPasteRefused;ksmPasteRefused=[];
   let message=`Imported ${added} ${added===1?'player':'players'}${fileName?` from ${fileName}`:''}.`;
+  if(redrawn)message+=`\nDraw updated: ${redrawn} registered ${redrawn===1?'player':'players'}.`;
   if(skipped)message+=`\nAlready registered, skipped: ${skipped}.`;
+  if(drawn.size)message+=`\n\nDraw not changed, these divisions are already generated:\n`+[...drawn].map(([d,names])=>`${d}: ${names.length} ${names.length===1?'player':'players'} (${names.slice(0,3).join(', ')}${names.length>3?`, +${names.length-3} more`:''})`).join('\n');
+  if(twice.length)message+=`\n\nIn the file twice with another Draw:\n${twice.join('\n')}`;
   if(missing.size){
     const count=[...missing.values()].reduce((n,names)=>n+names.length,0);
     message+=`\n\nNot added (${count} ${count===1?'row':'rows'}): ${missing.size===1?'this division is':'these divisions are'} not in Setup.\n`
@@ -244,7 +261,7 @@ function ksmImportCSVText(text?,fileName?){
       +`\n\nSetup offers: ${ksmIndividualDivisions().join(', ')}.\nAdd ${missing.size===1?'it':'them'} in Setup (Add custom division, same name) or change the Division column, then import the file again.`;
   }
   if(refused.length)message+=`\n\nNot added (${refused.length} ${refused.length===1?'row':'rows'}):\n${refused.join('\n')}\n\nUse a division offered in Setup and the status Registered, Checked In or No Show, then import those rows again.`;
-  if(added){renderDivisions();renderReg();scheduleAutoSave('Import CSV')}
+  if(added||redrawn){renderDivisions();renderReg();scheduleAutoSave('Import CSV')}
   alert(message);
 }
 // regTab() (23): the tab marked active. Owner decision 19 (#29): and whether the Exhibition tab

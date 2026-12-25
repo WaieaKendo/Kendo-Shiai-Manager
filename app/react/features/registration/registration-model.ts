@@ -27,6 +27,8 @@ export interface PlayerRowInput {
   name: string;
   dojo: string;
   seed: string;
+  /** The place on a paper draw (#118), only while the Draw column shows. */
+  draw?: string;
   /** The stored status, printed into the class as is (`status ${status}`). */
   status: string;
   /** status === 'Checked' / status === 'NoShow'. */
@@ -47,6 +49,8 @@ export function notOfferedLabel(division: string): string {
 export interface PlayersInput {
   /** The division select's options (state.divisions), in running order. */
   divisions: string[];
+  /** The Draw column shows: a player has a Draw (#118). */
+  draws?: true;
   rows: PlayerRowInput[];
 }
 
@@ -72,6 +76,8 @@ export const EMPTY_STATUS: StatusInput | null = null;
 
 /** The table's header cells (the last one is empty: the × column). */
 export const PLAYER_HEADERS = ['Name', 'Dojo', 'Division', 'Seed', 'Status', ''] as const;
+/** The headers with the Draw column (#118), after Seed. */
+export const DRAW_HEADERS = ['Name', 'Dojo', 'Division', 'Seed', 'Draw', 'Status', ''] as const;
 export const REMOVE_TEXT = '×';
 export const STATUS_TITLE = 'Tournament Status';
 
