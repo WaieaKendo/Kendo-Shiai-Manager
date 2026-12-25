@@ -32,6 +32,7 @@ Release 4.1.0 before the spring tournament.
 
 ## Done
 
+- [x] #317 Keep the pools: every kept pool has its place in the championship
 - [x] #119 An optional third court, and all Finals on it
 - [x] #304 No score lost after a reconnect when a grand champion player withdrew, and #307 no finished Final with an empty side or a blank Grand Champion
 - [x] #305 No score stays on players it was not scored for (also #316)

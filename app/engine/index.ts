@@ -37,7 +37,7 @@ export type {
   StandingsMatch, CompletedResultLike, StandingRow, TiebreakStatsRow, TiedGroup, StandingsPool, TiebreakMatch, TiebreakBlock,
 } from './standings.ts';
 export {
-  championshipTemplateForTotal, championshipLabels, firstRoundName, nextRoundFromName, previousRoundName, nextChampRoundName,
+  championshipTemplateForTotal, championshipTemplateForPools, championshipLabels, firstRoundName, nextRoundFromName, previousRoundName, nextChampRoundName,
   champRoundOrder, roundSequenceFromFirst, roundMatchCount,
   championshipCourtFor, championshipNodesForCourtMode, championshipMatchObjectForNode, buildChampionshipTemplateMatches, poolFinished,
   poolSeedResolution, parseSeedLabel, seedNameForLabel, champWinnerObj, championshipNodeSource,

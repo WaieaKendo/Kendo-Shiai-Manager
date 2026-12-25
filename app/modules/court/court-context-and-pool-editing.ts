@@ -6,7 +6,7 @@ import {ksmInsertMatches,ksmSetDivisionMatches} from './match-writes.ts';
 import {ensureCourtHistory,updateUndoButton} from './court-scoring-and-history.ts';
 import {renderScore} from './scorekeeper-screen.ts';
 import {renderContext} from './split-court-templates.ts';
-import {buildChampionshipTemplateMatches,championshipTemplateForTotal,syncChampionshipTemplate} from '../engine/engine-championship.ts';
+import {buildChampionshipTemplateMatches,syncChampionshipTemplate} from '../engine/engine-championship.ts';
 import {renderPools,setActiveDivision} from '../engine/engine-generation.ts';
 import {assignPoolPlayerSlots,buildPoolMatches} from '../engine/engine-pools.ts';
 import {ksmPlaceFinals} from './center-finals.ts';
@@ -59,10 +59,9 @@ export function saveEditedPools(){
   // The championship preview is driven by state.brackets/standings, so dropping
   // the championship Match Objects here can make a QF look populated in the
   // bracket while leaving nothing scorable in the Court queue.
-  const total=pools.reduce((sum,pool)=>sum+(pool.players?.length||0),0);
   const bracket=(Array.isArray(selectBrackets(getState())?.[div])&&selectBrackets(getState())[div].length)
     ? selectBrackets(getState())[div]
-    : championshipTemplateForTotal(total);
+    : KSMEngine.championshipTemplateForPools(pools.map(pool=>pool.players?.length||0));
   // The pools, the template, its championship nodes (#15 PR 12b: built from the template alone) and the
   // managementRevision bump in one tournament/poolsEdited (#15 PR 12a), before the pool matches are rebuilt (their
   // builder reads the pools from the store); the matches and court pointers follow in the same synchronous step.
