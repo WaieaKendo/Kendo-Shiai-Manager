@@ -85,6 +85,12 @@ def main():
         assert 'K01: "A-a" kept, "B-a" not used' in notice, notice
         assert state()['competitors'] == [{**c, 'draw': '5'} if c['name'] == 'B05' else c for c in before]
 
+        # A refused row does not stand in the way of the same player's correct one.
+        notice = load([['Zoe Zane', '', BRACKET, 'Banana'], ['Zoe Zane', '', BRACKET, 'Registered']], 'Name,Dojo,Division,Status')
+        assert 'Imported 1 player' in notice and 'Banana' in notice, notice
+        page.locator(sel('reg-row')).filter(has=page.locator('input[value="Zoe Zane"]')).locator(sel('reg-remove')).click()
+        page.wait_for_function("n => document.querySelectorAll('[data-testid=\"reg-row\"]').length === n", arg=21)
+
         # The column can be edited.
         cell = page.locator(sel('reg-row')).filter(has=page.locator('input[value="K11"]')).locator(sel('reg-draw'))
         cell.fill('C-d')

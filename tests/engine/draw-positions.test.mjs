@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { bracketLines, parseDraw, planDrawPositions } from '../../app/engine/draw-positions.ts';
 import { generateDivision } from '../../app/engine/generation.ts';
 import { poolSizes } from '../../app/engine/pools.ts';
-import { singleElimSlotInfo } from '../../app/engine/single-elim.ts';
+import { singleElimSlotInfo, syncIndividualSingleElim } from '../../app/engine/single-elim.ts';
 import { teamBracketNodesForCount } from '../../app/engine/teams.ts';
 
 const DIV = 'Open', SE = 'Single Elimination', RR = 'Round Robin';
@@ -115,6 +115,27 @@ test('a No Show with a Draw keeps the sheet: a bye in a bracket, the others move
   // One without a Draw is left out, as today.
   const rest = [...people(8, i => String(i + 1)), row('Gone', '', { status: 'NoShow' })];
   assert.equal(generate(rest, SE).singleElimComps.length, 8);
+});
+
+test('No Shows who would meet do not stop the bracket: it is played to a winner', () => {
+  const play = rows => {
+    const d = generate(rows, SE), comps = d.singleElimComps;
+    let nodes = d.singleElimNodes, matches = d.matches;
+    for (let pass = 0; pass < 40; pass++) {
+      const p = syncIndividualSingleElim(nodes, matches, comps, 'A');
+      nodes = nodes.map((n, i) => ({ ...n, winner: p.winners.find(w => w.index === i)?.winner ?? n.winner }));
+      matches = matches.map((m, i) => ({ ...m, ...p.updates.find(u => u.index === i)?.set }));
+      const next = matches.findIndex(m => m.ready && !m.done);
+      if (next < 0) break;
+      matches = matches.map((m, i) => (i === next ? { ...m, done: true, wp: ['M', 'M'], wt: 2, rt: 0 } : m));
+    }
+    return { champion: nodes.find(n => n.round === 'Final').winner?.name, played: matches.filter(m => m.done).length };
+  };
+  for (const n of [4, 5, 8, 10, 16, 23, 32]) for (const size of [2, 3, 4]) for (let from = 0; from + size <= n - 2; from++) {
+    const { champion, played } = play(people(n, i => String(i + 1)).map((r, i) => (i >= from && i < from + size ? { ...r, status: 'NoShow' } : r)));
+    assert.ok(champion, `${n} players, lines ${from + 1} to ${from + size} No Show`);
+    assert.equal(played, n - size - 1, 'everyone who is here but the winner loses once');
+  }
 });
 
 test('clubmates who meet first are a warning only', () => {

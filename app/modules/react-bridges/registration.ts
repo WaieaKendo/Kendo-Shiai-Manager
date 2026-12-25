@@ -235,25 +235,26 @@ function ksmImportCSVText(text?,fileName?){
     const key=`${name.toLowerCase()}\n${division||ksmIndividualDivisions()[0]}`;
     const draw=get(r,'draw');
     if(inFile.has(key)){skipped++;if(draw&&draw!==inFile.get(key))twice.push(`${name}: "${inFile.get(key)||'empty'}" kept, "${draw}" not used`);return}
-    inFile.set(key,draw);
     if(known.has(key)){
+      inFile.set(key,draw);
       const people=selectCompetitors(getState()),same=people.map((c,i)=>`${String(c.name).trim().toLowerCase()}\n${c.division}`===key?i:-1).filter(i=>i>=0);
       const div=people[same[0]].division;
-      if(!draw||same.length!==1||String(people[same[0]].draw||'')===draw)skipped++;
+      if(draw&&same.length>1){skipped++;twice.push(`${name}: registered ${same.length} times in ${ksmDivisionName(div)}, Draw "${draw}" not used`)}
+      else if(!draw||String(people[same[0]].draw||'')===draw)skipped++;
       else if(selectAllMatches(getState())?.[div]?.length){skipped++;drawn.set(div,[...(drawn.get(div)||[]),name])}
       else{ksmUpdatePerson('competitor',same[0],{draw});redrawn++}
       return;
     }
     const before=selectCompetitors(getState()).length;
     ksmPasteRow(name,get(r,'dojo'),division,get(r,'seed'),get(r,'status'),draw);
-    if(selectCompetitors(getState()).length>before){added++;known.add(key)}
+    if(selectCompetitors(getState()).length>before){added++;known.add(key);inFile.set(key,draw)}
   });
   const refused=ksmPasteRefused;ksmPasteRefused=[];
   let message=`Imported ${added} ${added===1?'player':'players'}${fileName?` from ${fileName}`:''}.`;
   if(redrawn)message+=`\nDraw updated: ${redrawn} registered ${redrawn===1?'player':'players'}.`;
   if(skipped)message+=`\nAlready registered, skipped: ${skipped}.`;
   if(drawn.size)message+=`\n\nDraw not changed, these divisions are already generated:\n`+[...drawn].map(([d,names])=>`${d}: ${names.length} ${names.length===1?'player':'players'} (${names.slice(0,3).join(', ')}${names.length>3?`, +${names.length-3} more`:''})`).join('\n');
-  if(twice.length)message+=`\n\nIn the file twice with another Draw:\n${twice.join('\n')}`;
+  if(twice.length)message+=`\n\nDraw not used, the player is there more than once:\n${twice.join('\n')}`;
   if(missing.size){
     const count=[...missing.values()].reduce((n,names)=>n+names.length,0);
     message+=`\n\nNot added (${count} ${count===1?'row':'rows'}): ${missing.size===1?'this division is':'these divisions are'} not in Setup.\n`

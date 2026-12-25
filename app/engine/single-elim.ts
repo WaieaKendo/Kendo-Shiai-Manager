@@ -297,7 +297,7 @@ export interface SingleElimUpdate<C extends string = string> {
 /**
  * Plans filling the bracket as data, repeating until nothing changes: a finished bout's
  * winner becomes its node's winner; a node with one entrant and an empty (bye) side
- * advances that entrant (a side fed by an undecided node, or a pending place, waits); other unfinished bouts
+ * advances that entrant (a side fed by an undecided node, or a pending place, waits; one fed by a match with nobody in it is empty); other unfinished bouts
  * get their sides, round, court and slot. `winners` are assigned onto nodes[index].winner,
  * `updates[i].set` onto matches[index]; `missing` lists node ids without a Match Object
  * (once per pass, as the legacy code logged them).
@@ -305,7 +305,13 @@ export interface SingleElimUpdate<C extends string = string> {
 export function syncIndividualSingleElim<C extends string>(nodes: readonly SingleElimNode<C>[], matches: readonly SingleElimMatchLike[], comps: readonly (SingleElimEntrant | null | undefined)[], courtMode: C | 'split', moved?: (node: SingleElimNode<C>) => C | undefined): { winners: { index: number; winner: SingleElimWinner }[]; updates: SingleElimUpdate<C>[]; missing: string[] } {
   const work = nodes.map(n => ({ ...n }));
   const won = new Set<number>(), sets = new Map<number, SingleElimUpdate<C>['set']>(), missing: string[] = [];
-  const waits = (side: SingleElimSource | null) => !!side?.ref || (!!side?.team && isPendingPlace(comps[side.team - 1]));
+  // A match whose two places are both empty (two No Shows) never has a winner: the match after it gets a bye, not a wait.
+  const nobody = (id: string): boolean => {
+    const at = work.findIndex(n => n.id === id), node = work[at];
+    return !!node && !node.winner && !matches.some(m => m.singleElim && m.elimNodeId === id && m.done)
+      && [node.left, node.right].every(s => !s || (s.ref ? nobody(s.ref) : !waits(s) && !indivSide(s, comps, work)));
+  };
+  const waits = (side: SingleElimSource | null): boolean => (!!side?.ref && !nobody(side.ref)) || (!!side?.team && isPendingPlace(comps[side.team - 1]));
   const setOf = (i: number) => { let s = sets.get(i); if (!s) sets.set(i, s = {}); return s; };
   let changed = true, guard = 0;
   while (changed && guard++ < 50) {
