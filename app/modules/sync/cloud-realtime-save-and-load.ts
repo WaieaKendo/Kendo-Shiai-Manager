@@ -4,7 +4,7 @@ import {ksmMovesAfterLoad} from '../court/moved-notice.ts';
 import {getState,holdNotifications} from '../../store/index.ts';
 import {ksmLoadTournamentState,state} from '../app-state.ts';
 import {ksmEmptyScore,ksmSetCurrentCourt,ksmSetPublicCourt,ksmSetScore,ksmShowDivision,ksmShowMatch} from '../device-actions.ts';
-import {cloudSocketUrl,connectCloudSocket,ksmCacheTournament,ksmReadHeaders,ksmUsesAccountAuth,loadTournamentFromCloud,setSessionRole} from '../auth/auth0-access.ts';
+import {cloudSocketUrl,connectCloudSocket,ksmCacheTournament,ksmReadHeaders,ksmRequireTournamentFiles,ksmUsesAccountAuth,loadTournamentFromCloud,setSessionRole} from '../auth/auth0-access.ts';
 import {renderAll} from '../court/court-context-and-pool-editing.ts';
 import {applyCourtState,findNextForCourt,individualMatchReady,isCourtScorekeeper,ksmKeepOpenMatch,ksmPointerMatch,ksmScreenMatch} from '../court/court-match-order.ts';
 import {ensureCourtHistory,updateUndoButton} from '../court/court-scoring-and-history.ts';
@@ -447,7 +447,9 @@ export function manualSaveTournament(options:any={}){
     updateSaveStatus('Saved file');
   }catch(err){ if(options.throwOnError)throw err;alert('Unable to save tournament file.'); console.error(err); }
 }
-export function triggerLoadTournament(){ document.getElementById('ksmLoadFile')?.click(); }
+// Setup's Download Tournament File and the delete dialog's backup (#261). manualSaveTournament() itself has no role check: it also makes the copy before a regenerate.
+export function downloadTournamentFile(){ if(ksmRequireTournamentFiles())manualSaveTournament(); }
+export function triggerLoadTournament(){ if(ksmRequireTournamentFiles())document.getElementById('ksmLoadFile')?.click(); }
 export function loadTournamentFromFile(event?){
   const file=event.target.files && event.target.files[0];
   if(!file) return;
@@ -493,6 +495,7 @@ export let ksmPendingTournamentFile=null;
 // A module's `let` is read-only to importers: app/js, the window accessors and the other sync modules assign it here.
 export function setKsmPendingTournamentFile(value?){ksmPendingTournamentFile=value}
 export function confirmTournamentFileLoad(payload?,fileName?){
+  if(!ksmRequireTournamentFiles())return;
   const problem=tournamentFileProblem(payload);
   if(problem){alert(`Unable to load ${fileName}: ${problem}. Nothing was changed.`);return}
   ksmPendingTournamentFile={payload,fileName};
@@ -518,6 +521,7 @@ export function applyTournamentFilePayload(payload?,saveAfter?){
   return ok;
 }
 export function replaceTournamentFromFile(){
+  if(!ksmRequireTournamentFiles())return;
   if(isReadOnlySession()){showKsmToast('Staff Login required to replace this tournament',3500,true);return}
   const pending=ksmPendingTournamentFile;ksmPendingTournamentFile=null;closeCloudModal();
   if(!pending||pending.payload.tournamentId!==cloudSession.tournamentId)return;
@@ -593,6 +597,7 @@ async function ksmSendFileReplace(replace?,baseRevision=null){
 // Replace anyway: the file again, against the other device's revision (asked again if yet another save came first).
 export function ksmReplaceAnyway(){
   const replace=ksmFileReplace;if(!replace?.record)return;
+  if(!ksmRequireTournamentFiles())return;  // #261: the admin role was lost while the question was open; Cancel still settles it
   const revision=Number(replace.record.revision)||0;
   replace.record=null;ksmCloseCloudModal();
   ksmSendFileReplace(replace,revision);

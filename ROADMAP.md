@@ -9,7 +9,6 @@ Release 4.1.0 before the spring tournament.
 
 ## In progress
 
-- [ ] #261 Automatic backups and restore points (#288: nightly off-site copy; then admin-only Export/Import)
 - [ ] #13 Pending slots ("Winner of X") and a court that belongs to a match, not a division (done: the court is saved per match, staff move matches from Overview, and a bracket place can wait for a division's winner, which #210 will use; left: automatic move to the next division (1.1), a running order per court (1.2), editing a finished result (1.8))
 - [ ] #210 Grand champion: show it early and start ready bouts (done: offline scores on "Winner of" places are kept, brackets are drawn early; left: early pools)
 
@@ -51,3 +50,4 @@ Release 4.1.0 before the spring tournament.
 - [x] #211 Team match time
 - [x] #41 Stream overlay UI pass
 - [x] #214 Instant TV updates from a court tab in the same browser
+- [x] #261 Automatic restore points, and tournament files for admins only
