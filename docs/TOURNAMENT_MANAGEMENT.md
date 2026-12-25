@@ -336,4 +336,13 @@ with the usual notice). The draw is
 not merged: every device that saves recomputes it from the divisions after each change, load and
 rebase, so they all reach the same draw. A court's points for players that another device has since
 replaced (a correction before the start) are not saved onto the new players; the court is told.
-Saved format 5 (`KSM_CLIENT_SCHEMA`): the server refuses saves from apps older than this.
+Both courts (#208): a bracket of four or more divisions can be set to Split Between Courts, with the
+court of its Final (Court A unless changed). Half of the bracket is on each court, as in any split
+division. With fewer divisions, or as a pool, the whole match is on the Final's court; the choice is
+kept, so it is split again once it can be. Like the other settings it is fixed at the first point;
+after that, matches that have not started are moved from Overview.
+Saved as `court: 'split'` and `finalCourt` on the row; the draw's Final node carries `finalCourt`.
+When two devices change the row at once, a draw that has not started is made again on the merged
+row's courts.
+
+Saved format 6 (`KSM_CLIENT_SCHEMA`): the server refuses saves from apps older than this.

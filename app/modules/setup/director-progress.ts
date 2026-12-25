@@ -152,7 +152,7 @@ function undrawnCourt(gc:any){
   const moved=Object.entries(selectMatchCourts(getState())?.[gc.id]||{}).filter(([key])=>KSMEngine.tiebreakMarkerPool(key)===null).map(([,court])=>court);
   // Its matches are not made, so they are counted from its source divisions' winners.
   const n=(gc.sources||[]).length,all=KSMEngine.grandChampionFormat(gc)==='Round Robin'?n*(n-1)/2:n-1;
-  return moved.length&&moved.length>=all&&new Set(moved).size===1?moved[0]:gc.court;
+  return moved.length&&moved.length>=all&&new Set(moved).size===1?moved[0]:KSMEngine.grandChampionCourt(gc)==='split'?KSMEngine.grandChampionFinalCourt(gc):KSMEngine.grandChampionCourt(gc);
 }
 /** A grand champion on this court that cannot start yet shows as a placeholder: drawn (#210) it says which divisions its next match waits for; one that cannot be drawn as set up has no matches. */
 function waitingGrandChampions(court:string){

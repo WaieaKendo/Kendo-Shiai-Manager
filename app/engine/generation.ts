@@ -45,6 +45,8 @@ export interface GenerationInput {
   divisionType?: string | undefined;
   /** state.divisionCourts[division] as saved (may be missing). */
   courtMode?: string | undefined;
+  /** #208: the Final's court when a single elimination is split (none: Court A). */
+  finalCourt?: 'A' | 'B' | undefined;
   settings: Pick<TournamentSettings, 'teamFormat' | 'teamTournamentFormat' | 'exhibitionEnabled'>;
   /** Bracket template for n entrants; the legacy caller passes its alerting wrapper. */
   bracketNodesForCount?: ((n: number) => TeamBracketNode<'A' | 'B'>[]) | undefined;
@@ -118,7 +120,7 @@ export function generateDivision(input: GenerationInput): DivisionPlan | null {
   if ((input.divisionType || 'Round Robin') === 'Single Elimination') {
     const keep = input.keepPlaces || (paper?.places ? { places: paper.places, courts: {} as Record<string, string> } : undefined);
     const ordered = keep ? [...keep.places] : input.keepOrder ? comps : placeIndividualsForSingleElim(comps, comps.length > 1 ? nodesFor(comps.length) : []);
-    const built = buildIndividualSingleElimMatches(div, nodesFor(ordered.length) as SingleElimTemplateNode<string>[], mode);
+    const built = buildIndividualSingleElimMatches(div, (nodesFor(ordered.length) as SingleElimTemplateNode<string>[]).map(n => (mode === 'split' && input.finalCourt === 'B' && n.round === 'Final' ? { ...n, finalCourt: 'B' as const } : n)), mode);
     // An update keeps each existing match on the court it had (the plan's `courts`); a new match keeps the template's.
     // The nodes carry the court too: the bracket's sync writes each match's court from its node.
     const court = <W extends string>(id: string, was: W): W | 'A' | 'B' => { const c = keep?.courts[id]; return c === 'A' || c === 'B' ? c : was; };

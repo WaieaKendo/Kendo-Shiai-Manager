@@ -1,4 +1,8 @@
 import { DatabaseSync } from 'node:sqlite';
+import fs from 'node:fs';
+
+// The app's own saved-format number (KSM_CLIENT_SCHEMA), so the requests follow it.
+const CLIENT_SCHEMA = fs.readFileSync(new URL('../../app/modules/registration/team-divisions.ts', import.meta.url), 'utf8').match(/KSM_CLIENT_SCHEMA\s*=\s*(\d+)/)[1];
 // In-memory stand-in for the Cloudflare runtime (Durable Objects, storage, WebSocketPair,
 // static assets), so Node tests run the real src-worker.js in-process, with no network.
 // Used by worker-api-test.mjs (the API contract) and staff-auth-hardening-test.mjs.
@@ -124,7 +128,7 @@ export async function createInProcessApi({ resetKey = 'test-reset-key', auth0 = 
   const call = async (method, path, { headers = {}, body } = {}) => {
     // As the app: every request names the saved format it understands (src-worker.js MIN_CLIENT_SCHEMA);
       // a header set to undefined is left out (an app from before the version gate).
-      const init = { method, headers: Object.fromEntries(Object.entries({ 'x-ksm-client-schema': '5', ...headers }).filter(([, v]) => v !== undefined)) };
+      const init = { method, headers: Object.fromEntries(Object.entries({ 'x-ksm-client-schema': CLIENT_SCHEMA, ...headers }).filter(([, v]) => v !== undefined)) };
     if (body !== undefined) { init.body = JSON.stringify(body); init.headers['content-type'] = 'application/json'; }
     return workerEntry.fetch(new Request(`http://ksm.test${path}`, init), env);
   };

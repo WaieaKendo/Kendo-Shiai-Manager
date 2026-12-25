@@ -312,7 +312,7 @@ function drawnElsewhere(mine: MergeState, now: MergeState, division: string, key
 /** What a grand champion's row fixes its draw by; '' for any other division. */
 const grandChampionSetup = (st: MergeState, id: string): string => {
   const row = (Array.isArray(st.grandChampions) ? st.grandChampions : []).find(g => g?.id === id);
-  return row ? JSON.stringify([row.sources, row.format, row.court]) : '';
+  return row ? JSON.stringify([row.sources, row.format, row.court, row.finalCourt]) : '';
 };
 /** A bout's points, to tell two devices' results apart. */
 const scoreOf = (m: any): string => JSON.stringify([m.wp || [], m.rp || [], m.wt || 0, m.rt || 0]);
