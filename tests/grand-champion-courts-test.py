@@ -30,7 +30,7 @@ def on_court(app, court='B'):
 
 def court_moves_on_case(browser):
     """#210 review: a court whose grand champion has no match to play goes on to the next ready match on that court by
-    itself, never off a match in use, nor off a grand champion that can be played. A pool of winners changes nothing."""
+    itself, never off a match in use, nor off a grand champion that can be played."""
     problems = []
     women_on_b = [ON_A[0], division('Women', 'B', 'Cora', 'Dee')]
 
@@ -105,17 +105,16 @@ def court_moves_on_case(browser):
 
 
 def idle_court_pool_case(browser):
-    """#210 review: a court with nothing of its own does not go to a pool of winners when it is drawn (as before)."""
+    """#210: a court with nothing of its own is on a pool of winners from its draw, and plays it once two players are known."""
     problems = []
     app = local_app(browser, ON_A, problems)
     pool = app.page.evaluate("KSMTest.addGrandChampion(['Open','Women','Masters'],{court:'B',name:'Pool',format:'Round Robin'})")
     app.page.evaluate('KSMTest.app.generatePools({validated:true})')
-    was = app.page.evaluate('KSMTest.app.state.courtState.B')
+    got = app.page.evaluate('KSMTest.app.state.courtState.B')
+    assert gc_matches(app, pool) and got['division'] == pool, f'the idle court is not on the pool drawn at generation: {got}'
     for div in ('Open', 'Women', 'Masters'):
         decide(app, div)
-    assert gc_matches(app, pool), 'the pool is not drawn'
-    got = app.page.evaluate('KSMTest.app.state.courtState.B')
-    assert got['division'] == was['division'], f'a newly drawn pool opened itself on an idle court: {was} -> {got}'
+    assert app.page.evaluate("KSMTest.prepareCourt('B')?.division") == pool, 'the court cannot play the filled pool'
     app.page.close()
     assert not problems, problems
 

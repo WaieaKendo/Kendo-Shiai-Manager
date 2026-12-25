@@ -129,7 +129,7 @@ def early_bracket_case(browser):
     assert update({'court': 'B', 'sources': ['Masters', 'Open', 'Women']}) is None
     assert comps(app, gc) == [waiting[2], waiting[0], waiting[1]], comps(app, gc)
     assert update({'format': 'Round Robin'}) is None
-    assert not gc_matches(app, gc) and not comps(app, gc), 'a pool of winners waits for every division (as before)'
+    assert len(gc_matches(app, gc)) == 3 and not comps(app, gc), 'a pool of winners is not drawn at once'
     assert update({'format': 'Single Elimination', 'sources': ['Open', 'Women', 'Masters']}) is None
     assert comps(app, gc) == waiting, comps(app, gc)
     assert page.evaluate('id=>KSMTest.removeGrandChampion(id)', gc), 'cannot be removed before the first point'
