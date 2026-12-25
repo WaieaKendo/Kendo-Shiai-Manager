@@ -190,17 +190,17 @@ test('keepOpenMatch, matchesAfter: a draw with "Winner of" places, an earlier ma
   assert.equal(keep([list[1]], [list[0], { ...list[1], white: '' }, list[2]]), 0, 'the open match lost its player');
   assert.equal(keep([{ ...list[1], done: true }], [list[0], { ...list[1], done: true }, list[2]]), 0, 'the open match is finished');
   assert.equal(keep([], [list[0], { ...list[1], wp: ['M'] }, list[2]]), 1, 'a match with a point comes first');
-  assert.deepEqual(engine.matchesAfter(undefined, 'gc:1', list, 1, places), [list[0], list[2]], 'the earlier one is next');
-  assert.deepEqual(engine.matchesAfter(undefined, 'gc:1', list, 1, {}), [list[0], list[2]], 'without places too (#302)');
+  assert.deepEqual(engine.matchesAfter(list, 1), [list[0], list[2]], 'the earlier one is next');
+  assert.deepEqual(engine.matchesAfter(list, 1), [list[0], list[2]], 'without places too (#302)');
 });
 
 test('matchesAfter: a moved match that comes earlier is played next', () => {
   const list = [poolBout('a', 'b'), poolBout('c', 'd'), poolBout('a', 'c'), poolBout('b', 'd')];
-  assert.deepEqual(engine.matchesAfter(undefined, 'Open', list, 1), [list[0], ...list.slice(2)], 'without a move too (#302)');
+  assert.deepEqual(engine.matchesAfter(list, 1), [list[0], ...list.slice(2)], 'without a move too (#302)');
   const courts = { Open: { [matchCourtKey(list[0])]: 'A', [matchCourtKey(list[3])]: 'A' } };
-  assert.deepEqual(engine.matchesAfter(courts, 'Open', list, 2), [list[0], list[1], list[3]]);
-  assert.deepEqual(engine.matchesAfter(courts, 'Open', [{ ...list[0], done: true }, ...list.slice(1)], 2), [list[1], list[3]]);
-  assert.deepEqual(engine.matchesAfter(courts, 'Open', list, -1), list);
+  assert.deepEqual(engine.matchesAfter(list, 2), [list[0], list[1], list[3]]);
+  assert.deepEqual(engine.matchesAfter([{ ...list[0], done: true }, ...list.slice(1)], 2), [list[1], list[3]]);
+  assert.deepEqual(engine.matchesAfter(list, -1), list);
 });
 
 // #302: in every division, a court stays on its ready open match when an earlier one of its court becomes ready or is reopened.
@@ -212,7 +212,7 @@ test('#302 single elimination: QF1 reopened while the court is on QF2, with and 
   for (const points of [{}, { wp: ['M'] }, { wt: 1 }]) {
     const list = [qf('QF1', 'Aki', 'Ben'), qf('QF2', 'Cal', 'Dan', points), qf('QF3', 'Eli', 'Fay')];
     assert.equal(keepOn(list, [list[1]]), 1, `the open match stays: ${JSON.stringify(points)}`);
-    assert.deepEqual(engine.matchesAfter(undefined, 'Open', list, 1), [list[0], list[2]], 'QF1 comes next');
+    assert.deepEqual(engine.matchesAfter(list, 1), [list[0], list[2]], 'QF1 comes next');
   }
 });
 
@@ -221,7 +221,7 @@ test('#302 split pools: an earlier Court B quarterfinal becomes ready while Cour
   const open = bout('QF4', 'Cal', 'Dan'), before = [bout('QF3', '', 'Ben'), open], after = [bout('QF3', 'Aki', 'Ben'), open];
   assert.equal(keepOn(before, [open], 'B'), 1, 'only the open one is ready');
   assert.equal(keepOn(after, [open], 'B'), 1, 'still the open one');
-  assert.deepEqual(engine.matchesAfter(undefined, 'Open', after, 1), [after[0]], 'the earlier one comes next');
+  assert.deepEqual(engine.matchesAfter(after, 1), [after[0]], 'the earlier one comes next');
 });
 
 test('#302 guard: the court goes on when its open match is finished, gone to the other court or has lost a player', () => {
@@ -243,7 +243,7 @@ test('#302 teams: an earlier pairing ready again stays behind the open one', () 
   const team = (id, position) => ({ division: 'Open', court: 'A', type: 'teamPosition', teamNodeId: id, teamPair: `p-${id}`, position, white: `${id} ${position} w`, red: `${id} ${position} r`, done: false, wp: [], rp: [] });
   const list = [team('QF1', 'Senpo'), team('QF1', 'Taisho'), team('QF2', 'Senpo'), team('QF2', 'Taisho')];
   assert.equal(keepOn(list, [list[2]]), 2);
-  assert.deepEqual(engine.matchesAfter(undefined, 'Open', list, 2), [list[3], list[0], list[1]], 'the rest of the open pairing, then the earlier one');
+  assert.deepEqual(engine.matchesAfter(list, 2), [list[3], list[0], list[1]], 'the rest of the open pairing, then the earlier one');
 });
 
 // Why play alone cannot make an earlier team pairing ready on a split court (only an Undo or a correction, above).
@@ -269,8 +269,8 @@ test('a team pairing under way is finished before a moved one', () => {
   assert.equal(keep(matches, [matches[2]], null), 3, 'no moves (#302)');
   const over = matches.map(m => (m.teamNodeId === 'SF2' ? { ...m, done: true } : m));
   assert.equal(keep(over, [over[4]]), 0, 'the pairing is over');
-  assert.deepEqual(engine.matchesAfter(moves, 'T', matches, 3), [matches[4], matches[0], matches[1], matches[5]]);
-  assert.deepEqual(engine.matchesAfter(undefined, 'T', matches, 3), [matches[4], matches[0], matches[1], matches[5]], 'without a move too (#302)');
+  assert.deepEqual(engine.matchesAfter(matches, 3), [matches[4], matches[0], matches[1], matches[5]]);
+  assert.deepEqual(engine.matchesAfter(matches, 3), [matches[4], matches[0], matches[1], matches[5]], 'without a move too (#302)');
 });
 
 test('two pending bracket places are not one entrant: a move survives the other place being filled', () => {

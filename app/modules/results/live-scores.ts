@@ -1,5 +1,5 @@
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectChampionshipNodes,selectCurrentDivision,selectMatchCourts,selectPools,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes} from '../selectors.ts';
+import {selectAllMatches,selectChampionshipNodes,selectCurrentDivision,selectSingleElimNodes,selectTeamBracketNodes} from '../selectors.ts';
 import {isTeamMatch,sortIndividualDivisionMatches,sortTeamMatches} from '../court/court-match-order.ts';
 import {teamSideLabel} from '../court/court-queue-and-views.ts';
 import {championshipLabels,firstRoundName,previousRoundName,sourceLabelForRound} from '../engine/engine-championship.ts';
@@ -71,7 +71,7 @@ export function tvUpcomingMatches(court?,current?,teamMode=false){
   let all=selectAllMatches(getState())[current.division]||[];
   if(all.some(isTeamMatch))all=sortTeamMatches(current.division);else all=sortIndividualDivisionMatches(current.division,all);
   const idx=KSMEngine.matchIndexIn(all,current); // by sync identity, not Match Object identity (#15, before 13c)
-  let candidates=KSMEngine.matchesAfter(selectMatchCourts(getState()),current.division,all,idx,selectSingleElimComps(getState()),selectPools(getState())).filter(x=>!x.done&&matchBelongsToCourt(x,court));
+  let candidates=KSMEngine.matchesAfter(all,idx).filter(x=>!x.done&&matchBelongsToCourt(x,court));
   if(teamMode){
     const seen=new Set(),actual=[];
     candidates.forEach(x=>{

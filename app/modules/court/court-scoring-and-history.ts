@@ -590,7 +590,7 @@ export function nextMatch(){
       enforceUniqueIndividualMatches(m.division);
     }
     let c=selectCurrentCourt(getState())||'A';const first=findNextForCourt(c,selectCurrentDivision(getState()),0);
-    // The team pairing just played goes on before a match that is first only because of a move (#13).
+    // The team pairing just played goes on before an earlier match (#302).
     const next=ksmKeepOpenMatch(c,first,m);applyCourtState(c,next,false);
     if(next!==first)loadScoreFromMatch(selectMatches(getState())[selectCurrentIndex(getState())]);
     renderScore();renderPools();renderProgress();renderPublic();

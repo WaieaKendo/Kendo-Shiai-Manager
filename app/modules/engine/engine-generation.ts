@@ -88,7 +88,7 @@ export function generatePools(options:any={}){
   if(tournamentSettings().teamEnabled!=='Disabled')ksmTeamDivisions().forEach(d=>{if(generateDivisionState(d.id))generated++});
   if(generateDivisionState('Exhibition Matches'))generated++;
   if(!generated){alert('No registered or checked-in competitors, teams, or exhibitions found. No-show entries are excluded.');return}
-  initCourtStates();let chosen=selectCourtState(getState())[selectCurrentCourt(getState())||'A']?.division||Object.keys(selectAllMatches(getState()))[0];setActiveDivision(chosen,true);ksmSetDraw('tournamentGenerated',{generated:true,managementRevision:ksmNextManagementRevision()});if((window as any).generateBtn)(window as any).generateBtn.textContent='Regenerate Tournament';
+  initCourtStates();let chosen=selectCourtState(getState())[selectCurrentCourt(getState())||'A']?.division||Object.keys(selectAllMatches(getState()))[0];setActiveDivision(chosen,true,[]);ksmSetDraw('tournamentGenerated',{generated:true,managementRevision:ksmNextManagementRevision()});if((window as any).generateBtn)(window as any).generateBtn.textContent='Regenerate Tournament';
   // #129 part 3: a full regenerate marks its save, so the server keeps the copy it replaces (Undo regenerate).
   if(regenerating)ksmMarkRegenerateSave();
   renderAll();show('registration');regTab('pools');scheduleAutoSave();
@@ -100,7 +100,7 @@ export function generatePools(options:any={}){
  */
 function initCourtStatesForDivision(div?,open?:Record<string,Match|undefined>){
   const state=selectCourtState(getState());
-  // `open`: the courts' matches before a No Show made the bouts again; a moved match (#13) does not take their place.
+  // `open`: the courts' matches before a No Show made the bouts again: the court stays on its open one (#302).
   ksmResolveCourts(['A','B'],c=>{const cur=state?.[c];if(cur&&cur.division&&cur.division!==div)return {...cur};const next=findNextForCourt(c,cur?.division===div?div:null,0);return open?ksmKeepOpenMatch(c,next,open[c]):next});
 }
 // #213: when people were added or removed since the draw, the Regenerate dialog shows what would change and the choices
@@ -190,7 +190,10 @@ export function regenerateSingleDivision(div?,keepPools?:readonly import('../../
     // The bracket nodes and `teamElimTeams` go with the rest of the draw: removed and drawn again in the one action.
     ksmDeleteDivisionMatches(div);
     if(!generateDivisionState(div,{type:'divisionRegenerated',fresh:true,redraw,pools:keepPools,places:keepPlaces,lists:{managementRevision:ksmNextManagementRevision()}}))throw new Error('No eligible entrants remain in this division.');
-    initCourtStatesForDivision(div);bumped=true;renderAll();scheduleAutoSave();ksmRegenerateDone(div);
+    initCourtStatesForDivision(div);
+    // This screen too starts at the new draw's first match: its old index would be any match (#302).
+    if(selectCurrentDivision(getState())===div){ksmShowMatch(nextIndexForCourt(div,selectCurrentCourt(getState())||'A'));loadScoreFromMatch(selectMatches(getState())[selectCurrentIndex(getState())])}
+    bumped=true;renderAll();scheduleAutoSave();ksmRegenerateDone(div);
   }catch(err){
     ksmSetDivisionMatches(div,snapshot.allMatches);ksmPutMatchCourts(moves);
     ksmSetDraw('divisionCleared',{...ksmDrawWith(div,{currentByDivision:snapshot.currentByDivision,teamBracketNodes:snapshot.teamBracketNodes,singleElimNodes:snapshot.singleElimNodes,teamElimTeams:snapshot.teamElimTeams,championshipNodes:snapshot.championshipNodes,pools:snapshot.pools,teamPools:snapshot.teamPools,singleElimComps:snapshot.singleElimComps,brackets:snapshot.brackets,byeWinners:snapshot.byeWinners},[...KSM_DRAW_KEYS,'currentByDivision']),...(bumped?{}:{managementRevision:revision})});
@@ -246,9 +249,10 @@ export function applyWholeTeamNoShow(div?,teamName?){return holdNotifications(()
 export function matchBelongsToCourt(m?,c?){if(!m)return false;if(m.court)return m.court===c;let mode=selectDivisionCourts(getState())[m.division]||'A';return mode==='split'?c==='A':mode===c}
 export function eliminationFinalDone(div?){let arr=selectAllMatches(getState())[div]||[];return arr.some(m=>m&&m.singleElim&&m.position==='Final'&&m.done)}
 function nextIndexForCourt(div?,c?,start=0){let arr=selectAllMatches(getState())[div]||[];if(eliminationFinalDone(div))return arr.length;if(arr.some(isTeamMatch)){arr=sortTeamMatches(div);start=0;}else{arr=sortIndividualDivisionMatches(div,arr);start=0;}let idx=arr.findIndex((m,i)=>i>=start && individualMatchReady(m) && matchBelongsToCourt(m,c));return idx<0?arr.length:idx}
-export function setActiveDivision(div?,keepScore=false){
+/** `open`: the court's open match, kept when it is in `div` (ksmKeepOpenMatch()); none after a new draw, which starts at its first match. */
+export function setActiveDivision(div?,keepScore=false,open?:(Match|undefined)[]){
   if(selectCurrentCourt(getState()))rememberLocalCourtDivision(selectCurrentCourt(getState()),div);
-  const court=selectCurrentCourt(getState())||'A',open=ksmOpenMatches(court);
+  const court=selectCurrentCourt(getState())||'A';open??=ksmOpenMatches(court);
   ksmShowDivision(div); // state.matches is now allMatches[div] (derived, #15 PR 7)
   let idx=nextIndexForCourt(div,court,selectCurrentByDivision(getState())[div]||0);
   idx=ksmKeepOpenMatch(court,{division:div,index:idx},...open).index;

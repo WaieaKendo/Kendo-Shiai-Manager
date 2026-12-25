@@ -157,25 +157,26 @@ export function nextReadyIndexInState(targetState?,div?,court?){return KSMEngine
   }
 /**
  * Court `c`'s pointer in `st` is the one of `base`, the copy this device last loaded: no other device moved the court, so where this
- * device's screen went since (off a match that lost its player) is the newer (#210).
+ * device's screen went since (off a match that lost its player, or on to the next) is the newer (#210, #302).
  */
 export function courtPointerUnmoved(base?,st?,c?){const a=base?.courtState?.[c],b=st?.courtState?.[c];return Boolean(a?.division&&b)&&a.division===b.division&&a.index===b.index}
+/** The match Court `c`'s pointer is on, in each of the copies. */
+function courtMatchesIn(c?,...states){return states.map(s=>{const cs=s?.courtState?.[c];return cs?.division?s.allMatches?.[cs.division]?.[cs.index]:null})}
 /**
  * The match Court `c` has open, for KSMEngine.keepOpenMatch(): this device's when it is at work on it, else the server's, else this device's.
- * `base` (this device's own court): in a draw with "Winner of" places this device's also when nobody else moved the court.
+ * `base` (this device's own court): this device's also when nobody else moved the court.
  */
 function openMatchesForRebase(serverState?,localState?,c?,base:any=null){
-  const at=s=>{const cs=s?.courtState?.[c];return cs?.division?s.allMatches?.[cs.division]?.[cs.index]:null},mine=at(localState),theirs=at(serverState);
-  return mine&&(KSMEngine.matchStarted(mine)||claimIsMine(mine.scoredBy)||(KSMEngine.hasWinnerSlots(KSMEngine.drawPlaces(serverState,mine.division))&&courtPointerUnmoved(base,serverState,c)))?[mine,theirs]:[theirs,mine];
+  const [mine,theirs]=courtMatchesIn(c,localState,serverState);
+  return mine&&(KSMEngine.matchStarted(mine)||claimIsMine(mine.scoredBy)||courtPointerUnmoved(base,serverState,c))?[mine,theirs]:[theirs,mine];
 }
 function preserveOwnedCourtRuntimeState(rebasedState?,localState?,court?,base:any=null){
   const c=normalizeCourt(court);
   const localCs=localState?.courtState?.[c];
   const div=localCs?.division||localState?.courtActiveDivision?.[c]||(localState?.currentCourt===c?localState?.currentDivision:null);
   if(!div||!Array.isArray(rebasedState?.allMatches?.[div]))return false;
-  let idx=nextReadyIndexInState(rebasedState,div,c);
-  // A moved match, or one whose player was put on it meanwhile (#210), does not take the open one's place (#13).
-  if(KSMEngine.keepsOpenMatches(rebasedState))idx=KSMEngine.keepOpenMatch(rebasedState,div,c,idx,openMatchesForRebase(rebasedState,localState,c,base));
+  // An earlier match does not take the open one's place (#302).
+  const idx=KSMEngine.keepOpenMatch(rebasedState,div,c,nextReadyIndexInState(rebasedState,div,c),openMatchesForRebase(rebasedState,localState,c,base));
   rebasedState.courtState=rebasedState.courtState||{};
   rebasedState.courtActiveDivision=rebasedState.courtActiveDivision||{};
   rebasedState.courtState[c]={division:div,index:idx};
@@ -798,12 +799,13 @@ function replayStructuralEdit(rebased?,localPayload?,basePayload?,serverPayload?
   rebased.state.managementRevision=Math.max(Number(serverState.managementRevision||0),baseRev)+Math.max(1,localRev-baseRev);
   // Court pointers into a replayed (or removed) division are re-resolved, as the edit does.
   rebased.state.courtState=rebased.state.courtState||{};rebased.state.courtActiveDivision=rebased.state.courtActiveDivision||{};
+  // The edit has put its courts where they belong (a new draw's first match, #302; the open match after a No Show), so they come first.
   ['A','B'].forEach(c=>{
     const div=rebased.state.courtState[c]?.division;
     if(div&&!changed.includes(div))return;
     const target=div&&Array.isArray(rebased.state.allMatches?.[div])?div:localState.courtState?.[c]?.division;
     if(!target||!Array.isArray(rebased.state.allMatches?.[target]))return;
-    rebased.state.courtState[c]={division:target,index:KSMEngine.keepOpenMatch(rebased.state,target,c,nextReadyIndexInState(rebased.state,target,c),openMatchesForRebase(serverState,localState,c))};
+    rebased.state.courtState[c]={division:target,index:KSMEngine.keepOpenMatch(rebased.state,target,c,nextReadyIndexInState(rebased.state,target,c),courtMatchesIn(c,localState,serverState))};
     rebased.state.courtActiveDivision[c]=target;
   });
   writeCloudDiagnosticsState({stage:conflicting.length?'Structural edit re-applied over a conflict':'Structural edit replayed',structuralReplay:changed});
