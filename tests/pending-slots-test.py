@@ -12,7 +12,7 @@ does. Court A plays the three divisions, the pending draw is on Court B. A throw
 """
 import json
 from playwright.sync_api import sync_playwright
-from ksm_app import KsmApp, app_path, fetch_record, sel
+from ksm_app import KsmApp, app_path, fetch_record, sel, show_bracket_list
 from ksm_browser import launch_chromium
 from ksm_server import local_worker
 
@@ -389,6 +389,7 @@ def main():
         names(app.page.locator('#score'), label, where='court and queue')
         app.nav('results')
         app.page.evaluate("id => KSMTest.app.openResultsBracket(id)", gc)
+        show_bracket_list(app.page)
         app.page.wait_for_selector('#resultsBracketModal .bracket-card')
         names(app.page.locator('#resultsBracketModal .bracket-card'), label, where='Brackets')
         app.page.evaluate('KSMTest.app.closeResultsBracket()')

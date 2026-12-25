@@ -33,6 +33,7 @@ function fakeWindow({
     courtSummaryFor: () => ({ division: null }),
     ksmCourtDivisionList: () => [],
     matchBelongsToCourt: (m, court) => (m.court || 'A') === court,
+    ksmBracketTree: () => null,
     ksmBracket: div => brackets[div] ?? { kind: 'message', text: `bracket ${div}` },
     addEventListener: (type, fn) => { listeners.set(type, fn); },
     dispatch: type => listeners.get(type)?.(),

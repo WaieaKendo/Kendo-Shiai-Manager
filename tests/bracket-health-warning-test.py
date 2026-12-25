@@ -6,6 +6,7 @@ The 11/21 Final was finished with an empty red side while a semifinal was open, 
   3. A healthy bracket, including one with a bye (a node that has a match nobody plays), shows nothing.
 """
 from playwright.sync_api import sync_playwright
+from ksm_app import show_bracket_list
 from ksm_browser import launch_chromium, load_app
 from ksm_source import app_html
 
@@ -49,9 +50,18 @@ def banner(page):
 
 def markers(page):
     page.evaluate("KSMTest.app.navigateTo('results'); KSMTest.app.openResultsBracket('Sword')")
+    # #218: the bracket opens as a tree, which marks the match and leads to the list, where the problem is explained.
+    marks = page.locator('[data-testid="tree-warning"]').count()
+    show_bracket_list(page)
+    assert marks == page.locator('[data-testid="bracket-health-marker"]').count(), marks
+    page.evaluate("document.querySelector('[data-testid=\"bracket-view-tree\"]').click()")
+    if marks:
+        page.locator('[data-testid="tree-warning"]').first.click()
+    else:
+        show_bracket_list(page)
     page.wait_for_selector('.bracket-card')
     out = page.locator('[data-testid="bracket-health-marker"]').all_inner_texts()
-    page.evaluate("KSMTest.app.closeResultsBracket()")
+    page.evaluate("document.querySelector('[data-testid=\"bracket-view-tree\"]').click(); KSMTest.app.closeResultsBracket()")
     return out
 
 
