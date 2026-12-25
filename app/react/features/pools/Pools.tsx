@@ -15,10 +15,11 @@
 // No colors of its own (the pool CSS and theme tokens).
 import { Fragment, useEffect, useMemo, useSyncExternalStore, type DragEvent } from 'react';
 import { useStoreSelector } from '../../../store/react.ts';
+import { BracketEditor } from './BracketEditor.tsx';
 import { Bracket } from '../../shared/ui/CourtContext.tsx';
 import { poolsInputFor, type PoolsRequest, type PoolsState } from './publish.ts';
 import {
-  CANCEL_TEXT, POOLS_EVENT, EDITOR_HELP, EDIT_POOL_TEXT, EMPTY_POOLS, POOLS_HEADING, SAVE_POOLS_TEXT,
+  BRACKET_EDIT_TEXTS, CANCEL_TEXT, POOLS_EVENT, EDITOR_HELP, EDIT_POOL_TEXT, EMPTY_POOLS, POOLS_HEADING, SAVE_POOLS_TEXT,
   poolsView, type EditorRow, type PoolInput, type PoolPlayerInput, type PoolsInput,
 } from './pools-model.ts';
 
@@ -35,6 +36,7 @@ interface PoolsWindow {
   toggleEditPools?: () => unknown;
   saveEditedPools?: () => unknown;
   renderPools?: () => unknown;
+  ksmOpenBracketEditor?: (div: string) => unknown;
 }
 
 const poolsWindow = (): PoolsWindow => window as unknown as PoolsWindow;
@@ -126,6 +128,8 @@ export function PoolOutput() {
   const view = poolsView(input);
   if (view.kind === 'empty') return null;
   const w = poolsWindow();
+  // Not keyed by the input: a redraw (another court's score) must not end a drag or lose the picked player.
+  if (view.kind === 'bracketEditor') return <BracketEditor key={`bracket ${view.division}`} input={view} />;
   if (view.kind === 'editor') {
     return (
       <Fragment key={keyOf(input)}>
@@ -146,6 +150,12 @@ export function PoolOutput() {
       <div>
         <h2>{POOLS_HEADING}</h2>
         {view.edit && <div className="toolbar"><button onClick={() => { w.toggleEditPools?.(); }} data-testid="pool-edit">{EDIT_POOL_TEXT}</button></div>}
+        {view.bracketEdit && (
+          <div className="toolbar">
+            <button disabled={view.bracketEdit === 'locked'} onClick={() => { w.ksmOpenBracketEditor?.(poolsWindow().ksmPoolsRequested?.div ?? ''); }} data-testid="bracket-edit">{BRACKET_EDIT_TEXTS.edit}</button>
+            {view.bracketEdit === 'locked' && <span className="sub" data-testid="bracket-edit-locked">{BRACKET_EDIT_TEXTS.locked}</span>}
+          </div>
+        )}
         <div className="pool-list">
           {view.message === null ? view.pools.map((p, i) => <ViewPool key={i} pool={p} />) : <div className="muted-card">{view.message}</div>}
         </div>

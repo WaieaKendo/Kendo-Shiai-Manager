@@ -33,6 +33,7 @@ from playwright.sync_api import sync_playwright
 from ksm_browser import launch_chromium, load_app
 
 DUMP = '--dump' in sys.argv
+# An entry's `bracketPlayers` (#118) is newer than the recording and left out; bracket-redrawn-score-test.py checks it.
 # The steps with a grand champion were recorded again with #210: its bracket is drawn before its sources finish, each place
 # keeps `winnerOf`, and a reopened source empties its place (it cleared the draw).
 EXPECTED_FILE = Path(__file__).parent / 'store/fixtures/court-history-snapshots-before.json'
@@ -44,7 +45,7 @@ SNAPSHOT = r"""() => {
   const ids = new Map(), number = text => text.replace(/(team|gc):[0-9a-f]{24,32}/g, id => { if (!ids.has(id)) ids.set(id, `${id.split(':')[0]} #${ids.size}`); return ids.get(id); })
     .replace(/"tabId":"[^"]*"/g, '"tabId":"<tab>"').replace(/"clientId":"[^"]*"/g, '"clientId":"<client>"').replace(/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z/g, '<time>').replace(/":1[6-9]\d{11}\b/g, '":<ms>');
   const values = {};
-  for (const k of Object.keys(st).sort()) values[k] = number(JSON.stringify(st[k]) ?? 'undefined');
+  for (const k of Object.keys(st).sort()) values[k] = number(JSON.stringify(st[k], (key, v) => key === 'bracketPlayers' ? undefined : v) ?? 'undefined');
   return {keys: Object.keys(st), values};
 }"""
 KEPT = {'courtState', 'courtActiveDivision', 'currentByDivision', 'currentDivision', 'current', 'score'}

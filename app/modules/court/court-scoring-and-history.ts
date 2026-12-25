@@ -21,7 +21,7 @@ import {ksmSignalCourtActions} from '../react-bridges/court.ts';
 import {renderPublic} from '../results/live-scores.ts';
 import {showKsmToast} from '../sync/cloud-realtime-save-and-load.ts';
 import {cloudSession,updateSaveStatus} from '../sync/cloud-session-and-autosave.ts';
-import {KSM_LOCAL_VIEW_STATE_KEYS,cloneJson,courtMatchOpsWrites,historyEntryIdentity,ksmLineupPairings,ksmLineupRedoRefusal,ksmNoteLineupsRefused,matchHasSyncIdentity,matchSyncIdentity} from '../sync/sync-state-and-rebase.ts';
+import {KSM_LOCAL_VIEW_STATE_KEYS,cloneJson,courtMatchOpsWrites,historyEntryIdentity,ksmBracketPlayers,ksmBracketRedoRefusal,ksmLineupPairings,ksmLineupRedoRefusal,ksmNoteLineupsRefused,matchHasSyncIdentity,matchSyncIdentity} from '../sync/sync-state-and-rebase.ts';
 import {KSM_TAB_ID} from '../sync/two-tabs.ts';
 import {claimHeldByOther,claimNeedsWrite,claimsApply,isScoringLabel,newClaim} from './match-claim.ts';
 import {lineupAvailable,lineupFusenOffer} from './team-lineup.ts';
@@ -318,6 +318,7 @@ function withCourtHistoryIdentity(entry?,before?,after?){
     return refs.before||refs.after?{...patch,indexRefs:refs}:patch;
   });
   entry.identityStamps=1;
+  const bracketPlayers=ksmBracketPlayers(entry,before);if(bracketPlayers.length)entry.bracketPlayers=bracketPlayers;
   return compactCourtActionEntry(withCourtMatchOps(entry,before?.allMatches,after?.allMatches),before,after);
 }
 /**
@@ -526,6 +527,9 @@ export function redo(){return holdNotifications(()=>{
   // #285: the other device's lineup stays. The entry stays on the Redo list: what was undone before it belongs on top of it.
   const refused=ksmLineupRedoRefusal(action,selectTournamentField(getState(),'courtUndoLog')?.[court],{allMatches:selectAllMatches(getState())});
   if(refused){ksmNoteLineupsRefused([refused]);updateUndoButton();return false}
+  // #118: the score was made for other players than the bracket has there now. The entry stays, as a refused Lineup's does.
+  const redrawn=ksmBracketRedoRefusal(action,{allMatches:selectAllMatches(getState())});
+  if(redrawn){updateSaveStatus(redrawn);showKsmToast(redrawn,5000,true);updateUndoButton();return false}
   moveCourtHistory('redo',court,action);
   updateUndoButton();updateSaveStatus('Redid '+action.label+courtHistorySkippedNote('Redo'));criticalAutoSave('Redo: '+action.label);return true;
 })}

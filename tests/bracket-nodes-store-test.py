@@ -41,6 +41,7 @@ DUMP = '--dump' in sys.argv
 EXPECTED_FILE = Path(__file__).parent / 'store/fixtures/bracket-nodes-snapshots-before.json'
 checks = 0
 
+# An entry's `bracketPlayers` (#118) is newer than the recording and left out; bracket-redrawn-score-test.py checks it.
 SNAPSHOT = r"""() => {
   const p = KSMTest.app.tournamentPayload(), st = p.state;
   // A court action's patches follow the order of the app's top-level keys, which after a load differs once a key is a store getter
@@ -55,7 +56,7 @@ SNAPSHOT = r"""() => {
   const ids = new Map(), number = text => text.replace(/(team|gc):[0-9a-f]{24,32}/g, id => { if (!ids.has(id)) ids.set(id, `${id.split(':')[0]} #${ids.size}`); return ids.get(id); })
     .replace(/"tabId":"[^"]*"/g, '"tabId":"<tab>"').replace(/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z/g, '<time>').replace(/":1[6-9]\d{11}\b/g, '":<ms>');
   const values = {};
-  for (const k of Object.keys(st).sort()) values[k] = number(JSON.stringify(st[k]) ?? 'undefined');
+  for (const k of Object.keys(st).sort()) values[k] = number(JSON.stringify(st[k], (key, v) => key === 'bracketPlayers' ? undefined : v) ?? 'undefined');
   return {keys: Object.keys(st), values};
 }"""
 KEPT = {'championshipNodes', 'singleElimNodes', 'teamBracketNodes', 'teamElimTeams', 'singleElimComps', 'managementRevision', 'generated'}

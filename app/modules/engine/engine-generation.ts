@@ -108,6 +108,11 @@ function initCourtStatesForDivision(div?,open?:Record<string,Match|undefined>){
 // here until the director picks one. Team divisions and championship formats are drawn again.
 type PendingOption={id:string,label:string,changes:string[],recommended?:boolean,warning?:string,pools?:any,places?:any[]|null,courts?:Record<string,string>|null};
 let pendingDrawUpdate:{division:string,options:PendingOption[]}|null=null;
+/** A bracket's matches, each on the court it was drawn on: a match moved to the other court (#13) counts with its drawn one. */
+function drawnBracketMatches(div:string):Match[]{
+  const nodes=selectSingleElimNodes(getState())?.[div]||[],mode=selectDivisionCourts(getState())[div],moves=selectMatchCourts(getState());
+  return (selectAllMatches(getState())[div]||[]).map(m=>{const node=KSMEngine.movedCourt(moves,div,KSMEngine.matchCourtKey(m))&&nodes.find(n=>n.id===m.elimNodeId);return node?{...m,court:KSMEngine.singleElimCourtFor(mode,node as any) as Court}:m});
+}
 // An individual single-elimination bracket (#213): the same preview from planBracketUpdate() over the stored places.
 function planUpdateFor(div:string){
   const type=selectDivisionTypes(getState())[div]||'Round Robin';
@@ -115,8 +120,7 @@ function planUpdateFor(div:string){
   if(type==='Single Elimination'){
     const places=selectSingleElimComps(getState())?.[div],nodes=selectSingleElimNodes(getState())?.[div];if(!places?.length||!nodes?.length)return null;
     // "Keep the bracket" keeps each bout's court; a moved bout (#13) counts with its drawn one: a regenerate forgets the moves.
-    const mode=selectDivisionCourts(getState())[div],moves=selectMatchCourts(getState());
-    const matches=(selectAllMatches(getState())[div]||[]).map(m=>{const node=KSMEngine.movedCourt(moves,div,KSMEngine.matchCourtKey(m))&&nodes.find(n=>n.id===m.elimNodeId);return node?{...m,court:KSMEngine.singleElimCourtFor(mode,node as any)}:m});
+    const mode=selectDivisionCourts(getState())[div],matches=drawnBracketMatches(div);
     return KSMEngine.planBracketUpdate({places:places as any,nodes:nodes as any,matches,courtMode:mode},eligible as any) as {changed:boolean,added:string[],removed:string[],options:PendingOption[]};
   }
   if(type!=='Round Robin')return null;
@@ -200,6 +204,20 @@ export function regenerateSingleDivision(div?,keepPools?:readonly import('../../
     failed=err;
   }});
   if(failed)alert('Unable to regenerate '+div+': '+failed.message);
+}
+/**
+ * Edit Bracket's Save (#118): the division's bracket drawn again on `places` (the same players, some swapped), as "Keep the
+ * bracket" does: every match keeps its drawn court. Nothing is written, and false returned, once a match has started.
+ */
+export function applyBracketPlaces(div:string,places:readonly any[]):boolean{
+  const matches=drawnBracketMatches(div);
+  if(ksmGrandChampion(div)||!KSMEngine.bracketEditable(matches))return false;
+  // One court: the bracket's sync puts every match on it. Split: each match's own.
+  const courts=selectDivisionCourts(getState())[div]==='split'?Object.fromEntries(matches.flatMap(m=>m.elimNodeId&&m.court?[[m.elimNodeId,m.court]]:[])):{};
+  return holdNotifications(()=>{
+    if(!generateDivisionState(div,{type:'divisionRegenerated',fresh:true,places:{places,courts},lists:{managementRevision:ksmNextManagementRevision()}}))return false;
+    initCourtStatesForDivision(div);return true;
+  });
 }
 // A No Show: the division's bouts and its draw notify once (#15 PR 13c-2).
 export function applyIndividualNoShow(div?,name?){return holdNotifications(()=>{
