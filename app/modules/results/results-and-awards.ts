@@ -30,7 +30,8 @@ export function teamFinalPlacements(div?){
   return KSMEngine.teamFinalPlacements(selectTeamBracketNodes(getState())?.[div]||[],teamBracketPlaces(div));
 }
 
-export function exportCSV(){let rows=[['Name','Dojo','Division','Seed','Status'],...selectCompetitors(getState()).map(c=>[c.name,c.dojo,c.division,c.seed,c.status])];let csv=rows.map(r=>r.map(x=>`"${String(x||'').replace(/"/g,'""')}"`).join(',')).join('\n');let blob=new Blob([csv],{type:'text/csv'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ksm-registration.csv';a.click();URL.revokeObjectURL(url)}
+// The Draw column (#118) is written once a player has one.
+export function exportCSV(){const people=selectCompetitors(getState()),draws=people.some(c=>c.draw);let rows=[['Name','Dojo','Division','Seed','Status',...(draws?['Draw']:[])],...people.map(c=>[c.name,c.dojo,c.division,c.seed,c.status,...(draws?[c.draw]:[])])];let csv=rows.map(r=>r.map(x=>`"${String(x||'').replace(/"/g,'""')}"`).join(',')).join('\n');let blob=new Blob([csv],{type:'text/csv'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ksm-registration.csv';a.click();URL.revokeObjectURL(url)}
 export function teamRoster(team?,div?){let t=(selectTeams(getState())||[]).find(x=>String(x.team).trim()===String(team).trim()&&(!div||(x.teamDivisionId||'Team Tournament')===div));if(!t)return [];let fmt=ksmTeamSettings(t.teamDivisionId).teamFormat||t.type||'5-Person Team';let keys=(fmt==='3-Person Team'||fmt==='Kachinuki')?['senpo','chuken','taisho']:['senpo','jiho','chuken','fukusho','taisho'];return keys.map(k=>t[k]).filter(n=>n&&String(n).trim());}
 export function canModifyRepresentative(m?){
   if(!m||m.type!=='teamPlayoff'||isReadOnlySession())return false;

@@ -215,12 +215,14 @@ export function ksmShowValidationDialog(result?,onConfirm?){
   ksmShellBlurIn(document.getElementById('validationModalBody'));
   ksmShellBlurIn(document.getElementById('validationModalActions'));
   ksmValidationConfirm=result.valid?onConfirm:null;
+  const issues=result.issues.map(x=>({
+    severity:ksmHtmlText(x.severity),division:ksmHtmlText(ksmDivisionName(x.divisionId||'Tournament')),message:ksmHtmlText(x.message),
+    action:x.suggestedAction?ksmHtmlText(x.suggestedAction):'',
+  }));
+  // Nothing blocks, but there may be warnings to read before Generate (#118: the Draw column).
   ksmPublishDialogs('validation',{open:true,key:ksmNextDialogKey(),
     title:result.valid?'Tournament Validation Passed':'Tournament Validation',
-    content:result.valid?{valid:true}:{valid:false,issues:result.issues.map(x=>({
-      severity:ksmHtmlText(x.severity),division:ksmHtmlText(ksmDivisionName(x.divisionId||'Tournament')),message:ksmHtmlText(x.message),
-      action:x.suggestedAction?ksmHtmlText(x.suggestedAction):'',
-    }))}});
+    content:result.valid?{valid:true,...(issues.length?{issues}:{})}:{valid:false,issues}});
 }
 // The generation check's Generate.
 export function ksmConfirmValidation(){

@@ -27,7 +27,7 @@ import {
   CLOUD_TEXTS, DELETE_TEXTS, DIALOGS_EVENT, EMPTY_DIALOGS, FUSEN_TEXTS, LINEUP_TEXTS, lineupWarning, type LineupSideInput, REGENERATE_TEXTS, fusenSides, VALIDATION_TEXTS,
   deleteDevicesText, deleteEnabled, deleteRequiredName, regenerateOptionClass, regenerateStatusText,
   type CloudBody, type DeleteBody, type CloudDetail, type DialogsInput, type HistoryCourtView, type HistoryEntryView,
-  type RegenerateContent, type SnapshotAnalysisView, type ValidationContent,
+  type RegenerateContent, type SnapshotAnalysisView, type ValidationContent, type ValidationIssueView,
 } from './dialogs-model.ts';
 import { testToolsLabel } from './dialogs-model.ts';
 import { rawStyle, shellWindow, subscribeTo } from './shell-dom.ts';
@@ -140,15 +140,10 @@ export function LineupDialog({ root }: { root: Element }) {
 
 // ------------------------------------------------------------------------------ generation check
 
-function ValidationBody({ content }: { content: ValidationContent }) {
-  if (content.valid) {
-    return (
-      <div className="muted-card"><b>{VALIDATION_TEXTS.noIssues}</b><div className="small" ref={rawStyle('margin-top:6px')}>{VALIDATION_TEXTS.question}</div></div>
-    );
-  }
+function ValidationIssues({ issues }: { issues: ValidationIssueView[] }) {
   return (
     <div className="validation-list">
-      {content.issues.map((x, i) => (
+      {issues.map((x, i) => (
         <div key={i} className={`validation-issue ${x.severity}`}>
           <b>{x.division}</b>
           <div>{x.message}</div>
@@ -156,6 +151,16 @@ function ValidationBody({ content }: { content: ValidationContent }) {
         </div>
       ))}
     </div>
+  );
+}
+
+function ValidationBody({ content }: { content: ValidationContent }) {
+  if (!content.valid) return <ValidationIssues issues={content.issues} />;
+  return (
+    <>
+      <div className="muted-card"><b>{VALIDATION_TEXTS.noIssues}</b><div className="small" ref={rawStyle('margin-top:6px')}>{VALIDATION_TEXTS.question}</div></div>
+      {content.issues && <ValidationIssues issues={content.issues} />}
+    </>
   );
 }
 

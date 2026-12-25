@@ -21,7 +21,7 @@
 // No colors or images of its own: the Registration CSS and theme tokens.
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import {
-  EMPTY_PLAYERS, EMPTY_STATUS, PLAYER_HEADERS, PLAYERS_EVENT, STATUS_EVENT, REMOVE_TEXT, STATUS_TITLE,
+  EMPTY_PLAYERS, EMPTY_STATUS, PLAYER_HEADERS, DRAW_HEADERS, PLAYERS_EVENT, STATUS_EVENT, REMOVE_TEXT, STATUS_TITLE,
   statusClass, statusText, statusView,
   notOfferedLabel,
   type PlayerRowInput, type PlayersInput, type StatusInput,
@@ -30,7 +30,7 @@ import { pressOnKey } from '../../shared/lib/keyboard.ts';
 
 export { PLAYERS_EVENT, STATUS_EVENT };
 
-type Field = 'name' | 'dojo' | 'seed' | 'division';
+type Field = 'name' | 'dojo' | 'seed' | 'draw' | 'division';
 
 interface RegistrationWindow {
   /** The players table as renderReg() last published it. */
@@ -121,6 +121,7 @@ function PlayerRow({ row, divisions }: { row: PlayerRowInput; divisions: string[
       <td><TextField row={row} field="dojo" value={row.dojo} /></td>
       <td><DivisionField row={row} divisions={divisions} /></td>
       <td><TextField row={row} field="seed" value={row.seed} /></td>
+      {row.draw !== undefined && <td><TextField row={row} field="draw" value={row.draw} /></td>}
       <td><span className={statusClass(row)} role="button" tabIndex={0} onClick={() => regWindow().cycleCompetitorStatus?.(row.index)} onKeyDown={pressOnKey} data-testid="reg-status">{statusText(row)}</span></td>
       <td><button onClick={() => regWindow().ksmRemoveCompetitor?.(row.index)} data-testid="reg-remove">{REMOVE_TEXT}</button></td>
     </tr>
@@ -133,7 +134,7 @@ export function PlayersTable() {
   const key = keyOf(input);
   return (
     <>
-      <thead><tr>{PLAYER_HEADERS.map((h, i) => <th key={i}>{h || null}</th>)}</tr></thead>
+      <thead><tr>{(input.draws ? DRAW_HEADERS : PLAYER_HEADERS).map((h, i) => <th key={i}>{h || null}</th>)}</tr></thead>
       <tbody>{input.rows.map((row, i) => <PlayerRow key={`${key}:${i}`} row={row} divisions={input.divisions} />)}</tbody>
     </>
   );

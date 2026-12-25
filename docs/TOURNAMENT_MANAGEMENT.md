@@ -48,6 +48,7 @@ Generate Tournament first runs `validateTournament()` and returns structured iss
 - split mode below four eligible competitors
 - unsupported entrant counts
 - invalid or duplicate seeds
+- a Draw that does not fit (see "A draw made on paper")
 - invalid team counts/template range
 
 A live Tournament Status card in Registration shows readiness, competitor count, division count, and court count.
@@ -190,6 +191,19 @@ Standard quarterfinals, semifinals, Finals, pool schedules, and elimination team
 - On Registration → Individual Players, paste rows copied from a spreadsheet (Ctrl+V / Cmd+V; the Paste from Excel button explains it). Columns, tab-separated: Name, Dojo, Division, Seed, Status; only Name is required.
 - Division: one offered in Setup (empty: the first division). Status: Registered, Checked In (or Checked) or No Show (or NoShow), in any case (empty: Registered).
 - A row with another division or status is not added (an unknown division is never created); a notice lists those rows and why. Cells are trimmed; CR LF, CR and LF line ends all work.
+
+## A draw made on paper (#118)
+
+Two ways to match a paper draw: **Edit Bracket** (Registration → Pools) swaps players of a drawn bracket by hand, and the optional **Draw** column of Import CSV gives each player's place before Generate.
+
+- **What to write.** Single elimination: the line on the sheet, counted from the top, `1` to `n`. KSM's own place numbers differ from the lines in some sizes (10 players, for example); it converts them. Pools: the pool and the player's letter in it, `A-a` for the first player of pool A.
+- **Players without a Draw** take the open places, seeds and clubmates apart as usual. The Generate dialog names them. With no Draw in a division, KSM draws it as before. A Draw wins over a seed.
+- **What does not fit is listed and stops Generate**, never guessed: the same Draw twice, a line above `n`, a pool KSM does not make for that many players, a letter left out, or a pool too small for the places that go on to the championship. Pool sizes may differ from KSM's own (3, 4, 4 for 4, 4, 3); the number of pools may not.
+- **Clubmates who meet in their first match** are a warning only.
+- **A No Show before Generate** who has a Draw still counts for the sheet's size: in a bracket the place stays empty and the opponent has a bye, in a pool the others move up.
+- **Importing again** updates the Draw of players already registered and nothing else about them. An empty cell changes nothing (clear a Draw in Registration). A division that is already generated is left alone and listed.
+- Registration shows an editable Draw column, and Export CSV writes it, once any player has one.
+- **Regenerate Single Division:** Draw again uses the Draw column; an update that keeps the pools or the bracket does not read it.
 
 ## Kachinuki (confirmed by the owners)
 

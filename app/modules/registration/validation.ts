@@ -13,7 +13,8 @@ import {ksmUndoRegenerateOffered} from '../sync/undo-regenerate.ts';
 import * as KSMEngine from '../../engine/index.ts';
 function validationIssue(severity?,code?,divisionId?,message?,suggestedAction=''){return KSMEngine.validationIssue(severity,code,divisionId,message,suggestedAction);// moved to app/engine/registration.ts
   }
-export function validateTournament(options:{division?:string}={}){
+// `keepsDraw`: the division keeps the pools or bracket it has (Regenerate's update), so the Draw column is not used.
+export function validateTournament(options:{division?:string,keepsDraw?:boolean}={}){
   let issues=[],target=options.division||null;
   let divisions=target?(isTeamDivision(target)?[]:[target]):ksmIndividualDivisions().filter(d=>eligibleIndividuals(d).length||selectCompetitors(getState()).some(c=>c.division===d));
   let seenNames=new Map();
@@ -32,6 +33,10 @@ export function validateTournament(options:{division?:string}={}){
     let seeds=comps.map(c=>String(c.seed||'').trim()).filter(Boolean);let nums=seeds.map(Number);
     if(nums.some(x=>!Number.isInteger(x)||x<1))issues.push(validationIssue('error','INVALID_SEED',div,`${div} contains an invalid seed.`,'Use positive whole numbers.'));
     if(new Set(seeds).size!==seeds.length)issues.push(validationIssue('error','DUPLICATE_SEED',div,`${div} contains duplicate seed numbers.`,'Use each seed once.'));
+    // #118: the places given on a paper draw (the Draw column). What does not fit stops Generate; nothing is guessed.
+    const paper=options.keepsDraw?null:KSMEngine.planDrawPositions(selectCompetitors(getState()).filter(c=>c.division===div),fmt,k=>(KSMEngine.teamBracketNodesForCount(k)||[]) as any);
+    paper?.problems.forEach(p=>issues.push(validationIssue('error','INVALID_DRAW',div,`${div}: ${p}`,'Correct the Draw in Registration, or import the corrected file again.')));
+    paper?.warnings.forEach(w=>issues.push(validationIssue('warning','DRAW_NOTICE',div,`${div}: ${w}`,'Change the Draw in Registration if this is not intended.')));
   });
   if((ksmSetting('teamEnabled')||'Enabled')==='Enabled')ksmTeamDivisions().filter(d=>!target||d.id===target).forEach(d=>{
     const teams=eligibleTeams(d.id);
