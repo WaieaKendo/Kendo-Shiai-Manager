@@ -4,6 +4,8 @@
 // division's matches, competitors and court choice in; nothing here reads `state`.
 // Match and node objects keep the legacy field order (saved data and goldens compare JSON).
 import { clubGroup, poolPlayerSlot } from './pools.ts';
+import { individualMatchReady, matchInWork } from './match-helpers.ts';
+import type { HelperMatch } from './match-helpers.ts';
 import { winnerOf } from './standings.ts';
 import { grandChampionStarted } from './grand-champion.ts';
 import type { GrandChampionStructure, SourceResult } from './grand-champion.ts';
@@ -191,6 +193,15 @@ export const isPendingPlace = (c: { name?: unknown; winnerOf?: unknown } | null 
 /** Whether the bracket has places for a division's winner, filled or not. */
 export const hasWinnerSlots = (comps: readonly (SingleElimEntrant | null | undefined)[] | null | undefined): boolean => !!comps?.some(c => c?.winnerOf);
 
+/**
+ * #210: a court on this draw has nothing to do there, so it goes on to another division's match: the draw waits for a
+ * division, none of the court's matches (`here`) can start, and none is in work (matchInWork()). Never an ordinary bracket.
+ */
+export function drawLeavesCourtFree<M extends object>(comps: Parameters<typeof hasWinnerSlots>[0], matches: readonly M[], here: (m: M) => boolean): boolean {
+  const open = matches.filter(m => !(m as HelperMatch).done);
+  return open.length > 0 && hasWinnerSlots(comps) && !open.some(m => here(m) && (individualMatchReady(m) || matchInWork(m)));
+}
+
 type PlacedMatch = SingleElimMatchLike & NonNullable<GrandChampionStructure['matches']>[number];
 
 /** The nodes place `place` (1-based) goes through on its way up the bracket, in order; `red`: it comes in on the red side. */
@@ -204,6 +215,11 @@ function wayOf(place: number, nodes: readonly SingleElimNode[]): { node: SingleE
     feeds = s => s?.ref === node.id;
   }
   return way;
+}
+
+/** The indexes (into `matches`) of the bouts place `place` (1-based) goes through, in the order of the bracket. */
+export function placeBouts(place: number, matches: readonly { singleElim?: boolean | undefined; elimNodeId?: string | undefined }[], nodes: readonly SingleElimNode[]): number[] {
+  return wayOf(place, nodes).map(({ node }) => matches.findIndex(m => m.singleElim && m.elimNodeId === node.id)).filter(i => i >= 0);
 }
 
 /** Whether a started match on place `place`'s (1-based) own way through the bracket has `name` on that side. */
@@ -302,6 +318,12 @@ export function sideLabelGeneric(side: SingleElimSource | null | undefined, comp
   return 'TBD';
 }
 
+/** The divisions (keys) whose winners a match waits for on its own sides, Red's first; [] when none. */
+export function pendingMatchSources(match: { singleElim?: boolean | undefined; elimNodeId?: string | undefined }, comps: readonly (SingleElimEntrant | null | undefined)[], nodes: readonly SingleElimNode[]): string[] {
+  const node = match.singleElim ? nodes.find(n => n.id === match.elimNodeId) : null;
+  return [node?.left, node?.right].flatMap(s => { const c = s?.team ? comps[s.team - 1] : null; return isPendingPlace(c) ? [c!.winnerOf!] : []; });
+}
+
 /** 'Winner of <division>' for a match's side that is a pending place ('white': its node's right side), '' for any other. */
 export function pendingMatchSideLabel(match: { singleElim?: boolean | undefined; elimNodeId?: string | undefined }, side: 'white' | 'red', comps: readonly (SingleElimEntrant | null | undefined)[] | null | undefined, nodes: readonly SingleElimNode[] | null | undefined): string {
   const node = match.singleElim ? nodes?.find(n => n.id === match.elimNodeId) : null, source = side === 'white' ? node?.right : node?.left;
@@ -332,10 +354,10 @@ export function carriedPlaceStarted(draw: PlacedDraw, at: CarriedPlace): boolean
 }
 
 /**
- * The "Winner of" places `server` has empty and `mine` has filled with a player whose match has started there. None
- * unless both draws have the same places: the same sources, and the same players on the others.
+ * The "Winner of" places `server` has empty and `mine` has filled with a player whose match has started there (`started`
+ * false: with any player). None unless both draws have the same places: the same sources, and the same players on the others.
  */
-export function placesToCarry(server: PlacedDraw, mine: PlacedDraw): CarriedPlace[] {
+export function placesToCarry(server: PlacedDraw, mine: PlacedDraw, started = true): CarriedPlace[] {
   const theirs = placeLists(server), ours = placeLists(mine);
   if (!ours.some(hasWinnerSlots)) return [];
   const places = (d: PlacedDraw, lists: ReturnType<typeof placeLists>) => JSON.stringify([(d.pools || []).map(p => p.label),
@@ -344,7 +366,7 @@ export function placesToCarry(server: PlacedDraw, mine: PlacedDraw): CarriedPlac
   return ours.flatMap((l, list) => l.flatMap((c, index) => {
     if (!c?.winnerOf || !c.name || theirs[list]![index]!.name) return [];
     const at = { list, index, name: c.name, dojo: c.dojo };
-    return carriedPlaceStarted(mine, at) ? [at] : [];
+    return !started || carriedPlaceStarted(mine, at) ? [at] : [];
   }));
 }
 

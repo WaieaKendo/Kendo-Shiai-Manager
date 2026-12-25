@@ -181,6 +181,19 @@ test('keepOpenMatch: the open match, when the one that would replace it is there
   assert.equal(keep(st([first, third, list[1]], entries), [{ ...third, poolOrder: 9 }]), 1, 'found by its place in the draw after a rebuild');
 });
 
+test('keepOpenMatch, matchesAfter: a draw with "Winner of" places, an earlier match ready meanwhile (#210)', () => {
+  const match = (id, extra) => ({ division: 'gc:1', court: 'A', type: 'individual', singleElim: true, elimNodeId: id, white: `${id} w`, red: `${id} r`, done: false, wp: [], rp: [], ...extra });
+  const list = [match('SF1'), match('SF2'), match('F', { white: '', red: '' })], places = { 'gc:1': [{ name: 'a', dojo: '', winnerOf: 'Open' }] };
+  const keep = (open, matches = list, singleElimComps = places) => engine.keepOpenMatch({ allMatches: { 'gc:1': matches }, singleElimComps }, 'gc:1', 'A', 0, open);
+  assert.equal(keep([list[1]]), 1, 'the open match');
+  assert.equal(keep([list[1]], list, { 'gc:1': [{ name: 'a', dojo: '' }] }), 0, 'a draw without places: as before');
+  assert.equal(keep([list[1]], [list[0], { ...list[1], white: '' }, list[2]]), 0, 'the open match lost its player');
+  assert.equal(keep([{ ...list[1], done: true }], [list[0], { ...list[1], done: true }, list[2]]), 0, 'the open match is finished');
+  assert.equal(keep([], [list[0], { ...list[1], wp: ['M'] }, list[2]]), 1, 'a match with a point comes first');
+  assert.deepEqual(engine.matchesAfter(undefined, 'gc:1', list, 1, places), [list[0], list[2]], 'the earlier one is next');
+  assert.deepEqual(engine.matchesAfter(undefined, 'gc:1', list, 1, {}), [list[2]]);
+});
+
 test('matchesAfter: a moved match that comes earlier is played next', () => {
   const list = [poolBout('a', 'b'), poolBout('c', 'd'), poolBout('a', 'c'), poolBout('b', 'd')];
   assert.deepEqual(engine.matchesAfter(undefined, 'Open', list, 1), list.slice(2));

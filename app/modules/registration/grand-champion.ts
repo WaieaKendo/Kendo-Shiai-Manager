@@ -1,14 +1,14 @@
 import {selectAllMatches,selectCompetitors,selectCourtActiveDivision,selectCourtState,selectCurrentDivision,selectCurrentIndex,selectDivisions,selectGenerated,selectGrandChampions,selectPools,selectScore,selectSingleElimComps,selectSingleElimNodes,selectTeamDivisions,selectTournamentField} from '../selectors.ts';
 import {getState,holdNotifications} from '../../store/index.ts';
-import {ksmEmptyScore,ksmSetScore,ksmShowMatch,ksmClearHistory} from '../device-actions.ts';
+import {ksmEmptyScore,ksmSetScore,ksmShowDivision,ksmShowMatch,ksmClearHistory} from '../device-actions.ts';
 import {ksmIndividualDivisions,ksmSetDivisionCourt} from '../setup/divisions-store.ts';
 import {renderAll} from '../court/court-context-and-pool-editing.ts';
 import {findNextForCourt,renderDivisions} from '../court/court-match-order.ts';
-import {ksmSetCourtHistories} from '../court/court-history-store.ts';
+import {ksmForgetBoutHistory,ksmSetCourtHistories} from '../court/court-history-store.ts';
 import {ksmResolveCourts} from '../court/court-pointers-store.ts';
 import {ksmDeleteDivisionMatches,ksmUpdateMatch,ksmUpdateMatches} from '../court/match-writes.ts';
 import {enforceUniqueIndividualMatches,maybeAdvanceChampionship,maybeCreateChampionship} from '../engine/engine-championship.ts';
-import {generateDivisionState} from '../engine/engine-generation.ts';
+import {generateDivisionState,matchBelongsToCourt} from '../engine/engine-generation.ts';
 import {ksmClearMatchCourts} from '../court/match-courts-store.ts';
 import {KSM_DRAW_KEYS,ksmDrawWith,ksmEditedPools,ksmSetDraw} from '../engine/structure-store.ts';
 import {completedResultSnapshot} from '../engine/engine-result-integrity.ts';
@@ -32,8 +32,8 @@ import * as KSMEngine from '../../engine/index.ts';
 // Grand champion (#86): the winners of chosen individual divisions meet for a Grand Champion
 // award. Rules and data shape: app/engine/grand-champion.ts.
 // state.grandChampions[]: one row per grand champion, edited in Setup (React island,
-// app/react/setup/GrandChampions.tsx): its sources, format, court and award are fixed once the
-// tournament is generated (name and award stay editable). Its court is also kept in
+// app/react/setup/GrandChampions.tsx): its sources, format and court are fixed once its first match has started, a pool of
+// winners' once it is drawn (name and award stay editable; ksmGrandChampionFixed()). Its court is also kept in
 // state.divisionCourts[id], like a team division's.
 // The draw lives under the row's id (state.allMatches[id], pools / singleElimNodes /
 // singleElimComps …), made by generateDivisionState(id) (08-) from the winners, and is derived:
@@ -42,6 +42,8 @@ import * as KSMEngine from '../../engine/index.ts';
 // and rebase (applyTournamentPayload, 21-). Idempotent: the same sources give the same draw on
 // every device. A change after the grand champion started is asked (an in-page question): the
 // decision is saved in the row (keep / rebuild), so every device then does the same.
+// A single elimination (#210) is drawn at once, with a "Winner of <division>" place per source (singleElimComps[id][i].winnerOf).
+// Its places fill and empty by themselves until their player starts; then a corrected source is asked about alone (decisions).
 // ==========================================================
 function ksmNewGrandChampionId(){return KSMEngine.GRAND_CHAMPION_PREFIX+Array.from(crypto.getRandomValues(new Uint8Array(12)),n=>n.toString(16).padStart(2,'0')).join('')}
 export function ksmGrandChampions(){return KSMEngine.sortGrandChampions(selectGrandChampions(getState())||[])}
@@ -51,39 +53,61 @@ function ksmGrandChampionChanged(reason='Grand champion'){
   renderDivisionSetup();renderDivisions();renderTournamentStatus();scheduleAutoSave(reason);
 }
 // ---------------------------------------------------------- Setup rows
-// Like team divisions: a grand champion match is fixed once it is drawn (divisions, format, court,
-// removal); one not drawn yet can be added, changed and removed after generation, and fills in when its
-// divisions finish.
+// A grand champion match can be added, changed and removed after generation until its first match starts (#210): a drawn
+// bracket is then drawn again. A pool of winners is fixed (divisions, format, court, removal) once it is drawn.
 function ksmGrandChampionDrawn(id?){return (selectAllMatches(getState())?.[id]||[]).length>0}
+function ksmGrandChampionFixed(id?){
+  return ksmGrandChampionDrawn(id)&&(!(selectSingleElimComps(getState())?.[id]||[]).length||KSMEngine.grandChampionStarted(ksmGrandChampionStructure(id).matches));
+}
 export function ksmAddGrandChampion(){
   if(isReadOnlySession())return null;
   const rows=ksmGrandChampions(),gc=KSMEngine.newGrandChampion(ksmNewGrandChampionId(),Math.max(-1,...rows.map(r=>r.order))+1);
   ksmSetGrandChampions('grandChampionAdded',[...rows,gc]);ksmSetDivisionCourt(gc.id,gc.court);
   ksmGrandChampionChanged();return gc.id;
 }
-const KSM_GC_EDITABLE_AFTER_DRAW=['name','awardMode'];
+const KSM_GC_ALWAYS_EDITABLE=['name','awardMode'];
+// What a draw is made from. This device's last change of them (null: the row removed), until its draw starts: when the match
+// had started on another device meanwhile, that draw is kept and the change is not applied (ksmKeepStartedGrandChampions()).
+const KSM_GC_DRAW_FIELDS=['sources','format','court'];
+const ksmGrandChampionEdits=new Map<string,any>();
+const ksmDrawFieldsChanged=(a,b)=>KSM_GC_DRAW_FIELDS.filter(k=>JSON.stringify(a[k])!==JSON.stringify(b[k]));
+/** Tells the director, once, that a change made on this device was not applied: the row is not as it was left, and its draw has started. */
+function ksmTellUnappliedEdit(gc){
+  if(!ksmGrandChampionEdits.has(gc.id))return;
+  const edit=ksmGrandChampionEdits.get(gc.id),changed=edit?ksmDrawFieldsChanged(edit,gc):['removed'];
+  const started=!!ksmGrandChampionPlaceRows(gc.id)&&KSMEngine.grandChampionStarted(selectAllMatches(getState())?.[gc.id]);
+  if(!started&&!changed.length)return;
+  ksmGrandChampionEdits.delete(gc.id);
+  if(!started||!changed.length)return;
+  const names={sources:'divisions',format:'format',court:'court'};
+  showKsmToast(`${gc.name}: a match had already started, so ${edit?`your change to its ${changed.map(k=>names[k]).join(' and ')} was not applied`:'it was not removed'}.`,8000,true);
+}
 /**
  * The row `gc` with `changes` assigned (a key it lacks is added at its end, as the assignment did), in its place in the
  * list, as one tournament/grandChampionUpdated: a row is store data, never edited in place. Returns the new row.
  */
 function ksmReplaceGrandChampion(gc?,changes?){
   const next={...gc,...changes};
+  if(!next.decisions)delete next.decisions;
   ksmSetGrandChampions('grandChampionUpdated',(selectGrandChampions(getState())||[]).map(r=>r===gc?next:r));
   return next;
 }
-/** Changes fields of a row; why not (nothing changed), or null. */
-export function ksmUpdateGrandChampion(id?,patch?){
+/** Changes fields of a row; why not (nothing changed), or null. A drawn bracket follows in the same notification (#210). */
+export function ksmUpdateGrandChampion(id?,patch?){return holdNotifications(()=>{
   const gc=ksmGrandChampion(id);if(!gc)return 'This grand champion match no longer exists.';
   if(isReadOnlySession())return 'Read only';
   if(patch.name!==undefined&&!String(patch.name).trim())return 'Enter a name for the grand champion match.';
-  if(ksmGrandChampionDrawn(id)&&Object.keys(patch).some(k=>!KSM_GC_EDITABLE_AFTER_DRAW.includes(k)))return 'Divisions, format and court cannot change once this match is drawn.';
+  if(ksmGrandChampionFixed(id)&&Object.keys(patch).some(k=>!KSM_GC_ALWAYS_EDITABLE.includes(k)))return 'Divisions, format and court cannot change once this match has started.';
+  if(KSM_GC_DRAW_FIELDS.some(k=>k in patch))ksmGrandChampionEdits.set(id,{...gc,...patch});
   const next=ksmReplaceGrandChampion(gc,{...patch,id:gc.id,...(patch.name!==undefined?{name:String(patch.name).trim()}:{})});
   if(patch.court)ksmSetDivisionCourt(id,next.court);
   // Another court, format or list of divisions is another draw: its moved matches (#13) are forgotten. (A draw that is only
   // cleared and made again as its sources change keeps them.)
-  if(['court','format','sources'].some(k=>JSON.stringify(next[k])!==JSON.stringify(gc[k])))ksmClearMatchCourts(id);
+  if(ksmDrawFieldsChanged(next,gc).length)ksmClearMatchCourts(id);
+  // Its bouts are on the old court: drawn again (other divisions or another format draw again in the sync below).
+  if(next.court!==gc.court&&ksmGrandChampionDrawn(id)&&!ksmGrandChampionError(next))ksmDrawGrandChampion(next);
   ksmGrandChampionChanged();return null;
-}
+})}
 export function ksmToggleGrandChampionSource(id?,div?,on?){
   const gc=ksmGrandChampion(id);if(!gc)return 'This grand champion match no longer exists.';
   if(!on)return ksmUpdateGrandChampion(id,{sources:gc.sources.filter(s=>s!==div)});
@@ -95,7 +119,7 @@ export function ksmToggleGrandChampionSource(id?,div?,on?){
   sources.splice(before<0?sources.length:before,0,div);
   return ksmUpdateGrandChampion(id,{sources});
 }
-// Setup's bracket: two divisions trade places (bracket slots), until the match is drawn.
+// Setup's bracket: two divisions trade places (bracket slots), until the match starts.
 export function ksmSwapGrandChampionSources(id?,a?,b?){
   const gc=ksmGrandChampion(id);if(!gc)return 'This grand champion match no longer exists.';
   const i=gc.sources.indexOf(a),j=gc.sources.indexOf(b);
@@ -108,11 +132,14 @@ export function ksmMoveGrandChampion(id?,direction?){
   if(i<0||j<0||j>=rows.length||isReadOnlySession())return;
   [rows[i],rows[j]]=[rows[j],rows[i]];ksmSetGrandChampions('grandChampionMoved',rows.map((r,index)=>({...r,order:index})));ksmGrandChampionChanged();
 }
-export function ksmRemoveGrandChampion(id?){
-  if(ksmGrandChampionDrawn(id)||isReadOnlySession()||!ksmGrandChampion(id))return false;
+export function ksmRemoveGrandChampion(id?){return holdNotifications(()=>{
+  if(ksmGrandChampionFixed(id)||isReadOnlySession()||!ksmGrandChampion(id))return false;
+  ksmGrandChampionEdits.set(id,null);
   ksmSetGrandChampions('grandChampionRemoved',ksmGrandChampions().filter(r=>r.id!==id));ksmSetDivisionCourt(id,null);
+  // A court screen on it (it can be removed after its draw, #210) goes to the first division: no list or pointer is left under its id.
+  if(selectCurrentDivision(getState())===id){ksmSetScore(ksmEmptyScore());ksmClearHistory();ksmShowDivision(selectDivisions(getState())[0]||null);ksmShowMatch(0)}
   ksmClearGrandChampionStructure(id);ksmClearMatchCourts(id);ksmGrandChampionChanged();return true;
-}
+})}
 // ---------------------------------------------------------- the sources
 function ksmGrandChampionEntrantOf(div?,name?){
   const c=(selectCompetitors(getState())||[]).find(c=>c&&c.division===div&&c.name===name);
@@ -127,16 +154,47 @@ function ksmGrandChampionSourceResult(div?){
   if(!first?.name)return {complete:false};
   return {complete:true,winner:ksmGrandChampionEntrantOf(div,first.name),runnerUp:second?.name?ksmGrandChampionEntrantOf(div,second.name):null};
 }
-function ksmGrandChampionNow(gc?){
-  return KSMEngine.grandChampionEntrants(gc,Object.fromEntries(gc.sources.map(s=>[s,ksmGrandChampionSourceResult(s)])));
+/** The draw's places (#13, #210), or null for a draw without "Winner of" places (a pool, or drawn before them). */
+function ksmGrandChampionPlaceRows(id?):any[]|null{const comps=selectSingleElimComps(getState())?.[id];return KSMEngine.hasWinnerSlots(comps)?comps as any[]:null}
+/** The row its draw was made from: once a bracket with places has started, the divisions of its places (two devices: one edited the row, one started the match). */
+function ksmDrawnGrandChampion(gc?){
+  const comps=ksmGrandChampionPlaceRows(gc.id);
+  return comps&&KSMEngine.grandChampionStarted(ksmGrandChampionStructure(gc.id).matches)?KSMEngine.drawnRow(gc,comps):gc;
 }
-/** The draw's competitors (generateDivisionState(id), 08-): the entrants the sources give now. */
+function ksmGrandChampionNow(gc?){
+  const comps=ksmGrandChampionPlaceRows(gc.id);
+  // A division switched off keeps its result; if its matches are gone too, its filled place stays as it is (#13).
+  const result=s=>{const c=comps?.find(c=>c?.winnerOf===s);
+    return c?.name&&!(selectDivisions(getState())||[]).includes(s)&&!(selectAllMatches(getState())?.[s]||[]).length?{complete:true,winner:{name:c.name,dojo:c.dojo}}:ksmGrandChampionSourceResult(s)};
+  return KSMEngine.grandChampionEntrants(gc,Object.fromEntries(gc.sources.map(s=>[s,result(s)])),comps?KSMEngine.startedPlaces(ksmGrandChampionStructure(gc.id)):{});
+}
+/** The draw's competitors (generateDivisionState(id), 08-): a bracket's places, decided or not; a pool's entrants the sources give now. */
 export function ksmGrandChampionCompetitors(id?){
   const gc=ksmGrandChampion(id);if(!gc)return [];
-  return KSMEngine.grandChampionCompetitors(id,ksmGrandChampionNow(gc).entrants.filter(Boolean));
+  const now=ksmGrandChampionNow(gc);
+  return KSMEngine.grandChampionCompetitors(id,KSMEngine.grandChampionFormat(gc)==='Single Elimination'?KSMEngine.grandChampionPlaces(now,gc.sources):now.entrants.filter(Boolean));
+}
+/**
+ * #210: what Court `court` waits for on a grand champion with places, when none of its matches there can start: the divisions
+ * its next match is for, or the director (the same person won two of them, or the runner-up chosen is not there). Else null.
+ */
+export function ksmGrandChampionWaiting(id?,court?):string|null{
+  const row=ksmGrandChampion(id),comps=row&&ksmGrandChampionPlaceRows(id);if(!comps)return null;
+  const open=(selectAllMatches(getState())?.[id]||[]).filter(m=>!m.done&&matchBelongsToCourt(m,court));
+  if(open.some(m=>KSMEngine.individualMatchReady(m)))return null;
+  const sources=open.map(m=>KSMEngine.pendingMatchSources(m as any,comps,selectSingleElimNodes(getState())?.[id] as any||[])).find(s=>s.length);
+  if(!sources)return null;
+  const now=ksmGrandChampionNow(ksmDrawnGrandChampion(row)),stuck=sources.find(s=>now.duplicates.includes(s)||now.unavailable.includes(s));
+  return stuck?`Waiting for the director: who plays for ${ksmSourceName(stuck)}`:`Waiting for ${sources.map(ksmSourceName).join(', ')}`;
 }
 function ksmGrandChampionStructure(id?){
   let matches=selectAllMatches(getState())?.[id];
+  if(ksmGrandChampionPlaceRows(id)){
+    // The points on this court's screen for its open match, on that match.
+    const pad=selectScore(getState()),points={wp:pad?.W||[],rp:pad?.R||[],wt:pad?.WT,rt:pad?.RT};
+    const open=selectCurrentDivision(getState())===id&&KSMEngine.grandChampionStarted([points])?selectCurrentIndex(getState()):-1;
+    return {matches:(matches||[]).map((m,i)=>i===open&&!m.done?{...m,...points}:m),singleElimComps:selectSingleElimComps(getState())?.[id],pools:selectPools(getState())?.[id]};
+  }
   // Points on this court's screen for the grand champion count as started, also before they reach the match.
   const live=selectCurrentDivision(getState())===id&&selectScore(getState())&&((selectScore(getState()).W||[]).length||(selectScore(getState()).R||[]).length||selectScore(getState()).WT||selectScore(getState()).RT);
   if(live&&Array.isArray(matches))matches=[...matches,(({done:false,wp:selectScore(getState()).W||[],rp:selectScore(getState()).R||[],wt:selectScore(getState()).WT,rt:selectScore(getState()).RT}) as any)];
@@ -186,8 +244,10 @@ function ksmDrawGrandChampion(gc?){
   ksmClearGrandChampionStructure(gc.id,true);
   ksmSetDivisionCourt(gc.id,gc.court);
   const drawn=generateDivisionState(gc.id);// its queue position starts at 0 with its draw (#15 PR 13a)
-  // A court that was on the grand champion stays on it (its new first match); none moves elsewhere.
-  ksmResolveCourts(courts,c=>findNextForCourt(c,drawn?gc.id:null,0));
+  // A court that was on the grand champion stays on it (its new first match); none moves elsewhere. A court with no match of
+  // its division (it has only the grand champion, drawn after the courts' first matches were found) goes on to a bracket.
+  const idle=drawn&&ksmGrandChampionPlaceRows(gc.id)?['A','B'].filter(c=>!courts.includes(c)&&!(selectAllMatches(getState())?.[selectCourtState(getState())?.[c]?.division as string]||[]).some(m=>matchBelongsToCourt(m,c))):[];
+  ksmResolveCourts([...courts,...idle],c=>findNextForCourt(c,drawn&&courts.includes(c)?gc.id:null,0));
   if(selectCurrentDivision(getState())===gc.id)ksmShowMatch(0);
   return drawn;
 }
@@ -231,19 +291,17 @@ function ksmApplyGrandChampionWithdrawals(gc?,now?){
 }
 /**
  * #13: a draw with "Winner of <division>" places follows its divisions place by place (KSMEngine.fillWinnerSlots()): a place
- * is filled when its division is decided and emptied when that is reopened, until the entrant's match starts. A division
- * switched off keeps its result; if its matches are gone too, a filled place stays as it is. The bouts,
+ * is filled when its division is decided (`now`; a stand-in too) and emptied when that is reopened, or when its winner is on
+ * another place already, until the entrant's match starts. Where a place changes its player, the courts' Undo and Redo of the
+ * bouts on its way are forgotten: a Redo would put the old player's points on the new one, or on an empty side. The bouts,
  * then the places and nodes, in one notification; none when nothing changes. Returns whether the draw changed.
  */
-function ksmFillWinnerSlots(gc?){return holdNotifications(()=>{
+function ksmFillWinnerSlots(gc?,now?){return holdNotifications(()=>{
   const comps:any[]=selectSingleElimComps(getState())[gc.id],nodes:any[]=selectSingleElimNodes(getState())?.[gc.id]||[],matches=selectAllMatches(getState())?.[gc.id]||[];
-  // Points on this court's screen for its open match count as started, also before they reach the match.
-  const pad=selectScore(getState()),points={wp:pad?.W||[],rp:pad?.R||[],wt:pad?.WT,rt:pad?.RT};
-  const open=selectCurrentDivision(getState())===gc.id&&KSMEngine.grandChampionStarted([points])?selectCurrentIndex(getState()):-1;
-  const result=c=>c.name&&!(selectDivisions(getState())||[]).includes(c.winnerOf)&&!(selectAllMatches(getState())?.[c.winnerOf]||[]).length
-    ?{complete:true,winner:{name:c.name,dojo:c.dojo}}:ksmGrandChampionSourceResult(c.winnerOf);
-  const next=KSMEngine.fillWinnerSlots(comps,matches.map((m,i)=>i===open&&!m.done?{...m,...points}:m),
-    Object.fromEntries(comps.filter(c=>c?.winnerOf).map(c=>[c.winnerOf,result(c)])),nodes);
+  const next=KSMEngine.fillWinnerSlots(comps,ksmGrandChampionStructure(gc.id).matches as any,
+    Object.fromEntries(KSMEngine.grandChampionPlaces(now,gc.sources).map(e=>[e.source,{complete:!!e.name,winner:e}])),nodes);
+  const moved=[...new Set(comps.flatMap((c,i)=>c!==next[i]&&c.name?KSMEngine.placeBouts(i+1,matches,nodes):[]))];
+  if(moved.length)ksmForgetBoutHistory(gc.id,moved.map(i=>KSMEngine.matchSyncIdentity(matches[i])).filter(Boolean),moved);
   // Every node's winner is found again from the bouts (as a load's repair does), so a bye of an emptied place cannot stay.
   const draft={singleElimNodes:nodes.map(n=>({...n,winner:null}))};
   syncIndividualSingleElim(gc.id,matches,next as any,draft);
@@ -251,10 +309,46 @@ function ksmFillWinnerSlots(gc?){return holdNotifications(()=>{
   ksmSetDraw('drawEntriesUpdated',ksmDrawWith(gc.id,{...(next!==comps?{singleElimComps:next}:{}),...(advanced?{singleElimNodes:draft.singleElimNodes}:{})}));
   return next!==comps||advanced||matches!==selectAllMatches(getState())?.[gc.id];
 })}
+/**
+ * #210: the director put `source`'s new winner in: the bouts on its place's way through the bracket (its player's, and the
+ * later ones that depended on them) are not played again yet; no other bout is touched. The fill then changes the player.
+ */
+function ksmClearStartedPlace(gc?,source?){return holdNotifications(()=>{
+  const place=(ksmGrandChampionPlaceRows(gc.id)||[]).findIndex(c=>c?.winnerOf===source)+1,matches=selectAllMatches(getState())?.[gc.id]||[];
+  const bouts=KSMEngine.placeBouts(place,matches,selectSingleElimNodes(getState())?.[gc.id] as any||[]).filter(i=>KSMEngine.grandChampionStarted([matches[i]])||matches[i].scoredBy);
+  ksmUpdateMatches(gc.id,bouts.map(index=>({index,set:{...KSMEngine.REOPEN_SET,wp:[],rp:[]},remove:[...KSMEngine.REOPEN_REMOVE]})) as import('../court/match-writes.ts').MatchUpdate[]);
+  const at=selectCurrentIndex(getState());
+  if(selectCurrentDivision(getState())===gc.id&&KSMEngine.placeBouts(place,matches,selectSingleElimNodes(getState())?.[gc.id] as any||[]).includes(at)){ksmSetScore(ksmEmptyScore());ksmClearHistory()}
+})}
 /** Decisions waiting for the director on this device (row id -> the plan's ask), for Setup. */
 const ksmGrandChampionAsks={};
 const ksmGrandChampionAsked=new Set(),ksmGrandChampionToldAt=new Set();
 let ksmGrandChampionSyncing=false;
+/** One grand champion's draw follows its sources; whether it changed. `off`: a source is switched off (its places only fill). */
+function ksmFollowGrandChampionSources(id?,off?){
+  let changed=false;
+  // A draw made again is looked at again (places to fill, a withdrawal), and one removed is drawn with its places at once.
+  for(let step=0;step<4;step++){
+    const row=ksmGrandChampion(id),gc=ksmDrawnGrandChampion(row),now=ksmGrandChampionNow(gc),placed=!!ksmGrandChampionPlaceRows(id);
+    // A started draw is kept, so its row says what it was made from again (saved by a device that did not).
+    if(gc!==row){ksmReplaceGrandChampion(row,{sources:gc.sources,format:gc.format});changed=true;continue}
+    if(!off){
+      const swaps=placed?null:KSMEngine.grandChampionSubstitutions(now,ksmGrandChampionStructure(id));
+      if(swaps&&ksmSubstituteGrandChampion(gc,swaps))changed=true;
+      const rest=KSMEngine.withoutUsedDecisions(gc,now);
+      if(rest!==gc){ksmReplaceGrandChampion(ksmGrandChampion(id),{decisions:rest.decisions});changed=true;continue}
+      const plan=KSMEngine.grandChampionPlan(gc,now,ksmGrandChampionStructure(id));
+      if(plan.kind==='draw'){if(!ksmDrawGrandChampion(gc))return changed;changed=true;continue}
+      if(plan.kind==='clear'){if(!ksmClearGrandChampionStructure(id))return changed;changed=true;continue}
+      if(plan.kind==='replace'){ksmClearStartedPlace(gc,plan.source);changed=true;continue}
+      if(plan.kind==='ask'){ksmGrandChampionAsks[id]=plan;ksmAskGrandChampion(gc,plan);if(!placed)return changed}
+    }
+    if(placed&&ksmFillWinnerSlots(gc,now))changed=true;
+    if(!off&&ksmGrandChampionDrawn(id)&&ksmApplyGrandChampionWithdrawals(gc,now))changed=true;
+    break;
+  }
+  return changed;
+}
 /**
  * Makes every grand champion's draw follow its sources (see the top of this file). Only on a
  * device that saves, once the tournament is generated. Returns whether `state` changed.
@@ -264,22 +358,16 @@ export function ksmSyncGrandChampions(source='sync'){
   if(typeof isReadOnlySession==='function'&&isReadOnlySession())return false;
   ksmGrandChampionSyncing=true;let changed=false;
   try{
-    for(const gc of ksmGrandChampions()){
+    holdNotifications(()=>{for(const gc of ksmGrandChampions()){
+      ksmTellUnappliedEdit(gc);
       delete ksmGrandChampionAsks[gc.id];
       // A row that can no longer be drawn (a source switched off after generation) loses an unplayed
       // draw; a started one is kept as played (never deleted without the director), and its "Winner of" places (#13) still fill.
       const error=ksmGrandChampionError(gc),started=!!error&&KSMEngine.grandChampionStarted(selectAllMatches(getState())?.[gc.id]);
       if(error&&!started){if(ksmClearGrandChampionStructure(gc.id))changed=true;continue}
-      if(KSMEngine.hasWinnerSlots(selectSingleElimComps(getState())?.[gc.id])){if(ksmFillWinnerSlots(gc))changed=true;continue}
-      if(error)continue;
-      const now=ksmGrandChampionNow(gc),swaps=KSMEngine.grandChampionSubstitutions(now,ksmGrandChampionStructure(gc.id));
-      if(swaps&&ksmSubstituteGrandChampion(gc,swaps))changed=true;
-      const plan=KSMEngine.grandChampionPlan(gc,now,ksmGrandChampionStructure(gc.id));
-      if(plan.kind==='draw'){if(ksmDrawGrandChampion(gc))changed=true}
-      else if(plan.kind==='clear'){if(ksmClearGrandChampionStructure(gc.id))changed=true}
-      else if(plan.kind==='ask'){ksmGrandChampionAsks[gc.id]=plan;ksmAskGrandChampion(gc,plan);continue}
-      if(selectAllMatches(getState())?.[gc.id]&&ksmApplyGrandChampionWithdrawals(gc,now))changed=true;
-    }
+      if(error&&!ksmGrandChampionPlaceRows(gc.id))continue;
+      if(ksmFollowGrandChampionSources(gc.id,!!error))changed=true;
+    }});
     if(changed){
       writeCloudDiagnosticsState({stage:'Grand champion draw updated',source});
       if(!ksmApplyingRemoteSnapshot)renderAll();
@@ -287,6 +375,8 @@ export function ksmSyncGrandChampions(source='sync'){
   }finally{ksmGrandChampionSyncing=false}
   return changed;
 }
+/** #210: a device that opened a saved tournament as a spectator draws what is missing at Staff Login (a load does it for staff). */
+export function ksmGrandChampionsForStaff(){if(ksmSyncGrandChampions('staff login'))scheduleAutoSave('Grand champion draw')}
 // A save conflict (18-, resolveRebasePatch()): this court's points for players the grand champion no
 // longer has (another device drew it again) are not saved; say so once per rebase.
 let ksmGrandChampionDropNoted=0;
@@ -342,10 +432,59 @@ export function ksmSettleCarriedPlaces(rebasedState?,carried?,serverState?){
     if(stray.length||gone.length)ksmPutPlaces(rebasedState,id,gone.map(p=>({...p,name:'',dojo:''})));
   });
 }
+// #210: a place this device filled, with nothing scored on it yet, stays filled when the merged copy has that division's results
+// and stand-in as here, so the copy that is saved has the match and this court's pointer stays on it. Any other place is left
+// to the sync after the load. Not a person who has another place there.
+export function ksmKeepDecidedPlaces(rebasedState?,localState?){
+  const results=(st,source)=>JSON.stringify([(st.allMatches?.[source]||[]).map(m=>[KSMEngine.matchSyncIdentity(m),m.white,m.red,!!m.done,m.wp,m.rp,m.wt||0,m.rt||0,m.completedResult?.winner||'']),st.divisions?.includes(source)]);
+  Object.keys(localState?.allMatches||{}).filter(id=>KSMEngine.isGrandChampionId(id)&&rebasedState.allMatches?.[id]?.length).forEach(id=>{
+    const draw=ksmPlacedDraw(rebasedState,id),comps:any[]=draw.singleElimComps||[],standIn=(st,source)=>JSON.stringify((st.grandChampions||[]).find(g=>g.id===id)?.standIns?.[source]||null);
+    const places=KSMEngine.placesToCarry(draw,ksmPlacedDraw(localState,id),false).filter(p=>{
+      const source=p.list?null:comps[p.index]?.winnerOf;
+      return source&&results(rebasedState,source)===results(localState,source)&&standIn(rebasedState,source)===standIn(localState,source)&&!comps.some(c=>c?.name===p.name&&(c.dojo||'')===p.dojo);
+    });
+    if(places.length)ksmPutPlaces(rebasedState,id,places);
+  });
+}
+// #210: this device's Undo and Redo stacks are kept through a save conflict. Where another device has put another player (or
+// nobody) on a side of a bout with places, the entries of that bout go: a Redo would put the points on the wrong player.
+export function ksmForgetMovedPlayers(rebasedState?,localState?){
+  Object.keys(rebasedState.allMatches||{}).filter(id=>KSMEngine.isGrandChampionId(id)&&KSMEngine.hasWinnerSlots(localState?.singleElimComps?.[id])).forEach(id=>{
+    const moved=(a,b)=>!!a&&a!==(b||''),bouts=(rebasedState.allMatches[id]||[]).map((m,index)=>({m,index,was:(localState.allMatches?.[id]||[]).find(x=>x?.elimNodeId===m?.elimNodeId)}))
+      .filter(({m,was})=>was&&(moved(was.white,m.white)||moved(was.red,m.red)));
+    if(bouts.length)for(const key of ['courtActionHistory','courtRedoHistory'])for(const c of ['A','B'])if(Array.isArray(rebasedState[key]?.[c]))
+      rebasedState[key][c]=KSMEngine.forgetReopenedHistory(rebasedState[key][c],id,bouts.map(b=>KSMEngine.matchSyncIdentity(b.m)),bouts.map(b=>b.index));
+  });
+}
+/**
+ * #210: a save conflict where one device changed the grand champion's divisions, format or court (or removed it) and the
+ * other started its match. The started draw is kept, so its row, its court and its moved matches are again those of the
+ * device that started it (the server's, else this device's). After the merge of the rows; ksmTellUnappliedEdit() tells.
+ */
+export function ksmKeepStartedGrandChampions(st?,localState?,serverState?){
+  const started=(s,id)=>KSMEngine.hasWinnerSlots(s?.singleElimComps?.[id])&&KSMEngine.grandChampionStarted(s.allMatches?.[id]);
+  Object.keys(st.allMatches||{}).filter(id=>KSMEngine.isGrandChampionId(id)&&started(st,id)).forEach(id=>{
+    const from=[serverState,localState].find(s=>started(s,id)),was=(from?.grandChampions||[]).find(g=>g.id===id),rows=st.grandChampions||[],gc=rows.find(g=>g.id===id);
+    if(!was)return;
+    const row=gc?KSMEngine.drawnRow(gc.court===was.court?gc:{...gc,court:was.court},st.singleElimComps[id]):cloneRow(was);
+    if(row===gc)return;
+    st.grandChampions=gc?rows.map(g=>g===gc?row:g):KSMEngine.sortGrandChampions([...rows,row]);
+    st.divisionCourts={...st.divisionCourts,[id]:row.court};
+    const {[id]:_moved,...moves}=st.matchCourts||{},mine=from.matchCourts?.[id];
+    if(mine)st.matchCourts={...moves,[id]:cloneRow(mine)};else if(_moved){if(Object.keys(moves).length)st.matchCourts=moves;else delete st.matchCourts}
+    const court=m=>from.allMatches[id].find(x=>x?.elimNodeId===m.elimNodeId)?.court;
+    ksmUpdateMatches(id,st.allMatches[id].flatMap((m,index)=>!m.done&&court(m)&&court(m)!==m.court?[{index,set:{court:court(m)}}]:[]),st);
+  });
+}
+const cloneRow=x=>JSON.parse(JSON.stringify(x));
 // Both copies hold a draw of the same players (a bout or tiebreak added here then comes along).
 export function ksmSameGrandChampionDraw(localState?,rebasedState?,id?){
   const players=st=>{const d=KSMEngine.drawnEntrants({matches:st?.allMatches?.[id],singleElimComps:st?.singleElimComps?.[id],pools:st?.pools?.[id]});return d?JSON.stringify(d.map(e=>e.name+'|'+e.dojo).sort()):null};
-  const mine=players(localState);return !!mine&&mine===players(rebasedState);
+  const mine=players(localState);
+  // With places also the same divisions: a draw made again with one less has the same players while that one is undecided (#210).
+  const places=st=>JSON.stringify((st?.singleElimComps?.[id]||[]).map(c=>c?.winnerOf||''));
+  if([localState,rebasedState].some(st=>KSMEngine.hasWinnerSlots(st?.singleElimComps?.[id]))&&places(localState)!==places(rebasedState))return false;
+  return !!mine&&mine===players(rebasedState);
 }
 // ---------------------------------------------------------- the director's questions (in-page)
 // One question at a time, in the cloud modal (kind 'grand-champion', app/react/shell/Dialogs.tsx):
@@ -371,6 +510,17 @@ function ksmAskGrandChampion(gc?,plan?,force=false){
   // Another question is open: this one is asked at the next change (Setup's Decide… meanwhile).
   if(!force&&ksmCloudModalOpen())return;
   ksmGrandChampionAsked.add(key);
+  if(plan.source!==undefined){
+    const source=ksmSourceName(plan.source),{name,dojo}=plan.from;
+    // A player who only had a walkover (Fusen-sho) has a result, but did not start.
+    const played=(ksmGrandChampionStructure(gc.id).matches||[]).filter(m=>((m.white===name&&(m.wdojo||'')===dojo)||(m.red===name&&(m.rdojo||'')===dojo))&&KSMEngine.grandChampionStarted([m]));
+    const walkover=played.every(m=>{const points=[...(m.wp||[]),...(m.rp||[])];return m.done&&points.length>0&&points.every(p=>p==='F')});
+    return ksmShowGrandChampionQuestion({kind:'ask',id:gc.id,signature:plan.signature,source:plan.source},`${gc.name}: ${source} changed`,
+      `${source} changed after ${walkover?`${name}'s ${gc.name} result was recorded`:`${name} started in ${gc.name}`}. Its winner is now ${plan.to.name}.`,[
+      {id:'keep',label:`Keep ${plan.from.name} and the results as played`,primary:true},
+      {id:'rebuild',label:`Put ${plan.to.name} in (only ${plan.from.name}'s matches, and later ones that depended on them, are deleted)`},
+    ]);
+  }
   const now=ksmGrandChampionNow(gc),changed=gc.sources.filter((s,i)=>{
     const drawn=KSMEngine.drawnEntrants(ksmGrandChampionStructure(gc.id))||[],e=now.entrants[i];
     return !e||!drawn.some(d=>d.name===e.name&&d.dojo===e.dojo);
@@ -384,10 +534,12 @@ function ksmAskGrandChampion(gc?,plan?,force=false){
 }
 // Setup's "Withdraw…": first who, then how.
 function ksmGrandChampionWithdrawChoices(gc?){
-  const now=ksmGrandChampionNow(gc),arr=selectAllMatches(getState())?.[gc.id]||[];
+  const now=ksmGrandChampionNow(gc),arr=selectAllMatches(getState())?.[gc.id]||[],comps=ksmGrandChampionPlaceRows(gc.id);
   return gc.sources.map((s,i)=>({source:s,entrant:now.entrants[i]})).filter(({entrant})=>{
     // A runner-up already standing in who cannot play either loses at the court (its Fusen-sho).
     if(!entrant||entrant.via!=='winner')return false;
+    // On a bracket with places: only who has their place (not a second win, nor a winner the director has not put in).
+    if(comps&&!comps.some(c=>c?.winnerOf===entrant.source&&c.name===entrant.name))return false;
     // Not once one of their bouts has been played or scored.
     return !arr.some(m=>m&&(m.white===entrant.name||m.red===entrant.name)&&KSMEngine.grandChampionStarted([m]));
   });
@@ -425,7 +577,8 @@ export function ksmGrandChampionChoose(choice?){
   if(q.kind==='stand-in'&&(choice==='runner-up'||choice==='fusen-sho')){
     ksmReplaceGrandChampion(gc,{standIns:{...(gc.standIns||{}),[q.source]:{winner:q.winner,kind:choice}}});
   }else if(q.kind==='ask'&&(choice==='keep'||choice==='rebuild')){
-    ksmReplaceGrandChampion(gc,choice==='keep'?{keep:q.signature}:{rebuild:q.signature});
+    ksmReplaceGrandChampion(gc,q.source!==undefined?{decisions:{...(gc.decisions||{}),[q.source]:{kind:choice==='keep'?'keep':'replace',signature:q.signature}}}
+      :choice==='keep'?{keep:q.signature}:{rebuild:q.signature});
   }else return;
   ksmSyncGrandChampions('director decision');
   ksmGrandChampionChanged('Grand champion decision');
@@ -438,15 +591,17 @@ export function ksmDecideGrandChampion(id?){
 // ---------------------------------------------------------- Setup's island (React)
 function ksmGrandChampionRowData(gc?,i?,rows?){
   const error=ksmGrandChampionError(gc),now=ksmGrandChampionNow(gc),arr=selectAllMatches(getState())?.[gc.id]||[];
+  // Who has started on their place plays, also while their division is reopened or corrected (#210).
+  const placed=ksmGrandChampionPlaceRows(gc.id)?KSMEngine.startedPlaces(ksmGrandChampionStructure(gc.id)):{};
   const drawn=arr.length>0,complete=drawn&&divisionComplete(gc.id),placements=complete?resultPlacements(gc.id):[];
   return {
     id:gc.id,name:gc.name,sources:[...gc.sources],format:gc.format,court:gc.court,awardMode:gc.awardMode,
     move:{up:i>0,down:i<rows.length-1},
     error,
-    waiting:now.waiting.map(ksmSourceName),
+    waiting:now.waiting.filter(s=>!placed[s]).map(ksmSourceName),
     duplicates:now.duplicates.map(ksmSourceName),
     unavailable:now.unavailable.map(ksmSourceName),
-    entrants:now.entrants.map((e,j)=>e?{name:e.name,via:e.via,source:ksmSourceName(gc.sources[j])}:null),
+    entrants:now.entrants.map((was,j)=>{const mine=placed[gc.sources[j]],e=mine&&was?.name!==mine.name?{...mine,via:'winner'}:was;return e?{name:e.name,via:e.via,source:ksmSourceName(gc.sources[j])}:null}),
     drawn,started:drawn&&KSMEngine.grandChampionStarted(arr),complete,
     champion:placements[0]?.name||null,
     decide:!!ksmGrandChampionAsks[gc.id],
@@ -456,7 +611,7 @@ function ksmGrandChampionRowData(gc?,i?,rows?){
 function ksmGrandChampionSetupData(){
   const rows=ksmGrandChampions();
   return {
-    locked:rows.some(gc=>ksmGrandChampionDrawn(gc.id)),readOnly:isReadOnlySession(),
+    locked:rows.some(gc=>ksmGrandChampionFixed(gc.id)),readOnly:isReadOnlySession(),
     divisions:ksmIndividualDivisions().map(d=>({key:String(d),name:String(d)})),
     rows:rows.map((gc,i)=>ksmGrandChampionRowData(gc,i,rows)),
   };

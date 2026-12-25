@@ -34,6 +34,8 @@ from ksm_browser import launch_chromium, load_app
 DUMP = '--dump' in sys.argv
 # The No Show steps, and the steps that play on from them, were recorded again with #200: a No Show no longer moves both
 # courts to the first ready division.
+# The steps with a grand champion were recorded again with #210: its bracket is drawn before its sources finish, each place
+# keeps `winnerOf`, and a reopened source empties its place (it cleared the draw).
 EXPECTED_FILE = Path(__file__).parent / 'store/fixtures/bracket-nodes-snapshots-before.json'
 checks = 0
 
@@ -168,7 +170,7 @@ def steps():
             p.state.grandChampions = p.state.grandChampions.map(g => ({...g, standIns: {'GC C': {winner, kind: 'runner-up'}}}));
             KSMTest.app.applyTournamentPayload(p, false, {source: 'bracket nodes store test'}); }""")),
         ('a grand champion bout played', play('A', 1)),
-        ('a source reopened on a load: the draw cleared', ev("""() => { const p = KSMTest.app.tournamentPayload();
+        ('a source reopened on a load: its place emptied', ev("""() => { const p = KSMTest.app.tournamentPayload();
             p.state.allMatches['GC B'].forEach(m => { m.done = false; m.wp = []; m.rp = []; delete m.completedResult; });
             KSMTest.app.applyTournamentPayload(p, false, {source: 'bracket nodes store test'}); }""")),
         # Save conflicts (merged on payload copies, then applied)

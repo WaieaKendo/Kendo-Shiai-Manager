@@ -12,6 +12,9 @@ import {
 import * as singleElim from '../../app/engine/single-elim.ts';
 import * as engineIndex from '../../app/engine/index.ts';
 import { individualPlacements } from '../../app/engine/championship.ts';
+import { grandChampionCompetitors, grandChampionEntrants, grandChampionPlan, newGrandChampion } from '../../app/engine/grand-champion.ts';
+import { generateDivision } from '../../app/engine/generation.ts';
+import { readSettings } from '../../app/engine/settings.ts';
 import { teamBracketNodesForCount } from '../../app/engine/teams.ts';
 import { html, engine, extractFunction, matchWritesSource, withDependencies } from '../lib/ksm-source.mjs';
 import { vmStore } from '../lib/vm-store.mjs';
@@ -362,4 +365,55 @@ test('brackets without pending places: the same plan and labels as before', () =
   });
   assert.equal(sideLabelGeneric({ team: 1 }, comps, nodes), 'Ari');
   assert.equal(sideLabelGeneric({ team: 3 }, comps, nodes), 'Entry 3');
+});
+
+// ---- #210 PR 2: a grand champion bracket drawn before its sources are decided -----------------------------------
+
+const GC = 'gc:1';
+const gcDraw = competitors => {
+  const plan = generateDivision({ division: GC, competitors, teams: [], divisionType: 'Single Elimination', courtMode: 'A', settings: readSettings({}), keepOrder: true });
+  if (!plan) return null;
+  const nodes = plan.singleElimNodes.map(n => ({ ...n })), matches = plan.matches.map(m => ({ ...m }));
+  apply(nodes, matches, syncIndividualSingleElim(nodes, matches, plan.singleElimComps, 'A'));
+  return { comps: plan.singleElimComps, nodes, matches };
+};
+const winners = n => Array.from({ length: n }, (_, i) => ({ name: `W${i + 1}`, dojo: DOJOS[i % 4] }));
+const sourcesOf = n => Array.from({ length: n }, (_, i) => `Division ${i + 1}`);
+/** The draw with no source decided, made the way the app makes it (the plan's entrants). */
+function pendingDraw(n) {
+  const sources = sourcesOf(n), row = { ...newGrandChampion(GC, 0, sources) };
+  const plan = grandChampionPlan(row, grandChampionEntrants(row, {}), {});
+  assert.equal(plan.kind, 'draw', `${n}: drawn with nothing decided`);
+  const s = gcDraw(grandChampionCompetitors(GC, plan.entrants));
+  assert.ok(s, `${n}: the generator takes places`);
+  assert.deepEqual(s.comps.map(c => [c.name, c.winnerOf]), sources.map(x => ['', x]), `${n}`);
+  return { sources, s };
+}
+
+test('the byes of a grand champion bracket depend on the number of sources, not on who is known (2-9)', () => {
+  for (let n = 2; n <= 9; n++) {
+    const { s } = pendingDraw(n), today = gcDraw(grandChampionCompetitors(GC, winners(n)));
+    assert.deepEqual(s.nodes.map(x => [x.id, x.left, x.right]), today.nodes.map(x => [x.id, x.left, x.right]), `${n}`);
+    assert.ok(s.nodes.every(x => !x.winner), `${n}: nobody advances`);
+  }
+});
+
+test('filled in any order, a grand champion bracket is today\'s draw apart from winnerOf (2-9 sources)', () => {
+  for (let n = 2; n <= 9; n++) {
+    const today = gcDraw(grandChampionCompetitors(GC, winners(n)));
+    const orders = [[...Array(n).keys()], [...Array(n).keys()].reverse(), [...Array(n).keys()].sort((a, b) => ((a * 7 + 3) % 11) - ((b * 7 + 3) % 11))];
+    for (const order of orders) {
+      const { sources, s } = pendingDraw(n), results = {};
+      let comps = s.comps;
+      for (const i of order) {
+        results[sources[i]] = { complete: true, winner: winners(n)[i] };
+        comps = singleElim.fillWinnerSlots(comps, s.matches, results, s.nodes);
+        s.nodes.forEach(x => { x.winner = null; });
+        apply(s.nodes, s.matches, syncIndividualSingleElim(s.nodes, s.matches, comps, 'A'));
+      }
+      assert.deepEqual(comps.map(c => { const { winnerOf, ...rest } = c; return rest; }), today.comps, `${n} ${order}: entrants`);
+      assert.deepEqual(s.nodes, today.nodes, `${n} ${order}: nodes`);
+      assert.deepEqual(s.matches, today.matches, `${n} ${order}: matches`);
+    }
+  }
 });

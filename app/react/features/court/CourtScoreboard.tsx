@@ -67,6 +67,7 @@ export function CourtScoreboard() {
         </div>
         {view.rule && <div className="court-bout-rule" role="note" data-testid="court-bout-rule">{view.rule}</div>}
         {view.encho && <div className="court-encho-note" role="status" data-testid="court-encho-note">{view.encho}</div>}
+        {view.waiting && <div className="court-bout-rule" role="status" data-testid="court-waiting-note">{view.waiting}</div>}
       </div>
 
       <div className="scoreboard-side scoreboard-red">

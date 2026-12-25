@@ -1,5 +1,5 @@
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectCompetitors,selectCourtActiveDivision,selectCourtState,selectCurrentDivision,selectCurrentIndex,selectMatchCourts,selectScore,selectTeamBracketNodes,selectTeams} from '../selectors.ts';
+import {selectAllMatches,selectCompetitors,selectCourtActiveDivision,selectCourtState,selectCurrentDivision,selectCurrentIndex,selectMatchCourts,selectSingleElimComps,selectScore,selectTeamBracketNodes,selectTeams} from '../selectors.ts';
 import {findNextForCourt,isCourtScorekeeper,isTeamMatch,ksmKeepOpenMatch,ksmPointerMatch,setCourtPointer,sortTeamMatches} from './court-match-order.ts';
 import {eliminationFinalDone,matchBelongsToCourt} from '../engine/engine-generation.ts';
 import {teamBracketPlaces} from '../engine/engine-pools.ts';
@@ -23,8 +23,10 @@ export function teamSideLabel(side,div){
 export function courtCurrentMatch(court){
   let cs=selectCourtState(getState())?.[court];
   if(cs&&cs.division&&eliminationFinalDone(cs.division))return null;
-  if(!cs || !cs.division || !(selectAllMatches(getState())[cs.division]||[])[cs.index] || (selectAllMatches(getState())[cs.division]||[])[cs.index]?.done){
-    const open=selectMatchCourts(getState())?ksmPointerMatch(court):undefined;
+  const at=cs?.division?(selectAllMatches(getState())[cs.division]||[])[cs.index]:null;
+  // Not on a bout that cannot start either (#210): its division was reopened while the court had it open.
+  if(!cs || !cs.division || !at || at.done || KSMEngine.waitsForPlayers(at)){
+    const open=ksmPointerMatch(court);
     cs=findNextForCourt(court,cs?.division||selectCourtActiveDivision(getState())?.[court]||null,cs?.index||0);
     if(open)cs=ksmKeepOpenMatch(court,cs,open);// between two bouts of a team pairing: not on to a moved match (#13)
     // Saved as the court's pointer only on that court's scorekeeper; Live Scores, the TV and the director's
@@ -33,8 +35,8 @@ export function courtCurrentMatch(court){
   }
   let arr=selectAllMatches(getState())[cs.division]||[];if(arr.some(isTeamMatch))arr=sortTeamMatches(cs.division);
   let m=arr[cs.index];
-  if(!m || m.done || !matchBelongsToCourt(m,court))return null;
-  let next=KSMEngine.matchesAfter(selectMatchCourts(getState()),cs.division,arr,cs.index).find(x=>!x.done && matchBelongsToCourt(x,court));
+  if(!m || m.done || KSMEngine.waitsForPlayers(m) || !matchBelongsToCourt(m,court))return null;
+  let next=KSMEngine.matchesAfter(selectMatchCourts(getState()),cs.division,arr,cs.index,selectSingleElimComps(getState())).find(x=>!x.done && matchBelongsToCourt(x,court));
   return {division:cs.division,match:m,next};
 }
 // Whether `m` is the match this device is scoring (the one at state.current in the current division). By position and

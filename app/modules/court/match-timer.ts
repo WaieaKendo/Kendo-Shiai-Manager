@@ -43,7 +43,10 @@ export function ksmSetCourtTimerEnabled(enabled){
 }
 /** The clock of the match on this court's screen was started (and not reset): it is kept on this device only (MatchTimer.tsx). */
 export function ksmMatchClockStarted():boolean{
-  const input=ksmMatchTimerInput();if(!input?.enabled)return false;
+  const input=ksmMatchTimerInput();return !!input?.enabled&&ksmClockStarted(input);
+}
+/** The clock kept on this device for a match was started (and not reset), also when the match is not on the screen. */
+export function ksmClockStarted(input:{tournamentId:string,court:string,matchKey:string}):boolean{
   try{
     const clock=JSON.parse(localStorage.getItem(`ksm:match-timer:${JSON.stringify([input.tournamentId,input.court,input.matchKey])}`)||'null');
     return !!clock&&clock.matchKey===input.matchKey&&!!(clock.hasStarted??(clock.runningSince!==null||clock.elapsedBeforeMs));

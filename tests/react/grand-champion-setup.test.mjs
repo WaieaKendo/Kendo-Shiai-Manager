@@ -8,10 +8,10 @@ const row = (over = {}) => ({
   drawn: false, started: false, complete: false, champion: null, decide: false, canWithdraw: false, ...over,
 });
 
-test('controls: a drawn row locks its structure, name and awards stay; one not drawn yet stays editable; read-only locks all; format from three sources', () => {
+test('controls: a started row locks its structure, name and awards stay; one not drawn yet stays editable; read-only locks all; format from three sources', () => {
   assert.deepEqual(grandChampionControls({ locked: false, readOnly: false }, row()), { name: true, sources: true, format: false, court: true, awards: true, remove: true });
   assert.equal(grandChampionControls({ locked: false, readOnly: false }, row({ sources: ['A', 'B', 'C'] })).format, true);
-  assert.deepEqual(grandChampionControls({ locked: true, readOnly: false }, row({ sources: ['A', 'B', 'C'], drawn: true })), { name: true, sources: false, format: false, court: false, awards: true, remove: false });
+  assert.deepEqual(grandChampionControls({ locked: true, readOnly: false }, row({ sources: ['A', 'B', 'C'], drawn: true, started: true })), { name: true, sources: false, format: false, court: false, awards: true, remove: false });
   // Another row is drawn (the note shows), this one is not: still editable.
   assert.deepEqual(grandChampionControls({ locked: true, readOnly: false }, row({ sources: ['A', 'B', 'C'] })), { name: true, sources: true, format: true, court: true, awards: true, remove: true });
   assert.ok(Object.values(grandChampionControls({ locked: false, readOnly: true }, row())).every(v => v === false));
@@ -59,4 +59,14 @@ test('swap labels: the slot (number, division, player, match), then pick / swap 
   assert.equal(gcSwapLabel({ number: 3, match: 'QF2', division: 'Masters' }, null), '3. Masters, QF2: pick to swap its place');
   assert.equal(gcSwapLabel({ number: 7, match: 'SF2', division: 'Womens', player: 'Mei' }, 'Masters'), '7. Womens (Mei), SF2: swap with Masters');
   assert.equal(gcSwapLabel({ number: 3, match: 'QF2', division: 'Masters' }, 'Masters'), '3. Masters, QF2: picked: tap again to cancel');
+});
+
+test('#210: a drawn row whose first match has not started stays editable', () => {
+  const open = { name: true, sources: true, format: true, court: true, awards: true, remove: true };
+  assert.deepEqual(grandChampionControls({ locked: false, readOnly: false }, row({ sources: ['A', 'B', 'C'], drawn: true, started: false })), open);
+});
+
+test('#210: the status of a drawn row that waits for divisions', () => {
+  assert.deepEqual(grandChampionStatus(row({ drawn: true, waiting: ['Women', 'Masters'], entrants: [{ name: 'Aki', via: 'winner', source: 'Open' }, null, null] })),
+    { tone: 'info', text: 'On Court B. Waiting for Women, Masters' });
 });

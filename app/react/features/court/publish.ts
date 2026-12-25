@@ -64,8 +64,11 @@ const text = (s: unknown): string => legacy('ksmText')(s);
 // ------------------------------------------------------------------------------ scoreboard
 
 export function ksmScoreboardInput(m: Match | null): ScoreboardInput {
-  if (!m) return { match: null, score: { W: [], R: [], WT: 0, RT: 0 }, representatives: null };
   const state = legacy('ksmLegacyState')();
+  if (!m) {
+    const waiting = legacy('ksmGrandChampionWaiting')(state.currentDivision, state.currentCourt || 'A');
+    return { match: null, score: { W: [], R: [], WT: 0, RT: 0 }, representatives: null, ...(waiting ? { waiting } : {}) };
+  }
   const s: Partial<ActiveScore> = state.score || {};
   const score = { W: [...(s.W || [])], R: [...(s.R || [])], WT: s.WT || 0, RT: s.RT || 0 };
   const match = {
@@ -382,7 +385,7 @@ export function ksmOwnQueuePanelInput(): CourtQueueInput {
   // Pool play: the pool matches after the current one, then every future championship round.
   // By position (the current bout found by sync identity, the held index on a tie), not Match Object identity (#15).
   const currentIndex = current ? matchIndexIn(all, current, state.current) : -1, out = ksmQueueGroups();
-  matchesAfter(state.matchCourts, div, all, currentIndex).filter(m => !m.done && !m.championship && legacy('matchBelongsToCourt')(m, court))
+  matchesAfter(state.matchCourts, div, all, currentIndex, state.singleElimComps).filter(m => !m.done && !m.championship && legacy('matchBelongsToCourt')(m, court))
     .forEach(m => out.add(`Pool ${m.pool || 'A'}`, ksmQueueRow(m)));
   // A championship bout on the floor is "Now", so it is left out of the rounds below.
   const onFloor = ksmFloorMatch() && currentIndex >= 0 ? all[currentIndex]! : null;

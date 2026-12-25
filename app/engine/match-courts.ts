@@ -11,7 +11,7 @@
 // An entry wins over the node's court and the division's court mode; moving back writes the other letter. The court is
 // also on the match itself (`court`), which is what most of the app reads; the bracket syncs write that field again from
 // the draw, so they ask here first. Pure: nothing here changes its inputs.
-import { isPendingPlace, singleElimCourtFor } from './single-elim.ts';
+import { hasWinnerSlots, isPendingPlace, singleElimCourtFor } from './single-elim.ts';
 import { championshipCourtFor } from './championship.ts';
 import { matchHasSyncIdentity, matchSyncIdentity } from './integrity.ts';
 import { individualMatchReady, matchBelongsToCourtInState } from './match-helpers.ts';
@@ -206,6 +206,13 @@ export function restOfDivisionKeys(st: RestState, division: string, court: strin
 /** The key of a match's team pairing, whose bouts are played in one go; '' for any other match, which is one bout. */
 const pairingKey = (m: KeyedMatch | null | undefined): string => (m?.teamPair || m?.teamNodeId ? matchCourtKey(m) : '');
 
+/** #210: the draw has "Winner of <division>" places: one filled later can make an earlier match ready while a court is on another. */
+const fillsLater = (comps: unknown, division: string): boolean => hasWinnerSlots(divisionList<{ name: string; dojo: string; winnerOf?: string }>(comps, division));
+
+/** Whether a court's open match has to be kept at all (keepOpenMatch()): the tournament has moved matches, or a draw with "Winner of" places. */
+export const keepsOpenMatches = (st: { matchCourts?: unknown; singleElimComps?: unknown }): boolean =>
+  !!st.matchCourts || Object.keys((st.singleElimComps as object | undefined) || {}).some(division => fillsLater(st.singleElimComps, division));
+
 /**
  * A move never changes the match a court has open. `next` is the index of the match `court` would go to in `division`: when
  * that one is there by a move (moved here, or back here), the court stays on its open match instead, while that is ready and
@@ -214,10 +221,11 @@ const pairingKey = (m: KeyedMatch | null | undefined): string => (m?.teamPair ||
  * `open`: the match the court has open, as the callers know it, best first (the shared pointer, a screen). It is
  * found by identity, or by its place in the draw when a No Show made a pool's bouts again. With none of them, a match or
  * pairing of this court that is half played (left for another division) comes before a moved one.
+ * The same in a draw with "Winner of" places (`singleElimComps`, #210), whichever match comes first there now.
  */
-export function keepOpenMatch(st: Pick<RestState, 'allMatches' | 'matchCourts' | 'divisionCourts'>, division: string, court: string, next: number, open: readonly (object | null | undefined)[]): number {
+export function keepOpenMatch(st: Pick<RestState, 'allMatches' | 'matchCourts' | 'divisionCourts'> & { singleElimComps?: unknown }, division: string, court: string, next: number, open: readonly (object | null | undefined)[]): number {
   const list = divisionList<KeyedMatch>(st.allMatches, division);
-  if (!movedCourtFor(st.matchCourts, division, list[next])) return next;
+  if (!movedCourtFor(st.matchCourts, division, list[next]) && !fillsLater(st.singleElimComps, division)) return next;
   const here = (m: KeyedMatch | undefined) => individualMatchReady(m as Parameters<typeof individualMatchReady>[0]) && matchBelongsToCourtInState(st as { divisionCourts?: Record<string, unknown> }, m as Parameters<typeof matchBelongsToCourtInState>[1], court);
   for (const m of open as readonly (KeyedMatch & { division?: unknown } | null | undefined)[]) {
     if (!m || m.division !== division) continue;
@@ -235,10 +243,11 @@ export function keepOpenMatch(st: Pick<RestState, 'allMatches' | 'matchCourts' |
 
 /**
  * The matches of `list` played after the one at `at`: those behind it, and first the ready ones ahead of it that were moved
- * (the court stays on its open match, keepOpenMatch(), and plays them next, after the rest of its open team pairing). The caller picks the court's.
+ * (the court stays on its open match, keepOpenMatch(), and plays them next, after the rest of its open team pairing), or that
+ * a "Winner of" place filled later (`comps`: the brackets' entrants by division, #210). The caller picks the court's.
  */
-export function matchesAfter<M extends object>(matchCourts: unknown, division: string, list: readonly M[], at: number): M[] {
-  const ahead = list.slice(0, Math.max(0, at)).filter(m => movedCourtFor(matchCourts, division, m) && individualMatchReady(m as Parameters<typeof individualMatchReady>[0]));
+export function matchesAfter<M extends object>(matchCourts: unknown, division: string, list: readonly M[], at: number, comps?: unknown): M[] {
+  const later = fillsLater(comps, division), ahead = list.slice(0, Math.max(0, at)).filter(m => (later || movedCourtFor(matchCourts, division, m)) && individualMatchReady(m as Parameters<typeof individualMatchReady>[0]));
   const behind = list.slice(at + 1), pairing = ahead.length ? pairingKey(list[at] as KeyedMatch) : '';
   const same = (m: M) => !!pairing && pairingKey(m as KeyedMatch) === pairing;
   return [...behind.filter(same), ...ahead.filter(m => !same(m)), ...behind.filter(m => !same(m))];

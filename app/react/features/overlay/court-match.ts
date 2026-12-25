@@ -17,7 +17,8 @@
 
 import { orderedDivisions } from '../../../engine/division-lists.ts';
 import { matchIndexIn } from '../../../engine/integrity.ts';
-import { pendingMatchSideLabel, sideLabelGeneric } from '../../../engine/single-elim.ts';
+import { waitsForPlayers } from '../../../engine/match-helpers.ts';
+import { drawLeavesCourtFree, pendingMatchSideLabel, sideLabelGeneric } from '../../../engine/single-elim.ts';
 import { bracketNodeCourt, keepOpenMatch, matchesAfter } from '../../../engine/match-courts.ts';
 
 export interface UpcomingMatch {
@@ -50,6 +51,9 @@ function matchBelongsToCourt(state: State, m: Match | undefined, court: Court): 
 
 const individualMatchReady = (m: Match | undefined): boolean =>
   !!m && !m.done && !(m.templateNode && !m.ready) && !!(m.white && m.red);
+
+/** A bout a court cannot be on: finished, or its players are not both known yet (#210). */
+const notPlayable = (m: Match): boolean => !!m.done || waitsForPlayers(m);
 
 const eliminationFinalDone = (list: Match[]): boolean => list.some(m => m && m.singleElim && m.position === 'Final' && m.done);
 
@@ -141,11 +145,13 @@ function findNextForCourt(state: State, view: DivisionView, court: Court, prefer
     const index = list.findIndex(m => individualMatchReady(m) && matchBelongsToCourt(state, m, court));
     return { division: d, index: index >= 0 ? index : list.length };
   };
-  if (preferred) return first(preferred);
+  // #210: off a grand champion that waits for its divisions, to the court's next ready match.
+  if (preferred && !drawLeavesCourtFree(state.singleElimComps?.[preferred], view.list(preferred), m => matchBelongsToCourt(state, m, court))) return first(preferred);
   for (const d of orderedDivisions(Object.keys(state.allMatches || {}).filter(Boolean), state.divisionOrder)) {
     const found = first(d);
     if (found.index < view.list(d).length) return found;
   }
+  if (preferred) return first(preferred);
   const d = state.currentDivision || '';
   return { division: d, index: view.list(d).length };
 }
@@ -244,7 +250,7 @@ function teamUpcomingSide(state: State, m: Match, side: 'white' | 'red'): string
 function upcomingMatches(state: State, view: DivisionView, court: Court, current: Match, teamMode: boolean): UpcomingMatch[] {
   const all = view.sort(current.division);
   const idx = matchIndexIn(all, current); // by sync identity, not Match Object identity (#15, before 13c)
-  const candidates = matchesAfter(state.matchCourts, current.division, all, idx).filter(x => !x.done && matchBelongsToCourt(state, x, court));
+  const candidates = matchesAfter(state.matchCourts, current.division, all, idx, state.singleElimComps).filter(x => !x.done && matchBelongsToCourt(state, x, court));
   if (!teamMode) {
     return candidates.slice(0, 2).map(m => ({ white: individualSideLabel(state, m, 'white'), red: individualSideLabel(state, m, 'red'), label: '' }));
   }
@@ -270,7 +276,7 @@ export function selectCourtMatch(state: State | null | undefined, court: Court):
   let cs: { division: string | null; index: number } | undefined = state.courtState?.[court];
   if (cs?.division && eliminationFinalDone(view.list(cs.division))) return null;
   const stored = cs?.division ? view.list(cs.division)[cs.index] : undefined;
-  if (!cs || !cs.division || !stored || stored.done) {
+  if (!cs || !cs.division || !stored || notPlayable(stored)) {
     const next = findNextForCourt(state, view, court, cs?.division || state.courtActiveDivision?.[court] || null);
     cs = next;
     // As courtCurrentMatch(): between two bouts of a team pairing, not on to a match moved here.
@@ -279,7 +285,7 @@ export function selectCourtMatch(state: State | null | undefined, court: Court):
   const division = cs.division || '';
   const list = view.sortTeamsOnly(division);
   const match = list[cs.index];
-  if (!match || match.done || !matchBelongsToCourt(state, match, court)) return null;
+  if (!match || notPlayable(match) || !matchBelongsToCourt(state, match, court)) return null;
   const teamMode = isTeamMatch(match);
   return { court, division: match.division, match, teamMode, upcoming: upcomingMatches(state, view, court, match, teamMode) };
 }

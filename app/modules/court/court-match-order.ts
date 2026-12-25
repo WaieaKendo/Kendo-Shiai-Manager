@@ -1,10 +1,11 @@
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectBrackets,selectCourtActiveDivision,selectCourtState,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectDivisionCourts,selectDivisions,selectMatchCourts,selectMatches,selectPoolViewDivision,selectTeamBracketNodes} from '../selectors.ts';
+import {selectAllMatches,selectBrackets,selectCourtActiveDivision,selectCourtState,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectDivisionCourts,selectDivisions,selectMatchCourts,selectMatches,selectPoolViewDivision,selectSingleElimComps,selectTeamBracketNodes} from '../selectors.ts';
 import {ksmClearHistory,ksmEmptyScore,ksmSetCurrentCourt,ksmSetPoolViewDivision,ksmSetPublicCourt,ksmSetScore,ksmShowDivision,ksmShowMatch} from '../device-actions.ts';
 import {ksmDefaultDivisionCourts,ksmInRunningOrder} from '../setup/divisions-store.ts';
 import {loadScoreFromMatch} from './court-scoring-and-history.ts';
 import {ksmCourtPointer,ksmMoveCourtPointers,ksmResolveCourts} from './court-pointers-store.ts';
 import {ksmSetDivisionMatches,ksmSortDivisionMatches} from './match-writes.ts';
+import {ksmPadHasPoints} from './match-courts-store.ts';
 import {ksmShownMatchInUse} from './move-units.ts';
 import {renderScore} from './scorekeeper-screen.ts';
 import {championshipLabels,firstRoundName,roundSequenceFromFirst} from '../engine/engine-championship.ts';
@@ -69,12 +70,25 @@ export function individualMatchesInOrder(div?,arr?){
 export function sortIndividualDivisionMatches(div?,arr?){
   ksmSetDivisionMatches(div,individualMatchesInOrder(div,arr));return selectAllMatches(getState())[div];
 }
+/**
+ * #210: Court `court`, on division `div`, goes on to another division's ready match by itself: `div` is a grand champion
+ * that waits for its divisions, none of its matches on this court can start, and none is in use (points, a hansoku, a
+ * device's claim; on this court's device also the points on the pad). A clock that was started does not hold it: the match
+ * lost a player and is off the screen. Every device finds the same from the tournament, so the TV, the overlay and the
+ * Overview go with the court.
+ */
+export function ksmGrandChampionLeavesCourt(div:string,court:string):boolean{
+  const st=getState(),list=selectAllMatches(st)?.[div]||[],here=(m:Match)=>matchBelongsToCourt(m,court);
+  if(!KSMEngine.drawLeavesCourtFree(selectSingleElimComps(st)?.[div],list,here))return false;
+  if(selectCurrentCourt(st)!==court)return true;
+  return !(selectCurrentDivision(st)===div&&ksmPadHasPoints());
+}
 export function findNextForCourt(court?,preferredDiv=null,startIndex=0){
   // The active match must always be pulled from the same ordered queue that
   // is displayed to the scorekeeper. Team brackets are especially sensitive:
   // play-ins must remain ahead of any dependent or later-round match, even if
   // other matches are technically playable. Never fall back to another division
-  // simply because the selected division is waiting.
+  // simply because the selected division is waiting. (Only off a grand champion that waits for its divisions: #210, below.)
   function firstForDivision(d){
     let arr=selectAllMatches(getState())[d]||[];
     if(arr.some(isTeamMatch))arr=sortTeamMatches(d);
@@ -82,11 +96,15 @@ export function findNextForCourt(court?,preferredDiv=null,startIndex=0){
     let idx=arr.findIndex(m=>individualMatchReady(m) && matchBelongsToCourt(m,court));
     return {division:d,index:idx>=0?idx:arr.length};
   }
-  if(preferredDiv) return firstForDivision(preferredDiv);
+  if(preferredDiv&&!ksmGrandChampionLeavesCourt(preferredDiv,court))return firstForDivision(preferredDiv);
   // Only divisions with a match on this court are scanned (and so sorted): the other court's divisions are left as they
   // are, so their match lists are not re-sorted or replaced (#177 review). They could not be found here anyway.
   let divs=ksmInRunningOrder(Object.keys(selectAllMatches(getState())||{}).filter(d=>d&&(selectAllMatches(getState())[d]||[]).some(m=>matchBelongsToCourt(m,court))));
   for(let d of divs){let found=firstForDivision(d);if(found.index < (selectAllMatches(getState())[d]||[]).length)return found;}
+  if(preferredDiv)return firstForDivision(preferredDiv);
+  // Only a grand champion that waits for its divisions is left here (#210): the court is on it, with no match open yet.
+  const left=divs.filter(d=>selectAllMatches(getState())[d].some(m=>!m.done&&matchBelongsToCourt(m,court)));
+  if(left.length&&left.every(d=>KSMEngine.hasWinnerSlots(selectSingleElimComps(getState())?.[d])))return firstForDivision(left[0]);
   return {division:selectCurrentDivision(getState()),index:(selectAllMatches(getState())[selectCurrentDivision(getState())]||[]).length};
 }
 /**
@@ -165,22 +183,24 @@ export function ksmScreenMatch(court:string):Match|undefined{return selectCurren
 /**
  * The match Court `court` has open, best first: the one this device is at work on (points on its pad, its clock), the
  * court's pointer, this device's screen. The screen of a device that only looks on can be behind the court.
- * None without moved matches (#13): they are for ksmKeepOpenMatch().
+ * None without moved matches (#13) or a draw with "Winner of" places (#210): they are for ksmKeepOpenMatch().
  */
 export function ksmOpenMatches(court:string):(Match|undefined)[]{
-  if(!selectMatchCourts(getState()))return [];
+  if(!KSMEngine.keepsOpenMatches({matchCourts:selectMatchCourts(getState()),singleElimComps:selectSingleElimComps(getState())}))return [];
   const screen=ksmScreenMatch(court),pointer=ksmPointerMatch(court);
   return screen&&ksmShownMatchInUse()?[screen,pointer]:[pointer,screen];
 }
 /**
- * `cs`, or the match the court has open when `cs` is only next because of a move (#13, KSMEngine.keepOpenMatch()): every path
+ * `cs`, or the match the court has open when `cs` is only next because of a move (#13, KSMEngine.keepOpenMatch()) or because a
+ * "Winner of" place of the draw was filled meanwhile (#210); any other division: `cs`. Every path
  * that puts a court on its division's first ready match goes through here (Next Match with the bout just finished, so that a
  * team pairing goes on). `open`: read before the court's
  * pointer and the screen are changed.
  */
 export function ksmKeepOpenMatch<CS extends {division:string|null,index:number}>(court:string,cs:CS,...open:(Match|undefined)[]):CS{
-  const matchCourts=selectMatchCourts(getState());if(!matchCourts||!cs.division)return cs;
-  const index=KSMEngine.keepOpenMatch({allMatches:selectAllMatches(getState()),divisionCourts:selectDivisionCourts(getState()),matchCourts},cs.division,court,cs.index,open);
+  const matchCourts=selectMatchCourts(getState()),singleElimComps=selectSingleElimComps(getState());
+  if(!cs.division||(!matchCourts&&!KSMEngine.hasWinnerSlots(singleElimComps?.[cs.division])))return cs;
+  const index=KSMEngine.keepOpenMatch({allMatches:selectAllMatches(getState()),divisionCourts:selectDivisionCourts(getState()),matchCourts,singleElimComps},cs.division,court,cs.index,open);
   return index===cs.index?cs:{...cs,index};
 }
 export function openCourt(c?){

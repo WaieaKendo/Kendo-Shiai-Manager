@@ -9,7 +9,7 @@ import {isIndividualPoolTiebreakMatch,normalizeAllIndividualPoolTiebreakOrder,no
 import {ksmLinkParams} from '../links/path-urls.ts';
 import {claimHeldByOther,claimIsFresh,claimIsMine} from '../court/match-claim.ts';
 import {ksmTakeRefusedMoves} from '../court/moved-notice.ts';
-import {ksmCarryFilledPlaces,ksmCarryGrandChampionDraws,ksmNoteGrandChampionPatchDropped,ksmSameGrandChampionDraw,ksmSettleCarriedPlaces} from '../registration/grand-champion.ts';
+import {ksmCarryFilledPlaces,ksmCarryGrandChampionDraws,ksmForgetMovedPlayers,ksmKeepDecidedPlaces,ksmKeepStartedGrandChampions,ksmNoteGrandChampionPatchDropped,ksmSameGrandChampionDraw,ksmSettleCarriedPlaces} from '../registration/grand-champion.ts';
 import {ksmTeamDivisionPayload,ksmTeamInDrawOf} from '../registration/team-divisions.ts';
 import {writeCloudDiagnosticsState} from './cloud-diagnostics.ts';
 import {applyRemoteCloudRecord,isTvSession,ksmCloudSaveInFlight,ksmCloudSavePending,ksmCloudTimer,ksmConfirmedMutationVersion,ksmLocalMutationVersion,ksmSaveTimer,setKsmLocalMutationVersion,showKsmToast} from './cloud-realtime-save-and-load.ts';
@@ -155,19 +155,27 @@ export function matchBelongsToCourtInState(targetState?,m?,c?){return KSMEngine.
   }
 export function nextReadyIndexInState(targetState?,div?,court?){return KSMEngine.nextReadyIndexInState(targetState,div,court);// moved to app/engine/sync-helpers.ts
   }
-/** The match Court `c` has open, for KSMEngine.keepOpenMatch(): this device's when it is at work on it, else the server's, else this device's. */
-function openMatchesForRebase(serverState?,localState?,c?){
+/**
+ * Court `c`'s pointer in `st` is the one of `base`, the copy this device last loaded: no other device moved the court, so where this
+ * device's screen went since (off a match that lost its player) is the newer (#210).
+ */
+export function courtPointerUnmoved(base?,st?,c?){const a=base?.courtState?.[c],b=st?.courtState?.[c];return Boolean(a?.division&&b)&&a.division===b.division&&a.index===b.index}
+/**
+ * The match Court `c` has open, for KSMEngine.keepOpenMatch(): this device's when it is at work on it, else the server's, else this device's.
+ * `base` (this device's own court): in a draw with "Winner of" places this device's also when nobody else moved the court.
+ */
+function openMatchesForRebase(serverState?,localState?,c?,base:any=null){
   const at=s=>{const cs=s?.courtState?.[c];return cs?.division?s.allMatches?.[cs.division]?.[cs.index]:null},mine=at(localState),theirs=at(serverState);
-  return mine&&(KSMEngine.matchStarted(mine)||claimIsMine(mine.scoredBy))?[mine,theirs]:[theirs,mine];
+  return mine&&(KSMEngine.matchStarted(mine)||claimIsMine(mine.scoredBy)||(KSMEngine.hasWinnerSlots(serverState?.singleElimComps?.[mine.division])&&courtPointerUnmoved(base,serverState,c)))?[mine,theirs]:[theirs,mine];
 }
-function preserveOwnedCourtRuntimeState(rebasedState?,localState?,court?){
+function preserveOwnedCourtRuntimeState(rebasedState?,localState?,court?,base:any=null){
   const c=normalizeCourt(court);
   const localCs=localState?.courtState?.[c];
   const div=localCs?.division||localState?.courtActiveDivision?.[c]||(localState?.currentCourt===c?localState?.currentDivision:null);
   if(!div||!Array.isArray(rebasedState?.allMatches?.[div]))return false;
   let idx=nextReadyIndexInState(rebasedState,div,c);
-  // A moved match does not take the open one's place (#13).
-  if(rebasedState.matchCourts)idx=KSMEngine.keepOpenMatch(rebasedState,div,c,idx,openMatchesForRebase(rebasedState,localState,c));
+  // A moved match, or one whose player was put on it meanwhile (#210), does not take the open one's place (#13).
+  if(KSMEngine.keepsOpenMatches(rebasedState))idx=KSMEngine.keepOpenMatch(rebasedState,div,c,idx,openMatchesForRebase(rebasedState,localState,c,base));
   rebasedState.courtState=rebasedState.courtState||{};
   rebasedState.courtActiveDivision=rebasedState.courtActiveDivision||{};
   rebasedState.courtState[c]={division:div,index:idx};
@@ -209,7 +217,11 @@ function resolveRebasePatch(localState?,rebasedState?,patch?){
   if(path[0]!=='allMatches'||typeof path[2]!=='number')return patch;
   const div=path[1],localArr=localState?.allMatches?.[div];
   let remoteArr=rebasedState?.allMatches?.[div];
-  if(!Array.isArray(localArr)||!Array.isArray(remoteArr))return null;
+  // A grand champion score of this device that is not saved because its draw or its player is gone there is told (#210);
+  // not one taken back here before the save.
+  const dropped=match=>{if(KSMEngine.isGrandChampionId(div)&&path.length>3&&MATCH_RESULT_FIELDS.has(path[3])&&KSMEngine.matchStarted(match))ksmNoteGrandChampionPatchDropped(div);return null};
+  if(!Array.isArray(localArr))return null;
+  if(!Array.isArray(remoteArr))return dropped(localArr.find(match=>matchHasSyncIdentity(match,patch.matchIdentity))||localArr[path[2]]);
   // v3.17.16 stamps the match identity when the action occurs. This remains
   // correct even if later sorting/tiebreak insertion changes numeric indexes.
   const identity=patch.matchIdentity||matchSyncIdentity(localArr[path[2]]);
@@ -252,7 +264,7 @@ function resolveRebasePatch(localState?,rebasedState?,patch?){
   if(path.length>3&&(path[3]==='scoredBy'||MATCH_RESULT_FIELDS.has(path[3]))&&claimHeldByOther(remoteArr[remoteIndex]))return null;
   if(path.length>3&&MATCH_RESULT_FIELDS.has(path[3])){
     const other=remoteArr[remoteIndex],emptied=(a,b)=>!!a&&!b;
-    if(emptied(localMatch.white,other?.white)||emptied(localMatch.red,other?.red))return null;
+    if(emptied(localMatch.white,other?.white)||emptied(localMatch.red,other?.red))return dropped(localMatch);
   }
   return {...patch,path:[path[0],div,remoteIndex,...path.slice(3)]};
 }
@@ -496,8 +508,8 @@ function cloudBaseSubset(payload?){
   const st=KSMEngine.migrateTeamDivisions(payload.state||{},payload.setup||{});
   // F10: also each division's structure (pools, matches, brackets), to tell which divisions a
   // structural edit changed and whether the server copy changed them too. Issue #25: and the
-  // division renames, to tell which renames are new on either side. #13: and the moved matches (ksmMergeMatchCourts()).
-  return {setup:cloneJson(payload.setup||{}),state:Object.fromEntries(KSM_MERGED_STATE_KEYS.concat(KSM_STRUCTURAL_DIVISION_KEYS,['divisionRenames','matchCourts']).filter(k=>st[k]!==undefined).map(k=>[k,cloneJson(st[k])]).concat([['managementRevision',st.managementRevision||0]]))};
+  // division renames, to tell which renames are new on either side. #13: and the moved matches (ksmMergeMatchCourts()). #210: and the courts' pointers (courtPointerUnmoved()).
+  return {setup:cloneJson(payload.setup||{}),state:Object.fromEntries(KSM_MERGED_STATE_KEYS.concat(KSM_STRUCTURAL_DIVISION_KEYS,['divisionRenames','matchCourts','courtState']).filter(k=>st[k]!==undefined).map(k=>[k,cloneJson(st[k])]).concat([['managementRevision',st.managementRevision||0]]))};
 }
 export function rememberCloudBase(record?){if(!record?.payload)return;KSM_CLOUD_BASE.revision=Number(record.revision||0);KSM_CLOUD_BASE.payload=cloudBaseSubset(record.payload);ksmKnownRestore={tournamentId:String(record.tournamentId||''),revision:Number(record.restored?.revision||0)}}
 // #129: the last Undo regenerate named by the newest server record this tab has (every later record carries it).
@@ -645,7 +657,7 @@ function ksmMergeMatchCourts(rebased?,localPayload?,basePayload?,serverPayload?,
     const at=c===court&&local.courtState?.[c]?.division===cs.division?local.allMatches?.[cs.division]?.[local.courtState[c].index]:null;
     const playing=at&&!at.done?st.allMatches[cs.division].findIndex(x=>matchHasSyncIdentity(x,matchSyncIdentity(at))&&!x.done&&matchBelongsToCourtInState(st,x,c)&&(KSMEngine.matchStarted(x)||claimIsMine(x.scoredBy))):-1;
     if(playing>=0)st.courtState[c]={...cs,index:playing};
-    else if(c===court||(m&&!m.done&&!matchBelongsToCourtInState(st,m,c)))st.courtState[c]={...cs,index:KSMEngine.keepOpenMatch(st,cs.division,c,nextReadyIndexInState(st,cs.division,c),openMatchesForRebase(server,local,c))};
+    else if(c===court||(m&&!m.done&&!matchBelongsToCourtInState(st,m,c)))st.courtState[c]={...cs,index:KSMEngine.keepOpenMatch(st,cs.division,c,nextReadyIndexInState(st,cs.division,c),openMatchesForRebase(server,local,c,c===court?base:null))};
   });
   return merged.stayed;
 }
@@ -805,22 +817,24 @@ export function rebaseLocalPayloadOnRecord(localPayload?,serverRecord?,originalB
   const otherCourts=((ksmOtherRebaseCourts(localPayload,serverRecord,originalBaseRevision,court)) as any[]);
   otherCourts.forEach(c=>lineupsRefused[c]=replayPendingCourtHistory(pendingLocalCourtActionsForRebase(localPayload,serverRecord,originalBaseRevision,c),pendingLocalUndoLogForRebase(localPayload,serverRecord,originalBaseRevision,c),localState,rebased.state,serverRecord.payload?.state,c));
   ksmSettleCarriedPlaces(rebased.state,carried,serverRecord.payload?.state);
+  ksmKeepDecidedPlaces(rebased.state,localState);
   sanitizeLoadedTournamentState(rebased.state,'concurrent rebase');
   normalizeAllIndividualPoolTiebreakOrder(rebased.state,'concurrent rebase');
   repairCompletedMatchResults(rebased.state,'concurrent rebase');
   // Court navigation is owner-scoped runtime state, not a tournament-wide view.
   // Preserve only this device's pinned court while retaining the other court from
   // the newest server record. Recompute the index against the rebased match list.
-  preserveOwnedCourtRuntimeState(rebased.state,localState,court);
+  preserveOwnedCourtRuntimeState(rebased.state,localState,court,basePayload?.state);
   rebased.state.courtActionHistory=rebased.state.courtActionHistory||{A:[],B:[]};
   rebased.state.courtRedoHistory=rebased.state.courtRedoHistory||{A:[],B:[]};
   mergeCourtHistoryStacks(rebased.state,localState,court);
   otherCourts.forEach(c=>{rebased.state.courtActionHistory[c]=rebased.state.courtActionHistory[c]||[];rebased.state.courtRedoHistory[c]=rebased.state.courtRedoHistory[c]||[];mergeCourtHistoryStacks(rebased.state,localState,c,true)});
+  ksmForgetMovedPlayers(rebased.state,localState);
   Object.entries(lineupsRefused).forEach(([c,ids])=>{if(!ids?.length)return;const drop=new Set(ids),keep=e=>!drop.has(historyEntryIdentity(e));
     for(const key of ['courtActionHistory','courtRedoHistory'])if(rebased.state[key]?.[c])rebased.state[key][c]=rebased.state[key][c].filter(keep)});
   {const renames=rebaseDivisionRenamesForMerge(rebased,localPayload,basePayload,serverRecord.payload);
     const replayed=!renames.blocked.length&&(replayStructuralEdit(rebased,renames.local,renames.base,renames.server) as any),conflicts=mergeLocalEditsThreeWay(rebased,renames.local,renames.base,replayed);
-    const stayed=ksmMergeMatchCourts(rebased,renames.local,renames.base,renames.server,replayed,court,conflicts);noteMergeConflicts(conflicts,stayed,ksmTakeRefusedMoves(rebased.state));
+    const stayed=ksmMergeMatchCourts(rebased,renames.local,renames.base,renames.server,replayed,court,conflicts);ksmKeepStartedGrandChampions(rebased.state,localState,serverRecord.payload?.state);noteMergeConflicts(conflicts,stayed,ksmTakeRefusedMoves(rebased.state));
     noteDivisionRenamesRefused(renames.refused);noteStructuralEditBlockedByRename(renames.blocked);dropOrphanedDivisionStructure(rebased,serverRecord.payload);}
   rebased.savedAt=new Date().toISOString();
   return rebased;

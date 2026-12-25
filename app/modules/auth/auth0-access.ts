@@ -2,6 +2,7 @@ import {ksmAccountCacheTournament,ksmAccountFetchTournament} from '../links/frie
 import {ksmIsExplicitSpectatorUrl,ksmLinkParams} from '../links/path-urls.ts';
 import {KSM_STAFF_TOURNAMENT,KSM_V316_STAFF_SESSION,initializeCloudRoleFromUrl,installRoleBanner,isReadOnlySession,ksmAccountExpire,ksmAccountHeaders,ksmAccountLoad,ksmAccountReadLibrary,ksmAccountRenderLibrary,ksmAccountSetRole,ksmAccountSocketUrl,ksmAccountToggleStaff,ksmAccountWriteLibrary,paintHomeTournamentLibrary,v316StaffPassword} from '../session/staff-session-and-library.ts';
 import {ksmAccountCreate,ksmAccountFailedStartup,ksmShowLibrary,setKsmStartupHasCache,setKsmStartupLoadFailed} from '../session/tournament-switcher.ts';
+import {ksmGrandChampionsForStaff} from '../registration/grand-champion.ts';
 import {disconnectCloudSocket,ksmAccountConnect,ksmAccountFileAsNew,ksmCloudSocket,mergeQueuedStaffWork,showKsmToast} from '../sync/cloud-realtime-save-and-load.ts';
 import {cloudSession,ksmSessionRole,ksmSetting,writeOutbox} from '../sync/cloud-session-and-autosave.ts';
 // Auth0 accounts in the legacy app (step 3d of #136, from app/js/54-auth0-access.js). Its load-time side effects
@@ -140,7 +141,7 @@ window.ksmAuthBridge={
   library:()=>renderHomeTournamentLibrary(),
   restore:()=>initializeCloudRoleFromUrl(),
   reconnect:()=>{disconnectCloudSocket();connectCloudSocket()},
-  refreshUi:()=>{if(!isReadOnlySession())mergeQueuedStaffWork();installRoleBanner(ksmSessionRole)},
+  refreshUi:()=>{if(!isReadOnlySession()){mergeQueuedStaffWork();ksmGrandChampionsForStaff()}installRoleBanner(ksmSessionRole)},
   clearStaff:()=>{sessionStorage.removeItem(KSM_V316_STAFF_SESSION);sessionStorage.removeItem(KSM_STAFF_TOURNAMENT)},
   headers:()=>cloudHeaders()
 };

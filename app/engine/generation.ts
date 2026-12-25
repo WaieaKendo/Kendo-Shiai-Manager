@@ -18,13 +18,14 @@ import type { TournamentSettings } from './settings.ts';
 export const TEAM_DIVISION = 'Team Tournament';
 export const EXHIBITION_DIVISION = 'Exhibition Matches';
 
-export interface CompetitorRow extends PoolEntrant { division?: string | undefined; status?: string | undefined }
+/** `winnerOf` (#210): a grand champion's row for the winner of that division, its name '' until it is decided. */
+export interface CompetitorRow extends PoolEntrant { division?: string | undefined; status?: string | undefined; winnerOf?: string | undefined }
 export type TeamRow = TeamEntry & { status?: string | undefined; teamDivisionId?: string | undefined };
 export interface ExhibitionRow { white?: string | undefined; red?: string | undefined; status?: string | undefined }
 
-/** Registered competitors of a division who are not no-shows (and have a name). */
+/** Registered competitors of a division who are not no-shows (and have a name, or are a place for a division's winner). */
 export function eligibleIndividuals<C extends CompetitorRow>(competitors: readonly C[], div: string): C[] {
-  return competitors.filter(c => c.division === div && c.status !== 'NoShow' && c.name);
+  return competitors.filter(c => c.division === div && c.status !== 'NoShow' && (c.name || c.winnerOf));
 }
 
 /** Registered teams that are not no-shows (and have a name). */
@@ -118,7 +119,7 @@ export function generateDivision(input: GenerationInput): DivisionPlan | null {
     const matches = keep ? built.matches.map(m => ({ ...m, court: court(m.elimNodeId, m.court) })) : built.matches;
     return { kind: 'singleElim', generated: true, pools: [], singleElimComps: ordered, singleElimNodes: nodes, matches };
   }
-  const pools: RoundRobinPool[] = input.keepPools ? assignPoolPlayerSlots<CompetitorRow, BuiltPool<CompetitorRow>>(input.keepPools.map(p => ({ ...p }))) : buildPools(comps);
+  const pools: RoundRobinPool[] = input.keepPools ? assignPoolPlayerSlots<CompetitorRow, BuiltPool<CompetitorRow>>(input.keepPools.map(p => ({ ...p }))) : buildPools(comps.map(c => { if (!c.winnerOf) return c; const { winnerOf, ...row } = c; return row; }));
   // Split courts: the first half of the pools on Court A, the rest on B (saved on the pool).
   const aCount = Math.floor(pools.length / 2);
   const courts = pools.map((pool, idx) => {

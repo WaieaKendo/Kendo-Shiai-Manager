@@ -6,6 +6,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 from ksm_browser import launch_chromium, install_test_api
 from ksm_server import local_worker
+from ksm_app import CLIENT_SCHEMA
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -21,7 +22,7 @@ def main():
         admin_token = token('admin@example.com')
         with local_worker(variables=variables) as base, sync_playwright() as p:
             browser = launch_chromium(p)
-            api = p.request.new_context(base_url=base, extra_http_headers={'authorization': 'Bearer ' + admin_token, 'x-ksm-client-schema': '3', 'x-ksm-role': 'staff'})
+            api = p.request.new_context(base_url=base, extra_http_headers={'authorization': 'Bearer ' + admin_token, **CLIENT_SCHEMA, 'x-ksm-role': 'staff'})
             seed = browser.new_page()
             install_test_api(seed)
             seed.goto(base)

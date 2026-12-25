@@ -9,7 +9,7 @@ export type { PoolEntrant, SlottedPlayer, BuiltPool, PoolMatch, PoolNoShowMatch 
 export { readSettings, DEFAULT_SETTINGS, SETUP_KEYS, SETUP_SELECT_OPTIONS, isSetupKey, normalizeSetup, normalizeSetupValue } from './settings.ts';
 export { statusCycle, validationIssue } from './registration.ts';
 export {
-  isTeamMatch, teamPositionOrder, individualMatchReady, isIndividualPoolTiebreakMatch, directorMatchLabel,
+  isTeamMatch, teamPositionOrder, individualMatchReady, waitsForPlayers, CLAIM_HELD_MS, isIndividualPoolTiebreakMatch, directorMatchLabel,
   matchBelongsToCourtInState,
 } from './match-helpers.ts';
 export type { HelperMatch } from './match-helpers.ts';
@@ -48,7 +48,7 @@ export type {
 export {
   singleElimBracketSize, protectedSeedQuadrant, singleElimSlotInfo, chooseBestSeedSlot, placeIndividualsForSingleElim,
   singleElimCourtFor, buildIndividualSingleElimMatches, indivSide, syncIndividualSingleElim, sideLabelGeneric,
-  isPendingPlace, hasWinnerSlots, fillWinnerSlots, pendingMatchSideLabel, carriedPlaceStarted, placesToCarry, putPlaces, strayMatches,
+  isPendingPlace, hasWinnerSlots, drawLeavesCourtFree, fillWinnerSlots, placeBouts, pendingMatchSideLabel, pendingMatchSources, carriedPlaceStarted, placesToCarry, putPlaces, strayMatches,
 } from './single-elim.ts';
 export type {
   SingleElimSource, SingleElimTemplateNode, SingleElimNode, SingleElimWinner, SingleElimEntrant, SlotInfo,
@@ -98,9 +98,10 @@ export {
   grandChampionSignature, grandChampionFormat, grandChampionCompetitors, drawnEntrants, grandChampionStarted, grandChampionPlan,
   grandChampionFusenBouts, grandChampionPlacements, grandChampionSetupError, newGrandChampion, migrateGrandChampions, sortGrandChampions,
   renameGrandChampionSources, grandChampionName, grandChampionWithdrawn, grandChampionSubstitutions, mergeGrandChampionRecords,
+  grandChampionPlaces, startedPlaces, drawnRow, withoutUsedDecisions,
 } from './grand-champion.ts';
 export type {
-  GrandChampion, GrandChampionStandIn, GrandChampionFormat, GrandChampionAwardMode, SourceResult, GrandChampionEntrant,
+  GrandChampion, GrandChampionStandIn, GrandChampionDecision, GrandChampionFormat, GrandChampionAwardMode, SourceResult, GrandChampionEntrant,
   GrandChampionEntrants, GrandChampionStructure, GrandChampionAction,
 } from './grand-champion.ts';
 
@@ -114,6 +115,6 @@ export { mergeCompetitorRows } from './competitor-merge.ts';
 export {
   matchCourtKey, matchCourtKeyForNode, tiebreakSeriesKey, movedCourt, divisionMovedTo, applyMatchCourts, splitByMoves, bracketNodeCourt,
   tiebreakMarkerKey, tiebreakMarkerPool, tiebreakPoolOf, movedCourtFor, openNodes, restOfDivisionKeys, sanitizedMatchCourts, matchStarted, mergeMatchCourts,
-  keepOpenMatch, matchesAfter,
+  keepOpenMatch, keepsOpenMatches, matchesAfter,
 } from './match-courts.ts';
 export type { MatchCourt, MatchCourts, BracketKind } from './match-courts.ts';

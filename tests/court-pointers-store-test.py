@@ -265,9 +265,10 @@ def no_half_state(page):
       for (const court of ['A', 'B']) for (let i = 0; i < 4; i++) { if (!KSMTest.prepareCourt(court)) break; KSMTest.play([['W', 'M']]); }
       // The grand champion: drawn when its sources finish, redrawn with a court on it, then a source reopened clears it.
       const people = p => [1, 2].map(i => ({name: `${p} ${i}`, dojo: `${p} Dojo`, seed: '', status: 'Checked'}));
-      phase = 'configure'; KSMTest.configure([{name: 'GC A', format: 'Single Elimination', court: 'A', entrants: people('GA')}, {name: 'GC B', format: 'Single Elimination', court: 'B', entrants: people('GB')}]);
-      phase = ''; KSMTest.addGrandChampion(['GC A', 'GC B'], {name: 'Grand Champion', court: 'A'});
-      phase = 'gc drawn'; for (const court of ['A', 'B']) { KSMTest.prepareCourt(court); KSMTest.play([['W', 'M']]); } KSMTest.app.renderAll();
+      phase = 'configure'; KSMTest.configure([{name: 'GC A', format: 'Single Elimination', court: 'A', entrants: people('GA')}, {name: 'GC B', format: 'Single Elimination', court: 'B', entrants: people('GB')}, {name: 'GC C', format: 'Single Elimination', court: 'A', entrants: people('GC')}]);
+      phase = ''; // A pool of winners: since #210 only a pool is cleared by a reopened source (a bracket keeps its draw and empties the place).
+      KSMTest.addGrandChampion(['GC A', 'GC B', 'GC C'], {name: 'Grand Champion', court: 'A', format: 'Round Robin'});
+      phase = 'gc drawn'; for (const court of ['A', 'B', 'A']) { KSMTest.prepareCourt(court); KSMTest.play([['W', 'M']]); } KSMTest.app.renderAll();
       const gcId = Object.keys(a.state.allMatches).find(d => d.startsWith('gc:'));
       phase = ''; KSMTest.app.chooseCourt('A'); KSMTest.app.selectScorekeeperDivision(gcId);
       // A source's winner changed on a load: the grand champion is drawn again with Court A on it (one held notification).
