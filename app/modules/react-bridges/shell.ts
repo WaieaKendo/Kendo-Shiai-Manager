@@ -8,6 +8,7 @@ import {ksmResetTournament,ksmShowLibrary,ksmStartupHasCache,ksmStartupLoadFaile
 import {formatDiagnosticTime,formatSnapshotBytes} from '../sync/cloud-diagnostics.ts';
 import {closeCloudModal,cloudDiagnostics,disconnectCloudSocket,ksmCancelReplace,ksmCloudSavePending,ksmCloudTimer,ksmDeferredRemoteTimer,ksmFileReplace,ksmLocalMutationVersion,ksmQueuedSaveRetryTimer,ksmSaveStatusMode,ksmSaveTimer,setKsmCloudSavePending,setKsmCloudTimer,setKsmConfirmedMutationVersion,setKsmDeferredRemoteRecord,setKsmFileReplace,setKsmLastSuccessfulSaveAt,setKsmOutboxMutationVersion,setKsmQueuedSaveRetryAttempt,setKsmQueuedSaveRetryTimer,setKsmSaveStatusMode,setKsmSaveTimer,showKsmToast} from '../sync/cloud-realtime-save-and-load.ts';
 import {clearOutbox,cloudSession,humanSaveAge,ksmClearAutosave,ksmSessionRole,ksmSetting,persistCloudSession,readOutbox,renderPersistentSaveStatus,tournamentSettings} from '../sync/cloud-session-and-autosave.ts';
+import {ksmForgetRecording,ksmRecordingOn,ksmSetRecording} from '../recorder/index.ts';
 import {KSM_CLOUD_BASE,KSM_CLOUD_RECOVERY_KEY,ksmClearRestoreRecoveries,ksmDeferredSyncTimer,setKsmDeferredSyncRecord,setKsmDeferredSyncTimer} from '../sync/sync-state-and-rebase.ts';
 import {ksmDropOutboxesFor} from '../sync/two-tabs.ts';
 import {ksmCanManageLibraryTournament,ksmLibraryStaffTokens,ksmRenderLibrary} from './library.ts';
@@ -315,6 +316,8 @@ export function ksmSetTestTools(on?){
 }
 // Developer Tools' button: switch them and show Developer Tools again with the new label.
 export function ksmToggleTestTools(){ksmSetTestTools(!ksmTestToolsOn());cloudDiagnostics()}
+// #184: the same for this device's recording.
+export function ksmToggleRecording(){ksmSetRecording(!ksmRecordingOn());cloudDiagnostics()}
 export function ksmOpenDiagnostics(details?,analysis?,historyAnalysis?,retry?){
   ksmOpenCloudModal('Developer Tools',{kind:'diagnostics',
     details:details.map(([a,b])=>({label:ksmHtmlText(a),value:ksmHtmlText(b)})),
@@ -326,7 +329,7 @@ export function ksmOpenDiagnostics(details?,analysis?,historyAnalysis?,retry?){
     history:KSMEngine.activeCourts(getState().tournament.settings).map(court=>{const c=historyAnalysis.courts[court];return {court,entries:ksmHtmlText(`${c.entryCount}`),
       total:ksmSizeText(c.totalBytes),average:ksmSizeText(c.averageBytes),largest:ksmSizeText(c.largest?.totalBytes||0),
       cards:[ksmHistoryEntryCard('First entry',c.first),ksmHistoryEntryCard('Latest entry',c.latest),ksmHistoryEntryCard('Largest entry',c.largest)]}}),
-    retry:!!retry,testTools:ksmTestToolsOn(),canDelete:ksmCanDeleteTournament()});
+    retry:!!retry,testTools:ksmTestToolsOn(),...(ksmSessionRole==='staff'?{recording:ksmRecordingOn()}:{}),canDelete:ksmCanDeleteTournament()});
 }
 // ---------------------------------------------------------- Delete tournament (issue #26)
 // A staff device of the tournament deletes it from Developer Tools: a dialog says it cannot be
@@ -375,7 +378,7 @@ export async function ksmConfirmDeleteTournament(){
   try{
     const response=await fetch(`/api/tournaments/${encodeURIComponent(id)}`,{method:'DELETE',headers:cloud.body.libraryId?{...cloudHeaders(),'x-ksm-role':'staff','x-ksm-session-key':ksmLibraryStaffTokens.get(id)}:cloudHeaders()});
     if(cloud.body.libraryId&&id!==cloudSession.tournamentId&&(response.ok||response.status===410)){
-      ksmLibraryStaffTokens.delete(id);localStorage.removeItem('ksm.tournament.record:'+id);
+      ksmLibraryStaffTokens.delete(id);localStorage.removeItem('ksm.tournament.record:'+id);ksmForgetRecording(id);
       writeTournamentLibrary(readTournamentLibrary().filter(row=>row.id!==id));closeCloudModal();renderHomeTournamentLibrary();showKsmToast('Tournament deleted',4000);return;
     }
     if(response.status===410){ksmDeletingTournamentId=null;ksmTournamentGone(id);return}
@@ -416,6 +419,7 @@ function ksmForgetTournament(id?){
   if(outbox&&outbox.tournamentId===id)clearOutbox();
   ksmDropOutboxesFor(id);  // F36: also work a closed tab left for it
   ksmClearRestoreRecoveries(id);  // #129: work an Undo regenerate dropped
+  ksmForgetRecording(id);  // #184
   try{
     const recovery=JSON.parse(localStorage.getItem(KSM_CLOUD_RECOVERY_KEY)||'null');
     if(recovery&&recovery.outbox&&recovery.outbox.tournamentId===id)localStorage.removeItem(KSM_CLOUD_RECOVERY_KEY);

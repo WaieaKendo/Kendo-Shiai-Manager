@@ -196,6 +196,8 @@ export type CloudBody =
     retry: boolean;
     /** Owner decision 20: this device's test tools (the sample-data buttons) are on. */
     testTools?: boolean;
+    /** #184: this staff device records its day (app/modules/recorder); absent for a spectator, who records nothing. */
+    recording?: boolean;
     /** Issue #26: a staff device of this tournament: "Delete tournament". */
     canDelete?: boolean;
   }
@@ -337,6 +339,11 @@ export const EMPTY_DIALOGS: DialogsInput = {
 /** Owner decision 20 (#29): Developer Tools' switch for this device's test tools. */
 export function testToolsLabel(on: boolean | undefined): string {
   return on ? 'Hide test tools' : 'Show test tools';
+}
+
+/** #184: Developer Tools' switch for this device's recording. */
+export function recordingLabel(on: boolean): string {
+  return on ? 'Stop recording on this device' : 'Start recording on this device';
 }
 
 // ------------------------------------------------------------------------------ delete (issue #26)

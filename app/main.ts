@@ -48,7 +48,7 @@ import {ksmBracketEditPlaces,ksmCancelBracketEdit,ksmOpenBracketEditor,ksmPoolEd
 import {ksmBindRegistrationEntry,ksmBindRegistrationRow,ksmBlurRedrawn,ksmConfirmNoShow,ksmCycleExhibitionStatus,ksmExhibitionsEnabled,ksmExhibitionsStale,ksmHtmlText,ksmImportCSV,ksmImportCSVFile,ksmPasteHelp,ksmRegistrationRowsStale,ksmRemoveCompetitor,ksmRemoveExhibition,ksmRemoveTeam,ksmRenderExhibitions,ksmRenderRegistration,ksmRenderTeams,ksmRenderTournamentStatus,ksmSetExhibitionField,ksmSetTeamField,ksmTeamsStale,ksmTournamentGenerated,ksmUpdateCompetitor,setKsmExhibitionsStale,setKsmRegistrationRowsStale,setKsmTeamsStale} from './modules/react-bridges/registration.ts';
 import {ksmRenderResults,ksmRenderResultsBracket,ksmSetResultAward} from './modules/react-bridges/results.ts';
 import {ksmDivisionPresetNames,ksmDivisionRemoveBlocked,ksmDivisionRenameBlocked,ksmMoveSetupDivision,ksmPublishSetup,ksmRemoveSetupDivision,ksmRenameSetupDivision,ksmRenderSetupDivisions,ksmRenderSetupHeader,ksmRestoreStandardDivisions} from './modules/react-bridges/setup.ts';
-import {ksmCanDeleteTournament,ksmCloseCloudModal,ksmCloseShellDialog,ksmCloudModalOpen,ksmConfirmDeleteTournament,ksmConfirmValidation,ksmContinueRegenerateDivision,ksmNavActive,ksmNavMenuStyle,ksmNavOpenMenu,ksmOpenCloudModal,ksmOpenDeleteTournament,ksmOpenDiagnostics,ksmOpenFileLoadModal,ksmOpenRegenerateDialog,ksmOpenTournamentAccess,ksmPersistentSaveStatusText,ksmPublishHeader,ksmRegeneratePoolDivision,ksmRenderConnectionStatus,ksmRenderPresence,ksmRenderSaveStatus,ksmRenderSessionRole,ksmSetActiveNav,ksmSetFusenOpen,ksmSetTestTools,ksmShellDialogs,ksmShellDialogsState,ksmShellHeaderState,ksmShowValidationDialog,ksmToggleTestTools,setKsmForgotTournament} from './modules/react-bridges/shell.ts';
+import {ksmCanDeleteTournament,ksmCloseCloudModal,ksmCloseShellDialog,ksmCloudModalOpen,ksmConfirmDeleteTournament,ksmConfirmValidation,ksmContinueRegenerateDivision,ksmNavActive,ksmNavMenuStyle,ksmNavOpenMenu,ksmOpenCloudModal,ksmOpenDeleteTournament,ksmOpenDiagnostics,ksmOpenFileLoadModal,ksmOpenRegenerateDialog,ksmOpenTournamentAccess,ksmPersistentSaveStatusText,ksmPublishHeader,ksmRegeneratePoolDivision,ksmRenderConnectionStatus,ksmRenderPresence,ksmRenderSaveStatus,ksmRenderSessionRole,ksmSetActiveNav,ksmSetFusenOpen,ksmSetTestTools,ksmShellDialogs,ksmShellDialogsState,ksmShellHeaderState,ksmShowValidationDialog,ksmToggleRecording,ksmToggleTestTools,setKsmForgotTournament} from './modules/react-bridges/shell.ts';
 import {ksmLegacyCloudSession,ksmLegacyState} from './modules/react-bridges/state-bridge.ts';
 import {ksmRenderTv} from './modules/react-bridges/tv.ts';
 import {ksmAddGrandChampion,ksmDecideGrandChampion,ksmGrandChampion,ksmGrandChampionChoose,ksmGrandChampionWaiting,ksmGrandChampions,ksmMoveGrandChampion,ksmOpenGrandChampionWithdraw,ksmRemoveGrandChampion,ksmSwapGrandChampionSources,ksmSyncGrandChampions,ksmToggleGrandChampionSource,ksmUpdateGrandChampion} from './modules/registration/grand-champion.ts';
@@ -62,6 +62,7 @@ import {addResultAward,closeResultsBracket,initResultsScreen,openResultsBracket,
 import {buildTV3ViewModel,renderTvDisplay} from './modules/results/tv-display.ts';
 import {KSM_STAFF_TOURNAMENT,KSM_V316_STAFF_SESSION,canCloudWrite,createNewTournament,initializeCloudRoleFromUrl,installRoleBanner,isReadOnlySession,ksmAccountSetRole,ksmKeepStaffOutbox,ksmRouteLoading,openTournamentAccess,openTournamentFromHome,performCloudSave,promptNewStaffPassword,rememberTournament,sessionKey,setKsmRouteLoading,showHomePage,spectatorLink,v316StaffPassword} from './modules/session/staff-session-and-library.ts';
 import {KSM_DETACHED_DRAFT_KEY,initEmptySetup,initEmptyState,initTournamentSwitcher,ksmEmptySetup,ksmEmptyState,ksmRefreshTournamentChip,ksmResetTournament,ksmShowLibrary,ksmStartupHasCache,ksmStartupLoadFailed,ksmTournamentTransition,setKsmStartupHasCache,setKsmTournamentTransition} from './modules/session/tournament-switcher.ts';
+import {initRecorder,ksmDownloadRecording,ksmRecordingSummary,ksmSetRecording} from './modules/recorder/index.ts';
 import {ksmDangerRegenerate,ksmSyncDangerZone} from './modules/setup/danger-zone.ts';
 import {staffBracketProblems} from './modules/engine/bracket-problems.ts';
 import {courtSummaryFor,directorDivisionProgress,directorSingleElimTotal,initDirectorRefresh,ksmDirectorRefreshTimer,renderDirector,setDirectorRefreshTimer,tournamentSummary} from './modules/setup/director-progress.ts';
@@ -172,6 +173,8 @@ initTournamentSwitcher();
 // the bootstrap first, then each bridge's load-time listeners, in the order their files used to load (35- to 44-).
 initBootstrap();
 initReactBridges();
+// The tournament-day recorder (app/modules/recorder, #184): after everything the page opens with.
+initRecorder();
 
 // Auth0 accounts live in app/modules/auth/auth0-access.js (step 3d of #136). Here, where this file used to load:
 // its load-time side effects (initAuth0Access(): the auth-ready promise, window.ksmAuthBridge) and the ready-UI reveal,
@@ -373,7 +376,9 @@ Object.assign(window, {
   ksmContinueRegenerateDivision, ksmOpenCloudModal, ksmOpenDeleteTournament, ksmOpenDiagnostics, ksmOpenFileLoadModal,
   ksmOpenRegenerateDialog, ksmOpenTournamentAccess, ksmPersistentSaveStatusText, ksmPublishHeader, ksmRegeneratePoolDivision,
   ksmRenderConnectionStatus, ksmRenderPresence, ksmRenderSaveStatus, ksmRenderSessionRole, ksmSetActiveNav, ksmSetFusenOpen,
-  ksmSetTestTools, ksmShellDialogsState, ksmShellHeaderState, ksmShowValidationDialog, ksmToggleTestTools, setKsmForgotTournament,
+  ksmSetTestTools, ksmShellDialogsState, ksmShellHeaderState, ksmShowValidationDialog, ksmToggleRecording, ksmToggleTestTools, setKsmForgotTournament,
+  // app/modules/recorder/index.ts
+  ksmDownloadRecording, ksmRecordingSummary, ksmSetRecording,
   // app/modules/sync/undo-regenerate.js
   ksmRefreshRestorePoint, ksmRenderUndoRegenerate, ksmUndoRegenerateOffered,
   // app/modules/react-bridges/overview.js

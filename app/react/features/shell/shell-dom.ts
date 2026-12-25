@@ -28,6 +28,8 @@ export interface ShellWindow {
   closeLineupDialog?: () => unknown;
   /** Owner decision 20: Developer Tools' test tools switch. */
   ksmToggleTestTools?: () => unknown;
+  /** #184: Developer Tools' recording switch. */
+  ksmToggleRecording?: () => unknown;
   closeManagementModal?: (id: string) => unknown;
   /** The generation check's Generate: closes it and runs what showValidationDialog() was given. */
   ksmConfirmValidation?: () => unknown;

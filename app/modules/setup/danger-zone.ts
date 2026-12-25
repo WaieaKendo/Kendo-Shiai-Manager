@@ -1,3 +1,4 @@
+import {ksmRenderRecordingNote} from '../recorder/index.ts';
 import {getState} from '../../store/index.ts';
 import {selectGenerated} from '../selectors.ts';
 import {ksmCanDeleteTournament} from '../react-bridges/shell.ts';
@@ -17,6 +18,6 @@ export function ksmSyncDangerZone(refresh?:boolean){
   if(!selectGenerated(getState()))reasons.push('Regenerate Tournament is available once the tournament has been generated.');
   if(!canDelete)reasons.push('Delete tournament is available to staff of a saved cloud tournament.');
   note.textContent=reasons.join(' ');note.hidden=!reasons.length;
-  ksmRenderUndoRegenerate();ksmRenderRestorePoints();
+  ksmRenderUndoRegenerate();ksmRenderRestorePoints();void ksmRenderRecordingNote();
   if(refresh===true){ksmRefreshRestorePoint();ksmRefreshRestorePoints()}
 }

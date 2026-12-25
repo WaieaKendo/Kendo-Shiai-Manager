@@ -30,7 +30,7 @@ import {
   type CloudBody, type DeleteBody, type CloudDetail, type DialogsInput, type HistoryCourtView, type HistoryEntryView,
   type RegenerateContent, type SnapshotAnalysisView, type ValidationContent, type ValidationIssueView,
 } from './dialogs-model.ts';
-import { testToolsLabel } from './dialogs-model.ts';
+import { recordingLabel, testToolsLabel } from './dialogs-model.ts';
 import { rawStyle, shellWindow, subscribeTo } from './shell-dom.ts';
 
 const subscribe = subscribeTo(DIALOGS_EVENT);
@@ -433,6 +433,7 @@ function CloudModalBody({ body }: { body: CloudBody }) {
           <button className="secondary" onClick={() => { w.downloadActionHistorySample?.(); }}>{CLOUD_TEXTS.downloadHistory}</button>
           {body.retry ? <button className="secondary" onClick={() => { w.retryQueuedCloudSave?.(); }} data-testid="diagnostics-retry">{CLOUD_TEXTS.retry}</button> : null}
           <button className="secondary" onClick={() => { w.ksmToggleTestTools?.(); }} data-testid="diagnostics-test-tools">{testToolsLabel(body.testTools)}</button>
+          {body.recording === undefined ? null : <button className="secondary" onClick={() => { w.ksmToggleRecording?.(); }} data-testid="diagnostics-recording">{recordingLabel(body.recording)}</button>}
           {body.canDelete ? <button className="secondary danger" onClick={() => { w.ksmOpenDeleteTournament?.(); }} data-testid="diagnostics-delete">{CLOUD_TEXTS.deleteTournament}</button> : null}
         </div>
       </>

@@ -110,3 +110,9 @@ test('owner decision 20: the Developer Tools test tools switch', async () => {
   assert.equal(testToolsLabel(undefined), 'Show test tools');
   assert.equal(testToolsLabel(true), 'Hide test tools');
 });
+
+test('#184: the Developer Tools recording switch', async () => {
+  const { recordingLabel } = await import('../../app/react/features/shell/dialogs-model.ts');
+  assert.equal(recordingLabel(true), 'Stop recording on this device');
+  assert.equal(recordingLabel(false), 'Start recording on this device');
+});
