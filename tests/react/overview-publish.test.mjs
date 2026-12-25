@@ -107,7 +107,7 @@ test('#215: staff bracket problems reach the input as plain lines; none leaves t
 });
 
 test('#13: only a session that can write gets the move options', () => {
-  const moves = { A: { to: 'B', next: null, rest: [], movedHere: [] }, B: { to: 'A', next: null, rest: [], movedHere: [] } };
+  const moves = { A: { to: [{ court: 'B', name: 'Court B' }], next: null, rest: [], movedHere: [] }, B: { to: [{ court: 'A', name: 'Court A' }], next: null, rest: [], movedHere: [] } };
   fakeWindow({ moves });
   assert.ok(ksmOverviewInputData().courts.every(c => !('move' in c)), 'a spectator');
   fakeWindow({ moves, staff: true });

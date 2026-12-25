@@ -88,7 +88,7 @@ export const BRACKET_EDIT_TEXTS = {
   heading: 'Edit Bracket',
   save: 'Save Bracket Changes',
   help: 'Tap a player, then another, to swap their places. You can also drag one player onto another. The bracket locks when its first match starts.',
-  moved: 'Some matches were moved to the other court. If you save a swap, they go back to the court they were drawn on.',
+  moved: 'Some matches were moved to another court. If you save a swap, they go back to the court they were drawn on.',
   empty: 'Empty place',
   bye: 'Bye',
   picked: (name: string) => `${name} is picked. Tap the player to swap with, or ${name} again to cancel.`,

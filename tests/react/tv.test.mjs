@@ -34,7 +34,7 @@ test('kachinukiState: eliminated before the current fighter, then active, then w
 test('tvView: an idle court keeps its header and two empty Upcoming cards', () => {
   const view = tvView({ kind: 'tv', court: 'B', division: 'Kids', meta: '', body: { kind: 'idle' }, upcoming: [null, null] });
   assert.deepEqual(view, {
-    kind: 'tv', header: { court: 'Court B', division: 'Kids', meta: '' }, body: { kind: 'idle' },
+    kind: 'tv', header: { court: 'Court B', courtId: 'B', division: 'Kids', meta: '' }, body: { kind: 'idle' },
     footer: { kind: 'upcoming', cards: [null, null] },
   });
 });
@@ -46,7 +46,7 @@ test('tvView: an individual match (names split, dojos, point strings with the le
     body: { kind: 'individual', white: { name: 'P 1', sub: 'Dojo 1' }, red: { name: 'P 2', sub: '' }, points: { W: ['M', 'K'], R: [] } },
   });
   assert.equal(view.kind, 'tv');
-  assert.deepEqual(view.header, { court: 'Court A', division: 'Open', meta: 'Pool A' });
+  assert.deepEqual(view.header, { court: 'Court A', courtId: 'A', division: 'Open', meta: 'Pool A' });
   assert.deepEqual(view.body, {
     kind: 'individual', white: { nameParts: ['P', '1'], sub: 'Dojo 1' }, red: { nameParts: ['P', '2'], sub: '' },
     whitePoints: 'M K', redPoints: '—',

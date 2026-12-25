@@ -24,9 +24,9 @@ export type MoveUnit={key:string,matches:Match[],node?:{kind:'elim'|'champ'|'tea
   started:boolean,
   /** A bout can be played now (both sides known). */
   playable:boolean,white:string,red:string};
-export type MoveOptions={to:string,next:{division:string,divisionName:string,key:string,white:string,red:string,ask?:string}|null,
+export type MoveOptions={to:{court:string,name:string}[],next:{division:string,divisionName:string,key:string,white:string,red:string,ask?:string}|null,
   rest:{division:string,divisionName:string,keys:string[],count:number}[],
-  movedHere:{division:string,key:string,white:string,red:string,ask?:string}[]};
+  movedHere:{back:string,division:string,key:string,white:string,red:string,ask?:string}[]};
 
 /** Whether this session may move matches: it can write the tournament (the offline app too), and is not a spectator's. */
 export function ksmMayMoveMatches():boolean{return canCloudWrite()&&ksmSessionRole!=='spectator'}
@@ -85,7 +85,7 @@ function ksmOpenMatch(court:string):{division:string,index:number,match:Match}|n
 /** What Overview's "Move to Court …" offers on Court `court`'s card; undefined for a session that cannot move matches, and while there is nothing to play. */
 export function ksmMoveOptions(court:string):MoveOptions|undefined{
   if(!ksmMayMoveMatches()||!Object.values(selectAllMatches(getState())||{}).some(list=>list?.some(m=>!m.done&&individualMatchReady(m))))return undefined;
-  const open=ksmOpenMatch(court),openKey=open?KSMEngine.matchCourtKey(open.match):'',ask=`Court ${court} has this match open. Move it only if it has not begun.`;
+  const open=ksmOpenMatch(court),openKey=open?KSMEngine.matchCourtKey(open.match):'',ask=`${KSMEngine.courtName(court,getState().tournament.settings)} has this match open. Move it only if it has not begun.`;
   const divisions=ksmCourtDivisionList(court).filter(d=>(selectAllMatches(getState())?.[d]||[]).length);
   const movable=(u:MoveUnit|undefined):u is MoveUnit=>!!u&&u.open&&!u.started&&u.at===court;
   const all=divisions.map(division=>({division,divisionName:ksmDivisionName(division),units:ksmMoveUnits(division)}));
@@ -103,6 +103,6 @@ export function ksmMoveOptions(court:string):MoveOptions|undefined{
     return count?[{division,divisionName,keys,count}]:[];
   });
   const movedHere=all.flatMap(({division,units})=>Object.entries(selectMatchCourts(getState())?.[division]||{}).filter(([key,to])=>to===court&&movable(units.get(key))&&ksmDrawnCourt(division,units.get(key)!)!==court)
-    .map(([key])=>({division,key,white:units.get(key)!.white,red:units.get(key)!.red,...(open?.division===division&&key===openKey?{ask}:{})})));
-  return {to:KSMEngine.otherCourts(court)[0],next,rest,movedHere};
+    .map(([key])=>({division,key,back:ksmDrawnCourt(division,units.get(key)!)||KSMEngine.otherCourts(court)[0]!,white:units.get(key)!.white,red:units.get(key)!.red,...(open?.division===division&&key===openKey?{ask}:{})})));
+  return {to:KSMEngine.otherCourts(court,KSMEngine.activeCourts(getState().tournament.settings)).map(c=>({court:c,name:KSMEngine.courtName(c,getState().tournament.settings)})),next,rest,movedHere};
 }

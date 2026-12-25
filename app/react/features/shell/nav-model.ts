@@ -5,7 +5,7 @@
 // classes, ids, titles and test IDs; tests/golden/shell pins them.
 //
 // A tile or item is one object: a new tile is one more entry here.
-import { COURTS, courtName } from '../../../engine/courts.ts';
+import { MAIN_COURTS, courtName, type CourtId } from '../../../engine/courts.ts';
 import type { NavIcons } from '../../shared/ui/branding.ts';
 
 // ------------------------------------------------------------------------------ input
@@ -30,12 +30,15 @@ export interface NavInput {
   /** The label of the screen shown (setActiveNavForView()'s mapping: "Setup", "Courts",
    * "TV Display", ...), or null for a screen without one. */
   active: string | null;
+  courts?: NavCourts;
   /** Addresses of menu items that are pages (by test ID: nav-court-a, nav-tv-b, ...), so they are
    * links that open in a new tab; a plain click still runs the item's action. Absent: buttons. */
   links?: Readonly<Record<string, string>>;
 }
 
 /** Nothing published yet: the static markup (every menu closed, no tile marked). */
+/** The courts in use, and the third one's name (#119). Absent: Court A and Court B. */
+export interface NavCourts { courts: readonly CourtId[]; names: Record<string, string> }
 export const EMPTY_NAV: NavInput = { open: null, style: null, active: null };
 
 // ------------------------------------------------------------------------------ the bar
@@ -81,26 +84,26 @@ export type NavEntry = NavTile | NavMenu;
 
 const call = (fn: string, ...args: string[]): NavAction => ({ fn, args });
 
-/** The bar, in order. */
-export const NAV_ENTRIES: readonly NavEntry[] = [
+/** The bar, in order, with the courts in use; `label` names a court. */
+export const navEntries = (courts: readonly CourtId[] = MAIN_COURTS, label: (court: string) => string = courtName): readonly NavEntry[] => [
   { kind: 'tile', className: 'nav-tile role-court-access', title: 'Tournament Overview', testId: 'nav-overview', icon: 'liveScores', label: 'Overview', action: call('navigateTo', 'director') },
   {
     kind: 'menu', wrapClassName: 'nav-menu nav-tile-wrap role-court-access', menuId: 'courtsMenu', menuClassName: 'nav-dropdown',
     trigger: { title: 'Courts', testId: 'nav-courts', icon: 'courts', label: 'Courts' },
     entries: [
-      ...COURTS.map((c): NavMenuEntry => ({ kind: 'item', label: courtName(c), testId: `nav-court-${c.toLowerCase()}`, action: call('chooseCourt', c) })),
+      ...courts.map((c): NavMenuEntry => ({ kind: 'item', label: label(c), testId: `nav-court-${c.toLowerCase()}`, action: call('chooseCourt', c) })),
     ],
   },
   {
     kind: 'menu', wrapClassName: 'nav-menu nav-tile-wrap role-court-access tv-role-access', menuId: 'tvMenu', menuClassName: 'nav-dropdown',
     trigger: { title: 'TV Display', testId: 'nav-tv', icon: 'liveScores', label: 'TV' },
     entries: [
-      ...COURTS.map((c): NavMenuEntry => ({ kind: 'item', label: `${courtName(c)} TV`, testId: `nav-tv-${c.toLowerCase()}`, action: call('launchTvDisplay', c) })),
+      ...courts.map((c): NavMenuEntry => ({ kind: 'item', label: `${label(c)} TV`, testId: `nav-tv-${c.toLowerCase()}`, action: call('launchTvDisplay', c) })),
       // The stream overlay links (feat/react-overlay), which app/js added at startup.
       { kind: 'heading', label: 'Stream overlay' },
-      ...COURTS.map((c): NavMenuEntry => ({
-        kind: 'item', label: `Copy Court ${c} overlay link`, testId: `nav-overlay-${c.toLowerCase()}`,
-        title: `Copy the Court ${c} stream overlay link (OBS / PRISM browser source)`, action: call('copyStreamOverlayLink', c),
+      ...courts.map((c): NavMenuEntry => ({
+        kind: 'item', label: `Copy ${label(c)} overlay link`, testId: `nav-overlay-${c.toLowerCase()}`,
+        title: `Copy the ${label(c)} stream overlay link (OBS / PRISM browser source)`, action: call('copyStreamOverlayLink', c),
       })),
     ],
   },
@@ -108,6 +111,7 @@ export const NAV_ENTRIES: readonly NavEntry[] = [
   { kind: 'tile', className: 'nav-tile director-only', title: 'Registration', testId: 'nav-registration', icon: 'registration', label: 'Registration', action: call('openRegistrationTab', 'individual') },
   { kind: 'tile', className: 'nav-tile director-only setup-nav-tile', title: 'Setup', testId: 'nav-setup', icon: 'setup', label: 'Setup', action: call('navigateTo', 'setup') },
 ];
+export const NAV_ENTRIES = navEntries();
 
 
 /** The hidden file inputs at the end of the bar: Load Tournament File and Load Recovery File

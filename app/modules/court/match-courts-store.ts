@@ -65,7 +65,7 @@ function ksmTiebreaksBack(division:string,entries:Record<string,KSMEngine.CourtI
  * changed: one match that has started, or is held by a device, refuses the whole call.
  */
 export function ksmSetMatchCourts(division:string,keys:readonly string[],court:string):string|null{
-  if(!KSMEngine.isCourt(court))return 'Choose Court A or Court B.';
+  if(!KSMEngine.activeCourts(getState().tournament.settings).some(c=>c===court))return 'Choose a court that is in use.';
   const wanted=new Set(keys),list=selectAllMatches(getState())?.[division]||[];
   const moves=(m:Match|undefined)=>!!m&&wanted.has(KSMEngine.matchCourtKey(m));
   // A bracket place whose bouts are not made yet has its node to stand for it, and a pool's tiebreaks have the pool.

@@ -223,7 +223,7 @@ await test('staff flash messages broadcast with a timestamp; spectator and inval
 
   const invalid = [
     [spectator, JSON.stringify({ type: 'flash', court: 'A', kind: 'hikiwake', id: 'spectator-flash' }), 'spectator-flash'],
-    [staffSocket, JSON.stringify({ type: 'flash', court: 'C', kind: 'encho', id: 'bad-court' }), 'bad-court'],
+    [staffSocket, JSON.stringify({ type: 'flash', court: 'D', kind: 'encho', id: 'bad-court' }), 'bad-court'],
     [staffSocket, JSON.stringify({ type: 'flash', court: 'A', kind: 'other', id: 'bad-kind' }), 'bad-kind'],
     [staffSocket, '{invalid json', 'bad-json'],
   ];
@@ -257,7 +257,7 @@ await test('court clock messages are staff-only, validated and never stored', as
   const ok = { type: 'clock', court: 'A', source: 'device-1', state: 'stopped' };
   const invalid = [
     [spectator, ok],
-    [staffSocket, { ...ok, court: 'C' }],
+    [staffSocket, { ...ok, court: 'D' }],
     [staffSocket, { ...ok, state: 'paused' }],
     [staffSocket, { ...ok, state: true }],
     [staffSocket, { ...ok, state: null }],

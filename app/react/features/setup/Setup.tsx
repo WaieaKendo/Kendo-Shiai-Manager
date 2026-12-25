@@ -23,7 +23,7 @@ import { useStoreSelector, windowStore } from '../../../store/react.ts';
 import type { RootState } from '../../../store/store.ts';
 import { ksmSetupDivisionsData, ksmSetupHeaderData, type SetupDivisionsState } from './publish.ts';
 import {
-  COURT_OPTIONS, CUSTOM_TEXT, SETUP_DIVISIONS_EVENT, SETUP_HEADER_EVENT, FORMAT_OPTIONS, MOVE_TEXTS, REMOVE_TEXT, RENAME_TEXTS, TEAM_EVENT_TEXT,
+  courtOptions, CUSTOM_TEXT, SETUP_DIVISIONS_EVENT, SETUP_HEADER_EVENT, FORMAT_OPTIONS, MOVE_TEXTS, REMOVE_TEXT, RENAME_TEXTS, TEAM_EVENT_TEXT,
   moveLabel, renameEditReducer, renameFieldLabel, renameLabel, setupDivisionRowView, setupHeaderText, teamCourtText,
   type RenameAction, type RenameEdit, type SetupDivisionRowView, type SetupTeamEventRowInput,
 } from './setup-model.ts';
@@ -220,7 +220,7 @@ function DivisionName({ row }: { row: SetupDivisionRowView }) {
 /** divisionSetupRow(d, enabled, custom). The `checked` and `selected` attributes are printed as
  * the template printed them (defaultChecked, the select's defaultValue). Enabled rows have move
  * up / down buttons before the name (#31); every row has Rename after it (#25). */
-function DivisionRow({ row }: { row: SetupDivisionRowView }) {
+function DivisionRow({ row, third }: { row: SetupDivisionRowView; third: string | undefined }) {
   const use = useChange<HTMLInputElement>(el => setupWindow().toggleDivision?.(row.division, el.checked));
   const format = useChange<HTMLSelectElement>(el => setupWindow().setDivisionFormat?.(row.division, el.value));
   const court = useChange<HTMLSelectElement>(el => setupWindow().setDivisionCourt?.(row.division, el.value));
@@ -235,7 +235,7 @@ function DivisionRow({ row }: { row: SetupDivisionRowView }) {
       </td>
       <td><div className="setup-court-cell">
         <select ref={court} disabled={!row.enabled} defaultValue={row.courtSelected ?? undefined} data-testid="setup-division-court">
-          {COURT_OPTIONS.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
+          {courtOptions(third, row.court).map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
         </select>
         {(row.custom || row.removable) && <><button className="setup-division-remove" onClick={() => setupWindow().ksmRemoveSetupDivision?.(row.division)} disabled={!!row.removeBlocked} title={row.removeBlocked || `Remove ${row.name}`} aria-label={`Remove ${row.name}`} data-testid="setup-division-remove">{REMOVE_TEXT}</button></>}
       </div></td>
@@ -274,7 +274,7 @@ export function SetupDivisionRows() {
     <>
       {input.rows.map((row, i) => (row.kind === 'team'
         ? <TeamEventRow key={`${key}:${i}`} row={row} />
-        : <DivisionRow key={`${key}:${i}`} row={setupDivisionRowView(row)} />))}
+        : <DivisionRow key={`${key}:${i}`} row={setupDivisionRowView(row)} third={input.thirdCourt} />))}
       {(input.hiddenPresets ?? 0) > 0 && (
         <tr data-testid="setup-division-restore-row">
           <td colSpan={4}>

@@ -8,7 +8,7 @@
 // app/engine, its entry is replaced by an import and removed here.
 
 import type { TournamentSettings } from '../../engine/settings.ts';
-import { teamSlots } from '../../engine/index.ts';
+import { CENTER_COURT, activeCourts, courtName, teamSlots, type CourtId } from '../../engine/index.ts';
 import type { SingleElimEntrant } from '../../engine/single-elim.ts';
 // A Match Object found again in a list by sync identity, not object identity (#15, before 13c).
 export { matchIndexIn, findMatchAgain } from '../../engine/index.ts';
@@ -249,6 +249,12 @@ export function setupSetting(key: string): string | undefined {
   const store = (window as unknown as { KSMStore?: { getState(): { tournament: { settings: Record<string, string> } } } }).KSMStore;
   return store?.getState().tournament.settings[key];
 }
+
+/** #119: the courts in use (the third one only when Setup has it on). */
+/** A court's name on screen: "Court A", or the third court's own name. */
+export const courtLabel = (court: string): string =>
+  courtName(court, court === CENTER_COURT && typeof window !== 'undefined' ? { court3Name: setupSetting('court3Name') } : null);
+export const courtsInUse = (): readonly CourtId[] => activeCourts({ centerCourt: setupSetting('centerCourt') });
 
 /** The Live Scores element (#publicLive, reached as window.publicLive by element id), if any. */
 export function legacyPublicLive(): Element | null {

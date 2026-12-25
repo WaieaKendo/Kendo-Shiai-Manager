@@ -35,6 +35,8 @@ function pageDefault(id) {
   return attr(attrs, 'value') ?? '';
 }
 
+const THIRD_COURT = ['centerCourt', 'court3Name', 'court3Refs', 'court3RedSide', 'court3TvRedSide', 'court3TimerSound', 'court3TimerEnabled'];
+
 test('the Setup fields: the snapshot order, the page\'s defaults and select options', () => {
   assert.deepEqual(Object.keys(initialSettings), [...SETUP_KEYS], 'the slice\'s keys in the order of payload.setup');
   for (const id of SETUP_KEYS) assert.equal(initialSettings[id], pageDefault(id), `the default of #${id}`);
@@ -47,7 +49,8 @@ test('the Setup fields: the snapshot order, the page\'s defaults and select opti
   assert.deepEqual(SETUP_KEYS.slice(SETUP_KEYS.indexOf('timeFinal'), SETUP_KEYS.indexOf('timeEncho') + 1), ['timeFinal', 'timeTeam', 'timeEncho']);
   // The order getSetupSnapshot() read the inputs in before PR 8 (without the fields added since).
   const before = fs.readFileSync(path.join(ROOT, 'tests/store/fixtures/setup-snapshot-ids-before.json'), 'utf8');
-  assert.deepEqual(JSON.parse(before), SETUP_KEYS.filter(k => k !== 'timeTeam'));
+  assert.deepEqual(JSON.parse(before), SETUP_KEYS.filter(k => k !== 'timeTeam' && !THIRD_COURT.includes(k)));
+  assert.deepEqual(SETUP_KEYS.slice(-THIRD_COURT.length), THIRD_COURT, 'the third court (#119) comes last');
   const s = createKsmStore();
   // Since PR 9 the slice also holds the division lists (tests/store/divisions.test.mjs), since PR 10 the people
   // (tests/store/people.test.mjs), since PR 11 the awards (tests/store/awards.test.mjs), since PR 12a the draw
@@ -102,7 +105,7 @@ test('normalizeSetupValue: what each kind of Setup input holds once set (browser
     ['court1TvRedSide', 'left', 'left'], ['court1TvRedSide', 'Left', ''], ['timeRegular', '3:00', '3:00'],
   ];
   for (const [key, value, want] of cases) assert.equal(normalizeSetupValue(key, value), want, `${key} = ${JSON.stringify(value)}`);
-  assert.deepEqual(normalizeSetup({ tType: 'x', tName: 'Cup', teamCourt: 'C' }), { tName: 'Cup', teamCourt: '' });
+  assert.deepEqual(normalizeSetup({ tType: 'x', tName: 'Cup', teamCourt: 'D' }), { tName: 'Cup', teamCourt: '' });
   assert.deepEqual(normalizeSetup(null), {});
 });
 
@@ -129,8 +132,8 @@ test('the snapshot setup is byte-identical through the store for saved tournamen
   const fixture = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/store/fixtures/setup-4.0-save.json'), 'utf8'));
   const setups = [...savedSetups(), fixture.setup];
   assert.ok(setups.length >= 5, `saved Setups found: ${setups.length}`);
-  // The 4.0 save predates timeTeam (#211): it gains only that key, blank, in its place.
-  const fixtureNow = Object.fromEntries(Object.entries(fixture.setup).flatMap(e => e[0] === 'timeFinal' ? [e, ['timeTeam', '']] : [e]));
+  // The 4.0 save predates timeTeam (#211) and the third court (#119): it gains only those keys, blank and off.
+  const fixtureNow = Object.fromEntries(Object.entries(fixture.setup).flatMap(e => e[0] === 'timeFinal' ? [e, ['timeTeam', '']] : [e]).concat(THIRD_COURT.map(k => [k, initialSettings[k]])));
   for (const setup of setups) {
     const s = createKsmStore();
     s.dispatch(settingsLoaded(normalizeSetup(setup)));

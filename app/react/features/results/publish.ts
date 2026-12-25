@@ -3,9 +3,9 @@
 // legacy renderer) pin; text is what esc() showed (ksmText(), String(x||'')); the brackets are
 // the court screen's data (ksmBracket(), ksmTeamResults(), app/js/35-react-court.js). Legacy is
 // read only through shared/legacy.ts.
-import { COURTS, byCourt, isCourt, type CourtId } from '../../../engine/courts.ts';
+import { COURTS, isCourt, type CourtId } from '../../../engine/courts.ts';
 import { orderedDivisions } from '../../../engine/division-lists.ts';
-import { legacy, setupSetting } from '../../shared/legacy.ts';
+import { courtsInUse, legacy, setupSetting } from '../../shared/legacy.ts';
 import {
   RESULTS_BRACKET_EVENT, RESULTS_EVENT,
   type ResultCardInput, type ResultDetailInput, type ResultsBracketInput, type ResultsInput,
@@ -53,9 +53,11 @@ function ksmResultCourts(div: string, active: ActiveCourts): CourtFields {
 
 /** Each court's active division (Overview's rule) and running order, worked out once per Brackets render. */
 function ksmActiveCourtDivisions(): ActiveCourts {
+  const on = courtsInUse();
   return {
-    ...byCourt(c => legacy('courtSummaryFor')(c).division),
-    lists: byCourt(c => legacy('ksmCourtDivisionList')(c)),
+    A: null, B: null, C: null,
+    ...Object.fromEntries(on.map(c => [c, legacy('courtSummaryFor')(c).division])),
+    lists: { A: [], B: [], C: [], ...Object.fromEntries(on.map(c => [c, legacy('ksmCourtDivisionList')(c)])) },
   };
 }
 

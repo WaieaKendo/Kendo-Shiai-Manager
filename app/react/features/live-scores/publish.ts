@@ -10,8 +10,7 @@
 // ksmUpNext(), ksmBetweenMatches()) stay classic, in 36-react-live-scores.js: classic
 // 35-react-court.js and KSMTest.app call ksmUpNext(), and classic code must never call a module
 // function; they move with the court file. Legacy is read only through shared/legacy.ts.
-import { COURTS } from '../../../engine/courts.ts';
-import { legacy, legacyPublicLive } from '../../shared/legacy.ts';
+import { courtsInUse, legacy, legacyPublicLive } from '../../shared/legacy.ts';
 import { drawPlaces, pendingMatchSideLabel } from '../../../engine/single-elim.ts';
 import {
   LIVE_SCORES_EVENT,
@@ -124,10 +123,10 @@ export function ksmLiveScoresCourt(court: Court): LiveCourtInput {
  */
 export function ksmRenderLiveScores(): void {
   const publicCourt = state().publicCourt || 'A';
-  const courts = COURTS.map(c => ksmLiveScoresCourt(c));
+  const courts = courtsInUse().map(c => ksmLiveScoresCourt(c));
   const s = state();
   // #210: a court on a grand champion that waits for its divisions keeps both courts too, with what it waits for.
-  const waits = COURTS.some(c => legacy('ksmGrandChampionWaiting')(s.courtActiveDivision?.[c] || s.courtState?.[c]?.division, c));
+  const waits = courtsInUse().some(c => legacy('ksmGrandChampionWaiting')(s.courtActiveDivision?.[c] || s.courtState?.[c]?.division, c));
   const playing = waits || courts.some(c => c.kind !== 'idle' && c.kind !== 'complete');
   const finished = courts.filter(c => c.kind === 'complete').sort((a, b) => Number(b.court === publicCourt) - Number(a.court === publicCourt))[0];
   if (!playing && finished && finished.kind === 'complete') {

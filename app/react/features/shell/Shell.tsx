@@ -24,7 +24,7 @@ import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { DEFAULT_NAV_ICONS } from '../../shared/ui/branding.ts';
 import { EMPTY_HEADER, HEADER_EVENT, type HeaderInput } from './header-model.ts';
 import {
-  EMPTY_NAV, NAV_ENTRIES, NAV_EVENT, NAV_FILE_ACCEPT, NAV_FILE_INPUTS, NAV_FILE_STYLE, NAV_MENU_ARROW,
+  EMPTY_NAV, NAV_ENTRIES, navEntries, NAV_EVENT, NAV_FILE_ACCEPT, NAV_FILE_INPUTS, NAV_FILE_STYLE, NAV_MENU_ARROW,
   activeEntryIndex, menuClass, tileClass,
   type NavAction, type NavFileInput, type NavInput, type NavMenu, type NavMenuEntry, type NavTile,
 } from './nav-model.ts';
@@ -113,10 +113,11 @@ function FileInput({ input }: { input: NavFileInput }) {
 /** The contents of header.ksm-topbar nav.minimal-nav. */
 export function Nav() {
   const input = useSyncExternalStore(subscribeNav, navSnapshot, () => EMPTY_NAV);
-  const active = activeEntryIndex(NAV_ENTRIES, input.active);
+  const entries = input.courts ? navEntries(input.courts.courts, c => input.courts?.names[c] ?? c) : NAV_ENTRIES;
+  const active = activeEntryIndex(entries, input.active);
   return (
     <>
-      {NAV_ENTRIES.map((entry, i) => entry.kind === 'tile'
+      {entries.map((entry, i) => entry.kind === 'tile'
         ? <Tile key={entry.testId} tile={entry} active={i === active} />
         : <Menu key={entry.menuId} menu={entry} open={input.open === entry.menuId} style={input.style} active={i === active} links={input.links} />)}
       {NAV_FILE_INPUTS.map(f => <FileInput key={f.id} input={f} />)}

@@ -11,7 +11,7 @@ Kendo Shiai Manager (KSM) is a hosted, installable tournament-management applica
 - Authoritative cloud snapshots with revision conflict protection
 - Real-time WebSocket synchronization
 - Spectator, Scorekeeper, Director, and Admin sessions
-- Court-specific scorekeeper links for Courts A and B
+- Court-specific scorekeeper links for Courts A and B, and an optional third court
 - Public read-only spectator links
 - Shared read-only Tournament Overview for Admin, Scorekeeper, and Spectator sessions
 - Shared Courts presentation with spectator controls removed

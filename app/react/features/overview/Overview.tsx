@@ -84,10 +84,14 @@ interface MoveWindow {
 /** Staff: matches of this court to the other one (#13), in a panel in the card. */
 function MoveMatches({ move }: { move: OverviewMoveView }) {
   const [open, setOpen] = useState(false);
-  if (!open) return <button type="button" className="secondary director-move-open" aria-expanded={false} onClick={() => setOpen(true)}>{move.label}</button>;
-  const send = (division: string, keys: readonly string[], ask?: string) => {
+  // With three courts staff first say which one; nothing is chosen for them.
+  const [picked, setPicked] = useState<string | null>(null);
+  const only = move.to.length === 1 ? move.to[0]?.court : undefined;
+  const to = only ?? move.to.find(t => t.court === picked)?.court;
+  if (!open) return <button type="button" className="secondary director-move-open" aria-expanded={false} onClick={() => { setPicked(null); setOpen(true); }}>{move.label}</button>;
+  const send = (division: string, keys: readonly string[], court: string, ask?: string) => {
     if (ask && !window.confirm(ask)) return;
-    const w = window as unknown as MoveWindow, result = w.KSMCommands?.moveMatches(division, keys, move.to);
+    const w = window as unknown as MoveWindow, result = w.KSMCommands?.moveMatches(division, keys, court);
     // Closed after a move: a second tap must not land on the match that takes this one's place.
     if (result?.ok) setOpen(false);
     else if (result) w.showKsmToast?.(result.reason === 'not-allowed' ? 'Log in as staff to move matches.' : result.reason || '', 5000, true);
@@ -98,12 +102,17 @@ function MoveMatches({ move }: { move: OverviewMoveView }) {
     <div className="director-move" role="group" aria-label={move.label}>
       <h3>{move.label}</h3>
       {!next && !move.rest.length && !move.movedHere.length && <p className="director-empty">No match here can be moved now.</p>}
-      {next && (
-        <button type="button" key={`next ${next.division} ${next.key}`} className="secondary director-move-choice" onClick={() => send(next.division, [next.key], next.ask)}>
+      {!only && (next || move.rest.length > 0) && (
+        <div className="director-move-courts" role="group" aria-label="Move to">
+          {move.to.map(t => <button type="button" key={t.court} className={t.court === to ? '' : 'secondary'} aria-pressed={t.court === to} data-testid={`overview-move-to-${t.court.toLowerCase()}`} onClick={() => setPicked(t.court)}>{t.name}</button>)}
+        </div>
+      )}
+      {to && next && (
+        <button type="button" key={`next ${next.division} ${next.key}`} className="secondary director-move-choice" onClick={() => send(next.division, [next.key], to, next.ask)}>
           <strong>Next match</strong> <span>{names(next)}</span> <small>{next.divisionName}</small>
         </button>
       )}
-      {move.rest.map(r => <button type="button" key={`rest ${r.division}`} className="secondary director-move-choice" onClick={() => send(r.division, r.keys)}><strong>{r.label}</strong></button>)}
+      {to && move.rest.map(r => <button type="button" key={`rest ${r.division}`} className="secondary director-move-choice" onClick={() => send(r.division, r.keys, to)}><strong>{r.label}</strong></button>)}
       {move.movedHere.length > 0 && (
         <>
           <h4>Moved here</h4>
@@ -111,7 +120,7 @@ function MoveMatches({ move }: { move: OverviewMoveView }) {
             {move.movedHere.map(m => (
               <li key={`${m.division} ${m.key}`}>
                 <span>{names(m)}</span>
-                <button type="button" className="secondary" aria-label={`Move back ${names(m)}`} onClick={() => send(m.division, [m.key], m.ask)}>Move back</button>
+                <button type="button" className="secondary" aria-label={`Move back ${names(m)}`} onClick={() => send(m.division, [m.key], m.back, m.ask)}>Move back</button>
               </li>
             ))}
           </ul>

@@ -20,7 +20,7 @@
 // Sources are individual division names for 4.0.0 (team divisions, `state.teamDivisions[].id`,
 // are refused by grandChampionSetupError() until a team grand champion exists).
 // Pure: every function returns new values and never changes its inputs.
-import { type CourtId } from './courts.ts';
+import { type CourtId, isCourt } from './courts.ts';
 
 export const GRAND_CHAMPION_PREFIX = 'gc:';
 export const GRAND_CHAMPION_FORMATS = ['Single Elimination', 'Round Robin'] as const;
@@ -342,7 +342,7 @@ export function grandChampionSetupError(gc: Pick<GrandChampion, 'name' | 'source
   if (new Set(gc.sources).size !== gc.sources.length) return 'Each division can be chosen once.';
   const missing = gc.sources.find(s => !divisions.includes(s));
   if (missing !== undefined) return `"${missing}" is not one of the divisions in use.`;
-  if (gc.court !== 'A' && gc.court !== 'B' && gc.court !== 'split') return 'Choose Court A, Court B or Split Between Courts.';
+  if (!isCourt(gc.court) && gc.court !== 'split') return 'Choose a court or Split Between Courts.';
   if (grandChampionFormat(gc as GrandChampion) === 'Round Robin' && (gc.sources.length < GRAND_CHAMPION_POOL_MIN || gc.sources.length > GRAND_CHAMPION_POOL_MAX))
     return `A pool of winners holds ${GRAND_CHAMPION_POOL_MIN}–${GRAND_CHAMPION_POOL_MAX} divisions; choose Single elimination for more.`;
   return null;
@@ -386,7 +386,7 @@ export function migrateGrandChampions<S extends { grandChampions?: unknown }>(st
       name: String(r.name ?? ''),
       sources: Array.isArray(r.sources) ? r.sources.map(String) : [],
       format: (GRAND_CHAMPION_FORMATS as readonly string[]).includes(r.format) ? r.format : 'Single Elimination',
-      court: r.court === 'B' || r.court === 'split' ? r.court : 'A',
+      court: isCourt(r.court) || r.court === 'split' ? r.court : 'A',
       ...(r.finalCourt === undefined ? {} : { finalCourt: r.finalCourt === 'B' ? 'B' : 'A' }),
       awardMode: r.awardMode === 'top2' ? 'top2' : 'top1',
       order: Number.isFinite(r.order) ? r.order : 0,

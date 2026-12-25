@@ -11,6 +11,7 @@
 // CourtComplete renders: the markup of the legacy divisionCompletePanelHtml() (removed in M.13),
 // which Live Scores and the TV draw with the same component (DivisionCompletePanel).
 
+import { courtLabel } from '../legacy.ts';
 /** Signalled by setCourtCompletePresentation() (32-); publish.ts computes the input and the island redraws. */
 export const COMPLETE_EVENT = 'ksm:court-complete';
 
@@ -91,8 +92,8 @@ export function continueLabel(next: string): string {
 /** The box for a published court-complete state, or null (not complete, or not the court screen). kept: Keep showing results was pressed for this court and division. */
 export function continueBoxView(input: CourtCompleteInput, kept: boolean): ContinueBoxView | null {
   if (!input.complete || !input.division || !input.court) return null;
-  const message = `${input.division} is complete. Final results are showing on the Court ${input.court} TV.`;
-  if (!input.next) return { kind: 'done', message, doneText: `All divisions on Court ${input.court} are done.` };
+  const message = `${input.division} is complete. Final results are showing on the ${courtLabel(input.court)} TV.`;
+  if (!input.next) return { kind: 'done', message, doneText: `All divisions on ${courtLabel(input.court)} are done.` };
   if (kept) return { kind: 'kept', message, next: input.next };
   return { kind: 'offer', message, next: input.next, continueLabel: continueLabel(input.nextName || input.next) };
 }

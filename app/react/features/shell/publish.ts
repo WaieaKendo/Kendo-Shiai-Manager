@@ -5,8 +5,7 @@
 // ksmNavOpenMenu, ...), so that state stays classic; classic only signals, and this copies it.
 // Same output as the classic publisher gave, which tests/golden/shell/*.json pin. Legacy is read
 // only through shared/legacy.ts.
-import { COURTS } from '../../../engine/courts.ts';
-import { legacy, legacyNavState } from '../../shared/legacy.ts';
+import { courtLabel, courtsInUse, legacy, legacyNavState } from '../../shared/legacy.ts';
 import { DIALOGS_EVENT, type DialogsInput } from './dialogs-model.ts';
 import { HEADER_EVENT, type HeaderInput } from './header-model.ts';
 import { NAV_EVENT, type NavInput } from './nav-model.ts';
@@ -35,7 +34,7 @@ export function ksmNavLinks(): Record<string, string> {
   const ksmLinkUrl = legacy('ksmLinkUrl');
   const tvLink = legacy('tvLink');
   const links: Record<string, string> = {};
-  for (const c of COURTS) {
+  for (const c of courtsInUse()) {
     links[`nav-court-${c.toLowerCase()}`] = ksmLinkUrl({ screen: 'court', id, court: c });
     const tv = tvLink(c);
     if (tv) links[`nav-tv-${c.toLowerCase()}`] = tv;
@@ -46,7 +45,7 @@ export function ksmNavLinks(): Record<string, string> {
 /** The bar's input: the open menu, its placement, the screen shown and the links. */
 export function ksmShellNavInput(): NavInput {
   const nav = legacyNavState();
-  return { open: nav.open, style: nav.style, active: nav.active, links: ksmNavLinks() };
+  return { open: nav.open, style: nav.style, active: nav.active, links: ksmNavLinks(), ...(courtsInUse().length > 2 ? { courts: { courts: courtsInUse(), names: Object.fromEntries(courtsInUse().map(c => [c, courtLabel(c)])) } } : {}) };
 }
 
 /** A shallow copy of the classic header state (classic patches it in place afterwards). */

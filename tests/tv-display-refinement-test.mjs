@@ -11,7 +11,7 @@ const tvReact=readRepoFile('app/react/features/tv/Tv.tsx'),tvModel=readRepoFile(
 // code in M.13). Large TV names are checked by tv-display-test.py (name font size).
 const checks=[
  ['tournament name removed from TV renderer',!html.includes('<div class="tv-tournament">${esc(audienceTournamentName())}</div>')],
- ['court is primary heading',tvModel.includes('court: `Court ${input.court}`')&&tvReact.includes('<div className="tv3-court" data-testid="tv-court">{view.header.court}</div>')],
+ ['court is primary heading',tvModel.includes('court: courtLabel(input.court)')&&tvReact.includes('<div className="tv3-court" data-testid="tv-court">{view.header.court}</div>')],
  ['division is gold context',html.includes('.tv-context')&&html.includes('color:#e3bd5b')],
  ['individual point letters replace numeric score',tvModel.includes('whitePoints: pointText(body.points.W), redPoints: pointText(body.points.R)')&&!html.includes('tv-score"><strong>')&&!tvReact.includes('tv-score"><strong>')],
  ['thick white and red indicators',html.includes('border-left:clamp(11px')&&html.includes('border-right:clamp(11px')],

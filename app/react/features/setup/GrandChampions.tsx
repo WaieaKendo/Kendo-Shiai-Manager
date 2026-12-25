@@ -94,7 +94,7 @@ function Bracket({ input, row, editable, fixedTip, run }: { input: GrandChampion
 
 function Card({ input, row }: { input: GrandChampionSetupInput; row: GrandChampionRowInput }) {
   const [error, setError] = useState<string | null>(null);
-  const can = grandChampionControls(input, row), status = grandChampionStatus(row), w = gcWindow();
+  const can = grandChampionControls(input, row), status = grandChampionStatus(row, input.thirdCourt), w = gcWindow();
   const run = (result: string | null | undefined) => setError(result || null);
   const fixedTip = row.started && !input.readOnly ? GC_TEXTS.fixedTip : undefined;
   const select = (field: 'format' | 'court' | 'finalCourt' | 'awardMode', label: string, options: readonly (readonly [string, string])[], enabled: boolean, tip?: string) => (
@@ -118,7 +118,7 @@ function Card({ input, row }: { input: GrandChampionSetupInput; row: GrandChampi
             onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
         </div>
         {select('format', 'Format', GC_FORMAT_OPTIONS, can.format, fixedTip || (row.sources.length <= 2 ? GC_TEXTS.formatTwoTip : undefined))}
-        {select('court', 'Court', gcCourtOptions(row), can.court, fixedTip)}
+        {select('court', 'Court', gcCourtOptions(row, input.thirdCourt), can.court, fixedTip)}
         {row.court === 'split' && select('finalCourt', 'Final court', GC_COURT_OPTIONS, can.court, fixedTip)}
         {select('awardMode', 'Awards', GC_AWARD_OPTIONS, can.awards)}
       </div>

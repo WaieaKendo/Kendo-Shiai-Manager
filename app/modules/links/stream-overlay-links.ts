@@ -1,3 +1,5 @@
+import {getState} from '../../store/index.ts';
+import * as KSMEngine from '../../engine/index.ts';
 import {ksmLinkUrl} from './path-urls.ts';
 import {closeNavMenus} from '../navigation.ts';
 import {copyTextValue} from '../sync/cloud-realtime-save-and-load.ts';
@@ -13,4 +15,4 @@ import {normalizeCourt} from '../sync/sync-state-and-rebase.ts';
 // until the shell moved to React, M.13).
 // ==========================================================
 export function streamOverlayLink(court:string):string{if(!cloudSession.tournamentId)return '';return ksmLinkUrl({screen:'overlay',id:cloudSession.tournamentId,court:normalizeCourt(court)})}
-export async function copyStreamOverlayLink(court:string){closeNavMenus();if(!cloudSession.tournamentId)await saveNow();const link=streamOverlayLink(court);if(!link){alert('Save the tournament to cloud before copying a stream overlay link.');return}copyTextValue(link,`Court ${normalizeCourt(court)} stream overlay link copied`)}
+export async function copyStreamOverlayLink(court:string){closeNavMenus();if(!cloudSession.tournamentId)await saveNow();const link=streamOverlayLink(court);if(!link){alert('Save the tournament to cloud before copying a stream overlay link.');return}copyTextValue(link,`${KSMEngine.courtName(normalizeCourt(court),getState().tournament.settings)} stream overlay link copied`)}

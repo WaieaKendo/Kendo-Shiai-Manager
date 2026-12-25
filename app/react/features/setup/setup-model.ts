@@ -16,7 +16,8 @@
 
 // ------------------------------------------------------------------------------ input
 
-import { COURTS, courtName } from '../../../engine/courts.ts';
+import { courtLabel } from '../../shared/legacy.ts';
+import { CENTER_COURT, CENTER_COURT_NAME, MAIN_COURTS, courtName } from '../../../engine/courts.ts';
 
 /** The signals legacy sends (react-bridges/setup.js); the islands build a new input on each. */
 export const SETUP_DIVISIONS_EVENT = 'ksm:setup-divisions';
@@ -67,6 +68,8 @@ export interface SetupDivisionsInput {
   rows: (SetupDivisionRowInput | SetupTeamEventRowInput)[];
   /** How many standard (preset) divisions were removed: "Restore standard divisions" brings them back. */
   hiddenPresets?: number;
+  /** The third court's name when it is in use (#119). */
+  thirdCourt?: string;
 }
 
 export interface SetupHeaderInput {
@@ -100,15 +103,17 @@ export const REMOVE_TEXT = '×';
 /** Issue #200: a team event row's tag and its court (its format is the store's text). */
 export const TEAM_EVENT_TEXT = 'Team event';
 export function teamCourtText(court: string): string {
-  return court === 'Both' ? 'Both courts' : `Court ${court}`;
+  return court === 'Both' ? 'Both courts' : courtLabel(court);
 }
 /** The format select's options (no value attribute: the value is the text). */
 export const FORMAT_OPTIONS = ['Round Robin', 'Single Elimination'] as const;
 /** The court select's options. */
-export const COURT_OPTIONS = [
-  ...COURTS.map(c => ({ value: c, label: courtName(c) })),
-  { value: 'split', label: 'Split Between Courts' },
-] as const;
+const ONE_COURT = MAIN_COURTS.map((c): { value: string; label: string } => ({ value: c, label: courtName(c) }));
+const SPLIT_OPTION = { value: 'split', label: 'Split Between Courts' };
+export const COURT_OPTIONS = [...ONE_COURT, SPLIT_OPTION];
+/** With the third court's name when it is in use, or when `court` is still it after it was switched off. */
+export const courtOptions = (third: string | null | undefined, court?: string) =>
+  third || court === CENTER_COURT ? [...ONE_COURT, { value: CENTER_COURT, label: third || `${CENTER_COURT_NAME} (off)` }, SPLIT_OPTION] : COURT_OPTIONS;
 
 // ------------------------------------------------------------------------------ view
 
@@ -123,7 +128,7 @@ export function setupDivisionRowView(row: SetupDivisionRowInput): SetupDivisionR
   return {
     ...row,
     formatSelected: FORMAT_OPTIONS.find(f => f === row.format) ?? null,
-    courtSelected: COURT_OPTIONS.find(c => c.value === row.court)?.value ?? null,
+    courtSelected: courtOptions(null, row.court).find(c => c.value === row.court)?.value ?? null,
   };
 }
 

@@ -53,6 +53,7 @@ export function ensureCourtHistory(){
   for(const key of ['courtActionHistory','courtRedoHistory']){
     const map=((selectTournamentField(getState(),(key as any))) as any);let changed=!map;const next={...(map||KSMEngine.byCourt(()=>[]))};
     for(const c of KSMEngine.COURTS){
+      if(c===KSMEngine.CENTER_COURT&&next[c]===undefined)continue;// #119: added when it is first used
       const list=Array.isArray(next[c])?next[c]:(changed=true,[]);
       // Legacy snapshot entries are intentionally discarded because they can exceed storage limits.
       const kept=list.filter(action=>action?.format==='patch-v1');
@@ -222,7 +223,7 @@ function rebuildCourtViewAfterHistory(){
 export function updateUndoButton(){
   // The React action row (35-react-court.js) draws the buttons: signal whether Undo/Redo may
   // be pressed (the labels stay plain "Undo"/"Redo").
-  ensureCourtHistory();const court=currentHistoryCourt(),undoStack=selectCourtActionHistory(getState())[court],redoStack=selectCourtRedoHistory(getState())[court];
+  ensureCourtHistory();const court=currentHistoryCourt(),undoStack=selectCourtActionHistory(getState())[court]||[],redoStack=selectCourtRedoHistory(getState())[court]||[];
   const moved=ksmMovedNotices();// the notice of matches moved to this court (#13)
   ksmSignalCourtActions({undo:{disabled:!undoStack.length||undoStopsAtFinishedMatch(undoStack[undoStack.length-1],redoStack),label:'Undo'},redo:{disabled:!redoStack.length,label:'Redo'},claim:claimForScreen(),lineup:lineupAvailable(),lineupFusen:lineupFusenOffer(),...(moved?{moved}:{})});
 }
@@ -512,16 +513,16 @@ function moveCourtHistory(kind?,court?,action?){
 }
 export function undo(){return holdNotifications(()=>{
   syncOwnCourtPointer();
-  ensureCourtHistory();const court=currentHistoryCourt(),stack=selectCourtActionHistory(getState())[court],action=stack[stack.length-1];
+  ensureCourtHistory();const court=currentHistoryCourt(),stack=selectCourtActionHistory(getState())[court]||[],action=stack[stack.length-1];
   if(!action){updateSaveStatus('Nothing to undo');updateUndoButton();return false}
   if(refuseWhenHeldByOther())return false;
-  if(undoStopsAtFinishedMatch(action,selectCourtRedoHistory(getState())[court])){updateSaveStatus('Undo stops at the last finished match');updateUndoButton();return false}
+  if(undoStopsAtFinishedMatch(action,selectCourtRedoHistory(getState())[court]||[])){updateSaveStatus('Undo stops at the last finished match');updateUndoButton();return false}
   moveCourtHistory('undo',court,action);
   updateUndoButton();updateSaveStatus('Undid '+action.label+courtHistorySkippedNote('Undo'));criticalAutoSave('Undo: '+action.label);return true;
 })}
 export function redo(){return holdNotifications(()=>{
   syncOwnCourtPointer();
-  ensureCourtHistory();const court=currentHistoryCourt(),stack=selectCourtRedoHistory(getState())[court],action=stack[stack.length-1];
+  ensureCourtHistory();const court=currentHistoryCourt(),stack=selectCourtRedoHistory(getState())[court]||[],action=stack[stack.length-1];
   if(!action){updateSaveStatus('Nothing to redo');updateUndoButton();return false}
   if(refuseWhenHeldByOther())return false;
   // #285: the other device's lineup stays. The entry stays on the Redo list: what was undone before it belongs on top of it.

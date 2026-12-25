@@ -1,4 +1,5 @@
 // The stream overlay: a read-only lower third for one court (see overlay-model.ts).
+import { courtName } from '../../../engine/courts.ts';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { useTournamentRecord, type LiveStatus } from '../live/useTournamentRecord.ts';
 import { fitText, type Fit, type FitRule, type Measure } from './fit-text.ts';
@@ -75,8 +76,7 @@ function Text({ text, rule, weight, className, testId }: { text: string; rule: F
 }
 
 /** COURT A | division | round (or, when idle, the status). */
-function CourtLine({ court, division, tail, tailTestId, width }: { court: Court; division: string | null; tail: string; tailTestId?: string; width: number }) {
-  const courtText = `Court ${court}`;
+function CourtLine({ courtText, division, tail, tailTestId, width }: { courtText: string; division: string | null; tail: string; tailTestId?: string; width: number }) {
   const tailFit = useFit(tail, ROUND, 400);
   const bold = measurer(700), plain = measurer(400);
   // The court is uppercase with 0.04em letter spacing; 18 is the gap between the parts.
@@ -137,6 +137,8 @@ export function Overlay({ params }: { params: OverlayParams }) {
   const style = { '--u': `${layout.unit}px`, ...(layout.mode === 'band' ? { top: `${layout.y}%`, '--band-y': `${layout.y}vh` } : {}) } as CSSProperties;
   const placement = layout.mode === 'band' ? 'ov-band' : `ov-${params.pos}`;
   const statusText = STATUS_TEXT[status];
+  // This page has no app store: the third court's name comes with the tournament (#119).
+  const courtText = courtName(view.court, record?.payload?.setup);
   const loading = status === 'connecting' && !record;
 
   return (
@@ -150,14 +152,14 @@ export function Overlay({ params }: { params: OverlayParams }) {
                 : <><SideBlock side={view.white} color="white" align="left" /><SideBlock side={view.red} color="red" align="right" /></>}
             </div>
             <div className={view.next ? 'ov-info' : 'ov-info ov-last'} data-testid="overlay-info">
-              <CourtLine court={view.court} division={view.division} tail={view.meta} tailTestId="overlay-meta" width={ROW_WIDTH} />
+              <CourtLine courtText={courtText} division={view.division} tail={view.meta} tailTestId="overlay-meta" width={ROW_WIDTH} />
             </div>
             {/* Without a next match the row's height stays, so the rows above do not move. */}
             {view.next ? <NextRow next={view.next} /> : <div className="ov-next-space" />}
           </>
         ) : (
           <div className="ov-idle" data-testid="overlay-idle">
-            <CourtLine court={view.court} division={view.division} width={IDLE_WIDTH}
+            <CourtLine courtText={courtText} division={view.division} width={IDLE_WIDTH}
               tail={statusText && status !== 'reconnecting' ? statusText : 'No active match'} />
           </div>
         )}

@@ -101,7 +101,7 @@ export function generatePools(options:any={}){
 function initCourtStatesForDivision(div?,open?:Record<string,Match|undefined>){
   const state=selectCourtState(getState());
   // `open`: the courts' matches before a No Show made the bouts again: the court stays on its open one (#302).
-  ksmResolveCourts(KSMEngine.COURTS,c=>{const cur=state?.[c];if(cur&&cur.division&&cur.division!==div)return {...cur};const next=findNextForCourt(c,cur?.division===div?div:null,0);return open?ksmKeepOpenMatch(c,next,open[c]):next});
+  ksmResolveCourts(KSMEngine.activeCourts(getState().tournament.settings),c=>{const cur=state?.[c];if(cur&&cur.division&&cur.division!==div)return {...cur};const next=findNextForCourt(c,cur?.division===div?div:null,0);return open?ksmKeepOpenMatch(c,next,open[c]):next});
   // Drawn again (Regenerate, Edit Bracket): this screen too starts at the first match; its old index would be any match (#302).
   if(!open&&selectCurrentDivision(getState())===div){ksmShowMatch(nextIndexForCourt(div,selectCurrentCourt(getState())||'A'));loadScoreFromMatch(selectMatches(getState())[selectCurrentIndex(getState())])}
 }
@@ -222,7 +222,7 @@ export function applyBracketPlaces(div:string,places:readonly any[]):boolean{
 // A No Show: the division's bouts and its draw notify once (#15 PR 13c-2).
 export function applyIndividualNoShow(div?,name?){return holdNotifications(()=>{
   if(!structuralNoShowAllowed(div))return false;
-  const open=KSMEngine.byCourt(ksmPointerMatch);
+  const open=Object.fromEntries(KSMEngine.COURTS.map(c=>[c,ksmPointerMatch(c)]));
   let fmt=selectDivisionTypes(getState())[div]||'Round Robin';
   if(fmt==='Single Elimination'){
     const comps=selectSingleElimComps(getState())?.[div]||[];const idx=comps.findIndex(c=>c&&c.name===name);if(idx<0)return false;
@@ -247,7 +247,7 @@ export function applyIndividualNoShow(div?,name?){return holdNotifications(()=>{
 })}
 export function applyWholeTeamNoShow(div?,teamName?){return holdNotifications(()=>{
   if(!structuralNoShowAllowed(div))return false;
-  const open=KSMEngine.byCourt(ksmPointerMatch);
+  const open=Object.fromEntries(KSMEngine.COURTS.map(c=>[c,ksmPointerMatch(c)]));
   let nodes=selectTeamBracketNodes(getState())?.[div]||[];
   if(nodes.length){
     let teams=selectTeamElimTeams(getState())?.[div]?.length?teamBracketPlaces(div):[];let idx=teams.findIndex(t=>t&&t.team===teamName);if(idx<0)return false;

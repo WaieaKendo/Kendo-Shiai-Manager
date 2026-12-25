@@ -23,8 +23,10 @@ export function ksmNormalizeTimerSettings(data){
   });
   out.court1TimerSound=data.court1TimerSound==='whistle02'?'whistle02':'whistle01';
   out.court2TimerSound=data.court2TimerSound==='whistle01'?'whistle01':'whistle02';
+  out.court3TimerSound=data.court3TimerSound==='whistle02'?'whistle02':'whistle01';
   out.court1TimerEnabled=data.court1TimerEnabled==='Off'?'Off':'On';
   out.court2TimerEnabled=data.court2TimerEnabled==='Off'?'Off':'On';
+  out.court3TimerEnabled=data.court3TimerEnabled==='Off'?'Off':'On';
   return out;
 }
 export function ksmSaveTimerSettings(){

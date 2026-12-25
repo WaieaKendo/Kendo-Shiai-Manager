@@ -16,7 +16,7 @@ const checks = [
   ['spectator courts allowed', html.includes("!['score','public','results','director'].includes(id)")],
   ['shared spectator court presentation', html.includes('body.ksm-spectator #score .score-controls-grid') && html.includes('body.ksm-spectator #score .sk-action-row')],
   ['spectator court context visible', !html.includes('body.ksm-spectator #score{display:none')],
-  ['dual court live scores', livePublish.includes("const courts = COURTS.map(c => ksmLiveScoresCourt(c));") && livePublish.includes("liveScoresWindow().ksmLiveScoresInput = { kind: 'courts', courts };") && liveReact.includes('<div className="live-courts-grid">{view.courts.map(c => <CourtCard key={c.testId} card={c} />)}</div>')],
+  ['dual court live scores', livePublish.includes("const courts = courtsInUse().map(c => ksmLiveScoresCourt(c));") && livePublish.includes("liveScoresWindow().ksmLiveScoresInput = { kind: 'courts', courts };") && liveReact.includes('<div className="live-courts-grid">{view.courts.map(c => <CourtCard key={c.testId} card={c} />)}</div>')],
   ['portrait vertical live scores', html.includes('@media(max-width:560px) and (orientation:portrait)') && html.includes('.live-courts-grid{grid-template-columns:1fr')],
   ['wide two column live scores', html.includes('.live-courts-grid{display:grid;grid-template-columns:repeat(2')],
   ['single court TV view', html.includes('function renderTvDisplay()') && tvPublish.includes("tvWindow().ksmTvInput = ksmTvDisplayInput(legacy('tvAssignedCourt')());") && html.includes('function buildTV3ViewModel(court){\n  const data=courtCurrentMatch(court);')],

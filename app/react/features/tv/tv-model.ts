@@ -9,6 +9,7 @@
 // Results show; ksmTvDisplayInput() (publish.ts) computes a TvInput from it (window.ksmTvInput)
 // instead of #tvLive being written. tvView() adds what the legacy tv3 renderer derived: "Court X", the name split into
 // first name and the rest, the point strings, classes, the kachinuki fighters' states.
+import { courtLabel } from '../../shared/legacy.ts';
 import { courtCompleteView, type CourtCompleteInput, type CourtCompleteView } from '../../shared/ui/complete-model.ts';
 import { hansokuView, pointText, upNextTitle, type HansokuCounts, type HansokuView } from '../live-scores/live-scores-model.ts';
 
@@ -136,7 +137,7 @@ export type TvFooterView =
 
 export type TvView =
   | { kind: 'empty' }
-  | { kind: 'tv'; header: { court: string; division: string; meta: string }; body: TvBodyView; footer: TvFooterView };
+  | { kind: 'tv'; header: { court: string; courtId: string; division: string; meta: string }; body: TvBodyView; footer: TvFooterView };
 
 export const EMPTY_TV: TvInput = { kind: 'empty' };
 
@@ -198,7 +199,7 @@ export function tvView(input: TvInput): TvView {
   if (input.kind === 'empty') return input;
   return {
     kind: 'tv',
-    header: { court: `Court ${input.court}`, division: input.division, meta: input.meta },
+    header: { court: courtLabel(input.court), courtId: input.court, division: input.division, meta: input.meta },
     body: tvBodyView(input.body),
     footer: input.body.kind === 'results' ? (input.nextDivision ? { kind: 'results', next: input.nextDivision } : { kind: 'results' })
       : input.upNext ? { kind: 'upcoming', cards: input.upcoming, title: upNextTitle(input.upNext) }

@@ -52,7 +52,7 @@ test('parseRoutePath: short forms, uppercase and a trailing slash are accepted',
 });
 
 test('parseRoutePath: anything else under /t/ is invalid; other paths are home', () => {
-  for (const path of ['/t', '/t/', '/t//court/a', `/t/${ID}/court/c`, `/t/${ID}/tv/ab`, `/t/${ID}/results/a`,
+  for (const path of ['/t', '/t/', '/t//court/a', `/t/${ID}/court/d`, `/t/${ID}/tv/ab`, `/t/${ID}/results/a`,
     `/t/${ID}/live/a`, `/t/${ID}/court/a/b`, `/t/${ID}//`, '/t/%E0%A4%A', `/t/${ID}/overlay/b/x`]) {
     assert.deepEqual(parseRoutePath(path), { screen: 'invalid' }, path);
   }
@@ -119,7 +119,7 @@ test('resolveUrl: canonical paths stay; others are tidied, their query kept; inv
   // A path wins over an old query that disagrees with it.
   assert.deepEqual(resolveUrl(`/t/${ID}/court/b`, '?tournament=other&court=A'), { route: { screen: 'court', id: ID, court: 'B' }, redirect: null });
   assert.equal(legacyQuery({ screen: 'court', id: ID, court: 'B' }, '?tournament=other&court=A'), `tournament=${ID}&court=B`);
-  for (const path of ['/t', '/t/', `/t/${ID}/court/c`, `/t/${ID}/results/a`]) assert.deepEqual(resolveUrl(path, '?tournament=x'), { route: { screen: 'invalid' }, redirect: '/' }, path);
+  for (const path of ['/t', '/t/', `/t/${ID}/court/d`, `/t/${ID}/results/a`]) assert.deepEqual(resolveUrl(path, '?tournament=x'), { route: { screen: 'invalid' }, redirect: '/' }, path);
   // No tournament in the query: nothing to redirect (a local copy's ?court=B stays for the TV's court).
   for (const [pathname, search] of [['/', ''], ['/', '?court=B'], ['/', '?director=x'], ['/overlay', ''], ['/overlay', '?court=B']]) {
     assert.deepEqual(resolveUrl(pathname, search), { route: { screen: 'home' }, redirect: null }, pathname + search);
@@ -144,7 +144,7 @@ test('parseLegacyLink: null without a tournament', () => {
 });
 
 test('servesAppShell / servesOverlay: which page each path gets', () => {
-  const app = ['/', '/index.html', `/t/${ID}`, `/t/${ID}/live`, `/t/${ID}/court/a`, `/t/${ID}/tv/b`, `/t/${ID}/tv`, `/t`, `/t/${ID}/nonsense`, `/t/${ID}/overlay/c`];
+  const app = ['/', '/index.html', `/t/${ID}`, `/t/${ID}/live`, `/t/${ID}/court/a`, `/t/${ID}/tv/b`, `/t/${ID}/tv`, `/t`, `/t/${ID}/nonsense`, `/t/${ID}/overlay/d`];
   const overlay = ['/overlay', `/t/${ID}/overlay/a`, `/t/${ID}/overlay/b`, `/t/${ID}/overlay`, `/t/${ID}/OVERLAY/B`];
   const neither = ['/overlay.html', '/app.js', '/assets/x.svg', '/api/tournaments', '/manifest.webmanifest', '/tv'];
   for (const p of app) assert.deepEqual([servesAppShell(p), servesOverlay(p)], [true, false], p);
@@ -156,7 +156,7 @@ test('servesAppShell / servesOverlay: which page each path gets', () => {
 // agree with routes.ts for every path.
 const PATHS = ['/', '/index.html', '/overlay', '/overlay.html', '/app.js', '/api/tournaments', '/tv', '/t', '/t/', `/t/${ID}`, `/t/${ID}/`,
   `/t/${ID}/live`, `/t/${ID}/court/a`, `/t/${ID}/court/B`, `/t/${ID}/court`, `/t/${ID}/tv/b`, `/t/${ID}/tv`, `/t/${ID}/results`,
-  `/t/${ID}/overlay/a`, `/t/${ID}/overlay/b/`, `/t/${ID}/overlay`, `/t/${ID}/Overlay/A`, `/t/${ID}/overlay/c`, `/t/${ID}/overlay/a/b`,
+  `/t/${ID}/overlay/a`, `/t/${ID}/overlay/b/`, `/t/${ID}/overlay`, `/t/${ID}/Overlay/A`, `/t/${ID}/overlay/d`, `/t/${ID}/overlay/a/b`,
   ...['overview','results','setup','registration','pools'].flatMap(s=>[`/t/${ID}/${s}`,'/lokt-2027/'+s]),'/lokt-2027','/lokt-2027/live','/lokt-2027/live/a','/lokt-2027/court/a','/lokt-2027/tv/b','/lokt-2027/overlay/a', '/api/court/a', '/privacy/live', '/t/%E0%A4%A/overlay/a', '/t//overlay/a', '/t/a%20b/overlay/b'];
 const rule = (file, from, to) => {
   const source = fs.readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
@@ -200,7 +200,7 @@ test('friendly routes use a slug without confusing IDs or reserved roots', () =>
   }
   for (const value of ['/foo--bar','/-foo','/foo-','/LOKT-2027','/a_b']) assert.equal(parseRoutePath(value).screen,'home');
   assert.equal(parseRoutePath('/lokt-2027/live/a').screen,'invalid');
-  assert.equal(parseRoutePath('/lokt-2027/court/c').screen,'invalid');
+  assert.equal(parseRoutePath('/lokt-2027/court/d').screen,'invalid');
 });
 
 

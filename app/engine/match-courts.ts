@@ -386,3 +386,28 @@ export function mergeMatchCourts({ server, local, base, rebased, own, held, mine
   }
   return { matchCourts: theirs || Object.keys(out).length ? out : undefined, conflict, stayed: [...stayed], courts };
 }
+
+interface CourtUseState {
+  divisions?: readonly string[] | null;
+  teamDivisions?: readonly { id: string }[] | null;
+  grandChampions?: readonly { id: string; court?: string }[] | null;
+  divisionCourts?: Record<string, unknown> | null;
+  allMatches?: Record<string, readonly unknown[] | undefined> | null;
+  matchCourts?: Record<string, Record<string, string> | undefined> | null;
+}
+/**
+ * #119: the first division with anything on `court`: its own court, a match on it, or a place moved to it; else null.
+ * The third court is not switched off while there is one. Finished matches count too: a draw made again, or a match
+ * opened again, would otherwise be on a court that no screen shows.
+ */
+export function courtStillUsedBy(state: CourtUseState, court: string): string | null {
+  // It runs inside a save: a list of an odd shape (an old or damaged copy) counts as empty.
+  const rows = <T>(v: readonly T[] | null | undefined): readonly T[] => (Array.isArray(v) ? v : []);
+  const all = state.allMatches || {}, gcs = rows(state.grandChampions);
+  const ids = new Set([...rows(state.divisions), ...rows(state.teamDivisions).map(t => t.id), ...gcs.map(g => g.id), ...Object.keys(all)]);
+  for (const id of ids) {
+    const own = gcs.find(g => g.id === id)?.court ?? state.divisionCourts?.[id];
+    if (own === court || Object.values(state.matchCourts?.[id] || {}).includes(court) || rows(all[id]).some(m => (m as { court?: string } | null)?.court === court)) return id;
+  }
+  return null;
+}

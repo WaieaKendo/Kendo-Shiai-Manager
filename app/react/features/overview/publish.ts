@@ -1,9 +1,9 @@
 // The Overview's input, computed here from the legacy app (was app/js/39-react-overview.js).
 // Same output as the legacy builders gave, which tests/golden/overview/*.json pin; text goes
 // through ksmText()/ksmDivisionName() as before. Legacy is read only through shared/legacy.ts.
-import { COURTS } from '../../../engine/courts.ts';
+import { CENTER_COURT } from '../../../engine/courts.ts';
 import { hasWinnerSlots, sideLabelGeneric } from '../../../engine/single-elim.ts';
-import { legacy, setupSetting } from '../../shared/legacy.ts';
+import { courtLabel, courtsInUse, legacy, setupSetting } from '../../shared/legacy.ts';
 import { LIVE_SCORES_EVENT } from '../live-scores/live-scores-model.ts';
 import { ksmLiveScoresCourt, ksmPendingSide } from '../live-scores/publish.ts';
 import type { OverviewCourtInput, OverviewInput, OverviewMatchInput, OverviewProgressInput } from './overview-model.ts';
@@ -52,6 +52,7 @@ export function ksmOverviewCourt(c: string): OverviewCourtInput {
   const move = legacy('canCloudWrite')() ? legacy('ksmMoveOptions')(c) : undefined;
   return {
     court: c,
+    ...(c === CENTER_COURT ? { name: courtLabel(c) } : {}),
     live: ksmLiveScoresCourt(c as Court),
     ...(id ? { href: legacy('ksmLinkUrl')({ screen: 'court', id, court: c }) } : {}),
     division: text(legacy('ksmDivisionName')(x.division || 'No active division')),
@@ -70,7 +71,7 @@ export function ksmOverviewInputData(): OverviewInput {
   const tournamentName = setupSetting('tName') || 'Kendo Tournament';
   // #215: only for staff (staffBracketProblems() is [] for spectators); the key is absent when there is nothing to say.
   const problems = legacy('staffBracketProblems')().map(p => String(legacy('ksmText')(p.text)));
-  return { kind: 'overview', tournamentName: String(tournamentName), overall: ksmOverviewProgress(t), courts: COURTS.map(ksmOverviewCourt), ...(problems.length ? { bracketProblems: problems } : {}) };
+  return { kind: 'overview', tournamentName: String(tournamentName), overall: ksmOverviewProgress(t), courts: courtsInUse().map(ksmOverviewCourt), ...(problems.length ? { bracketProblems: problems } : {}) };
 }
 
 function refresh(): void {

@@ -110,8 +110,8 @@ export function ksmTakeRefusedMoves(st:Pick<TournamentState,'matchCourts'|'allMa
   const from=[...new Set(refused.map(m=>m.from))].join(' and '),one=refused.length===1,what=one?`${refused[0]!.white} vs ${refused[0]!.red}`:`${refused.length} matches`;
   // A match that had an entry before may as well have been moved back by another device, and started then: nothing tells the
   // two apart, so the words fit both.
-  if(refused.some(m=>m.before))return `Not on Court ${[...new Set(refused.map(m=>m.court))].join(' and ')}: ${what} ${one?'is':'are'} being played on Court ${from}.`;
-  return `Not moved: ${what} ${one?'was':'were'} already being played on Court ${from}.`;
+  if(refused.some(m=>m.before))return `Not on ${[...new Set(refused.map(m=>m.court))].map(c=>KSMEngine.courtName(c,getState().tournament.settings)).join(' and ').replace(/ and Court /g,' and ')}: ${what} ${one?'is':'are'} being played on ${KSMEngine.courtName(from,getState().tournament.settings)}.`;
+  return `Not moved: ${what} ${one?'was':'were'} already being played on ${KSMEngine.courtName(from,getState().tournament.settings)}.`;
 }
 /**
  * After the tournament is loaded or updated from elsewhere (applyTournamentPayload()): moves that are gone are forgotten, and

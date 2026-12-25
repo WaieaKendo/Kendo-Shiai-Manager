@@ -1,7 +1,7 @@
 import {getState} from '../../store/index.ts';
 import type {MatchUpdate} from '../court/match-writes.ts';
 import {selectMatchCourts,selectAllMatches,selectCourtState,selectCurrentCourt,selectDivisionCourts,selectDivisionTypes,selectDivisions,selectSingleElimNodes} from '../selectors.ts';
-import {DIVISION_PRESETS} from '../app-state.ts';
+import {DIVISION_PRESETS,state} from '../app-state.ts';
 import {ksmShowDivision,ksmShowMatch} from '../device-actions.ts';
 import {findNextForCourt,individualMatchReady,isTeamMatch,ksmKeepOpenMatch,ksmPointerMatch,renderDivisions} from '../court/court-match-order.ts';
 import {ksmDivisionReadyOnCourt} from '../react-bridges/court.ts';
@@ -14,20 +14,22 @@ import {ksmEditedPools,ksmSetDraw} from '../engine/structure-store.ts';
 import {ksmRenderSetupDivisions,ksmRenderSetupHeader} from '../react-bridges/setup.ts';
 import {ksmRenderGrandChampionSetup} from '../registration/grand-champion.ts';
 import {renderReg} from '../registration/registration.ts';
-import {ksmRenderTeamDivisions,ksmSetTeamCourt,ksmSyncLegacyTeamDivision} from '../registration/team-divisions.ts';
+import {ksmDivisionName,ksmRenderTeamDivisions,ksmSetTeamCourt,ksmSyncLegacyTeamDivision} from '../registration/team-divisions.ts';
 import {renderTournamentStatus} from '../registration/validation.ts';
 import {ksmRefreshTournamentChip} from '../session/tournament-switcher.ts';
 import {showKsmToast} from '../sync/cloud-realtime-save-and-load.ts';
 import {ksmSetSetting,ksmSetting} from '../sync/cloud-session-and-autosave.ts';
 import {ksmAddDivision,ksmRemoveDivision,ksmSetDivisionCourt,ksmSetDivisionFormat} from './divisions-store.ts';
 import * as KSMEngine from '../../engine/index.ts';
+import {renderAll} from '../court/court-context-and-pool-editing.ts';
+import {ksmPublishNav} from '../react-bridges/shell.ts';
 // #15 PR 9: the division lists are the store's; each edit is one action (./divisions-store.js).
 // A name the add path refuses (KSMEngine.divisionAddError(): the team event's or the exhibitions' name, the #185 review's
 // L1) is not added: the custom division field says why in a toast and keeps the text.
 function addDivision(v?){v=v||customDivName?.value?.trim()||window.newDiv?.value?.trim();if(!v)return true;const refused=KSMEngine.divisionAddError(v);if(refused){showKsmToast(refused);return false}if(!selectDivisions(getState()).includes(v))ksmAddDivision(v,customDivFormat?.value||window.newDivType?.value||'Round Robin',customDivCourt?.value||'A');if(window.customDivName)customDivName.value='';renderDivisionSetup();renderDivisions();renderReg();return true}
 export function addCustomDivision(){const name=customDivName.value.trim();const added=name&&!selectDivisions(getState()).includes(name);if(!addDivision())return;((document.querySelector('[data-testid="custom-division-add"]')) as HTMLButtonElement).disabled=true;if(added)ksmAnnounceAddedDivision(name);}
 export function removeDivision(i?){ksmRemoveDivision(selectDivisions(getState())[i],{index:i});renderDivisionSetup();renderDivisions();renderReg()}
-export function toggleDivision(d?,on?){if(on&&!selectDivisions(getState()).includes(d)){const refused=KSMEngine.divisionAddError(d);if(refused){showKsmToast(refused);renderDivisionSetup();return}let p=DIVISION_PRESETS.find(x=>x[0]===d);ksmAddDivision(d,selectDivisionTypes(getState())[d]||(p?p[1]:'Round Robin'),selectDivisionCourts(getState())[d]||(p?p[2]:'A'))}if(!on&&selectDivisions(getState()).includes(d)){ksmRemoveDivision(d,{keepSettings:true})}renderDivisionSetup();renderDivisions();renderReg()}
+export function toggleDivision(d?,on?){if(on&&!selectDivisions(getState()).includes(d)){const refused=KSMEngine.divisionAddError(d);if(refused){showKsmToast(refused);renderDivisionSetup();return}let p=DIVISION_PRESETS.find(x=>x[0]===d);const was=selectDivisionCourts(getState())[d],off=KSMEngine.isCourt(was)&&!KSMEngine.activeCourts(getState().tournament.settings).includes(was);ksmAddDivision(d,selectDivisionTypes(getState())[d]||(p?p[1]:'Round Robin'),(!off&&was)||(p?p[2]:'A'))}if(!on&&selectDivisions(getState()).includes(d)){ksmRemoveDivision(d,{keepSettings:true})}renderDivisionSetup();renderDivisions();renderReg()}
 // A division's court changed after the draw: its unplayed matches move with it (before, every
 // match kept the court it was drawn with, so the court screens and Overview still showed the old
 // court). Pools, pool championships and single elimination get the court the draw would have given
@@ -64,7 +66,7 @@ export function ksmReassignDivisionCourt(d?,moved=true){
   ksmResolveCourts(KSMEngine.COURTS.filter(c=>selectCourtState(getState())?.[c]?.division===d),c=>{const open=ksmPointerMatch(c);return ksmKeepOpenMatch(c,findNextForCourt(c,null,0),open)});
   // A court with nothing of its own to play picks the division up, when the court setting really changed.
   if(moved){
-    const idle=KSMEngine.COURTS.filter(c=>selectCourtState(getState())?.[c]?.division!==d&&ksmCourtIdle(c,selectCourtState(getState())?.[c])&&ksmDivisionReadyOnCourt(d,c));
+    const idle=KSMEngine.activeCourts(getState().tournament.settings).filter(c=>selectCourtState(getState())?.[c]?.division!==d&&ksmCourtIdle(c,selectCourtState(getState())?.[c])&&ksmDivisionReadyOnCourt(d,c));
     ksmResolveCourts(idle,c=>findNextForCourt(c,d,0));
     // This device's own court view follows its court (a view left behind would push the old division back onto the court at
     // the next Staff Login or role change: syncOwnCourtPointer()); another court's view catches up when that device loads.
@@ -72,10 +74,25 @@ export function ksmReassignDivisionCourt(d?,moved=true){
     if(own){ksmShowDivision(selectCourtState(getState())[own].division);ksmShowMatch(selectCourtState(getState())[own].index||0)}
   }
 }
+/** The third court in Setup's plain lists (team court, a new division's court): offered with its name while it is on. */
+export function ksmSyncThirdCourtOptions(){
+  const s=getState().tournament.settings,on=KSMEngine.activeCourts(s).length>2;
+  document.querySelectorAll<HTMLOptionElement>('option[data-third-court]').forEach(o=>{o.hidden=o.disabled=!on;o.textContent=KSMEngine.courtName(KSMEngine.CENTER_COURT,s);const list=o.parentElement as HTMLSelectElement;if(!on&&o.selected&&list.id==='customDivCourt')list.selectedIndex=0});
+}
+/** Setup's third court switched on or off, or renamed. */
+export function ksmSaveCenterCourt(){
+  const on=ksmSetting('centerCourt')==='Enabled',left=on?null:KSMEngine.courtStillUsedBy(state,KSMEngine.CENTER_COURT);
+  if(left){
+    ksmSetSetting('centerCourt','Enabled');
+    showKsmToast(`${KSMEngine.courtName(KSMEngine.CENTER_COURT,getState().tournament.settings)} is still used by ${ksmDivisionName(left)}. Move it to another court first.`,6000,true);
+  }
+  saveSetup();ksmPublishNav();renderAll();
+}
 export function setDivisionFormat(d?,v?){ksmSetDivisionFormat(d,v);renderReg()}
 export function renderDivisionSetup(){
   // The divisions table's rows are React (app/react/setup/, 42-react-setup.js): they are published
   // to it instead of written (M.13). The team court and awards fields stay legacy markup.
+  ksmSyncThirdCourtOptions();
   if(!window.divisionSetupRows)return;ksmRenderSetupDivisions();ksmRenderTeamDivisions();ksmRenderGrandChampionSetup()}
 function courtEligibleDivisions(court?){
   let all=[...new Set([...Object.keys(selectAllMatches(getState())||{}),...selectDivisions(getState())])];

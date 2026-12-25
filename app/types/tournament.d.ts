@@ -304,6 +304,7 @@ interface SetupSnapshot {
   teamEnabled?: 'Enabled' | 'Disabled'; teamFormat?: TeamFormat; teamTournamentFormat?: 'Single Elimination' | 'Round Robin';
   teamCourt?: CourtMode; teamAwardMode?: string; exhibitionEnabled?: 'Enabled' | 'Disabled';
   court1Refs?: string; court2Refs?: string; court1RedSide?: 'left' | 'right'; court2RedSide?: 'left' | 'right'; court1TvRedSide?: 'left' | 'right'; court2TvRedSide?: 'left' | 'right';
+  centerCourt?: 'Enabled' | 'Disabled'; court3Name?: string; court3Refs?: string; court3RedSide?: 'left' | 'right'; court3TvRedSide?: 'left' | 'right'; court3TimerSound?: 'whistle01' | 'whistle02'; court3TimerEnabled?: 'On' | 'Off';
 }
 
 /** A saved tournament: autosave, file export and the cloud record's payload. */

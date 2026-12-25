@@ -20,8 +20,8 @@
 // next division) with the row and card builders they use, ksmSingleElimContext() and
 // ksmFinalResults() (they read top-level `const`s the module cannot reach), the Red side and
 // Setup actions, and the module-missing notice.
-import { otherCourts, type CourtId } from '../../../engine/courts.ts';
-import { findMatchAgain, legacy, matchIndexIn, setupSetting } from '../../shared/legacy.ts';
+import { courtSettingKey, otherCourts, type CourtId } from '../../../engine/courts.ts';
+import { courtLabel, findMatchAgain, legacy, matchIndexIn, setupSetting } from '../../shared/legacy.ts';
 import { matchesAfter } from '../../../engine/match-courts.ts';
 import { ACTIONS_EVENT, type CourtActionsInput } from './actions-model.ts';
 import { HEADER_EVENT, type CourtHeaderInput } from './header-model.ts';
@@ -108,13 +108,13 @@ export function ksmCourtHeaderInput(request: HeaderRequest): CourtHeaderInput {
   if (request.divisionTitle) fields.divisionTitle = divisionName(request.divisionTitle);
   if (request.divisions) fields.divisionNames = Object.fromEntries(request.divisions.map(id => [id, divisionName(id)]));
   const state = legacy('ksmLegacyState')();
-  const courtB = legacy('normalizeCourt')(state.currentCourt) === 'B';
+  const court = legacy('normalizeCourt')(state.currentCourt);
   const timer = legacy('ksmNormalizeTimerSettings')(legacy('getSetupSnapshot')());
-  const tvRedSide = setupSetting(courtB ? 'court2TvRedSide' : 'court1TvRedSide');
+  const tvRedSide = setupSetting(courtSettingKey(court, 'TvRedSide'));
   return {
     ...fields,
-    timerSound: timer[courtB ? 'court2TimerSound' : 'court1TimerSound'],
-    timerEnabled: timer[courtB ? 'court2TimerEnabled' : 'court1TimerEnabled'] !== 'Off',
+    timerSound: timer[courtSettingKey(court, 'TimerSound')],
+    timerEnabled: timer[courtSettingKey(court, 'TimerEnabled')] !== 'Off',
     tvRedLeft: tvRedSide === 'left',
   };
 }
@@ -483,7 +483,7 @@ function ksmWaitingFor(court: CourtId, div: string): string[] | null {
     } else {
       name = `${m.pool ? `Pool ${text(m.pool)}: ` : ''}${text(m.white || 'TBD')} vs ${text(m.red || 'TBD')}`;
     }
-    names.push(`${name} (Court ${others.find(c => here(m, c)) ?? others[0]})`);
+    names.push(`${name} (${courtLabel(others.find(c => here(m, c)) ?? others[0] ?? '')})`);
     if (names.length >= MAX_WAITING_NAMES) break;
   }
   return names.length ? names : null;

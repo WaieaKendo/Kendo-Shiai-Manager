@@ -17,7 +17,7 @@ const reset = () => { dispatch(actions.courtChosen('A')); dispatch(actions.publi
 test('the slice: defaults as state had them, one action per field', () => {
   const s = createKsmStore();
   for (const [k, v] of Object.entries(DEFAULTS)) assert.equal(s.getState().device[k], v);
-  assert.deepEqual(s.getState().device.localCourtDivision, { A: null, B: null });
+  assert.deepEqual(s.getState().device.localCourtDivision, { A: null, B: null, C: null });
   assert.deepEqual([actions.courtChosen, actions.publicCourtChanged, actions.divisionShown, actions.localCourtDivisionChosen, actions.localCourtDivisionsCleared].map(a => a.type),
     ['device/courtChosen', 'device/publicCourtChanged', 'device/divisionShown', 'device/localCourtDivisionChosen', 'device/localCourtDivisionsCleared']);
   s.dispatch(actions.courtChosen('B'));
@@ -25,9 +25,9 @@ test('the slice: defaults as state had them, one action per field', () => {
   s.dispatch(actions.divisionShown(null));
   s.dispatch(actions.localCourtDivisionChosen({ court: 'B', division: 'Kids' }));
   assert.deepEqual([s.getState().device.currentCourt, s.getState().device.publicCourt, s.getState().device.currentDivision], ['B', 'B', null]);
-  assert.deepEqual(s.getState().device.localCourtDivision, { A: null, B: 'Kids' });
+  assert.deepEqual(s.getState().device.localCourtDivision, { A: null, B: 'Kids', C: null });
   s.dispatch(actions.localCourtDivisionsCleared());
-  assert.deepEqual(s.getState().device.localCourtDivision, { A: null, B: null });
+  assert.deepEqual(s.getState().device.localCourtDivision, { A: null, B: null, C: null });
 });
 
 test('the three fields are enumerable store getters in their old place; the snapshot carries their values', () => {
@@ -75,7 +75,7 @@ test('a load keeps this device\'s court, public court, division and per-court ch
   // Another device's payload (remote apply, reload, first load, file load, tournament switch all go through ksmLoadTournamentState()).
   ksmLoadTournamentState({ ...own, currentCourt: 'A', publicCourt: 'A', currentDivision: 'Open' });
   assert.deepEqual([state.currentCourt, state.publicCourt, state.currentDivision], ['B', 'B', 'Juniors']);
-  assert.deepEqual(getState().device.localCourtDivision, { A: null, B: 'Juniors' });
+  assert.deepEqual(getState().device.localCourtDivision, { A: null, B: 'Juniors', C: null });
   // A payload without the fields (an old file) does not clear them.
   const { currentCourt, publicCourt, currentDivision, ...without } = own;
   ksmLoadTournamentState(without);

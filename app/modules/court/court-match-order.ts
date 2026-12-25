@@ -165,7 +165,7 @@ export function applyCourtState(court:string,cs:{division:string|null,index:numb
   applyCourtSides();
 }
 /** Both courts on their first ready bout (generation): one court/pointersResolved. */
-export function initCourtStates(){ksmResolveCourts(KSMEngine.COURTS,c=>findNextForCourt(c,null,0))}
+export function initCourtStates(){ksmResolveCourts(KSMEngine.activeCourts(getState().tournament.settings),c=>findNextForCourt(c,null,0))}
 export function renderDivisions(){
   ksmDefaultDivisionCourts(selectDivisions(getState()));// each division without a court gets 'A' (one action, none when all have one)
   if(window.poolDiv){let all=ksmInRunningOrder([...new Set([...selectDivisions(getState()),...ksmTeamDivisions().filter(d=>selectAllMatches(getState())?.[d.id]).map(d=>d.id),...Object.keys(selectAllMatches(getState())||{})])]);let selected=(poolDiv.value&&all.includes(poolDiv.value))?poolDiv.value:((selectPoolViewDivision(getState())&&all.includes(selectPoolViewDivision(getState())))?selectPoolViewDivision(getState()):selectCurrentDivision(getState()));ksmSetPoolViewDivision(selected);poolDiv.innerHTML=all.map(d=>`<option ${d===selected?'selected':''}${ksmDivisionName(d)!==d?` value="${esc(d)}"`:''}>${esc(ksmDivisionName(d))}</option>`).join('');if(selected)poolDiv.value=selected;}
@@ -218,4 +218,4 @@ export function openCourt(c?){
   if(cs?.division)rememberLocalCourtDivision(c,cs.division);
   renderDivisions();renderScore();show('score');
 }
-export function openPublicCourt(c?){ksmSetPublicCourt(c);if(window.publicTitle)publicTitle.textContent='Live Scores • Court '+c;renderPublic();show('director')}
+export function openPublicCourt(c?){ksmSetPublicCourt(c);if(window.publicTitle)publicTitle.textContent='Live Scores • '+KSMEngine.courtName(c,getState().tournament.settings);renderPublic();show('director')}

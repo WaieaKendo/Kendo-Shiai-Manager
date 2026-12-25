@@ -1,6 +1,7 @@
 // Match rows of the court screen's queue and context panels, the same elements and classes as
 // the legacy helpers: alignedMatchRowHtml() (.aligned-match-row), placeholderMatchHtml()
 // (.bracket-match) and the bracket round card (.bracket-card).
+import { courtLabel } from '../legacy.ts';
 import type { AlignedRowView, BracketMatchInput } from './rows-model.ts';
 import type { BracketCardView } from './context-model.ts';
 
@@ -12,7 +13,7 @@ export function AlignedRow({ row }: { row: AlignedRowView }) {
       <div className={row.statusClass}>{row.status}</div>
       {row.redPoints.map((p, i) => <div key={i} className={p.className}>{p.text}</div>)}
       <div className="match-name red" data-testid={row.current ? 'current-bout-red-name' : undefined}>{row.red}</div>
-      {row.court && <div className="ksm-match-court">Court {row.court}</div>}
+      {row.court && <div className="ksm-match-court">{courtLabel(row.court)}</div>}
     </div>
   );
   // #215: a staff-only marker under a finished bracket match that cannot be right, and the admin's Reopen action.
@@ -38,7 +39,7 @@ export function BracketMatch({ row }: { row: BracketMatchInput }) {
       <div className="white"><b>{row.white}</b></div>
       <div className="bracket-status">{row.status}</div>
       <div className="red"><b>{row.red}</b></div>
-      {row.court && <div className="ksm-match-court">Court {row.court}</div>}
+      {row.court && <div className="ksm-match-court">{courtLabel(row.court)}</div>}
     </div>
   );
 }
