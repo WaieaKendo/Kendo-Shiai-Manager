@@ -52,20 +52,30 @@ def court_moves_on_case(browser):
     assert app.page.evaluate("KSMTest.app.buildTV3ViewModel('B').match?.division") == 'Women'
     app.page.close()
 
-    # Not off a match with a point, a hansoku or its clock started.
-    for what in ('point', 'hansoku', 'clock'):
+    # Not off a match with a point or a hansoku.
+    for what in ('point', 'hansoku'):
         app, gc = ready_on_b()
         if what == 'point':
             app.score_point('W', 'M')
-        elif what == 'hansoku':
-            app.hansoku('W')
         else:
-            app.wait_timer_mounted()
-            app.click('timer-toggle')
-            app.wait_for(lambda: app.timer()['status'] == 'Running', message='the clock started')
+            app.hansoku('W')
         reopen(app, 'Women')
         got = on_court(app)
         assert got[:2] == ('Champions', gc), f'the court left a match with a {what}: {got}'
+        app.page.close()
+
+    # A clock that was started (running or paused) does not hold a court on a match that lost its player: the match is no
+    # longer on the screen, so nobody could stop the clock or press Continue there.
+    for paused in (False, True):
+        app, gc = ready_on_b()
+        app.wait_timer_mounted()
+        app.click('timer-toggle')
+        app.wait_for(lambda: app.timer()['status'] == 'Running', message='the clock started')
+        if paused:
+            app.click('timer-toggle')
+            app.wait_for(lambda: app.timer()['status'] != 'Running', message='the clock paused')
+        reopen(app, 'Women')
+        assert on_court(app) == ('Women', 'Women', {'Cora', 'Dee'}), f'Women reopened, clock paused={paused}: {on_court(app)}'
         app.page.close()
 
     # A match moved to the court, ready at once or later (its last match is decided on Court A).

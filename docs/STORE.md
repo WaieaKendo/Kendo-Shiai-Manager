@@ -645,8 +645,8 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
       A court whose division is such a draw, with none of its matches there able to start, goes on by itself to its next
       ready match in another division (`findNextForCourt()`, `ksmGrandChampionLeavesCourt()`, `drawLeavesCourtFree()`; the
       overlay and `courtSummaryFor()` with the same rule). It stays while one of those matches is in use: points, a hansoku
-      or a claim not lapsed (`matchInWork()`, seen by every device), and on the court's own device also points on the pad
-      or a clock that was started. The pointer is moved by the court's scorekeeper only, as in section 1.2. Ordinary
+      or a claim not lapsed (`matchInWork()`, seen by every device), and on the court's own device also points on the pad.
+      A clock that was started does not hold it: the match lost a player and is off the screen. The pointer is moved by the court's scorekeeper only, as in section 1.2. Ordinary
       brackets and pools stay on their division. A new draw takes an idle court along only when it has places (not a pool).
       **In a save conflict (#210)**: before this device's actions are replayed, a place the server copy has empty and this
       device has filled gets this device's player, in the place and its bouts, when both copies have the same places and

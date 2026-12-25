@@ -6,7 +6,6 @@ import {loadScoreFromMatch} from './court-scoring-and-history.ts';
 import {ksmCourtPointer,ksmMoveCourtPointers,ksmResolveCourts} from './court-pointers-store.ts';
 import {ksmSetDivisionMatches,ksmSortDivisionMatches} from './match-writes.ts';
 import {ksmPadHasPoints} from './match-courts-store.ts';
-import {ksmClockStarted} from './match-timer.ts';
 import {ksmShownMatchInUse} from './move-units.ts';
 import {renderScore} from './scorekeeper-screen.ts';
 import {championshipLabels,firstRoundName,roundSequenceFromFirst} from '../engine/engine-championship.ts';
@@ -19,7 +18,6 @@ import {ksmSignalCourtHeader} from '../react-bridges/court.ts';
 import {ksmDivisionName,ksmTeamDivisions} from '../registration/team-divisions.ts';
 import {renderPublic} from '../results/live-scores.ts';
 import {canCloudWrite} from '../session/staff-session-and-library.ts';
-import {cloudSession} from '../sync/cloud-session-and-autosave.ts';
 import {applyCourtSides,localCourtDivision,pinCourtLocally,rememberLocalCourtDivision} from '../sync/sync-state-and-rebase.ts';
 import * as KSMEngine from '../../engine/index.ts';
 export function isTeamMatch(m?){return KSMEngine.isTeamMatch(m);// moved to app/engine/match-helpers.ts
@@ -75,15 +73,15 @@ export function sortIndividualDivisionMatches(div?,arr?){
 /**
  * #210: Court `court`, on division `div`, goes on to another division's ready match by itself: `div` is a grand champion
  * that waits for its divisions, none of its matches on this court can start, and none is in use (points, a hansoku, a
- * device's claim; on this court's device also the points on the pad and a clock that was started). Every device finds the
- * same from the tournament, so the TV, the overlay and the Overview go with the court.
+ * device's claim; on this court's device also the points on the pad). A clock that was started does not hold it: the match
+ * lost a player and is off the screen. Every device finds the same from the tournament, so the TV, the overlay and the
+ * Overview go with the court.
  */
 export function ksmGrandChampionLeavesCourt(div:string,court:string):boolean{
   const st=getState(),list=selectAllMatches(st)?.[div]||[],here=(m:Match)=>matchBelongsToCourt(m,court);
   if(!KSMEngine.drawLeavesCourtFree(selectSingleElimComps(st)?.[div],list,here))return false;
   if(selectCurrentCourt(st)!==court)return true;
-  if(selectCurrentDivision(st)===div&&ksmPadHasPoints())return false;
-  return !list.some(m=>!m.done&&here(m)&&ksmClockStarted({tournamentId:cloudSession.tournamentId||'local',court,matchKey:KSMEngine.matchSyncIdentity(m)}));
+  return !(selectCurrentDivision(st)===div&&ksmPadHasPoints());
 }
 export function findNextForCourt(court?,preferredDiv=null,startIndex=0){
   // The active match must always be pulled from the same ordered queue that

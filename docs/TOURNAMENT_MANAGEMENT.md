@@ -278,7 +278,7 @@ and court can change until its first point (a pool: until it is drawn); the name
   "Winner of <division>" places. Each division's winner takes its place when it is decided, and a match
   can start once both its players are known, while the others wait. A court with no match that can start
   says what it waits for ("Waiting for Women"), and goes on by itself to its next ready match in another
-  division when it has one, unless the open match has points, a hansoku or a started clock. A tournament saved before this gets its draw when staff
+  division when it has one, unless the open match has points or a hansoku. A tournament saved before this gets its draw when staff
   open it. A pool of winners is drawn when every chosen division is complete, as before.
 - **Withdrawal.** **Withdraw a player…** on the row: the division's **runner-up** plays instead, or
   the winner loses by **Fusen-sho** (every unplayed bout of theirs, recorded as the court's Fusen-sho).
