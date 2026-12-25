@@ -64,7 +64,7 @@ test('seeds 1 to 4 are drawn into four different quarters', () => {
 
 test('a match is redrawn when a player on its way stands elsewhere: its own match and the later ones, not the other half', () => {
   const nodes = teamBracketNodesForCount(8), was = people(8), now = swapBracketPlaces(was, 1, 3);
-  const redrawn = (a, b) => nodes.filter(n => bracketMatchRedrawn(a, b, nodes, n.id)).map(n => n.id);
+  const redrawn = (a, b) => nodes.filter(n => bracketMatchRedrawn({ places: a, nodes }, { places: b, nodes }, n.id)).map(n => n.id);
   assert.deepEqual(redrawn(was, was), []);
   assert.deepEqual(redrawn(was, now), ['QF1', 'QF2', 'SF1', 'F']);
   assert.deepEqual(redrawn(was, swapBracketPlaces(was, 1, 2)), ['QF1', 'SF1', 'F'], 'the two of one match changed sides');
@@ -72,6 +72,26 @@ test('a match is redrawn when a player on its way stands elsewhere: its own matc
 
 test('a corrected name, a No Show and a late entry are not a redrawn match', () => {
   const nodes = teamBracketNodesForCount(4), was = people(4), change = (i, x) => was.map((c, j) => (j === i ? x : c));
-  for (const now of [change(0, p('P1 fixed')), change(0, null), change(0, p('New'))]) assert.equal(bracketMatchRedrawn(was, now, nodes, 'F'), false);
-  assert.equal(bracketMatchRedrawn(change(0, null), was, nodes, 'F'), false);
+  for (const now of [change(0, p('P1 fixed')), change(0, null), change(0, p('New'))]) assert.equal(bracketMatchRedrawn({ places: was, nodes }, { places: now, nodes }, 'F'), false);
+  assert.equal(bracketMatchRedrawn({ places: change(0, null), nodes }, { places: was, nodes }, 'F'), false);
+});
+
+test('a bracket that grew or shrank: the matches whose places moved are other matches', () => {
+  const draw = n => ({ places: people(n), nodes: teamBracketNodesForCount(n) });
+  const redrawn = (a, b) => a.nodes.filter(n => bracketMatchRedrawn(a, b, n.id)).map(n => n.id);
+  const side = (d, id, s) => d.nodes.find(n => n.id === id)?.[s];
+  // Both draws list the players in the same places; only the template differs.
+  assert.deepEqual([side(draw(9), 'P1', 'left').team, side(draw(10), 'P1', 'left').team], [8, 7]);
+  const grew = redrawn(draw(9), draw(10));
+  assert.ok(grew.includes('P1'), `P1 is 8 v 9 with 9 players and 7 v 8 with 10: ${grew}`);
+  assert.ok(redrawn(draw(10), draw(9)).includes('P2'), 'a match the smaller bracket does not have');
+  assert.deepEqual(redrawn(draw(10), draw(10)), []);
+  // A first match with the same two players on the same sides in both is the same match.
+  for (const [a, b] of [[9, 10], [10, 9], [5, 6], [6, 7], [12, 13]]) {
+    const was = draw(a), now = draw(b), out = redrawn(was, now);
+    for (const n of was.nodes.filter(x => x.left?.team && x.right?.team)) {
+      const m = now.nodes.find(x => x.id === n.id), same = m?.left?.team === n.left.team && m?.right?.team === n.right.team;
+      assert.equal(out.includes(n.id), !same, `${a} to ${b} players, ${n.id}`);
+    }
+  }
 });

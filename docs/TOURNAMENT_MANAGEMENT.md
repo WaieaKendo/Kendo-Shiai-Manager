@@ -111,7 +111,8 @@ Registration → Pools offers **Edit Bracket** for an individual single-eliminat
 - **Two players of one club** in a first match: a warning, never a refusal. Clubs are grouped as the draw groups them.
 - **Locked at the first point**, hansoku or result in the division: the button is disabled and says why. An editor open at that moment closes, and says so when swaps are lost.
 - The editor stays open while other divisions are scored. Cancel or choosing another division drops the swaps.
-- **Two devices:** when another device changed the division first, the director is asked, as for any regenerate. When the swap was saved first, a score still on its way for a match whose players changed is dropped whole, and the scorekeeper is told to check who is in the match now (`bracketMatchRedrawn()`, `ksmRedrawnBracketOf()`). This also covers a division drawn again by Regenerate.
+- **Two devices:** when another device changed the division first, the director is asked, as for any regenerate. When the swap was saved first, a score still on its way for a match whose players changed is dropped whole, and the scorekeeper is told to check who is in the match now (`bracketMatchRedrawn()`, `ksmRedrawnBracketOf()`). This also covers a division drawn again by Regenerate, on another bracket size too. When the bracket was changed and scored on the same device, the score is kept with the change (`ksmSettleRedrawnScores()`).
+- **Redo** of a score is refused, with a notice, when its match has other players than when it was scored (`bracketPlayers` on the court action, `ksmBracketRedoRefusal()`).
 
 ## Persistence
 

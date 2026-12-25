@@ -43,23 +43,34 @@ export function sameClubMatches(matches: readonly BracketEditMatch[]): { id: str
     ? [{ id, red: red.name, white: white.name }] : []));
 }
 
+/** A bracket's draw: the places (null = empty) and the template that says which places meet where. */
+export interface BracketDraw { places: Places<SingleElimEntrant>; nodes: readonly Pick<SingleElimTemplateNode, 'id' | 'left' | 'right'>[] }
+
 /**
- * Whether the match of node `nodeId` is another match in `now`'s bracket than in `mine`'s: a player on a place that leads to
- * it stands on another place in the other draw (swapped, or drawn again). A score of one is not the other's. A player in only
- * one of the draws (a corrected name, a No Show, a late entry) does not count.
+ * Whether the match of node `nodeId` is another match in the draw `now` than in `mine`, so a score of one is not the other's:
+ * a player who can reach one side of it in one draw stands elsewhere in the other (swapped, drawn again, or moved by a
+ * template of another size: with 9 players P1 is place 8 against 9, with 10 it is 7 against 8), a match on the way to it is
+ * another one, or `now` has no such match. A player in only one of the draws (a corrected name, a No Show, a late entry)
+ * does not count.
  */
-export function bracketMatchRedrawn(mine: Places<SingleElimEntrant>, now: Places<SingleElimEntrant>, nodes: readonly Pick<SingleElimTemplateNode, 'id' | 'left' | 'right'>[], nodeId: string): boolean {
-  const same = (a: SingleElimEntrant | null | undefined, b: SingleElimEntrant | null | undefined) => !!a?.name && a.name === b?.name && (a.dojo || '') === (b.dojo || '');
-  const elsewhere = (list: Places<SingleElimEntrant>, c: SingleElimEntrant | null | undefined) => list.some(x => same(x, c));
-  const seen = new Set<string>();
-  const redrawn = (id: string): boolean => {
-    const node = seen.has(id) ? undefined : nodes.find(n => n.id === id);
-    seen.add(id);
-    return !!node && [node.left, node.right].some(s => {
-      if (s?.ref) return redrawn(s.ref);
-      if (!s?.team) return false;
-      const a = mine[s.team - 1], b = now[s.team - 1];
-      return !same(a, b) && (elsewhere(now, a) || elsewhere(mine, b));
+export function bracketMatchRedrawn(mine: BracketDraw, now: BracketDraw, nodeId: string): boolean {
+  const key = (c: SingleElimEntrant | null | undefined) => (c?.name ? JSON.stringify([c.name, c.dojo || '']) : '');
+  const everyone = (d: BracketDraw) => new Set(d.places.map(key).filter(Boolean));
+  const nodeOf = (d: BracketDraw, id: string) => d.nodes.find(n => n.id === id);
+  /** The players who can come out of `s`, by the places that lead to it. */
+  const reach = (d: BracketDraw, s: SingleElimSource | null | undefined, seen: string[] = []): string[] => {
+    if (s?.team) return [key(d.places[s.team - 1])].filter(Boolean);
+    const node = s?.ref && !seen.includes(s.ref) ? nodeOf(d, s.ref) : undefined;
+    return node ? [node.left, node.right].flatMap(x => reach(d, x, [...seen, node.id])) : [];
+  };
+  const inMine = everyone(mine), inNow = everyone(now);
+  const redrawn = (id: string, seen: string[] = []): boolean => {
+    const a = seen.includes(id) ? undefined : nodeOf(mine, id), b = nodeOf(now, id);
+    if (!a) return false;
+    if (!b) return true;
+    return (['left', 'right'] as const).some(side => {
+      const was = reach(mine, a[side]), is = reach(now, b[side]), ref = a[side]?.ref;
+      return was.some(x => inNow.has(x) && !is.includes(x)) || is.some(x => inMine.has(x) && !was.includes(x)) || (!!ref && redrawn(ref, [...seen, id]));
     });
   };
   return redrawn(nodeId);
