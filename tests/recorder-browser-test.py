@@ -124,9 +124,9 @@ with local_worker() as base, sync_playwright() as p:
     a.page.wait_for_function("/action/.test(document.getElementById('setupRecordingNote').textContent)")
 
     # The browser drops the storage connection (a tablet that slept): the next action is still written.
-    b.page.evaluate('''() => { const plain = IDBDatabase.prototype.transaction; let refuse = 1;
+    b.page.evaluate('''() => { const plain = IDBDatabase.prototype.transaction; window.__refuse = 1;
       IDBDatabase.prototype.transaction = function (stores, mode) {
-        if (mode === 'readwrite' && refuse-- > 0) throw new DOMException('The database connection is closing.', 'InvalidStateError');
+        if (mode === 'readwrite' && window.__refuse-- > 0) throw new DOMException('The database connection is closing.', 'InvalidStateError');
         return plain.call(this, stores, mode); }; }''')
     b.open_court('B')
     b.score_point('W', 'D')

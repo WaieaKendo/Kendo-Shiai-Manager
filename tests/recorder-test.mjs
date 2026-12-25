@@ -169,6 +169,7 @@ test('a remote update has the revision it brought, which the app sets right afte
   s.dispatch(load({ Open: [{ white: 'W', red: 'R' }] }));
   who.revision = 8; who.updatedAt = '2026-03-01T00:08:00.000Z'; who.remote = false;
   await r.flush();
+  assert.equal(rows[0].k, 'start'); assert.equal(rows[0].rev, 3, 'the copy from before the update keeps its own revision');
   assert.equal(rows.at(-1).remote, true); assert.equal(rows.at(-1).rev, 8); assert.equal(rows.at(-1).updatedAt, '2026-03-01T00:08:00.000Z');
 });
 

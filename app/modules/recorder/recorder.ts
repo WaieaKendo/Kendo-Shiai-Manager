@@ -78,7 +78,7 @@ export function createRecorder(deps: RecorderDeps) {
     // The step that finds no recording yet is in it too, unless it is the load that brought this tournament here.
     const loads = before?.tournamentId !== me.tournamentId && actions.some(a => a.type === 'tournament/loaded');
     const from = before && !loads ? before.state : null;
-    begin(me, from || state);
+    begin(from ? { ...me } : me, from || state);  // (a copy of the state before keeps the revision of before)
     // A load and a live update are applied first; the app sets the revision they brought right after, in the same turn.
     if (me.remote || actions.some(a => a.type === 'tournament/loaded')) queueMicrotask(() => {
       const { tournamentId, revision, updatedAt } = deps.who();
