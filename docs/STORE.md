@@ -648,6 +648,14 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
       or a claim not lapsed (`matchInWork()`, seen by every device), and on the court's own device also points on the pad.
       A clock that was started does not hold it: the match lost a player and is off the screen. The pointer is moved by the court's scorekeeper only, as in section 1.2. Ordinary
       brackets and pools stay on their division. A new draw takes an idle court along only when it has places (not a pool).
+      **A copy without the player**: another device's save, or the merge of a save conflict, can lack a player this device
+      has put on a place. So a load follows the sources (`ksmSyncGrandChampions()`) before the court looks for its match
+      (`rehydrateLoadedTournamentState()`); the other way round the court left a match that was ready. The merge also keeps
+      such a place when both copies have the same results and stand-in for its division (`ksmKeepDecidedPlaces()`), so the
+      saved copy, and with it the TV, has the match and the right pointer.
+      **An earlier match ready meanwhile**: places fill one by one, so a match before the court's open one can become ready.
+      The court stays on its open match, as with a moved match (#13): `keepOpenMatch()` and `matchesAfter()` take the
+      draw's entrants, and the earlier match comes next. Ordinary brackets and pools still go to their first ready match.
       **In a save conflict (#210)**: before this device's actions are replayed, a place the server copy has empty and this
       device has filled gets this device's player, in the place and its bouts, when both copies have the same places and
       that player's bout has started here (points or finished; a claim alone does not count). Otherwise the #215 rule for

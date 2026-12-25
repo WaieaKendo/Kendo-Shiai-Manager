@@ -9,7 +9,7 @@ import {isIndividualPoolTiebreakMatch,normalizeAllIndividualPoolTiebreakOrder,no
 import {ksmLinkParams} from '../links/path-urls.ts';
 import {claimHeldByOther,claimIsFresh,claimIsMine} from '../court/match-claim.ts';
 import {ksmTakeRefusedMoves} from '../court/moved-notice.ts';
-import {ksmCarryFilledPlaces,ksmCarryGrandChampionDraws,ksmForgetMovedPlayers,ksmKeepStartedGrandChampions,ksmNoteGrandChampionPatchDropped,ksmSameGrandChampionDraw,ksmSettleCarriedPlaces} from '../registration/grand-champion.ts';
+import {ksmCarryFilledPlaces,ksmCarryGrandChampionDraws,ksmForgetMovedPlayers,ksmKeepDecidedPlaces,ksmKeepStartedGrandChampions,ksmNoteGrandChampionPatchDropped,ksmSameGrandChampionDraw,ksmSettleCarriedPlaces} from '../registration/grand-champion.ts';
 import {ksmTeamDivisionPayload,ksmTeamInDrawOf} from '../registration/team-divisions.ts';
 import {writeCloudDiagnosticsState} from './cloud-diagnostics.ts';
 import {applyRemoteCloudRecord,isTvSession,ksmCloudSaveInFlight,ksmCloudSavePending,ksmCloudTimer,ksmConfirmedMutationVersion,ksmLocalMutationVersion,ksmSaveTimer,setKsmLocalMutationVersion,showKsmToast} from './cloud-realtime-save-and-load.ts';
@@ -166,8 +166,8 @@ function preserveOwnedCourtRuntimeState(rebasedState?,localState?,court?){
   const div=localCs?.division||localState?.courtActiveDivision?.[c]||(localState?.currentCourt===c?localState?.currentDivision:null);
   if(!div||!Array.isArray(rebasedState?.allMatches?.[div]))return false;
   let idx=nextReadyIndexInState(rebasedState,div,c);
-  // A moved match does not take the open one's place (#13).
-  if(rebasedState.matchCourts)idx=KSMEngine.keepOpenMatch(rebasedState,div,c,idx,openMatchesForRebase(rebasedState,localState,c));
+  // A moved match, or one whose player was put on it meanwhile (#210), does not take the open one's place (#13).
+  idx=KSMEngine.keepOpenMatch(rebasedState,div,c,idx,openMatchesForRebase(rebasedState,localState,c));
   rebasedState.courtState=rebasedState.courtState||{};
   rebasedState.courtActiveDivision=rebasedState.courtActiveDivision||{};
   rebasedState.courtState[c]={division:div,index:idx};
@@ -809,6 +809,7 @@ export function rebaseLocalPayloadOnRecord(localPayload?,serverRecord?,originalB
   const otherCourts=((ksmOtherRebaseCourts(localPayload,serverRecord,originalBaseRevision,court)) as any[]);
   otherCourts.forEach(c=>lineupsRefused[c]=replayPendingCourtHistory(pendingLocalCourtActionsForRebase(localPayload,serverRecord,originalBaseRevision,c),pendingLocalUndoLogForRebase(localPayload,serverRecord,originalBaseRevision,c),localState,rebased.state,serverRecord.payload?.state,c));
   ksmSettleCarriedPlaces(rebased.state,carried,serverRecord.payload?.state);
+  ksmKeepDecidedPlaces(rebased.state,localState);
   sanitizeLoadedTournamentState(rebased.state,'concurrent rebase');
   normalizeAllIndividualPoolTiebreakOrder(rebased.state,'concurrent rebase');
   repairCompletedMatchResults(rebased.state,'concurrent rebase');

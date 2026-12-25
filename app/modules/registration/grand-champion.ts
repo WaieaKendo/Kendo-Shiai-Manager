@@ -432,6 +432,20 @@ export function ksmSettleCarriedPlaces(rebasedState?,carried?,serverState?){
     if(stray.length||gone.length)ksmPutPlaces(rebasedState,id,gone.map(p=>({...p,name:'',dojo:''})));
   });
 }
+// #210: a place this device filled, with nothing scored on it yet, stays filled when the merged copy has that division's results
+// and stand-in as here, so the copy that is saved has the match and this court's pointer stays on it. Any other place is left
+// to the sync after the load. Not a person who has another place there.
+export function ksmKeepDecidedPlaces(rebasedState?,localState?){
+  const results=(st,source)=>JSON.stringify([(st.allMatches?.[source]||[]).map(m=>[KSMEngine.matchSyncIdentity(m),m.white,m.red,!!m.done,m.wp,m.rp,m.wt||0,m.rt||0,m.completedResult?.winner||'']),st.divisions?.includes(source)]);
+  Object.keys(localState?.allMatches||{}).filter(id=>KSMEngine.isGrandChampionId(id)&&rebasedState.allMatches?.[id]?.length).forEach(id=>{
+    const draw=ksmPlacedDraw(rebasedState,id),comps:any[]=draw.singleElimComps||[],standIn=(st,source)=>JSON.stringify((st.grandChampions||[]).find(g=>g.id===id)?.standIns?.[source]||null);
+    const places=KSMEngine.placesToCarry(draw,ksmPlacedDraw(localState,id),false).filter(p=>{
+      const source=p.list?null:comps[p.index]?.winnerOf;
+      return source&&results(rebasedState,source)===results(localState,source)&&standIn(rebasedState,source)===standIn(localState,source)&&!comps.some(c=>c?.name===p.name&&(c.dojo||'')===p.dojo);
+    });
+    if(places.length)ksmPutPlaces(rebasedState,id,places);
+  });
+}
 // #210: this device's Undo and Redo stacks are kept through a save conflict. Where another device has put another player (or
 // nobody) on a side of a bout with places, the entries of that bout go: a Redo would put the points on the wrong player.
 export function ksmForgetMovedPlayers(rebasedState?,localState?){

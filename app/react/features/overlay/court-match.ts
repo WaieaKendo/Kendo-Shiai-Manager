@@ -250,7 +250,7 @@ function teamUpcomingSide(state: State, m: Match, side: 'white' | 'red'): string
 function upcomingMatches(state: State, view: DivisionView, court: Court, current: Match, teamMode: boolean): UpcomingMatch[] {
   const all = view.sort(current.division);
   const idx = matchIndexIn(all, current); // by sync identity, not Match Object identity (#15, before 13c)
-  const candidates = matchesAfter(state.matchCourts, current.division, all, idx).filter(x => !x.done && matchBelongsToCourt(state, x, court));
+  const candidates = matchesAfter(state.matchCourts, current.division, all, idx, state.singleElimComps).filter(x => !x.done && matchBelongsToCourt(state, x, court));
   if (!teamMode) {
     return candidates.slice(0, 2).map(m => ({ white: individualSideLabel(state, m, 'white'), red: individualSideLabel(state, m, 'red'), label: '' }));
   }

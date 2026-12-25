@@ -183,22 +183,23 @@ export function ksmScreenMatch(court:string):Match|undefined{return selectCurren
 /**
  * The match Court `court` has open, best first: the one this device is at work on (points on its pad, its clock), the
  * court's pointer, this device's screen. The screen of a device that only looks on can be behind the court.
- * None without moved matches (#13): they are for ksmKeepOpenMatch().
+ * They are for ksmKeepOpenMatch().
  */
 export function ksmOpenMatches(court:string):(Match|undefined)[]{
-  if(!selectMatchCourts(getState()))return [];
   const screen=ksmScreenMatch(court),pointer=ksmPointerMatch(court);
   return screen&&ksmShownMatchInUse()?[screen,pointer]:[pointer,screen];
 }
 /**
- * `cs`, or the match the court has open when `cs` is only next because of a move (#13, KSMEngine.keepOpenMatch()): every path
+ * `cs`, or the match the court has open when `cs` is only next because of a move (#13, KSMEngine.keepOpenMatch()) or because a
+ * "Winner of" place of the draw was filled meanwhile (#210); any other division: `cs`. Every path
  * that puts a court on its division's first ready match goes through here (Next Match with the bout just finished, so that a
  * team pairing goes on). `open`: read before the court's
  * pointer and the screen are changed.
  */
 export function ksmKeepOpenMatch<CS extends {division:string|null,index:number}>(court:string,cs:CS,...open:(Match|undefined)[]):CS{
-  const matchCourts=selectMatchCourts(getState());if(!matchCourts||!cs.division)return cs;
-  const index=KSMEngine.keepOpenMatch({allMatches:selectAllMatches(getState()),divisionCourts:selectDivisionCourts(getState()),matchCourts},cs.division,court,cs.index,open);
+  const matchCourts=selectMatchCourts(getState()),singleElimComps=selectSingleElimComps(getState());
+  if(!cs.division||(!matchCourts&&!KSMEngine.hasWinnerSlots(singleElimComps?.[cs.division])))return cs;
+  const index=KSMEngine.keepOpenMatch({allMatches:selectAllMatches(getState()),divisionCourts:selectDivisionCourts(getState()),matchCourts,singleElimComps},cs.division,court,cs.index,open);
   return index===cs.index?cs:{...cs,index};
 }
 export function openCourt(c?){

@@ -707,11 +707,9 @@ function rehydrateLoadedTournamentState(options?){
       normalized=findNextForCourt(court,cs.division,0);
     }
     // The court's open match: the one this device is at work on, else the loaded pointer's, else this device's screen
-    // (before an update of the same tournament only). Only with moved matches (#13).
-    if(options.moves){
-      const screen=preserveLocalDivision?own.match:undefined,pointer=ksmPointerMatch(court);
-      normalized=ksmKeepOpenMatch(court,normalized,...(own.inUse?[screen,pointer]:[pointer,screen]));
-    }
+    // (before an update of the same tournament only). Only with moved matches (#13), or in a draw with "Winner of" places (#210).
+    const screen=preserveLocalDivision?own.match:undefined,pointer=ksmPointerMatch(court);
+    normalized=ksmKeepOpenMatch(court,normalized,...(own.inUse?[screen,pointer]:[pointer,screen]));
     // The load's reconciliation of the court's shared pointer runs only on that court's scorekeeper; any other device
     // (a spectator, a TV, a device pinned to the other court) builds only its own view (docs/STORE.md section 1.2).
     applyCourtState(court,normalized,true);
@@ -737,7 +735,7 @@ export function applyTournamentPayload(payload?,saveAfter?,options:any={}){retur
   const localPublicCourt=selectPublicCourt(getState())||localCourt||'A';
   // This device's view before the load: the payload's own currentDivision / current / score are not this device's.
   // A restore after a failed load passes the view from before that load (applyTournamentFilePayload()).
-  const deviceView=options.deviceView||{division:selectCurrentDivision(getState()),...(payload.state.matchCourts?{match:ksmScreenMatch(localCourt||'A'),inUse:ksmShownMatchInUse()}:{})};
+  const deviceView=options.deviceView||{division:selectCurrentDivision(getState()),match:ksmScreenMatch(localCourt||'A'),inUse:ksmShownMatchInUse()};
   const loaded=KSMEngine.migrateGrandChampions(KSMEngine.migrateTeamDivisions(JSON.parse(JSON.stringify(payload.state)),payload.setup||{}));ksmNoteTeamsReassigned(payload.state,loaded,options.source);
   // The load repairs run on the loaded copy, before it replaces `state` (docs/STORE.md section 2, point 4): the same
   // result as running them on `state` after the assign (tests/store/load-order.test.mjs).
@@ -756,10 +754,13 @@ export function applyTournamentPayload(payload?,saveAfter?,options:any={}){retur
   applySetupSnapshot(payload.setup);
   ensureCourtHistory();
   repairLoadedEliminationAdvancement(options.source||'tournament load');
-  rehydrateLoadedTournamentState({...options,deviceView,moves:!!loaded.matchCourts});
+  // The grand champions follow the loaded results before this court looks for its match (#210): a copy saved before a player
+  // was put on a place would move the court off a match that is ready.
+  const followed=ksmSyncGrandChampions(options.source||'tournament load');
+  rehydrateLoadedTournamentState({...options,deviceView});
   restorePinnedCourt();
   if(ksmAddDaihyosenForTeamAwards().length&&!saveAfter)setTimeout(()=>scheduleAutoSave('Daihyosen for the team awards'),0);
-  if(ksmSyncGrandChampions(options.source||'tournament load')&&!saveAfter)setTimeout(()=>scheduleAutoSave('Grand champion draw'),0);
+  if(followed&&!saveAfter)setTimeout(()=>scheduleAutoSave('Grand champion draw'),0);
   ksmMovesAfterLoad(options.source);
   renderAll();
   updateUndoButton();

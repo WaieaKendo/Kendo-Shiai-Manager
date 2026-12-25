@@ -107,11 +107,11 @@ export function courtSummaryFor(court?){
   if(div&&Number.isInteger(cs.index))current=all[cs.index]||null;
   if(!current||current.done||waits(current)||!matchBelongsToCourt(current,court)){
     const open=current;current=startable[0]||null;
-    if(current&&selectMatchCourts(getState()))current=all[ksmKeepOpenMatch(court,{division:div,index:all.indexOf(current)},open||undefined).index]!;
+    if(current)current=all[ksmKeepOpenMatch(court,{division:div,index:all.indexOf(current)},open||undefined).index]!;
   }
   const ordered=relevant.some(isTeamMatch)?sortTeamMatches(div).filter(m=>matchBelongsToCourt(m,court)):relevant;
   const currentPos=current?KSMEngine.matchIndexIn(ordered,current):-1; // by sync identity, not object identity (#15)
-  const later=currentPos>=0?KSMEngine.matchesAfter(selectMatchCourts(getState()),div!,ordered,currentPos).filter(m=>!m.done):pending.slice(current?1:0);
+  const later=currentPos>=0?KSMEngine.matchesAfter(selectMatchCourts(getState()),div!,ordered,currentPos,selectSingleElimComps(getState())).filter(m=>!m.done):pending.slice(current?1:0);
   const progress=div?directorDivisionProgress(div,court):{completed:0,total:0,remaining:0,variable:false};
   let slots=[current,later[0]||null,later[1]||null];
   // #209: when the court's division runs out, Current / On Deck / Following carry on into the divisions the court

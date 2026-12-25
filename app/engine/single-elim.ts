@@ -354,10 +354,10 @@ export function carriedPlaceStarted(draw: PlacedDraw, at: CarriedPlace): boolean
 }
 
 /**
- * The "Winner of" places `server` has empty and `mine` has filled with a player whose match has started there. None
- * unless both draws have the same places: the same sources, and the same players on the others.
+ * The "Winner of" places `server` has empty and `mine` has filled with a player whose match has started there (`started`
+ * false: with any player). None unless both draws have the same places: the same sources, and the same players on the others.
  */
-export function placesToCarry(server: PlacedDraw, mine: PlacedDraw): CarriedPlace[] {
+export function placesToCarry(server: PlacedDraw, mine: PlacedDraw, started = true): CarriedPlace[] {
   const theirs = placeLists(server), ours = placeLists(mine);
   if (!ours.some(hasWinnerSlots)) return [];
   const places = (d: PlacedDraw, lists: ReturnType<typeof placeLists>) => JSON.stringify([(d.pools || []).map(p => p.label),
@@ -366,7 +366,7 @@ export function placesToCarry(server: PlacedDraw, mine: PlacedDraw): CarriedPlac
   return ours.flatMap((l, list) => l.flatMap((c, index) => {
     if (!c?.winnerOf || !c.name || theirs[list]![index]!.name) return [];
     const at = { list, index, name: c.name, dojo: c.dojo };
-    return carriedPlaceStarted(mine, at) ? [at] : [];
+    return !started || carriedPlaceStarted(mine, at) ? [at] : [];
   }));
 }
 
