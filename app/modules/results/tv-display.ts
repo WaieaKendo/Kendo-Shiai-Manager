@@ -1,5 +1,5 @@
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectCourtActiveDivision,selectCourtState,selectSingleElimComps} from '../selectors.ts';
+import {selectAllMatches,selectCourtActiveDivision,selectCourtState} from '../selectors.ts';
 import {individualMatchesInOrder,isTeamMatch} from '../court/court-match-order.ts';
 import {courtCurrentMatch,teamSideLabel} from '../court/court-queue-and-views.ts';
 import {matchBelongsToCourt} from '../engine/engine-generation.ts';
@@ -7,6 +7,7 @@ import {ksmRenderTv} from '../react-bridges/tv.ts';
 import {audienceMeta,tvIndividualSideLabel,tvUpcomingMatches} from './live-scores.ts';
 import {divisionComplete} from './results-and-awards.ts';
 import {resultPlacements} from './results-screen.ts';
+import {ksmDrawPlaces} from '../engine/structure-store.ts';
 import * as KSMEngine from '../../engine/index.ts';
 // ==========================================================
 // KSM v3.15.14 — clean-room fixed-grid TV renderer
@@ -26,7 +27,7 @@ function tv3UpcomingModel(court,current,teamMode){
 }
 /** #210: while a grand champion waits for its divisions, its next matches on the court with their "Winner of" labels; else two empty cards. */
 function tv3WaitingMatches(court,division){
-  const waits=division&&KSMEngine.hasWinnerSlots(selectSingleElimComps(getState())?.[division]);
+  const waits=division&&KSMEngine.hasWinnerSlots(ksmDrawPlaces(division));
   const next=waits?individualMatchesInOrder(division,selectAllMatches(getState())?.[division]||[]).filter(m=>!m.done&&matchBelongsToCourt(m,court)).slice(0,2):[];
   const cards=next.map(m=>({left:tv3Side(m,'white',false),right:tv3Side(m,'red',false),leftSub:m.wdojo||'',rightSub:m.rdojo||'',round:''}));
   return [cards[0]||null,cards[1]||null];

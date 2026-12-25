@@ -11,7 +11,7 @@
 // 35-react-court.js and KSMTest.app call ksmUpNext(), and classic code must never call a module
 // function; they move with the court file. Legacy is read only through shared/legacy.ts.
 import { legacy, legacyPublicLive } from '../../shared/legacy.ts';
-import { pendingMatchSideLabel } from '../../../engine/single-elim.ts';
+import { drawPlaces, pendingMatchSideLabel } from '../../../engine/single-elim.ts';
 import {
   LIVE_SCORES_EVENT,
   type LiveCourtInput, type LiveScoresInput, type UpNextInput,
@@ -30,7 +30,7 @@ const state = (): TournamentState => legacy('ksmLegacyState')();
 
 /** #13: 'Winner of <division>' for a side whose bracket place waits for that division, else ''. */
 export function ksmPendingSide(m: Match, side: 'white' | 'red'): string {
-  return pendingMatchSideLabel(m, side, state().singleElimComps?.[m.division], state().singleElimNodes?.[m.division]);
+  return pendingMatchSideLabel(m, side, drawPlaces(state(), m.division), state().singleElimNodes?.[m.division]);
 }
 
 /**

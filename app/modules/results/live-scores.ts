@@ -1,11 +1,12 @@
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectChampionshipNodes,selectCurrentDivision,selectMatchCourts,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes} from '../selectors.ts';
+import {selectAllMatches,selectChampionshipNodes,selectCurrentDivision,selectMatchCourts,selectPools,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes} from '../selectors.ts';
 import {isTeamMatch,sortIndividualDivisionMatches,sortTeamMatches} from '../court/court-match-order.ts';
 import {teamSideLabel} from '../court/court-queue-and-views.ts';
 import {championshipLabels,firstRoundName,previousRoundName,sourceLabelForRound} from '../engine/engine-championship.ts';
 import {matchBelongsToCourt} from '../engine/engine-generation.ts';
 import {ksmNodeCourt} from '../engine/engine-pools.ts';
 import {sideLabelGeneric} from '../engine/engine-single-elim.ts';
+import {ksmDrawPlaces} from '../engine/structure-store.ts';
 import * as KSMEngine from '../../engine/index.ts';
 import {ksmLinkParams} from '../links/path-urls.ts';
 import {closeNavMenus} from '../navigation.ts';
@@ -35,7 +36,7 @@ export function renderPublic(){
 export function tvIndividualSideLabel(match?,side?){
   const direct=side==='white'?match?.white:match?.red;if(direct)return direct;
   // Before the championship wording: a single elimination bout is a championship bout too (#13).
-  const pending=match&&KSMEngine.pendingMatchSideLabel(match,side,selectSingleElimComps(getState())?.[match.division],selectSingleElimNodes(getState())?.[match.division]);if(pending)return pending;
+  const pending=match&&KSMEngine.pendingMatchSideLabel(match,side,ksmDrawPlaces(match.division),selectSingleElimNodes(getState())?.[match.division]);if(pending)return pending;
   if(match?.championship){
     const node=(selectChampionshipNodes(getState())?.[match.division]||[]).find(n=>n.id===match.champNodeId);
     if(node){const source=side==='white'?node.right:node.left;if(source?.seed)return source.seed;if(source?.ref){const prev=(selectChampionshipNodes(getState())?.[match.division]||[]).find(n=>n.id===source.ref);return `Winner of ${prev?.round||'Previous Round'} Match ${(prev?.slot??0)+1}`}}
@@ -70,7 +71,7 @@ export function tvUpcomingMatches(court?,current?,teamMode=false){
   let all=selectAllMatches(getState())[current.division]||[];
   if(all.some(isTeamMatch))all=sortTeamMatches(current.division);else all=sortIndividualDivisionMatches(current.division,all);
   const idx=KSMEngine.matchIndexIn(all,current); // by sync identity, not Match Object identity (#15, before 13c)
-  let candidates=KSMEngine.matchesAfter(selectMatchCourts(getState()),current.division,all,idx,selectSingleElimComps(getState())).filter(x=>!x.done&&matchBelongsToCourt(x,court));
+  let candidates=KSMEngine.matchesAfter(selectMatchCourts(getState()),current.division,all,idx,selectSingleElimComps(getState()),selectPools(getState())).filter(x=>!x.done&&matchBelongsToCourt(x,court));
   if(teamMode){
     const seen=new Set(),actual=[];
     candidates.forEach(x=>{

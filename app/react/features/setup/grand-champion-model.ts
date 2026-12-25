@@ -42,7 +42,7 @@ export interface GrandChampionRowInput {
 }
 
 export interface GrandChampionSetupInput {
-  /** Some row has started, or is a drawn pool (its divisions, format and court are fixed): the Setup note says so. */
+  /** Some row has started (its divisions, format and court are fixed): the Setup note says so. */
   locked: boolean;
   readOnly: boolean;
   /** The enabled individual divisions, in running order: the possible sources. */
@@ -74,7 +74,6 @@ export const GC_TEXTS = {
   bracketSwapped: (a: string, b: string) => `Swapped ${a} and ${b}.`,
   sourceAdd: '＋ Add division',
   fixedTip: 'Fixed: this grand champion match has started. Its name and awards can still change.',
-  fixedPoolTip: 'Fixed: this grand champion match is drawn (its divisions finished). Its name and awards can still change.',
   formatTwoTip: 'Two divisions always play one match: the format matters from three.',
 } as const;
 /**
@@ -97,16 +96,12 @@ export interface GrandChampionControls {
   remove: boolean;
 }
 
-type Fixable = Pick<GrandChampionRowInput, 'sources' | 'format' | 'drawn' | 'started'>;
-const isPool = (row: Pick<GrandChampionRowInput, 'sources' | 'format'>) => row.format === 'Round Robin' && row.sources.length > 2;
-/** The divisions, format and court are fixed: a bracket once its first match has started (#210), a pool of winners once it is drawn. */
-export const grandChampionFixed = (row: Fixable): boolean => row.started || (row.drawn && isPool(row));
-/** Why a fixed row's controls are disabled. */
-export const grandChampionFixedTip = (row: Fixable): string => row.started ? GC_TEXTS.fixedTip : GC_TEXTS.fixedPoolTip;
+/** The divisions, format and court are fixed once the first match has started (#210): its bracket or pool is drawn again until then. */
+type Fixable = Pick<GrandChampionRowInput, 'sources' | 'started'>;
 
 /** Which controls of a row can be used (true: enabled). */
 export function grandChampionControls(input: Pick<GrandChampionSetupInput, 'readOnly'>, row: Fixable): GrandChampionControls {
-  const edit = !input.readOnly, structure = edit && !grandChampionFixed(row);
+  const edit = !input.readOnly, structure = edit && !row.started;
   return { name: edit, sources: structure, format: structure && row.sources.length > 2, court: structure, awards: edit, remove: structure };
 }
 

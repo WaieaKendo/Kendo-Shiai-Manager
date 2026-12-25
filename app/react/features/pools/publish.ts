@@ -4,6 +4,7 @@
 // text is what esc() showed (ksmText(), String(x||'')). The state is a parameter: Pools.tsx reads
 // it from the store (useStoreSelector), so nothing publishes the input any more. The engine's
 // helpers (and the F12 edit copy) are still called through shared/legacy.ts.
+import { placeLabel } from '../../../engine/single-elim.ts';
 import { legacy } from '../../shared/legacy.ts';
 import type { TournamentSliceState } from '../../../store/slices/tournament.ts';
 import type { PoolsInput } from './pools-model.ts';
@@ -27,7 +28,7 @@ export function ksmPoolsViewInput(state: PoolsState, div: string): Extract<Pools
   // The heading printed the label as it is (no esc()); labels are the engine's A, B, C, ...
   const poolData = pools.map(p => ({
     label: String(p.label ?? ''), title: `${isTeamDivision(div) ? 'Team Pool' : 'Pool'} ${p.label}`,
-    players: p.players.map((x, idx) => ({ slot: text(poolPlayerSlot(x, idx)), name: text(x.name), dojo: text(x.dojo) })),
+    players: p.players.map((x, idx) => ({ slot: text(poolPlayerSlot(x, idx)), name: text(placeLabel(x)), dojo: text(x.dojo) })),
   }));
   const message = pools.length ? null : (isTeamDivision(div) && state.allMatches?.[div]?.length ? 'Single-elimination team bracket created. Team position matches are available in the Court queue.' : ((state.divisionTypes?.[div] === 'Single Elimination' && state.allMatches?.[div]?.length) ? 'Single-elimination bracket created. Matches are available in the Court queue.' : 'No pools generated yet.'));
   const edit = !!(pools.length && !isTeamRoundRobinDivision(div));
@@ -48,7 +49,7 @@ export function ksmPoolEditorInput(div: string): Extract<PoolsInput, { kind: 'ed
     kind: 'editor',
     pools: pools.map(p => ({
       label: String(p.label ?? ''), title: `Pool ${text(p.label)}`,
-      players: p.players.map((x, idx) => ({ slot: text(poolPlayerSlotLetter(idx)), name: text(x.name), dojo: text(x.dojo || '') })),
+      players: p.players.map((x, idx) => ({ slot: text(poolPlayerSlotLetter(idx)), name: text(placeLabel(x)), dojo: text(x.dojo || '') })),
     })),
     bracket: legacy('ksmBracket')(div, { courts: true }),
   };

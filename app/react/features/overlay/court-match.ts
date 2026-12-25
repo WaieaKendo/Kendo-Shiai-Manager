@@ -18,7 +18,7 @@
 import { orderedDivisions } from '../../../engine/division-lists.ts';
 import { matchIndexIn } from '../../../engine/integrity.ts';
 import { waitsForPlayers } from '../../../engine/match-helpers.ts';
-import { drawLeavesCourtFree, pendingMatchSideLabel, sideLabelGeneric } from '../../../engine/single-elim.ts';
+import { drawLeavesCourtFree, drawPlaces, pendingMatchSideLabel, sideLabelGeneric } from '../../../engine/single-elim.ts';
 import { bracketNodeCourt, keepOpenMatch, matchesAfter } from '../../../engine/match-courts.ts';
 
 export interface UpcomingMatch {
@@ -146,7 +146,7 @@ function findNextForCourt(state: State, view: DivisionView, court: Court, prefer
     return { division: d, index: index >= 0 ? index : list.length };
   };
   // #210: off a grand champion that waits for its divisions, to the court's next ready match.
-  if (preferred && !drawLeavesCourtFree(state.singleElimComps?.[preferred], view.list(preferred), m => matchBelongsToCourt(state, m, court))) return first(preferred);
+  if (preferred && !drawLeavesCourtFree(drawPlaces(state, preferred), view.list(preferred), m => matchBelongsToCourt(state, m, court))) return first(preferred);
   for (const d of orderedDivisions(Object.keys(state.allMatches || {}).filter(Boolean), state.divisionOrder)) {
     const found = first(d);
     if (found.index < view.list(d).length) return found;
@@ -175,7 +175,7 @@ export function individualSideLabel(state: State, m: Match, side: 'white' | 'red
   const direct = side === 'white' ? m.white : m.red;
   if (direct) return direct;
   // Before the championship wording: a single elimination bout is a championship bout too (#13).
-  const pending = pendingMatchSideLabel(m, side, state.singleElimComps?.[m.division], state.singleElimNodes?.[m.division]);
+  const pending = pendingMatchSideLabel(m, side, drawPlaces(state, m.division), state.singleElimNodes?.[m.division]);
   if (pending) return pending;
   if (m.championship) {
     const nodes = state.championshipNodes?.[m.division] || [];
@@ -250,7 +250,7 @@ function teamUpcomingSide(state: State, m: Match, side: 'white' | 'red'): string
 function upcomingMatches(state: State, view: DivisionView, court: Court, current: Match, teamMode: boolean): UpcomingMatch[] {
   const all = view.sort(current.division);
   const idx = matchIndexIn(all, current); // by sync identity, not Match Object identity (#15, before 13c)
-  const candidates = matchesAfter(state.matchCourts, current.division, all, idx, state.singleElimComps).filter(x => !x.done && matchBelongsToCourt(state, x, court));
+  const candidates = matchesAfter(state.matchCourts, current.division, all, idx, state.singleElimComps, state.pools).filter(x => !x.done && matchBelongsToCourt(state, x, court));
   if (!teamMode) {
     return candidates.slice(0, 2).map(m => ({ white: individualSideLabel(state, m, 'white'), red: individualSideLabel(state, m, 'red'), label: '' }));
   }
