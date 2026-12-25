@@ -26,6 +26,8 @@
  "division-rename-draw-race-test.py": 18,
  "division-rename-merge-test.mjs": 1,
  "division-rename-test.py": 35,
+ "dropped-score-devices-test.py": 68,
+ "dropped-score-rebase-test.py": 15,
  "e2e-full-tournament-test.py": 37,
  "e2e-match-claim-test.py": 30,
  "e2e-replay-fixture-test.py": 130,

@@ -37,7 +37,7 @@ const context = {
   updateSaveStatus(message) { notices.push(String(message)); },
   writeCloudDiagnosticsState(d) { notices.push(JSON.stringify(d || {})); return d; },
   showKsmToast(message) { notices.push(String(message)); },
-  noteMergeConflicts() {}, replayStructuralEdit: () => false, mergeLocalEditsThreeWay: () => [],
+  replayStructuralEdit: () => false, mergeLocalEditsThreeWay: () => [],
   rebaseDivisionRenamesForMerge: (rebased, local, base, server) => ({ local, base, server, refused: [], blocked: [] }), noteDivisionRenamesRefused() {},
   noteStructuralEditBlockedByRename() {}, dropOrphanedDivisionStructure() {},
 };

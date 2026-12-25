@@ -893,7 +893,7 @@ def merge_cases(browser, base):
     redrawn = st['allMatches'][gc][0]
     assert {redrawn['white'], redrawn['red']} != old_pair, redrawn
     assert redrawn['wp'] == [] and redrawn['rp'] == [] and not redrawn['done'], f'a point for the old players landed on the new pairing: {redrawn}'
-    b.wait_toast('Grand Champion: the players changed on another device, so this court\'s score for the old players was not saved.')
+    b.wait_toast(f'Grand Champion: the players changed on another device, so this court\'s score for {final[0]["white"]} vs {final[0]["red"]} was not saved.')
 
     # Review #86: B finishes the last source and scores the grand champion before its save lands; the
     # server copy has no draw yet (A saved meanwhile). B's draw and score are kept.

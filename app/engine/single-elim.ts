@@ -338,7 +338,7 @@ export function syncIndividualSingleElim<C extends string>(nodes: readonly Singl
       set.bracketSlot = node.slot || 0;
       set.red = red?.name || ''; set.rdojo = red?.dojo || '';
       set.white = white?.name || ''; set.wdojo = white?.dojo || '';
-      set.ready = !!(red && white);
+      set.ready = !!(red?.name && white?.name);
     });
   }
   return {
@@ -423,9 +423,10 @@ export function putPlaces(draw: PlacedDraw, places: readonly CarriedPlace[]) {
     return p ? { ...c, name: p.name, dojo: p.dojo } : c;
   });
   const singleElimComps = put(draw.singleElimComps || [], 0), pools = (draw.pools || []).map((p, i) => ({ ...p, players: put(p.players || [], i + 1) }));
-  const nodes = (draw.singleElimNodes || []).map(n => ({ ...n, winner: null }));
+  // A node without a match (an old save) keeps its winner: there is no result to find it from.
+  const nodes = (draw.singleElimNodes || []).map(n => ({ ...n, winner: matches.some(m => m.singleElim && m.elimNodeId === n.id) ? null : n.winner }));
   const plan = syncIndividualSingleElim(nodes, matches, singleElimComps, 'A');
-  const singleElimNodes = nodes.map((n, i) => ({ ...n, winner: plan.winners.find(w => w.index === i)?.winner || null }));
+  const singleElimNodes = nodes.map((n, i) => ({ ...n, winner: plan.winners.find(w => w.index === i)?.winner || n.winner }));
   // The sides only: a match's round and court are not this copy's to change.
   plan.updates.forEach(({ index, set: { position, court, bracketSlot, ...set } }) => updates.push({ index, set }));
   places.filter(p => p.list).forEach(p => {
@@ -437,23 +438,4 @@ export function putPlaces(draw: PlacedDraw, places: readonly CarriedPlace[]) {
     });
   });
   return { singleElimComps, singleElimNodes, pools, updates };
-}
-
-/**
- * The started matches on the way of `places` (put on `draw`, with this device's scores replayed) whose two players are not
- * the ones the bracket sends there: an earlier match's result was refused, so its winner did not get there. Their
- * indexes, in the order of the bracket; each is taken as unscored for the matches after it.
- */
-export function strayMatches(draw: PlacedDraw, places: readonly CarriedPlace[]): number[] {
-  const nodes = draw.singleElimNodes || [], stray: number[] = [];
-  let matches = draw.matches || [];
-  places.filter(p => !p.list).forEach(p => wayOf(p.index + 1, nodes).forEach(({ node }) => {
-    const index = matches.findIndex(x => x.singleElim && x.elimNodeId === node.id), m = matches[index];
-    if (!m || !grandChampionStarted([m])) return;
-    const now = putPlaces({ ...draw, matches }, []), sent = (side: SingleElimSource | null) => indivSide(side, now.singleElimComps, now.singleElimNodes)?.name || '';
-    if (m.red === sent(node.left) && m.white === sent(node.right)) return;
-    stray.push(index);
-    matches = matches.map((x, i) => (i === index ? { ...x, done: false, wp: [], rp: [], wt: 0, rt: 0 } : x));
-  }));
-  return stray;
 }
