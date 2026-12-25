@@ -506,7 +506,165 @@ def gc_case(how, plain=False, final_finished=True):
     return run
 
 
+# ---- Results this device knows, or lost sight of ----------------------------------------------
+
+REOPEN = "([d,n])=>KSMTest.app.KSMCommands.reopenBracketMatch(d,n)"
+
+
+def lost_reply(browser, problems):
+    """The save of a finished match landed but its reply was lost: Edit result and the Final after it are kept."""
+    c = Case(browser, bracket(4), problems)
+    base = c.app.payload()
+    c.as_device('me')
+    first = c.play('W')
+    c.play('W')
+    server = c.app.payload()
+    assert c.page.evaluate(REOPEN, [DIV, first['node']]) == {'ok': True}
+    c.play('R')
+    c.play('W')
+    mine = c.state()
+    state, toast = c.run(server, base)
+    c.check(rows(state, DIV) == rows(mine, DIV), f'the edited result or the Final is lost: {rows(state, DIV)}')
+    c.quiet(toast)
+    return c
+
+
+def kachinuki_next(browser, problems):
+    """The other device finished the first bout the other way: the bout this court then drew does not exist there."""
+    c = Case(browser, [{'team': True, 'format': 'Kachinuki', 'tournament': 'Single Elimination', 'teams': 3, 'court': 'A'}], problems)
+    c.div = TEAM
+    base = c.app.payload()
+    server, first = other_first(c, base, 'finished')
+    c.play('W')
+    second = c.page.evaluate("()=>{const m=KSMTest.prepareCourt('A');const got={white:m.white,red:m.red};KSMTest.play([]);return got}")
+    assert any((r['white'], r['red']) == (second['white'], second['red']) and r['done'] for r in rows(c.state(), TEAM)), second
+    state, toast = c.run(server, base)
+    c.as_server(state, server)
+    c.told(toast, first, changed_text(TEAM, second))
+    c.check(own(state) == [], f'the dropped actions are still on Undo/Redo: {own(state)}')
+    return c
+
+
+def many_offline(first_there, kind='Single Elimination'):
+    """More matches offline than the Undo list keeps (100 actions): the early results come along, or their loss is told."""
+    def run(browser, problems):
+        sizes = (32, 16) if kind == 'Single Elimination' else (30, 15)
+        entries = [{'name': n, 'format': kind, 'court': 'A', 'entrants': people(size, n[0])} for n, size in zip((DIV, 'Sr'), sizes)]
+        c = Case(browser, [*entries, {'name': 'Kid', 'format': 'Single Elimination', 'court': 'B', 'entrants': people(4, 'K')}], problems)
+        base = c.app.payload()
+        told = None
+        if first_there:
+            server, told = other_first(c, base, first_there)
+        else:
+            server = c.server(base, lambda: c.play('W', finish=0, court='B'))
+        total = sum(1 for d in (DIV, 'Sr') for m in c.state()['allMatches'][d] if kind != 'Round Robin' or m['pool'] != 'Championship')
+        assert total > 40, total
+        for i in range(total - (1 if first_there == 'held' else 0)):
+            c.play('RW'[i % 3 != 1])
+        mine = c.state()
+        assert len(mine['courtActionHistory']['A']) == 100
+        state, toast = c.run(server, base)
+        if not told:
+            for div in (DIV, 'Sr'):
+                lost = [(m['white'], m['red']) for m, g in zip(rows(mine, div), rows(state, div)) if m != g]
+                c.check(not lost, f'{div}: lost {lost}')
+            c.quiet(toast)
+            return c
+        c.told(toast, told)
+        lost = [m for m, g in zip(rows(mine, DIV), rows(state, DIV)) if m['done'] and not g['done']]
+        c.check(len(lost) <= 4, f'more than the first match\'s own way is lost: {[(m["white"], m["red"]) for m in lost]}')
+        c.check(rows(state, 'Sr') == rows(mine, 'Sr'), 'the other division lost something')
+        return c
+    return run
+
+
+# ---- The later match was started there first ---------------------------------------------------
+
+def started_text(div, m):
+    return (f"{div}: {m['white']} vs {m['red']} has started on another device, "
+            "so this court's change to an earlier match was not saved.")
+
+
+def later_started(how, finished=False, known=False):
+    """Both semifinals are saved. The other device scores the Final while this one changes a semifinal."""
+    def run(browser, problems):
+        c = Case(browser, bracket(4), problems)
+        c.as_device('me')
+        first = c.play('W')
+        c.play('W')
+        base = c.app.payload()
+        final = {}
+        server = c.server(base, lambda: final.update(c.play('W', finish=2 if finished else 0)))
+        if known:
+            base = server
+            c.page.evaluate(APPLY, base)
+        if how == 'undo':
+            c.page.evaluate('()=>KSMTest.app.undo()')
+        else:
+            assert c.page.evaluate(REOPEN, [DIV, first['node']]) == {'ok': True}
+            c.play('R')
+            if how == 'edit and Final':
+                mine_final = c.play('R')
+        state, toast = c.run(server, base)
+        if known:
+            got = node(state, DIV, first['node'])
+            c.check((got['completedResult'] or {}).get('winner') == first['red'], f'a change made knowingly is lost: {row(got)}')
+            c.quiet(toast)
+            return c
+        c.as_server(state, server)
+        c.told(toast, started_text(DIV, final), *([changed_text(DIV, mine_final)] if how == 'edit and Final' else []))
+        return c
+    return run
+
+
+def later_started_championship(browser, problems):
+    """The last pool match is undone and won by the other player here, after the championship was started there."""
+    c = pools(browser, problems)
+    c.as_device('me')
+    play_pools(c)
+    base = c.app.payload()
+    semi = {}
+    server = c.server(base, lambda: semi.update(c.play('W', finish=0)))
+    for _ in range(40):
+        c.page.evaluate('()=>KSMTest.app.undo()')
+    while c.page.evaluate("()=>KSMTest.prepareCourt('A').pool") != 'Championship':
+        c.play('R', finish=1)
+    state, toast = c.run(server, base)
+    c.check(row(node(state, DIV, semi['node'])) == row(node(server['state'], DIV, semi['node'])), f"the started match: {row(node(state, DIV, semi['node']))}")
+    c.told(toast, started_text(DIV, semi))
+    return c
+
+
+def later_started_team(browser, problems):
+    """This court undoes the last bout of a pairing whose winner has started the Final on the other device."""
+    c = Case(browser, team_entries(), problems)
+    c.div = TEAM
+    c.as_device('me')
+    for _ in range(3):
+        c.play('W', finish=1)
+    base = c.app.payload()
+    final = {}
+    server = c.server(base, lambda: final.update(c.play('W', finish=0)))
+    c.page.evaluate('()=>KSMTest.app.undo()')
+    state, toast = c.run(server, base)
+    c.as_server(state, server)
+    c.told(toast, started_text(TEAM, final))
+    return c
+
+
 CASES = {
+    'reply lost, then Edit result and the Final': lost_reply,
+    'kachinuki, a draw after a refused bout': kachinuki_next,
+    'more than 100 actions offline': many_offline(None),
+    'more than 100 actions offline, first match finished there': many_offline('finished'),
+    'more than 100 actions offline, pools': many_offline(None, 'Round Robin'),
+    'later match started there, result edited here': later_started('edit'),
+    'later match started there, result edited and Final scored here': later_started('edit and Final'),
+    'later match finished there, result edited here': later_started('edit', finished=True),
+    'later match finished there, undone here': later_started('undo', finished=True),
+    'later match started there, the pools changed here': later_started_championship,
+    'later match started there, team bout undone here': later_started_team,
+    'control: the later match was known, result edited': later_started('edit', known=True),
     'bracket 305, first match held': issue_case('held', 'left'),
     'bracket 305, first match finished with another winner': issue_case('finished', 'left'),
     'bracket 305, Final point undone, first match held': issue_case('held', 'undone'),

@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { settledTeamBracket, strayBouts } from '../../app/engine/stray-bouts.ts';
 import { matchSyncIdentity } from '../../app/engine/integrity.ts';
-import { championshipSides, isBracketBout, winningSide } from '../../app/engine/index.ts';
+import { championshipSides, isBracketBout, leadsTo, winningSide } from '../../app/engine/index.ts';
 
 const DIV = 'Open', GC = 'gc:g1';
 const clone = v => JSON.parse(JSON.stringify(v));
@@ -158,6 +158,18 @@ test('kachinuki: the next bout stays only while the one before it leads to it', 
   // The other device has Red as the winner of the first bout: White's second player is next.
   const now = change(mine, c => win(c.matches[0], 'red'));
   assert.deepEqual(strayBouts(DIV, now, server, mine, ids), [ids[1]]);
+});
+
+test('which matches lead to a later one: earlier rounds, and the pools whose places play there', () => {
+  const b = bracket(), leads = (c, from, to) => leadsTo(c, from, of(c, to));
+  assert.deepEqual([leads(b, of(b, 'SF1'), 'F'), leads(b, of(b, 'F'), 'SF1'), leads(b, of(b, 'SF1'), 'SF2'), leads(b, of(b, 'F'), 'F')], [true, false, false, false]);
+  const c = pools();
+  assert.deepEqual([leads(c, c.matches[0], 'C1'), leads(c, poolBout('C', 'x', 'y'), 'C1')], [true, false]);
+});
+
+test('a team that won there loses the match when a bout of it was undone here', () => {
+  const server = teamPlayed(teams()), now = change(server, c => { Object.assign(c.matches[2], { done: false, wp: [], rp: [] }); });
+  assert.deepEqual(strayBouts(DIV, now, server, server, [id(server.matches[6])]), [id(server.matches[6])]);
 });
 
 test('small helpers', () => {

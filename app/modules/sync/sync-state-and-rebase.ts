@@ -15,7 +15,7 @@ import {writeCloudDiagnosticsState} from './cloud-diagnostics.ts';
 import {applyRemoteCloudRecord,isTvSession,ksmCloudSaveInFlight,ksmCloudSavePending,ksmCloudTimer,ksmConfirmedMutationVersion,ksmLocalMutationVersion,ksmSaveTimer,setKsmLocalMutationVersion,showKsmToast} from './cloud-realtime-save-and-load.ts';
 import {cloudSession,persistCloudSession,readOutbox,updateSaveStatus} from './cloud-session-and-autosave.ts';
 import {ksmLocalTvChange} from './local-tv.ts';
-import {ksmForgetRefusedScores,ksmPendingScores,ksmRefusedByServer,ksmRefusedScoreTexts,ksmScoreKey,ksmScoresRefused,ksmSettleBrackets,ksmStrayScores} from './refused-scores.ts';
+import {ksmBringAgedScores,ksmForgetRefusedScores,ksmPendingScores,ksmRefusedByServer,ksmRefusedScoreTexts,ksmScoreKey,ksmScoresRefused,ksmSettleBrackets,ksmStrayScores,ksmUpsets} from './refused-scores.ts';
 import type {RefusedScores} from './refused-scores.ts';
 import {ksmOtherRebaseCourts,ksmOwnHistoryEntry} from './two-tabs.ts';
 import {replaceable} from '../replaceable.ts';
@@ -882,15 +882,17 @@ export function rebaseLocalPayloadOnRecord(localPayload?,serverRecord?,originalB
   const courts=[court,...otherCourts].map(c=>({court:c,actions:pendingLocalCourtActionsForRebase(localPayload,serverRecord,originalBaseRevision,c),undoLog:pendingLocalUndoLogForRebase(localPayload,serverRecord,originalBaseRevision,c)}));
   // #305: the replay starts over on the server copy without the actions whose match other players got to, until every score left
   // has its players: a refused result can take the later rounds with it.
-  const pending=ksmPendingScores(courts,localState,serverState),refused=ksmRefusedByServer(pending,serverState,basePayload?.state);
+  const pending=ksmPendingScores(courts,localState,serverState,basePayload?.state),refused=ksmRefusedByServer(pending,serverState,basePayload?.state);
   let carried,redrawn:RedrawnScore[],lineups:{court:string,ids:string[],why:string[]}[],dropped:Set<string>;
   for(let first=true;;first=false){
     if(!first)rebased.state=cloneJson(serverState||{});
     redrawn=[];dropped=new Set();
     ksmCarryGrandChampionDraws(rebased.state,localState,basePayload?.state);
     carried=ksmCarryFilledPlaces(rebased.state,localState);
+    ksmBringAgedScores(rebased.state,localState,basePayload?.state,pending,refused);
     lineups=courts.map(({court:c,actions,undoLog})=>({court:c,...replayPendingCourtHistory(actions,undoLog,localState,rebased.state,serverState,c,redrawn,refused,dropped)}));
-    const stray=ksmStrayScores(rebased.state,serverState,localState,pending,refused);
+    let stray=ksmStrayScores(rebased.state,serverState,localState,pending,refused);
+    if(!stray.length)stray=ksmUpsets(rebased.state,serverState,localState,basePayload?.state,pending,refused);
     if(!stray.length)break;
     stray.forEach(b=>refused.set(ksmScoreKey(b),b));
   }

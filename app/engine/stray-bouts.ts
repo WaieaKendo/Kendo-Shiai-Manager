@@ -43,9 +43,10 @@ function seedsOf(b: BracketCopy) {
   const pools = (b.pools || []) as unknown as StandingsPool[], places = requiredSeedPlaces(null, championshipLabels(true, b.brackets as string[][] | null | undefined, pools));
   return (label: string) => seedNameForLabel(label, pool => poolSeedResolution(pools.find(p => p.label === pool), pool, b.matches, places[pool] || 2));
 }
-/** The team nodes with their winners found again, but for the ones `server` has too: those are not this device's to judge. */
+/** The team nodes with their winners found again, but for the ones `server` has too: those are not this device's to judge, unless a bout of theirs was undone here. */
 function teamNodes(division: string, b: BracketCopy, server: BracketCopy): TeamBracketNode[] {
-  const nodes = (b.teamBracketNodes || []).map(n => ({ ...n, winner: !n.winner || server.teamBracketNodes?.find(x => x.id === n.id)?.winner === n.winner ? n.winner : '' }));
+  const undone = (id: string) => server.matches.some(x => x.teamNodeId === id && x.done && !b.matches.some(m => m.done && matchSyncIdentity(m) === matchSyncIdentity(x)));
+  const nodes = (b.teamBracketNodes || []).map(n => ({ ...n, winner: !n.winner || (server.teamBracketNodes?.find(x => x.id === n.id)?.winner === n.winner && !undone(n.id)) ? n.winner : '' }));
   syncTeamBracket(division, nodes, b.matches, b.teamElimTeams || [], b.teamFormat).winners.forEach(({ index, winner }) => { nodes[index]!.winner = winner; });
   return nodes;
 }
@@ -114,6 +115,19 @@ export function strayBouts(division: string, now: BracketCopy, server: BracketCo
     sent = sender(division, copy, server);
   });
   return stray;
+}
+
+/** Whether bout `m` is on the way to bracket bout `later`: a match of an earlier round that feeds it, or of a pool whose places do. */
+export function leadsTo(b: BracketCopy, m: BracketBout, later: BracketBout): boolean {
+  type Fed = { ref?: string | null | undefined; seed?: string | null | undefined } | null | undefined;
+  const nodes = [...b.singleElimNodes || [], ...b.championshipNodes || [], ...b.teamBracketNodes || []] as { id: string; left?: Fed; right?: Fed }[];
+  const seen = new Set<string>(), pools = new Set<string>();
+  const walk = (id: string) => [nodes.find(n => n.id === id)].forEach(n => [n?.left, n?.right].forEach(s => {
+    if (s?.seed) pools.add(s.seed.replace(/\d+$/, ''));
+    if (s?.ref && !seen.has(s.ref)) { seen.add(s.ref); walk(s.ref); }
+  }));
+  walk(nodeIdOf(later));
+  return nodeIdOf(m) ? seen.has(nodeIdOf(m)) : pools.has(m.pool || '');
 }
 
 /** The sides of a championship's unfinished bouts as its bracket sends them; a seed of an undecided pool stays as it is written. */

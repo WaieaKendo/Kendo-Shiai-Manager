@@ -679,7 +679,11 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
       first, and at who the bracket sends to each side, not at the names written there. When it cannot say (a pool not decided),
       the names on the match count, so a doubtful score stays. Before that, `ksmRefusedByServer()` leaves out a match another
       device holds, or finished with another winner: the first saved result stands, but not over a result this device had and
-      reopened on purpose. An action that scored such a match is left out whole: `rebaseLocalPayloadOnRecord()` starts the replay
+      reopened on purpose (`ksmOwnOnServer()`: also one it saved itself, when only the reply was lost). The other way round,
+      `ksmUpsets()` refuses a change to an earlier match, or to a pool, after which the bracket would send others to a match
+      another device has started, unless this device had seen it started. The Undo list keeps 100 actions, so a result scored since
+      the last loaded copy also comes along without its actions when the server copy has nothing on the match
+      (`ksmAgedScores()`, `ksmBringAgedScores()`). An action that scored such a match is left out whole: `rebaseLocalPayloadOnRecord()` starts the replay
       over without it until nothing more is refused, so no winner stays in a next match without the result. Then the bracket is
       filled again (`ksmSettleBrackets()`), the actions leave Undo and Redo (`ksmForgetRefusedScores()`), and the one notice of
       the save names each match (`ksmRefusedScoreTexts()`). All of it is in `app/modules/sync/refused-scores.ts`. The matches of
