@@ -706,5 +706,27 @@ for (const k of KINDS) run(`41 ${k.kind}: a draw started here keeps its row's co
     `41 ${k.kind}: the started draw left its court (${r.grandChampions[0].court}, ${r.divisionCourts[GC]}, ${json(r.allMatches[GC].map(x => x.court))})`);
 });
 
+// #302: Court A has SF2 open and the other device makes SF1 ready again (a reopen). No match is moved. The court stays on
+// SF2 through the save conflict, with and without a point on it.
+for (const [what, wp] of [['with a point', ['M']], ['without a point', []]]) {
+  run(`#302 ${what}`, () => {
+    const won = m => { m.wp = ['M', 'K']; m.done = true; };
+    const base = changed(tournament(), s => { won(s.allMatches.Open[0]); s.courtState.A.index = 1; });
+    const local = wp.length ? playSF2({ wp, scoredBy: claimOf('desk') }, clone(base)) : clone(base);
+    const server = changed(base, s => { s.allMatches.Open[0].wp = []; s.allMatches.Open[0].done = false; });
+    const r = rebase(local, server, base);
+    check(r.courtState.A.division === 'Open' && r.courtState.A.index === 1, `#302 ${what}: Court A stays on SF2 (${json(r.courtState.A)})`);
+    check(json(r.allMatches.Open[1].wp) === json(wp) && json(r.allMatches.Open[0].wp) === '[]', `#302 ${what}: the point stays on SF2 (${json(r.allMatches.Open.map(m => m.wp))})`);
+  });
+}
+
+run('#302 guard: SF2 finished on this device', () => {
+  const base = changed(tournament(), s => { s.allMatches.Open[0].done = true; s.courtState.A.index = 1; });
+  const local = changed(base, s => { s.allMatches.Open[1].wp = ['M', 'K']; s.allMatches.Open[1].done = true; s.courtState.A.index = 2; });
+  const server = changed(base, s => { s.allMatches.Open[0].done = false; });
+  const r = rebase(local, server, base);
+  check(r.courtState.A.index === 0, `#302 guard: after it the earlier one is next (${json(r.courtState.A)})`);
+});
+
 if (failed) process.exit(1);
 console.log(`PASS matches moved to the other court through save conflicts: ${count} checks`);
