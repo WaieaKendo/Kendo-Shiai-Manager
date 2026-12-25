@@ -153,12 +153,63 @@ def signed_in(p, browser):
             director.evaluate('KSMTest.app.manualSaveTournament({ throwOnError: true })')
             assert files(director) == ['File_Cup.ksm']
 
+            # The admin role is lost while a dialog that was opened with it is still up.
+            admin.goto(base + f'/t/{tid}/setup')
+            expect(admin.get_by_test_id('account-role')).to_contain_text('Admin')
+            open_advanced(admin)
+            messages = []
+            admin.on('dialog', lambda dialog: (messages.append(dialog.message), dialog.accept()))
+            director_token = director.evaluate('window.ksmAuthBridge.state().token')
+            demote = lambda: admin.evaluate("token => window.ksmAuthBridge.update({ token, globalRole: 'spectator', role: 'director', tournamentId: window.ksmAuthBridge.tournament() })", director_token)
+            promote = lambda: admin.evaluate("token => window.ksmAuthBridge.update({ token, globalRole: 'admin' })", token)
+            server_name = lambda: api.get(f'/api/tournaments/{tid}').json()['payload']['setup']['tName']
+            # The delete dialog's backup.
+            downloads(admin)
+            admin.get_by_test_id('setup-delete-tournament').click()
+            demote()
+            admin.get_by_test_id('delete-backup').click()
+            assert files(admin) == [], 'the delete dialog gave a director a tournament file'
+            assert len(messages) == 1 and 'admin' in messages[0].lower(), messages
+            promote()
+            admin.get_by_test_id('delete-backup').click()
+            assert files(admin) == ['File_Cup.ksm']
+            admin.reload()
+            expect(admin.get_by_test_id('account-role')).to_contain_text('Admin')
+            # "Replace anyway", asked because another device saved while the Replace was on its way.
+            held, holding = [], [True]
+            admin.route(f'**/api/tournaments/{tid}*', lambda route: held.append(route) if holding[0] and route.request.method == 'PUT' else route.continue_())
+            file = admin.evaluate('KSMTest.app.tournamentFilePayload()')
+            file['setup']['tName'] = 'From File'
+            admin.evaluate("file => KSMTest.app.confirmTournamentFileLoad(file, 'x.ksm')", file)
+            admin.get_by_test_id('file-load-replace').click()
+            for _ in range(100):
+                if held:
+                    break
+                admin.wait_for_timeout(100)
+            assert held, 'the Replace was not sent'
+            with director.expect_response(lambda r: r.request.method == 'PUT' and r.url == base + f'/api/tournaments/{tid}' and r.status == 200):
+                director.get_by_test_id('setup-tournament-name').fill('Other Device')
+                director.get_by_test_id('setup-tournament-name').blur()
+            holding[0] = False
+            for route in held:
+                route.continue_()
+            admin.get_by_test_id('replace-conflict-anyway').wait_for()
+            del messages[:]
+            demote()
+            admin.get_by_test_id('replace-conflict-anyway').click()
+            admin.wait_for_timeout(1500)
+            assert server_name() == 'Other Device', 'Replace anyway went through without the admin role'
+            assert len(messages) == 1 and 'admin' in messages[0].lower(), messages
+            # The question stays, and Cancel still settles it.
+            admin.get_by_test_id('replace-conflict-cancel').click()
+            expect(admin.get_by_test_id('setup-tournament-name')).to_have_value('Other Device')
+
             # Spectator (signed out, the public tournament).
             guest_context = browser.new_context()
             guest = guest_context.new_page()
             install_test_api(guest)
             guest.goto(base)
-            expect(guest.get_by_test_id('home-tournament').filter(has_text='File Cup')).to_be_visible()
+            expect(guest.get_by_test_id('home-tournament').filter(has_text='Other Device')).to_be_visible()
             expect(guest.get_by_test_id('library-load-file')).to_have_count(0)
             expect(guest.get_by_test_id('library-export')).to_have_count(0)
             guest.goto(base + f'/t/{tid}/overview')
