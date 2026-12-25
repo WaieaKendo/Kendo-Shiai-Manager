@@ -143,13 +143,13 @@ def main():
             for _ in range(9):
                 if not app.payload()['state']['courtActionHistory']['A']:
                     break
-                app.page.evaluate('()=>undo()')
+                app.page.evaluate('()=>KSMTest.app.undo()')
             state = app.payload()['state']
             assert state['courtRedoHistory']['A'] and not any(m['done'] or m['wp'] for m in bouts(state).values()), 'the score is not undone'
 
         app, base = device(4)
         undone(app)
-        app.page.evaluate('()=>redo()')
+        app.page.evaluate('()=>KSMTest.app.redo()')
         assert any(m['wp'] for m in bouts(app.payload()['state']).values()), 'Redo of an unchanged match does not work'
         app.page.close()
         for where in ('here', 'there'):
@@ -163,7 +163,7 @@ def main():
                 app.page.evaluate(APPLY, changed)
             before = app.payload()['state']
             assert before['courtRedoHistory']['A'], 'the Redo list is empty, so this test shows nothing'
-            app.page.evaluate("()=>{KSMTest.prepareCourt('A');redo()}")
+            app.page.evaluate("()=>{KSMTest.prepareCourt('A');KSMTest.app.redo()}")
             assert not any(m['done'] or m['wp'] or m['rp'] for m in bouts(app.payload()['state']).values()), f'{where}: Redo scored other players'
             assert REDO in app.toast(), f'{where}: the scorekeeper is not told: {app.toast()!r}'
             app.page.close()
