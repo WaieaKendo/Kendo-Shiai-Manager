@@ -8,7 +8,7 @@
 import { isCourt, type CourtId } from './courts.ts';
 import { buildPools, buildPoolMatches, assignPoolPlayerSlots } from './pools.ts';
 import type { BuiltPool, PoolEntrant, PoolMatch, SlottedPlayer } from './pools.ts';
-import { championshipTemplateForTotal, championshipCourtFor, buildChampionshipTemplateMatches } from './championship.ts';
+import { championshipTemplateForPools, championshipTemplateForTotal, championshipCourtFor, buildChampionshipTemplateMatches } from './championship.ts';
 import type { ChampNode, ChampionshipMatch } from './championship.ts';
 import { placeIndividualsForSingleElim, buildIndividualSingleElimMatches, hasWinnerSlots } from './single-elim.ts';
 import type { SingleElimMatch, SingleElimNode, SingleElimTemplateNode } from './single-elim.ts';
@@ -139,8 +139,9 @@ export function generateDivision(input: GenerationInput): DivisionPlan | null {
     pool.court = idx < aCount ? 'A' : 'B';
     return pool.court;
   });
-  // A No Show with a Draw still counts for the championship's size, as one marked after the draw does.
-  const brackets = championshipTemplateForTotal(paper ? paper.total : comps.length);
+  // The championship is the one for these pools (#317): kept pools can be more or fewer than a new draw would have.
+  // A No Show with a Draw still counts for its size, as one marked after the draw does.
+  const brackets = paper ? championshipTemplateForTotal(paper.total) : championshipTemplateForPools(pools.map(p => p.players.length));
   let championshipNodes: ChampNode<string>[] | null = null, champMatches: ChampionshipMatch<string>[] = [];
   if ((brackets || []).length) {
     const built = buildChampionshipTemplateMatches(div, brackets, (round, slot, total) => championshipCourtFor(mode, round, slot, total), brackets.length);

@@ -224,6 +224,14 @@ Two ways to match a paper draw: **Edit Bracket** (Registration → Pools) swaps 
 - Registration shows an editable Draw column, and Export CSV writes it, once any player has one.
 - **Regenerate Single Division:** Draw again uses the Draw column; an update that keeps the pools or the bracket does not read it.
 
+## Keeping the pools when people change (#213, #317)
+
+Regenerate Single Division can keep the pools when people were added or removed. The championship is then the one made for
+that **number of pools**, not for the number of people: four pools of 3 use the four-pool bracket, though 12 new people
+would be drawn into three pools. Where three pools have more than one bracket (9, 10, or 11 and 12 people), the nearest
+one the pools can fill is used. One pool has no championship, whatever its size: its standings give the places. A small
+pool is offered only when it can fill its places in the championship (a pool of one never can).
+
 ## Kachinuki (confirmed by the owners)
 
 - A team loses only when its last player loses. A draw eliminates only the other team's player while that team still has players; when both teams' players are exhausted by draws, a representative playoff decides.

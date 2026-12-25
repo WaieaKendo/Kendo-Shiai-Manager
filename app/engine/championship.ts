@@ -66,14 +66,47 @@ export function championshipTemplateForTotal(total: number): string[][] {
   return t ? t[2].map(p => [...p]) : [];
 }
 
+/** How many places of each pool (A first) a template uses: its highest seed of that pool. */
+const placesUsed = (pairs: Pairs): number[] => {
+  const used: number[] = [];
+  pairs.flat().forEach(seed => { const i = seed.charCodeAt(0) - 65; used[i] = Math.max(used[i] || 0, Number(seed.slice(1))); });
+  return used;
+};
+const TEMPLATE_PLACES = TEMPLATES.map(([lo, hi, pairs]) => ({ lo, hi, pairs, places: placesUsed(pairs) }));
+
+/**
+ * The templates made for this many pools, best first: those whose places the pools can fill, then the one for the
+ * nearest entrant total.
+ */
+function templatesForPools(sizes: readonly number[]): { pairs: Pairs; fits: boolean }[] {
+  const total = sizes.reduce((sum, n) => sum + n, 0);
+  return TEMPLATE_PLACES.filter(t => t.places.length === sizes.length)
+    // A pool of one has no bouts, so it never gets a winner.
+    .map(t => ({ pairs: t.pairs, fits: t.places.every((need, i) => sizes[i]! >= Math.max(2, need)), away: Math.max(t.lo - total, total - t.hi, 0) }))
+    .sort((a, b) => Number(b.fits) - Number(a.fits) || a.away - b.away);
+}
+
+/**
+ * First-round seed pairs for the pools as they are (#317). Pools kept through an added or removed person can be more or
+ * fewer than a new draw of that total would have, so the number of pools chooses the template, and the total only decides
+ * between the templates for the same number. None for one pool: its standings give the places.
+ */
+export function championshipTemplateForPools(sizes: readonly number[]): string[][] {
+  return (templatesForPools(sizes)[0]?.pairs || []).map(p => [...p]);
+}
+
+/** Whether every place the championship takes from these pools can be filled (always for one pool: it has no championship). */
+export function championshipFitsPools(sizes: readonly number[]): boolean {
+  return sizes.length < 2 || !!templatesForPools(sizes)[0]?.fits;
+}
+
 /**
  * The division's seed pairs. Once generated, the stored bracket stays authoritative
  * even if a no-show reduces the number of active pool competitors.
  */
 export function championshipLabels<L>(generated: unknown, brackets: L[] | null | undefined, pools: readonly StandingsPool[]): L[] | string[][] {
   if (generated && Array.isArray(brackets) && brackets.length) return brackets;
-  const total = pools.reduce((sum, p) => sum + (p.players ? p.players.length : 0), 0);
-  return championshipTemplateForTotal(total);
+  return championshipTemplateForPools(pools.map(p => (p.players ? p.players.length : 0)));
 }
 
 // ---- Rounds and courts -----------------------------------------------------------------

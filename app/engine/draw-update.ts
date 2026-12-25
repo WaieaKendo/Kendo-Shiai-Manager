@@ -2,7 +2,7 @@
 // Pure: it reads the pools as they are and the division's eligible people, and returns the choices
 // the director can pick from (each a full list of pools, or null for "Draw again"). Nothing is applied here.
 import { clubGroup, type PoolEntrant } from './pools.ts';
-import { championshipTemplateForTotal } from './championship.ts';
+import { championshipFitsPools, championshipTemplateForPools } from './championship.ts';
 import { chooseBestSeedSlot, protectedSeedQuadrant, singleElimBracketSize, singleElimCourtFor, singleElimSlotInfo } from './single-elim.ts';
 import type { SingleElimEntrant, SingleElimTemplateNode } from './single-elim.ts';
 import { teamBracketNodesForCount } from './teams.ts';
@@ -50,16 +50,16 @@ function bestPoolFor(pools: readonly UpdatePool[], who: PoolEntrant): UpdatePool
 }
 
 const seedRank = (c: PoolEntrant): number => parseInt(String(c.seed)) || 999;
-const total = (pools: readonly UpdatePool[]): number => pools.reduce((n, p) => n + p.players.length, 0);
+const sizes = (pools: readonly UpdatePool[]): number[] => pools.map(p => p.players.length);
 const names = (xs: readonly string[]): string => xs.join(', ');
 const people = (n: number): string => (n === 1 ? '1 person' : `${n} people`);
 
-/** A line about the championship when the entrant count moves its template. */
-function championshipLine(before: number, after: number): string | null {
-  const b = championshipTemplateForTotal(before).length, a = championshipTemplateForTotal(after).length;
+/** A line about the championship when the new pools change its size. */
+function championshipLine(before: readonly UpdatePool[], after: readonly UpdatePool[]): string | null {
+  const b = championshipTemplateForPools(sizes(before)).length, a = championshipTemplateForPools(sizes(after)).length;
   if (b === a) return null;
   if (!b) return 'A championship round is added.';
-  if (!a) return 'The championship round is removed (too few people).';
+  if (!a) return 'The championship round is removed (one pool is left, and its standings give the places).';
   return `The championship bracket changes (${b * 2} to ${a * 2} people in its first round).`;
 }
 
@@ -83,7 +83,7 @@ export function planDrawUpdate(current: readonly UpdatePool[], eligible: readonl
 
   // Everyone who stays keeps their pool (their registration row is refreshed: a new dojo or seed counts).
   const base = clonePools(current).map(p => ({ ...p, players: p.players.filter(x => byName.has(x.name)).map(x => byName.get(x.name)!) }));
-  const before = total(current), after = byName.size;
+  const after = byName.size;
   const options: DrawUpdateOption[] = [];
   // A pool is named by a token (its label before the pools are lettered again); finish() writes the final letter.
   const tok = (label: string): string => `\u0001${label}\u0002`;
@@ -100,7 +100,7 @@ export function planDrawUpdate(current: readonly UpdatePool[], eligible: readonl
     const kept = pools.filter(p => p.players.length);
     const letter = new Map(kept.map((p, i) => [p.label, String.fromCharCode(65 + i)]));
     const final = (line: string): string => line.replace(/\u0001(.*?)\u0002/g, (_m, l: string) => letter.get(l) ?? l);
-    const champ = championshipLine(before, after);
+    const champ = championshipLine(current, kept);
     options.push({ ...o, pools: relabel(kept), changes: [...common, ...changes, ...(champ ? [champ] : [])].map(final) });
   };
 
@@ -134,7 +134,8 @@ export function planDrawUpdate(current: readonly UpdatePool[], eligible: readonl
       finish(rest, [...mergeLines, `${dissolved.length === 1 ? 'The small pool is' : 'The small pools are'} merged into the others.`], { id: 'merge', label: 'Merge the small pool into the others', recommended: true });
     }
     const note = `Pool ${small.map(p => tok(p.label)).join(', ')} would have ${small.map(p => people(p.players.length)).join(' and ')}.`;
-    finish(grown, [...addLines, note], { id: 'keep-small', label: 'Keep it as a small pool', ...(rest.length ? {} : { recommended: true }) });
+    // Not offered when the championship could never be filled from it: a pool of one, or a third place asked of a pool of two (#317).
+    if (championshipFitsPools(sizes(grown.filter(p => p.players.length)))) finish(grown, [...addLines, note], { id: 'keep-small', label: 'Keep it as a small pool', ...(rest.length ? {} : { recommended: true }) });
   }
   options.push(redraw);
   return { changed: true, added, removed, options };
