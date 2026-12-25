@@ -36,6 +36,8 @@ DUMP = '--dump' in sys.argv
 # courts to the first ready division.
 # The steps with a grand champion were recorded again with #210: its bracket is drawn before its sources finish, each place
 # keeps `winnerOf`, and a reopened source empties its place (it cleared the draw).
+# Court A's position in the first conflict, and in the two steps after it, was recorded again with #302: the merged copy has its
+# first match open again, and the court stays on the match it went on to (it jumped back).
 EXPECTED_FILE = Path(__file__).parent / 'store/fixtures/bracket-nodes-snapshots-before.json'
 checks = 0
 

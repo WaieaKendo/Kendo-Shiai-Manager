@@ -119,6 +119,6 @@ export { mergeCompetitorRows } from './competitor-merge.ts';
 export {
   matchCourtKey, matchCourtKeyForNode, tiebreakSeriesKey, movedCourt, divisionMovedTo, applyMatchCourts, splitByMoves, bracketNodeCourt,
   tiebreakMarkerKey, tiebreakMarkerPool, tiebreakPoolOf, movedCourtFor, openNodes, restOfDivisionKeys, sanitizedMatchCourts, matchStarted, mergeMatchCourts,
-  keepOpenMatch, keepsOpenMatches, matchesAfter,
+  keepOpenMatch, matchesAfter,
 } from './match-courts.ts';
 export type { MatchCourt, MatchCourts, BracketKind } from './match-courts.ts';

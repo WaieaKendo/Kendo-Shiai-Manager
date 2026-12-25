@@ -250,7 +250,7 @@ function teamUpcomingSide(state: State, m: Match, side: 'white' | 'red'): string
 function upcomingMatches(state: State, view: DivisionView, court: Court, current: Match, teamMode: boolean): UpcomingMatch[] {
   const all = view.sort(current.division);
   const idx = matchIndexIn(all, current); // by sync identity, not Match Object identity (#15, before 13c)
-  const candidates = matchesAfter(state.matchCourts, current.division, all, idx, state.singleElimComps, state.pools).filter(x => !x.done && matchBelongsToCourt(state, x, court));
+  const candidates = matchesAfter(all, idx).filter(x => !x.done && matchBelongsToCourt(state, x, court));
   if (!teamMode) {
     return candidates.slice(0, 2).map(m => ({ white: individualSideLabel(state, m, 'white'), red: individualSideLabel(state, m, 'red'), label: '' }));
   }
@@ -279,7 +279,7 @@ export function selectCourtMatch(state: State | null | undefined, court: Court):
   if (!cs || !cs.division || !stored || notPlayable(stored)) {
     const next = findNextForCourt(state, view, court, cs?.division || state.courtActiveDivision?.[court] || null);
     cs = next;
-    // As courtCurrentMatch(): between two bouts of a team pairing, not on to a match moved here.
+    // As courtCurrentMatch(): between two bouts of a team pairing, not on to an earlier one (#302).
     if (stored) cs = { ...next, index: keepOpenMatch({ ...state, allMatches: { [next.division]: view.list(next.division) } }, next.division, court, next.index, [stored]) };
   }
   const division = cs.division || '';

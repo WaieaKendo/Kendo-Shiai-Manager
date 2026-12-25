@@ -1,5 +1,5 @@
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectCompetitors,selectCourtActiveDivision,selectCourtState,selectCurrentDivision,selectCurrentIndex,selectMatchCourts,selectSingleElimComps,selectPools,selectScore,selectTeamBracketNodes,selectTeams} from '../selectors.ts';
+import {selectAllMatches,selectCompetitors,selectCourtActiveDivision,selectCourtState,selectCurrentDivision,selectCurrentIndex,selectScore,selectTeamBracketNodes,selectTeams} from '../selectors.ts';
 import {findNextForCourt,isCourtScorekeeper,isTeamMatch,ksmKeepOpenMatch,ksmPointerMatch,setCourtPointer,sortTeamMatches} from './court-match-order.ts';
 import {eliminationFinalDone,matchBelongsToCourt} from '../engine/engine-generation.ts';
 import {teamBracketPlaces} from '../engine/engine-pools.ts';
@@ -28,7 +28,7 @@ export function courtCurrentMatch(court){
   if(!cs || !cs.division || !at || at.done || KSMEngine.waitsForPlayers(at)){
     const open=ksmPointerMatch(court);
     cs=findNextForCourt(court,cs?.division||selectCourtActiveDivision(getState())?.[court]||null,cs?.index||0);
-    if(open)cs=ksmKeepOpenMatch(court,cs,open);// between two bouts of a team pairing: not on to a moved match (#13)
+    if(open)cs=ksmKeepOpenMatch(court,cs,open);// between two bouts of a team pairing: not on to an earlier one (#302)
     // Saved as the court's pointer only on that court's scorekeeper; Live Scores, the TV and the director's
     // dashboard on any other device use it for this render only (isCourtScorekeeper(), docs/STORE.md 1.2).
     if(isCourtScorekeeper(court))setCourtPointer(court,cs);
@@ -36,7 +36,7 @@ export function courtCurrentMatch(court){
   let arr=selectAllMatches(getState())[cs.division]||[];if(arr.some(isTeamMatch))arr=sortTeamMatches(cs.division);
   let m=arr[cs.index];
   if(!m || m.done || KSMEngine.waitsForPlayers(m) || !matchBelongsToCourt(m,court))return null;
-  let next=KSMEngine.matchesAfter(selectMatchCourts(getState()),cs.division,arr,cs.index,selectSingleElimComps(getState()),selectPools(getState())).find(x=>!x.done && matchBelongsToCourt(x,court));
+  let next=KSMEngine.matchesAfter(arr,cs.index).find(x=>!x.done && matchBelongsToCourt(x,court));
   return {division:cs.division,match:m,next};
 }
 // Whether `m` is the match this device is scoring (the one at state.current in the current division). By position and

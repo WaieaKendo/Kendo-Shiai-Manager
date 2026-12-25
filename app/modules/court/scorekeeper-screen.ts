@@ -1,5 +1,5 @@
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectMatchCourts,selectMatches,selectPools,selectSingleElimComps} from '../selectors.ts';
+import {selectAllMatches,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectMatches} from '../selectors.ts';
 import {applyCourtState,findNextForCourt,individualMatchReady,ksmKeepOpenMatch,ksmPointerMatch} from './court-match-order.ts';
 import {fusen,matchRequiresWinner,updateUndoButton} from './court-scoring-and-history.ts';
 import {closeLineupDialog} from './team-lineup.ts';
@@ -49,14 +49,13 @@ export function ensureScorableCurrentMatch(){
   const active=arr[selectCurrentIndex(getState())];
   // state.matches is allMatches[currentDivision] (derived, #15 PR 7), so it is already `arr`.
   if(individualMatchReady(active)&&matchBelongsToCourt(active,court))return active;
-  const next=findNextForCourt(court,div,0);
+  const pointer=ksmPointerMatch(court),next=findNextForCourt(court,div,0);
   if(next.division!==div){// a grand champion that waits: the court goes on to its next ready match (#210)
     applyCourtState(court,next,true);rememberLocalCourtDivision(court,next.division);ksmSignalCourtHeader({currentDivision:next.division});
     return selectMatches(getState())[selectCurrentIndex(getState())]||null;
   }
-  // Not off its open match for a moved one (#13), or for one of a draw with "Winner of" places that became ready meanwhile (#210).
-  const keeps=selectMatchCourts(getState())||[...(selectSingleElimComps(getState())?.[div]||[]),...(selectPools(getState())?.[div]||[]).flatMap(p=>p.players||[])].some(c=>c?.winnerOf);
-  if(next.index<arr.length){applyCourtState(court,keeps?ksmKeepOpenMatch(court,next,ksmPointerMatch(court),active):next,true);return selectMatches(getState())[selectCurrentIndex(getState())]||null;}
+  // Not off its open match for an earlier one (#302).
+  if(next.index<arr.length){applyCourtState(court,ksmKeepOpenMatch(court,next,pointer,active),true);return selectMatches(getState())[selectCurrentIndex(getState())]||null;}
   return null;
 }
 

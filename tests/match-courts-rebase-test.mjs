@@ -706,5 +706,50 @@ for (const k of KINDS) run(`41 ${k.kind}: a draw started here keeps its row's co
     `41 ${k.kind}: the started draw left its court (${r.grandChampions[0].court}, ${r.divisionCourts[GC]}, ${json(r.allMatches[GC].map(x => x.court))})`);
 });
 
+// #302: Court A has SF2 open and the other device makes SF1 ready again (a reopen). No match is moved. The court stays on
+// SF2 through the save conflict, with and without a point on it.
+for (const [what, wp] of [['with a point', ['M']], ['without a point', []]]) {
+  run(`#302 ${what}`, () => {
+    const won = m => { m.wp = ['M', 'K']; m.done = true; };
+    const base = changed(tournament(), s => { won(s.allMatches.Open[0]); s.courtState.A.index = 1; });
+    const local = wp.length ? playSF2({ wp, scoredBy: claimOf('desk') }, clone(base)) : clone(base);
+    const server = changed(base, s => { s.allMatches.Open[0].wp = []; s.allMatches.Open[0].done = false; });
+    const r = rebase(local, server, base);
+    check(r.courtState.A.division === 'Open' && r.courtState.A.index === 1, `#302 ${what}: Court A stays on SF2 (${json(r.courtState.A)})`);
+    check(json(r.allMatches.Open[1].wp) === json(wp) && json(r.allMatches.Open[0].wp) === '[]', `#302 ${what}: the point stays on SF2 (${json(r.allMatches.Open.map(m => m.wp))})`);
+  });
+}
+
+run('#302 Court A is on SF3 before it hears of the reopen', () => {
+  const base = changed(tournament(), s => { s.allMatches.Open[0].done = true; s.courtState.A.index = 1; });
+  const local = changed(base, s => { s.allMatches.Open[1].wp = ['M', 'K']; s.allMatches.Open[1].done = true; s.courtState.A.index = 2; });
+  const server = changed(base, s => { s.allMatches.Open[0].done = false; });
+  const r = rebase(local, server, base);
+  check(r.courtState.A.index === 2, `#302: Court A stays on the SF3 it has open (${json(r.courtState.A)})`);
+});
+
+run('#302 guard: the open match was finished on the other device', () => {
+  const base = changed(tournament(), s => { s.allMatches.Open[0].done = true; s.courtState.A.index = 1; });
+  const server = changed(base, s => { s.allMatches.Open[0].done = false; Object.assign(s.allMatches.Open[1], { wp: ['M', 'K'], done: true }); });
+  const r = rebase(clone(base), server, base);
+  check(r.courtState.A.index === 0, `#302 guard: the court goes on (${json(r.courtState.A)})`);
+});
+
+// A division drawn again starts at its first match, also when that draw meets a save conflict: the ids are the old ones, and
+// here even the players of SF2 (Court A's open match) are.
+for (const [what, names] of [['other players on SF2', ['o3', 'o5', 'o1', 'o6', 'o2', 'o4']], ['the same players on SF2', ['o1', 'o5', 'o3', 'o4', 'o2', 'o6']]]) {
+  const base = changed(tournament(), s => { s.courtState.A.index = 1; });
+  const again = changed(base, s => { redrawn('Open', names, 'A')(s); s.courtState.A.index = 0; });
+  run(`#302 drawn again here, ${what}`, () => {
+    const r = rebase(again, changed(base, s => { s.allMatches.Kids[0].rp = ['K']; }), base);
+    check(r.allMatches.Open[0].white === names[0] && json(r.allMatches.Kids[0].rp) === '["K"]', `#302 drawn again here, ${what}: the new draw, and the other device's point`);
+    check(json(r.courtState.A) === '{"division":"Open","index":0}', `#302 drawn again here, ${what}: Court A starts at the first match (${json(r.courtState.A)})`);
+  });
+  run(`#302 drawn again there, ${what}`, () => {
+    const r = rebase(clone(base), again, base);
+    check(json(r.courtState.A) === '{"division":"Open","index":0}', `#302 drawn again there, ${what}: Court A starts at the first match (${json(r.courtState.A)})`);
+  });
+}
+
 if (failed) process.exit(1);
 console.log(`PASS matches moved to the other court through save conflicts: ${count} checks`);
