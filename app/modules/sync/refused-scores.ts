@@ -15,10 +15,10 @@ import * as KSMEngine from '../../engine/index.ts';
 /**
  * A match with scores of this device the server copy does not have. `here`: the match on this device; `live`: false
  * when all of them were undone here again (only a Redo is left); `wasDone` / `wasWinner`: its result before the first of them.
- * `bring`: the server copy has nothing on it, so its result comes along as it is here, also when its actions are gone from the
- * Undo list (it keeps the last 100). `gone`: no action left, and another device has scored it.
+ * `bring`: the server copy has nothing on it, so its result comes along as it is here when the replay lacks it (`lacks`): its
+ * actions are gone from the Undo list, which keeps the last 100. `gone`: no action left, and another device has scored it.
  */
-type PendingScore={div:string;id:string;here:any;live:boolean;wasDone?:boolean;wasWinner?:string;bring?:boolean;gone?:boolean};
+type PendingScore={div:string;id:string;here:any;live:boolean;wasDone?:boolean;wasWinner?:string;bring?:boolean;lacks?:boolean;gone?:boolean};
 /** Why it is not kept: another device scores the match, finished it with another result, other players are in it now, or it feeds a match (`later`) started there. */
 type RefusedScore=PendingScore&{why:'held'|'finished'|'changed'|'started';later?:any};
 /** By division and match (ksmScoreKey()). */
@@ -80,9 +80,16 @@ function ksmAgedScores(localState,serverState,baseState):PendingScore[]{
     return [there&&(KSMEngine.matchStarted(there)||claimHeldByOther(there))?{...b,gone:true}:{...b,bring:true}];
   }));
 }
-/** Puts the results marked `bring` on the merged copy, before the replay. A match made here (not one that is gone there) goes after the one it follows here. */
+/** Marks the results marked `bring` that the replay did not make whole, with their players; true when there are new ones, so the replay starts over with them. */
+export function ksmReplayLacks(rebasedState,pending:PendingScore[],refused:RefusedScores):boolean{
+  const of=m=>JSON.stringify([!!m.done,m.wp||[],m.rp||[],m.wt||0,m.rt||0]);
+  const late=pending.filter(b=>{const m=ksmMatchIn(rebasedState,b);return b.bring&&!b.lacks&&!refused.has(ksmScoreKey(b))&&(!m||of(m)!==of(b.here)||['white','red'].some(side=>!m[side]&&b.here[side]))});
+  late.forEach(b=>{b.lacks=true});
+  return late.length>0;
+}
+/** Puts the results marked `lacks` on the merged copy, before the replay. A match made here (not one that is gone there) goes after the one it follows here. */
 export function ksmBringAgedScores(rebasedState,localState,baseState,pending:PendingScore[],refused:RefusedScores){
-  pending.filter(b=>b.bring&&!refused.has(ksmScoreKey(b))).forEach(b=>{
+  pending.filter(b=>b.lacks&&!refused.has(ksmScoreKey(b))).forEach(b=>{
     const {div,here}=b,list=rebasedState.allMatches?.[div];if(!list)return;
     const m=ksmMatchIn(rebasedState,b),was=ksmMatchIn(baseState,b),result={};
     if(m){
@@ -177,7 +184,7 @@ export function ksmSettleBrackets(rebasedState,serverState,pending:PendingScore[
     const set={...(m.white?{}:{white:b.here.white,wdojo:b.here.wdojo}),...(m.red?{}:{red:b.here.red,rdojo:b.here.rdojo})};
     ksmUpdateMatches(b.div,[{index:rebasedState.allMatches[b.div].indexOf(m),set}] as MatchUpdate[],rebasedState);
   });
-  new Set([...pending.filter(b=>b.live&&(b.bring||KSMEngine.isBracketBout(b.here))),...refused.values()].map(b=>b.div)).forEach(div=>{
+  new Set([...pending.filter(b=>b.live&&(b.lacks||KSMEngine.isBracketBout(b.here))),...refused.values()].map(b=>b.div)).forEach(div=>{
     const copy=ksmBracketCopy(rebasedState,div);
     if(copy.singleElimNodes?.length&&copy.singleElimComps?.length)ksmPutPlaces(rebasedState,div,[]);
     if(copy.championshipNodes?.length)ksmUpdateMatches(div,KSMEngine.championshipSides(div,copy) as MatchUpdate[],rebasedState);

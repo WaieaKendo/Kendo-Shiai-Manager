@@ -15,7 +15,7 @@ import {writeCloudDiagnosticsState} from './cloud-diagnostics.ts';
 import {applyRemoteCloudRecord,isTvSession,ksmCloudSaveInFlight,ksmCloudSavePending,ksmCloudTimer,ksmConfirmedMutationVersion,ksmLocalMutationVersion,ksmSaveTimer,setKsmLocalMutationVersion,showKsmToast} from './cloud-realtime-save-and-load.ts';
 import {cloudSession,persistCloudSession,readOutbox,updateSaveStatus} from './cloud-session-and-autosave.ts';
 import {ksmLocalTvChange} from './local-tv.ts';
-import {ksmBringAgedScores,ksmForgetRefusedScores,ksmPendingScores,ksmRefusedByServer,ksmRefusedScoreTexts,ksmScoreKey,ksmScoresRefused,ksmSettleBrackets,ksmStrayScores,ksmUpsets} from './refused-scores.ts';
+import {ksmBringAgedScores,ksmForgetRefusedScores,ksmPendingScores,ksmRefusedByServer,ksmRefusedScoreTexts,ksmReplayLacks,ksmScoreKey,ksmScoresRefused,ksmSettleBrackets,ksmStrayScores,ksmUpsets} from './refused-scores.ts';
 import type {RefusedScores} from './refused-scores.ts';
 import {ksmOtherRebaseCourts,ksmOwnHistoryEntry} from './two-tabs.ts';
 import {replaceable} from '../replaceable.ts';
@@ -891,6 +891,7 @@ export function rebaseLocalPayloadOnRecord(localPayload?,serverRecord?,originalB
     carried=ksmCarryFilledPlaces(rebased.state,localState);
     ksmBringAgedScores(rebased.state,localState,basePayload?.state,pending,refused);
     lineups=courts.map(({court:c,actions,undoLog})=>({court:c,...replayPendingCourtHistory(actions,undoLog,localState,rebased.state,serverState,c,redrawn,refused,dropped)}));
+    if(ksmReplayLacks(rebased.state,pending,refused))continue;
     let stray=ksmStrayScores(rebased.state,serverState,localState,pending,refused);
     if(!stray.length)stray=ksmUpsets(rebased.state,serverState,localState,basePayload?.state,pending,refused);
     if(!stray.length)break;
