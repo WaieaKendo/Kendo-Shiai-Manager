@@ -12,7 +12,7 @@ const worker=fs.readFileSync(new URL('../src-worker.js',import.meta.url),'utf8')
 let failed=false;
 function check(ok,name){console.log(`${ok?'PASS':'FAIL'} ${name}`);if(!ok)failed=true}
 
-check(html.includes('localCourtDivisionChosen(state, action')||/ksmLocalCourtDivision=Object\.freeze\(\{get A\(\)\{return getState\(\)\.device\.localCourtDivision\.A\}/.test(html),'device-local division preference exists (the store\'s device.localCourtDivision)');
+check(html.includes('localCourtDivisionChosen(state, action')||/ksmLocalCourtDivision=Object\.freeze\(.{0,160}getState\(\)\.device\.localCourtDivision\[c\]/.test(html),'device-local division preference exists (the store\'s device.localCourtDivision)');
 check(html.includes('if(selectCurrentCourt(getState()))rememberLocalCourtDivision(selectCurrentCourt(getState()),div);'),'manual division selection becomes local court preference');
 check(html.includes("preserveOwnedCourtRuntimeState(rebased.state,localState,court,basePayload?.state);"),'concurrent rebase preserves owner court navigation');
 check(html.includes("preserveLocalDivision:preserveLocalDivisionForRemoteSync(),source:'live sync'"),'live remote snapshots preserve local scorekeeper division');
