@@ -122,7 +122,7 @@ export function applySetupSnapshot(data:any){
   // Old tournaments and unrecognized values retain the original audience orientation.
   data={...data,court1TvRedSide:data.court1TvRedSide==='left'?'left':'right',court2TvRedSide:data.court2TvRedSide==='left'?'left':'right'};
   // #119: a file or tournament from before the third court has none (not the one of the tournament open before it).
-  data={...data,centerCourt:data.centerCourt==='Enabled'?'Enabled':'Disabled',court3Name:data.court3Name??'',court3Refs:data.court3Refs??'',court3RedSide:data.court3RedSide==='left'?'left':'right',court3TvRedSide:data.court3TvRedSide==='left'?'left':'right'};
+  data={...data,centerCourt:data.centerCourt==='Enabled'?'Enabled':'Disabled',centerCourtFinals:data.centerCourtFinals==='Enabled'?'Enabled':'Disabled',court3Name:data.court3Name??'',court3Refs:data.court3Refs??'',court3RedSide:data.court3RedSide==='left'?'left':'right',court3TvRedSide:data.court3TvRedSide==='left'?'left':'right'};
   // One action for the whole Setup (a field the data does not name keeps its value, as its input did), then the inputs.
   dispatch(tournamentSlice.actions.settingsLoaded(KSMEngine.normalizeSetup(data),settingsMeta()));
   renderSetupInputs();

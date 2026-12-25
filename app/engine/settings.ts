@@ -52,7 +52,7 @@ export const SETUP_KEYS = [
   'teamAwardMode', 'exhibitionEnabled', 'court1Refs', 'court2Refs', 'court1RedSide', 'court2RedSide', 'timeRegular',
   'timeQuarterfinal', 'timeSemifinal', 'timeFinal', 'timeTeam', 'timeEncho', 'court1TimerSound', 'court2TimerSound',
   'court1TimerEnabled', 'court2TimerEnabled', 'court1TvRedSide', 'court2TvRedSide',
-  'centerCourt', 'court3Name', 'court3Refs', 'court3RedSide', 'court3TvRedSide', 'court3TimerSound', 'court3TimerEnabled',
+  'centerCourt', 'centerCourtFinals', 'court3Name', 'court3Refs', 'court3RedSide', 'court3TvRedSide', 'court3TimerSound', 'court3TimerEnabled',
 ] as const;
 
 export type SetupKey = typeof SETUP_KEYS[number];
@@ -72,7 +72,7 @@ export const SETUP_SELECT_OPTIONS: Readonly<Partial<Record<SetupKey, readonly st
   court1RedSide: SIDES, court2RedSide: SIDES, court1TvRedSide: SIDES, court2TvRedSide: SIDES,
   court1TimerSound: ['whistle01', 'whistle02'], court2TimerSound: ['whistle01', 'whistle02'],
   court1TimerEnabled: ['On', 'Off'], court2TimerEnabled: ['On', 'Off'],
-  centerCourt: ['Disabled', 'Enabled'], court3RedSide: SIDES, court3TvRedSide: SIDES,
+  centerCourt: ['Disabled', 'Enabled'], centerCourtFinals: ['Disabled', 'Enabled'], court3RedSide: SIDES, court3TvRedSide: SIDES,
   court3TimerSound: ['whistle01', 'whistle02'], court3TimerEnabled: ['On', 'Off'],
 };
 

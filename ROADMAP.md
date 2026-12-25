@@ -14,9 +14,8 @@ Release 4.1.0 before the spring tournament.
 ## Next, in order
 
 1. #91 Rename the production Worker. Needs a backup first.
-2. #119 Center court for finals. Needs #13.
-3. #218 Bracket tree view (one layout shared with #217 and #63)
-4. #184 Replay a real tournament day
+2. #218 Bracket tree view (one layout shared with #217 and #63)
+3. #184 Replay a real tournament day
 
 ## 4.1.0, not yet ordered
 
@@ -33,6 +32,7 @@ Release 4.1.0 before the spring tournament.
 
 ## Done
 
+- [x] #119 An optional third court, and all Finals on it
 - [x] #304 No score lost after a reconnect when a grand champion player withdrew, and #307 no finished Final with an empty side or a blank Grand Champion
 - [x] #305 No score stays on players it was not scored for (also #316)
 - [x] #302 A court stays on its open match when an earlier one becomes ready

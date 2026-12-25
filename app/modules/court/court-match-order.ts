@@ -71,16 +71,17 @@ export function individualMatchesInOrder(div?,arr?){
 export function sortIndividualDivisionMatches(div?,arr?){
   ksmSetDivisionMatches(div,individualMatchesInOrder(div,arr));return selectAllMatches(getState())[div];
 }
+const ksmGuestOnCourt=(div:string,court:string)=>KSMEngine.guestOnCenterCourt({divisionCourts:selectDivisionCourts(getState())},div,court);
 /**
  * #210: Court `court`, on division `div`, goes on to another division's ready match by itself: `div` is a grand champion
- * that waits for its divisions, none of its matches on this court can start, and none is in use (points, a hansoku, a
+ * that waits for its divisions, or only has moved matches on the third court (#119), none of its matches on this court can start, and none is in use (points, a hansoku, a
  * device's claim; on this court's device also the points on the pad). A clock that was started does not hold it: the match
  * lost a player and is off the screen. Every device finds the same from the tournament, so the TV, the overlay and the
  * Overview go with the court.
  */
 export function ksmGrandChampionLeavesCourt(div:string,court:string):boolean{
   const st=getState(),list=selectAllMatches(st)?.[div]||[],here=(m:Match)=>matchBelongsToCourt(m,court);
-  if(!KSMEngine.drawLeavesCourtFree(ksmDrawPlaces(div),list,here))return false;
+  if(!KSMEngine.drawLeavesCourtFree(ksmDrawPlaces(div),list,here,ksmGuestOnCourt(div,court)))return false;
   if(selectCurrentCourt(st)!==court)return true;
   return !(selectCurrentDivision(st)===div&&ksmPadHasPoints());
 }
@@ -105,7 +106,7 @@ export function findNextForCourt(court?,preferredDiv=null,startIndex=0){
   if(preferredDiv)return firstForDivision(preferredDiv);
   // Only a grand champion that waits for its divisions is left here (#210): the court is on it, with no match open yet.
   const left=divs.filter(d=>selectAllMatches(getState())[d].some(m=>!m.done&&matchBelongsToCourt(m,court)));
-  if(left.length&&left.every(d=>KSMEngine.hasWinnerSlots(ksmDrawPlaces(d))))return firstForDivision(left[0]);
+  if(left.length&&left.every(d=>ksmGuestOnCourt(d,court)||KSMEngine.hasWinnerSlots(ksmDrawPlaces(d))))return firstForDivision(left[0]);
   return {division:selectCurrentDivision(getState()),index:(selectAllMatches(getState())[selectCurrentDivision(getState())]||[]).length};
 }
 /**

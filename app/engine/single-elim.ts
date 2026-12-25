@@ -215,11 +215,12 @@ export const hasWinnerSlots = (comps: readonly (SingleElimEntrant | null | undef
 
 /**
  * #210: a court on this draw has nothing to do there, so it goes on to another division's match: the draw waits for a
- * division, none of the court's matches (`here`) can start, and none is in work (matchInWork()). Never an ordinary bracket.
+ * division, none of the court's matches (`here`) can start, and none is in work (matchInWork()). Never an ordinary bracket,
+ * but for a `guest` (#119, guestOnCenterCourt()).
  */
-export function drawLeavesCourtFree<M extends object>(comps: Parameters<typeof hasWinnerSlots>[0], matches: readonly M[], here: (m: M) => boolean): boolean {
+export function drawLeavesCourtFree<M extends object>(comps: Parameters<typeof hasWinnerSlots>[0], matches: readonly M[], here: (m: M) => boolean, guest = false): boolean {
   const open = matches.filter(m => !(m as HelperMatch).done);
-  return open.length > 0 && hasWinnerSlots(comps) && !open.some(m => here(m) && (individualMatchReady(m) || matchInWork(m)));
+  return open.length > 0 && (guest || hasWinnerSlots(comps)) && !open.some(m => here(m) && (individualMatchReady(m) || matchInWork(m)));
 }
 
 type PlacedMatch = SingleElimMatchLike & NonNullable<GrandChampionStructure['matches']>[number];

@@ -35,7 +35,7 @@ function pageDefault(id) {
   return attr(attrs, 'value') ?? '';
 }
 
-const THIRD_COURT = ['centerCourt', 'court3Name', 'court3Refs', 'court3RedSide', 'court3TvRedSide', 'court3TimerSound', 'court3TimerEnabled'];
+const THIRD_COURT = ['centerCourt', 'centerCourtFinals', 'court3Name', 'court3Refs', 'court3RedSide', 'court3TvRedSide', 'court3TimerSound', 'court3TimerEnabled'];
 
 test('the Setup fields: the snapshot order, the page\'s defaults and select options', () => {
   assert.deepEqual(Object.keys(initialSettings), [...SETUP_KEYS], 'the slice\'s keys in the order of payload.setup');

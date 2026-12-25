@@ -7,6 +7,7 @@ import {renderAll} from '../court/court-context-and-pool-editing.ts';
 import {ksmResolveCourts} from '../court/court-pointers-store.ts';
 import {findNextForCourt,individualMatchReady,initCourtStates,isCourtScorekeeper,ksmKeepOpenMatch,ksmOpenMatches,ksmPointerMatch,isTeamMatch,renderDivisions,sortIndividualDivisionMatches,setCourtPointer,sortTeamMatches} from '../court/court-match-order.ts';
 import {loadScoreFromMatch} from '../court/court-scoring-and-history.ts';
+import {ksmPlaceFinals} from '../court/center-finals.ts';
 import {ksmClearMatchCourts,ksmPutMatchCourts} from '../court/match-courts-store.ts';
 import {ksmDeleteDivisionMatches,ksmSetAllMatches,ksmSetDivisionMatches,ksmUpdateMatches} from '../court/match-writes.ts';
 import {renderScore} from '../court/scorekeeper-screen.ts';
@@ -60,7 +61,7 @@ export function generateDivisionState(div:string,how:{type?:import('./structure-
     // A team round robin's pools are its team pools (one list; KSMEngine.generateDivision()).
     draw({teamElimTeams:plan.teamElimTeams,...(draft.teamBracketNodes?{teamBracketNodes:draft.teamBracketNodes}:{}),pools:plan.pools,teamPools:plan.teamPools});
     // The legacy team division's court is the Setup's team court too (#15 PR 8b).
-    ksmSetDivisionCourt(div,plan.divisionCourt);return true;// the legacy team division's is the Setup's team court (ksmSetTeamCourt())
+    ksmSetDivisionCourt(div,plan.divisionCourt);ksmPlaceFinals(div);return true;// the legacy team division's is the Setup's team court (ksmSetTeamCourt())
   }
   if(plan.kind==='exhibition'){
     ksmSetDivisionMatches(div,(plan.matches as Match[]));draw({pools:plan.pools},plan.generated);ksmSetDivisionCourt(div,plan.divisionCourt);return plan.generated;
@@ -75,6 +76,7 @@ export function generateDivisionState(div:string,how:{type?:import('./structure-
     draw({...(plan.championshipNodes?{championshipNodes:plan.championshipNodes}:{}),pools:plan.pools,brackets:plan.brackets});
     syncChampionshipTemplate(div);// reads the pools' seeds and the template from the store
   }
+  ksmPlaceFinals(div);
   if(keepMoves)ksmUpdateMatches(div,KSMEngine.applyMatchCourts(selectMatchCourts(getState()),div,selectAllMatches(getState())?.[div]));
   return true;
 })}

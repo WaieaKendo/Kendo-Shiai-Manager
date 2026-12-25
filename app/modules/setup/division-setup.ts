@@ -7,6 +7,7 @@ import {findNextForCourt,individualMatchReady,isTeamMatch,ksmKeepOpenMatch,ksmPo
 import {ksmDivisionReadyOnCourt} from '../react-bridges/court.ts';
 import {ksmResolveCourts} from '../court/court-pointers-store.ts';
 import {ksmClearMatchCourts} from '../court/match-courts-store.ts';
+import {ksmHeldOnCenterCourt,ksmPlaceFinals,ksmSendFinals} from '../court/center-finals.ts';
 import {ksmUpdateMatches} from '../court/match-writes.ts';
 import {matchBelongsToCourt} from '../engine/engine-generation.ts';
 import {championshipCourtFor,divisionCourtMode,poolCourtFor} from '../engine/engine-pools.ts';
@@ -62,6 +63,7 @@ export function ksmReassignDivisionCourt(d?,moved=true){
     updates.push({index,set:{court:KSMEngine.movedCourtFor(moves,d,m)||court}});
   });
   ksmUpdateMatches(d,updates);
+  if(moved)ksmPlaceFinals(d);
   // A court on this division goes to its first ready bout (one court/pointersResolved, #15 PR 13a).
   ksmResolveCourts(KSMEngine.COURTS.filter(c=>selectCourtState(getState())?.[c]?.division===d),c=>{const open=ksmPointerMatch(c);return ksmKeepOpenMatch(c,findNextForCourt(c,null,0),open)});
   // A court with nothing of its own to play picks the division up, when the court setting really changed.
@@ -79,15 +81,23 @@ export function ksmSyncThirdCourtOptions(){
   const s=getState().tournament.settings,on=KSMEngine.activeCourts(s).length>2;
   document.querySelectorAll<HTMLOptionElement>('option[data-third-court]').forEach(o=>{o.hidden=o.disabled=!on;o.textContent=KSMEngine.courtName(KSMEngine.CENTER_COURT,s);const list=o.parentElement as HTMLSelectElement;if(!on&&o.selected&&list.id==='customDivCourt')list.selectedIndex=0});
 }
-/** Setup's third court switched on or off, or renamed. */
+/** Setup's third court switched on or off. Off: its Finals go home first; anything else on it keeps it on, with nothing changed. */
 export function ksmSaveCenterCourt(){
-  const on=ksmSetting('centerCourt')==='Enabled',left=on?null:KSMEngine.courtStillUsedBy(state,KSMEngine.CENTER_COURT);
-  if(left){
+  const c=KSMEngine.CENTER_COURT;
+  if(ksmSetting('centerCourt')!=='Enabled'){
+    const finals=ksmSetting('centerCourtFinals');
     ksmSetSetting('centerCourt','Enabled');
-    showKsmToast(`${KSMEngine.courtName(KSMEngine.CENTER_COURT,getState().tournament.settings)} is still used by ${ksmDivisionName(left)}. Move it to another court first.`,6000,true);
-  }
-  saveSetup();ksmPublishNav();renderAll();
+    let left=ksmHeldOnCenterCourt(state);
+    if(!left){ksmSetSetting('centerCourtFinals','Disabled');ksmSendFinals();ksmSetSetting('centerCourtFinals',finals);left=KSMEngine.courtStillUsedBy(state,c)}
+    if(left)showKsmToast(`${KSMEngine.courtName(c,getState().tournament.settings)} stays on: ${ksmDivisionName(left)} is set, drawn or played there.`,6000,true);
+    else ksmSetSetting('centerCourt','Disabled');
+  }else ksmSendFinals();
+  ksmCenterCourtChanged();
 }
+/** Where the Finals are played was chosen: those not started go there now. */
+export function ksmSaveCenterFinals(){ksmSendFinals();ksmCenterCourtChanged()}
+/** The third court renamed, or changed as above: every screen shows it. */
+export function ksmCenterCourtChanged(){saveSetup();ksmPublishNav();renderAll()}
 export function setDivisionFormat(d?,v?){ksmSetDivisionFormat(d,v);renderReg()}
 export function renderDivisionSetup(){
   // The divisions table's rows are React (app/react/setup/, 42-react-setup.js): they are published
