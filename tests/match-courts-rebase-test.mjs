@@ -24,9 +24,6 @@ const context = {
   writeCloudDiagnosticsState() {},
   confirm: message => { throw new Error(`unexpected confirm: ${message}`); },
   applyCourtState() {}, renderAll() {}, updateUndoButton() {}, updateSaveStatus() {}, criticalAutoSave() {},
-  // The grand champion's "players changed" notice goes through window, and is said once per 2 s (reset by rebase()).
-  window: { showKsmToast: message => toasts.push(String(message)), writeCloudDiagnosticsState() {} },
-  ksmGrandChampionDropNoted: 0,
 };
 const { load, store } = vmStore(context, { currentCourt: 'A' });
 vm.createContext(context);
@@ -73,7 +70,6 @@ const changed = (payload, fn) => { const out = clone(payload); fn(out.state); re
 function rebase(local, server, base = tournament()) {
   load(clone(local.state));
   toasts.length = 0;
-  context.ksmGrandChampionDropNoted = 0;
   return context.rebaseLocalPayloadOnRecord(clone(local), { revision: 11, payload: clone(server) }, 10, clone(base)).state;
 }
 const court = (state, division, id) => state.allMatches[division].find(m => m.elimNodeId === id).court;
@@ -247,16 +243,17 @@ run('13 the same, held there on its second bout', () => {
 });
 
 run('14 finished on both', () => {
-  // Nobody holds it there: this device's score replaces the server's, so the match is where that was scored.
+  // The first saved result stands (#305), also when nobody holds the match there: the server's score and court.
+  const FINISHED = "Open: o3 vs o4 was already finished on another device, so this court's result was not saved.";
   const there = (fields, payload = move(tournament(), 'Open', 'SF2', 'B')) => { Object.assign(payload.state.allMatches.Open[1], { done: true, ...fields }); return payload; };
   let r = rebase(playSF2({ wp: ['M', 'K'], done: true }), there({ rp: ['D'] })), m = r.allMatches.Open[1];
-  check(json(m.wp) === '["M","K"]' && m.court === 'A' && entry(r, 'Open', 'SF2') === undefined && stayed(), `14: this device's score and court (${json(m)}, ${json(r.matchCourts)}, ${json(toasts)})`);
+  check(json([m.wp, m.rp]) === '[[],["D"]]' && m.court === 'B' && entry(r, 'Open', 'SF2') === 'B' && json(toasts) === json([FINISHED]), `14: the server's score and court (${json(m)}, ${json(r.matchCourts)}, ${json(toasts)})`);
   // The same score on both: nothing was replaced, the server's court stays.
   r = rebase(playSF2({ wp: ['M', 'K'], done: true }), there({ wp: ['M', 'K'] }));
   check(court(r, 'Open', 'SF2') === 'B' && entry(r, 'Open', 'SF2') === 'B', `14 same score: the server's court (${court(r, 'Open', 'SF2')}, ${json(r.matchCourts)})`);
   // Moved here and finished; finished there where it was.
   r = rebase(playSF2({ wp: ['M', 'K'], done: true }, move(tournament(), 'Open', 'SF2', 'B')), there({ rp: ['D'] }, tournament()));
-  check(court(r, 'Open', 'SF2') === 'B' && entry(r, 'Open', 'SF2') === 'B' && !toasts.length, `14 moved here: this device's court (${court(r, 'Open', 'SF2')}, ${json(r.matchCourts)}, ${json(toasts)})`);
+  check(json(r.allMatches.Open[1].rp) === '["D"]' && court(r, 'Open', 'SF2') === 'A' && entry(r, 'Open', 'SF2') === undefined && toasts.length === 1 && toasts[0].startsWith(FINISHED) && noticed(), `14 moved here: the server's court (${court(r, 'Open', 'SF2')}, ${json(r.matchCourts)}, ${json(toasts)})`);
 });
 
 run('15 one match stays here, another is kept as there', () => {
@@ -354,6 +351,8 @@ run('20 a pending place survives a save conflict', () => {
 const GC = 'gc:g1', SOURCES = ['Open', 'Kids', 'Masters', 'Women'];
 const winnerIn = { Open: 'o1', Kids: 'k1', Masters: 'm1', Women: 'w1', Teens: 't1' };
 const NOT_SAVED = 'Champions: the players changed on another device, so this court\'s score for the old players was not saved.';
+/** A bracket names the match (#305); a pool keeps the text above. */
+const notSaved = (kind, white, red) => (kind === 'pool' ? NOT_SAVED : `Champions: the players changed on another device, so this court's score for ${white} vs ${red} was not saved.`);
 const place = (div, name = '') => ({ name, dojo: name && `${name} dojo`, winnerOf: div });
 const side = (colour, name) => ({ [colour]: name, [`${colour[0]}dojo`]: name && `${name} dojo` });
 /** The source's one bout, its Final: red is <name>1. */
@@ -467,7 +466,7 @@ for (const k of KINDS) {
     const base = k.draw(NOT_OPEN), server = k.draw({ ...ALL, Open: 'o2' });
     const r = rebase(scoreFirst(k, decideOpenHere(k, base)), server, base);
     asServer(r, server, `23 ${k.kind}`);
-    check(json(toasts) === json([NOT_SAVED]), `23 ${k.kind}: today's notice (${json(toasts)})`);
+    check(json(toasts) === json([notSaved(k.kind, 'k1', 'o1')]), `23 ${k.kind}: the notice (${json(toasts)})`);
   });
 
   run(`24 ${k.kind}: filled here, not started`, () => {
@@ -486,7 +485,7 @@ for (const k of KINDS) {
     const base = k.draw(ALL), server = k.draw({ Kids: 'k1', Women: 'w1' }, sources);
     server.state.managementRevision = 2;
     const local = scoreFirst(k, clone(base)), r = rebase(local, server, base);
-    asServer(r, claimAsToday(k, local, server), `25 ${k.kind}`);
+    asServer(r, server, `25 ${k.kind}`);
   });
 
   run(`26 ${k.kind}: no "Winner of" places`, () => {
@@ -495,8 +494,8 @@ for (const k of KINDS) {
     const base = plain(k.draw(ALL)), server = plain(k.draw(NOT_OPEN));
     for (const done of [false, true]) {
       const local = scoreFirst(k, clone(base), done), r = rebase(local, server, base);
-      asServer(r, claimAsToday(k, local, server), `26 ${k.kind}`);
-      check(json(toasts) === json([NOT_SAVED]), `26 ${k.kind}: the scorekeeper is told (${json(toasts)})`);
+      asServer(r, server, `26 ${k.kind}`);
+      check(json(toasts) === json([notSaved(k.kind, 'k1', 'o1')]), `26 ${k.kind}: the scorekeeper is told (${json(toasts)})`);
     }
   });
 }
@@ -608,7 +607,8 @@ for (const finished of [false, true]) run(`35 the first match refused, the Final
   check(json(first) === json(server.state.allMatches[GC][0]), `${what}: SF1 is the backup's (${json(first)})`);
   check(json([final.red, final.white, final.wp, final.rp, final.done]) === json(['', '', [], [], false]) && !final.completedResult, `${what}: the Final has no players or score (${json(final)})`);
   check(json(r.singleElimComps[GC]) === json(server.state.singleElimComps[GC]) && !r.singleElimNodes[GC][0].winner, `${what}: Masters' place waits, nobody advanced (${json(r.singleElimComps[GC])})`);
-  check(json(toasts) === json([NOT_SAVED]), `${what}: the scorekeeper is told (${json(toasts)})`);
+  const held = "Champions: k1 vs o1 is being scored on another device, so this court's score was not saved.";
+  check(json(toasts) === json([`${held} ${notSaved('bracket', 'm1', 'o1')}`]), `${what}: the scorekeeper is told (${json(toasts)})`);
   // k1 then wins SF1 and Masters is decided again, for m2: the Final starts from nothing.
   Object.assign(first, { wp: ['M', 'K'], done: true });
   const E = vm.runInContext('KSMEngine', context), decided = { complete: true, winner: { name: 'm2', dojo: 'm2 dojo' } }, same = name => ({ complete: true, winner: { name, dojo: `${name} dojo` } });
@@ -656,7 +656,7 @@ run('39 a score dropped because the side is empty, or the draw is gone, there', 
   const dropped = (what, server) => {
     const r = rebase(scored, server, base);
     check(json(r.allMatches[GC] || null) === json(server.state.allMatches[GC] || null) || (r.allMatches[GC] || []).every(m => !m.wp.length && !m.rp.length && !m.done), `39 ${what}: no score there (${json(r.allMatches[GC])})`);
-    check(json(toasts) === json([NOT_SAVED]), `39 ${what}: the scorekeeper is told (${json(toasts)})`);
+    check(json(toasts) === json([notSaved(k.kind, 'k1', 'o1')]), `39 ${what}: the scorekeeper is told (${json(toasts)})`);
   };
   dropped('divisions reordered', k.draw(waiting, ['Masters', 'Kids', 'Open', 'Women']));
   dropped('a division swapped', k.draw({ Kids: 'k1', Masters: 'm1', Women: 'w1' }, ['Teens', 'Kids', 'Masters', 'Women']));
@@ -665,18 +665,18 @@ run('39 a score dropped because the side is empty, or the draw is gone, there', 
   const three = draw3(ALL), s1 = three.state.allMatches[GC];
   Object.assign(s1[0], { rp: ['M', 'K'], done: true }); Object.assign(s1[1], side('red', 'o1')); three.state.singleElimNodes[GC][0].winner = { name: 'o1', dojo: 'o1 dojo' };
   const played = play(clone(three), GC, 1, `elim:${GC}:F`, { rp: ['D', 'D'], done: true }), server = draw3({ ...ALL, Open: 'o2' }), r = rebase(played, server, three);
-  check(json([r.allMatches[GC][1].red, r.allMatches[GC][1].rp, r.allMatches[GC][1].done]) === json(['', [], false]) && json(toasts) === json([NOT_SAVED]), `39 new winner put in: ${json(r.allMatches[GC][1])} ${json(toasts)}`);
+  check(json([r.allMatches[GC][1].red, r.allMatches[GC][1].rp, r.allMatches[GC][1].done]) === json(['', [], false]) && json(toasts) === json([notSaved('bracket', 'm1', 'o1')]), `39 new winner put in: ${json(r.allMatches[GC][1])} ${json(toasts)}`);
   // The draw made again there with one division less: SF1 is gone, and is not added next to its Final.
   const two = bracketGC(ALL, SOURCES.slice(0, 2)), first = two.state.allMatches[GC][0];
   two.state.singleElimNodes[GC] = [{ id: 'F', round: 'Final', court: 'A', left: { team: 1 }, right: { team: 2 }, slot: 0, winner: null }];
   two.state.matches = two.state.allMatches[GC] = [{ ...first, elimNodeId: 'F', position: 'Final' }];
   const waits = draw3({ ...ALL, Masters: '' }), left = rebase(scoreFirst(k, clone(waits)), two, waits);
-  check(json(left.allMatches[GC].map(m => [m.elimNodeId, m.rp])) === '[["F",[]]]' && json(toasts) === json([NOT_SAVED]), `39 a division less: ${json(left.allMatches[GC])} ${json(toasts)}`);
-  // Nothing to tell when the point was taken back here before the save, and for an ordinary bracket (#305).
+  check(json(left.allMatches[GC].map(m => [m.elimNodeId, m.rp])) === '[["F",[]]]' && json(toasts) === json([notSaved('bracket', 'k1', 'o1')]), `39 a division less: ${json(left.allMatches[GC])} ${json(toasts)}`);
+  // Nothing to tell when the point was taken back here before the save. An ordinary bracket is told too (#305).
   rebase(undone(scoreFirst(k, clone(base)), 0), k.draw(waiting, ['Masters', 'Kids', 'Open', 'Women']), base);
   check(!toasts.length, `39 undone here: ${json(toasts)}`);
   rebase(play(tournament(), 'Open', 0, 'elim:Open:SF1', { wp: ['M'] }), changed(tournament(), s => { Object.assign(s.allMatches.Open[0], { white: '', wdojo: '' }); }));
-  check(!toasts.length, `39 an ordinary bracket: ${json(toasts)}`);
+  check(json(toasts) === json(["Open: the players changed on another device, so this court's score for o1 vs o2 was not saved."]), `39 an ordinary bracket: ${json(toasts)}`);
 });
 
 for (const k of KINDS) run(`40 ${k.kind}: a player put on a place here, with nothing scored yet, stays through a save conflict`, () => {

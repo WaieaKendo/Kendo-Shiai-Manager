@@ -403,16 +403,6 @@ export function ksmSyncGrandChampions(source='sync'){
 }
 /** #210: a device that opened a saved tournament as a spectator draws what is missing at Staff Login (a load does it for staff). */
 export function ksmGrandChampionsForStaff(){if(ksmSyncGrandChampions('staff login'))scheduleAutoSave('Grand champion draw')}
-// A save conflict (18-, resolveRebasePatch()): this court's points for players the grand champion no
-// longer has (another device drew it again) are not saved; say so once per rebase.
-let ksmGrandChampionDropNoted=0;
-export function ksmNoteGrandChampionPatchDropped(id?){
-  if(Date.now()-ksmGrandChampionDropNoted<2000)return;
-  ksmGrandChampionDropNoted=Date.now();
-  // Through window: the rebase is also run outside the page (tests extract it with its dependencies).
-  window.writeCloudDiagnosticsState?.({stage:'Grand champion score not saved: players changed on another device',grandChampion:id});
-  window.showKsmToast?.(`${ksmGrandChampion(id)?.name||'Grand champion'}: the players changed on another device, so this court's score for the old players was not saved.`,8000,true);
-}
 // A save conflict (18-, rebaseLocalPayloadOnRecord()): the server copy has no draw for a grand
 // champion this device has drawn (it finished the last source, or scored the match, offline or
 // meanwhile). The draw comes along so this court's scores replay onto it; afterwards the sync
@@ -431,7 +421,8 @@ export function ksmCarryGrandChampionDraws(rebasedState?,localState?,baseState?)
 // only here) and this device has started that player's bout. The player is put on the server copy, place and bouts,
 // before this device's actions are replayed: on an emptied side their score would be dropped. Returns what was put.
 const ksmPlacedDraw=(st,id)=>({matches:st.allMatches?.[id],singleElimComps:st.singleElimComps?.[id],singleElimNodes:st.singleElimNodes?.[id],pools:st.pools?.[id]});
-function ksmPutPlaces(st?,id?,places?){
+/** Puts `places` on `st`'s draw of `id` and fills its bracket again; with no places only the bracket is filled again (#305). */
+export function ksmPutPlaces(st?,id?,places?){
   const {updates,...draw}=KSMEngine.putPlaces(ksmPlacedDraw(st,id),places);
   Object.entries(draw).forEach(([k,v])=>{if(st[k]?.[id])st[k][id]=v});
   ksmUpdateMatches(id,updates as import('../court/match-writes.ts').MatchUpdate[],st);
@@ -443,22 +434,11 @@ export function ksmCarryFilledPlaces(rebasedState?,localState?){
     return places.map(place=>({id,place}));
   });
 }
-// After the replay, on a carried player's way: a bout whose players did not both get there (this device's result of the
-// bout before it was refused) takes its result from the server copy again, with the notice, as on an emptied side.
-// A carried player with no started bout left (refused, or undone there) leaves the place empty again.
-const KSM_RESULT_FIELDS=['wp','rp','wt','rt','done','completedResult'];
-export function ksmSettleCarriedPlaces(rebasedState?,carried?,serverState?){
+// After the replay: a carried player with no started bout left (its score was refused, or undone there) leaves the place empty again.
+export function ksmSettleCarriedPlaces(rebasedState?,carried?){
   new Set<string>(carried.map(c=>c.id)).forEach(id=>{
-    const places=carried.filter(c=>c.id===id).map(c=>c.place),stray=KSMEngine.strayMatches(ksmPlacedDraw(rebasedState,id),places);
-    if(stray.length){
-      ksmUpdateMatches(id,stray.map(index=>{
-        const was=serverState.allMatches[id].find(m=>m?.elimNodeId===rebasedState.allMatches[id][index].elimNodeId)||{},has=k=>was[k]!==undefined;
-        return {index,set:JSON.parse(JSON.stringify(Object.fromEntries(KSM_RESULT_FIELDS.filter(has).map(k=>[k,was[k]])))),remove:KSM_RESULT_FIELDS.filter(k=>!has(k))};
-      }),rebasedState);
-      ksmNoteGrandChampionPatchDropped(id);
-    }
-    const gone=places.filter(p=>!KSMEngine.carriedPlaceStarted(ksmPlacedDraw(rebasedState,id),p));
-    if(stray.length||gone.length)ksmPutPlaces(rebasedState,id,gone.map(p=>({...p,name:'',dojo:''})));
+    const gone=carried.filter(c=>c.id===id).map(c=>c.place).filter(p=>!KSMEngine.carriedPlaceStarted(ksmPlacedDraw(rebasedState,id),p));
+    if(gone.length)ksmPutPlaces(rebasedState,id,gone.map(p=>({...p,name:'',dojo:''})));
   });
 }
 // #210: a place this device filled, with nothing scored on it yet, stays filled when the merged copy has that division's results

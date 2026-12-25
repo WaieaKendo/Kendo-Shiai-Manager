@@ -205,6 +205,11 @@ def issue_case(how, then):
     return run
 
 
+def as_server(server, ident, mine, kept_side):
+    """The server's row of a match, with the winner of a match this device keeps on the side that match feeds."""
+    return {**row(node(server['state'], DIV, ident)), **{side: node(mine, DIV, fed)['completedResult']['winner'] for side, fed in kept_side.items()}}
+
+
 def chain_case(how):
     """Eight players: the refused first quarterfinal takes its semifinal and the Final with it; the rest stays."""
     def run(browser, problems):
@@ -217,8 +222,9 @@ def chain_case(how):
         state, toast = c.run(server, base)
         way = ('QF1', 'SF1', 'F')
         assert played[0]['node'] == way[0] and played[4]['node'] == way[1] and final['node'] == 'F', (played, final)
-        for ident in way:
-            c.check(row(node(state, DIV, ident)) == row(node(server['state'], DIV, ident)),
+        # SF1 and the Final: nothing scored, the refused side as the server has it, and the kept match's winner on the other.
+        for ident, kept_side in (('QF1', {}), ('SF1', {'white': 'QF2'}), ('F', {'white': 'SF2'})):
+            c.check(row(node(state, DIV, ident)) == as_server(server, ident, mine, kept_side),
                     f'{ident} is not as the server has it: {row(node(state, DIV, ident))}')
         for ident in ('QF2', 'QF3', 'QF4', 'SF2'):
             c.check(row(node(state, DIV, ident)) == row(node(mine, DIV, ident)),
@@ -345,8 +351,8 @@ def championship_case(how):
         mine = c.state()
         assert semi1['pool'] == 'Championship' and semi1['node'] and final['position'] == 'Final', (semi1, final)
         state, toast = c.run(server, base)
-        for ident in (semi1['node'], final['node']):
-            c.check(row(node(state, DIV, ident)) == row(node(server['state'], DIV, ident)),
+        for ident, kept_side in ((semi1['node'], {}), (final['node'], {'white': semi2['node']})):
+            c.check(row(node(state, DIV, ident)) == as_server(server, ident, mine, kept_side),
                     f'{ident} is not as the server has it: {row(node(state, DIV, ident))}')
         c.check(row(node(state, DIV, semi2['node'])) == row(node(mine, DIV, semi2['node'])), 'the other semifinal was lost')
         c.told(toast, first, changed_text(DIV, final))
