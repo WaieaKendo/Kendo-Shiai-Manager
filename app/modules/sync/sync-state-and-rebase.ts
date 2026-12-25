@@ -815,7 +815,7 @@ export function rebaseLocalPayloadOnRecord(localPayload?,serverRecord?,originalB
   const rebased=cloneJson(serverRecord.payload),court=pinnedCourt()||normalizeCourt(cloudSession.court||selectCurrentCourt(getState()));
   rebased.state=rebased.state||{};
   const localState=localPayload?.state||{};
-  ksmCarryGrandChampionDraws(rebased.state,localState);
+  ksmCarryGrandChampionDraws(rebased.state,localState,basePayload?.state);
   const carried=ksmCarryFilledPlaces(rebased.state,localState);
   const actions=pendingLocalCourtActionsForRebase(localPayload,serverRecord,originalBaseRevision);
   // #216 review: a dropped Lineup leaves the Undo/Redo stacks below (a local Undo/Redo must not write its names, and a retry must not replay it).

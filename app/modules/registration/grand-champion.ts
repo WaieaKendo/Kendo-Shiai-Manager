@@ -417,11 +417,14 @@ export function ksmNoteGrandChampionPatchDropped(id?){
 // champion this device has drawn (it finished the last source, or scored the match, offline or
 // meanwhile). The draw comes along so this court's scores replay onto it; afterwards the sync
 // compares it with the merged sources (kept as is, or the director is asked once it started).
-export function ksmCarryGrandChampionDraws(rebasedState?,localState?){
+// #210: so it does where the server copy has the draw in the other format, not started (the director changed it meanwhile), and
+// this device started it since its last save: no bout there could take the score.
+export function ksmCarryGrandChampionDraws(rebasedState?,localState?,baseState?){
   Object.keys(localState?.allMatches||{}).filter(id=>KSMEngine.isGrandChampionId(id)&&(localState.allMatches[id]||[]).length).forEach(id=>{
-    if((rebasedState.allMatches?.[id]||[]).length)return;
+    const there=rebasedState.allMatches?.[id]||[],started=KSMEngine.grandChampionStarted,bracket=st=>!!(st.singleElimComps?.[id]||[]).length;
+    if(there.length&&!(ksmHasPlaces(localState,id)&&bracket(localState)!==bracket(rebasedState)&&started(localState.allMatches[id])&&!started(there)&&!started(baseState?.allMatches?.[id])))return;
     if(!(rebasedState.grandChampions||[]).some(g=>g.id===id))return;
-    KSM_GC_STRUCTURE_KEYS.forEach(k=>{const v=localState[k]?.[id];if(v===undefined)return;rebasedState[k]=rebasedState[k]||{};rebasedState[k][id]=JSON.parse(JSON.stringify(v))});
+    KSM_GC_STRUCTURE_KEYS.forEach(k=>{const v=localState[k]?.[id];if(v===undefined){if(there.length)delete rebasedState[k]?.[id];return}rebasedState[k]=rebasedState[k]||{};rebasedState[k][id]=JSON.parse(JSON.stringify(v))});
   });
 }
 // #210: a save conflict where the server copy has a "Winner of" place empty (its source reopened elsewhere, or decided
