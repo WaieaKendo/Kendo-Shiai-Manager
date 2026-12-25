@@ -51,7 +51,8 @@ tournament in the library, and of the accounts list when you give it an admin si
 npm run backup -- <base URL>
 ```
 
-To include the accounts list you need an admin's Auth0 access token (there is no button in the app
+Where sign-in is on, private tournaments need an admin's token too: without it each one answers 403 and is not saved.
+To include them and the accounts list you need an admin's Auth0 access token (there is no button in the app
 for copying one yet, and production has sign-in off until #134, so today production has no accounts list to save). Give it through the environment, never as an argument. Paste it at the hidden prompt below (it is not
 stored in shell history):
 

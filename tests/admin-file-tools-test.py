@@ -73,9 +73,10 @@ def signed_in(p, browser):
             payload = seed.evaluate('KSMTest.payload()')
             seed.close()
             payload['setup']['tName'] = 'File Cup'
-            created = api.post('/api/tournaments', data={'staffPassword': 'fallback-pass', 'payload': payload, 'revision': 0, 'isPublic': True})
+            created = api.post('/api/tournaments', data={'staffPassword': 'fallback-pass', 'payload': payload, 'revision': 0})
             assert created.ok, created.text()
             tid = created.json()['tournamentId']
+            assert api.put(f'/api/tournaments/{tid}/visibility', data={'isPublic': True}).ok
             assert api.post(f'/api/tournaments/{tid}/directors', data={'email': 'director@example.com'}).ok
 
             def device(email):

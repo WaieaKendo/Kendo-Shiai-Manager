@@ -1,4 +1,4 @@
-import {connectCloudSocket,ksmAccount,ksmLibraryAuthInvalid,ksmReadHeaders,ksmVisibleLibrary,readTournamentLibrary,setSessionRole} from '../auth/auth0-access.ts';
+import {connectCloudSocket,ksmAccount,ksmLibraryAuthInvalid,ksmReadHeaders,ksmRequireTournamentFiles,ksmVisibleLibrary,readTournamentLibrary,setSessionRole} from '../auth/auth0-access.ts';
 import {esc} from '../html-text.ts';
 import {ksmIsExplicitSpectatorUrl,ksmLinkParams} from '../links/path-urls.ts';
 import {navigateTo,show} from '../navigation.ts';
@@ -95,7 +95,7 @@ export function ksmDecorateLibraryInput(input?){
     const admin=!ksmLibraryAuthInvalid&&ksmAccount.globalRole==='admin'&&!!ksmAccount.token;
     const creator=!ksmLibraryAuthInvalid&&['admin','creator'].includes(ksmAccount.globalRole)&&!!ksmAccount.token;
     const active=ksmVisibleLibrary.find(row=>row.id===input.activeId);
-    input={...input,hasActive:!!input.hasActive&&!!active&&!!cloudBaseFor(cloudSession.revision),activeName:active?.name||'',authEnabled:true,accountEmail:ksmAccount.email,accountRole:ksmAccount.globalRole,authInvalid:ksmLibraryAuthInvalid,canCreate:creator,canDelete:admin,accessLabels:Object.fromEntries(ksmVisibleLibrary.map(row=>[row.id,row.role])),authorizedIds:ksmLibraryAuthInvalid?[]:ksmVisibleLibrary.filter(row=>admin||row.canManage).map(row=>row.id)};
+    input={...input,hasActive:!!input.hasActive&&!!active&&!!cloudBaseFor(cloudSession.revision),activeName:active?.name||'',authEnabled:true,accountEmail:ksmAccount.email,accountRole:ksmAccount.globalRole,authInvalid:ksmLibraryAuthInvalid,canCreate:creator,canUseFiles:admin,canDelete:admin,accessLabels:Object.fromEntries(ksmVisibleLibrary.map(row=>[row.id,row.role])),authorizedIds:ksmLibraryAuthInvalid?[]:ksmVisibleLibrary.filter(row=>admin||row.canManage).map(row=>row.id)};
   }
   return ksmAccountDecorateLibrary(input);
 }
@@ -137,7 +137,7 @@ export function ksmReturnFromLibrary(){
   document.body.classList.remove('ksm-home');if(isReadOnlySession())navigateTo('director');else show(ksmLibraryReturnView);connectCloudSocket();ksmRefreshTournamentChip();
 }
 export async function ksmExportLibraryTournament(id?,kind?){
-  if(!ksmCanManageLibraryTournament(id))return;
+  if(!ksmCanManageLibraryTournament(id)||(kind==='file'&&!ksmRequireTournamentFiles()))return;
   try{
     const response=await fetch(`/api/tournaments/${encodeURIComponent(id)}`,{cache:'no-store',headers:ksmReadHeaders()});
     if(!response.ok)throw new Error(`Export failed (${response.status})`);

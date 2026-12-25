@@ -202,6 +202,10 @@ window.KSMTest = {
     mergeLocalEditsThreeWay: (...a) => mergeLocalEditsThreeWay(...a),
     rebaseLocalPayloadOnRecord: (...a) => rebaseLocalPayloadOnRecord(...a),
     ksmUpNext: (...a) => ksmUpNext(...a),
+    downloadTournamentFile: (...a) => downloadTournamentFile(...a),
+    triggerLoadTournament: (...a) => triggerLoadTournament(...a),
+    loadTournamentFileAsNew: (...a) => loadTournamentFileAsNew(...a),
+    manualSaveTournament: (...a) => manualSaveTournament(...a),
     ksmCourtDivisionList: (...a) => ksmCourtDivisionList(...a),
     // A court per match (#13): the one way a match is moved, and the key of the unit that moves.
     ksmSetMatchCourts: (...a) => ksmSetMatchCourts(...a),
