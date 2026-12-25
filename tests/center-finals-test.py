@@ -98,7 +98,7 @@ def team_and_champion_case(browser):
 
 def changed_during_case(browser):
     problems = []
-    app = gc.local_app(browser, [OPEN, WOMEN], problems)
+    app = gc.local_app(browser, [OPEN, WOMEN, POOLS], problems)
     page = app.page
     page.evaluate(GENERATE)
     for _ in range(2):
@@ -112,6 +112,14 @@ def changed_during_case(browser):
     app.wait_for(lambda: at() == {'Open': 'A', 'Women': 'B'}, message='and it goes back')
     finals(app)
     app.wait_for(lambda: at() == {'Open': 'A', 'Women': 'C'}, message='chosen again, it moves again')
+    # A Final another device holds stays, so the switch-off is refused whole: nothing moves and the choice is kept.
+    hold = "at=>{const p=KSMTest.app.tournamentPayload();const m=p.state.allMatches.Women.find(m=>m.elimNodeId==='F');if(at)m.scoredBy={clientId:'other',tabId:'x',name:'Other',at:Date.now()};else delete m.scoredBy;KSMTest.app.applyTournamentPayload(p)}"
+    page.evaluate(hold, True)
+    app.nav('setup'); page.locator('#centerCourt').select_option('Disabled')
+    app.wait_for(lambda: page.locator('#centerCourt').input_value() == 'Enabled', message='held: it stays on')
+    assert at() == {'Open': 'A', 'Women': 'C'} and page.locator('#centerCourtFinals').input_value() == 'Enabled', at()
+    assert courts(saved(app))['Pools']['Final'] == {'C'}, 'the other waiting Final did not leave either'
+    page.evaluate(hold, False)
     # The third court switched off: its waiting Finals go home with it.
     switch(app, on=False)
     app.wait_for(lambda: at() == {'Open': 'A', 'Women': 'B'} and page.evaluate('KSMTest.payload().setup')['centerCourt'] == 'Disabled', message='off, with its Final back')

@@ -3,7 +3,7 @@
 // stays where they put it until its division is drawn again or the setting is chosen again.
 import {getState,holdNotifications} from '../../store/index.ts';
 import {selectAllMatches,selectChampionshipNodes,selectDivisionCourts,selectMatchCourts,selectSingleElimNodes,selectTeamBracketNodes} from '../selectors.ts';
-import {ksmClearMatchCourts,ksmSetMatchCourts} from './match-courts-store.ts';
+import {ksmClearMatchCourts,ksmMatchHeld,ksmSetMatchCourts} from './match-courts-store.ts';
 import * as KSMEngine from '../../engine/index.ts';
 
 const finalsState=()=>({divisionCourts:selectDivisionCourts(getState()),matchCourts:selectMatchCourts(getState()),singleElimNodes:selectSingleElimNodes(getState()),championshipNodes:selectChampionshipNodes(getState()),teamBracketNodes:selectTeamBracketNodes(getState())});
@@ -28,7 +28,7 @@ export function ksmSendFinals(){holdNotifications(()=>{
 export function ksmHeldOnCenterCourt(state:TournamentState):string|null{
   const c=KSMEngine.CENTER_COURT,st=finalsState(),all:Record<string,Match[]>={},moves:Record<string,Record<string,string>>={};
   for(const [division,list] of Object.entries(state.allMatches||{})){
-    const home=new Set(KSMEngine.finalsOf(st,division).filter(f=>f.drawn!==c&&!list.some(m=>KSMEngine.matchCourtKey(m)===f.key&&KSMEngine.matchStarted(m))).map(f=>f.key));
+    const home=new Set(KSMEngine.finalsOf(st,division).filter(f=>f.drawn!==c&&!list.some((m,i)=>KSMEngine.matchCourtKey(m)===f.key&&ksmMatchHeld(division,m,i))).map(f=>f.key));
     all[division]=list.filter(m=>!home.has(KSMEngine.matchCourtKey(m)));
     if(list.length)moves[division]=Object.fromEntries(Object.entries(st.matchCourts?.[division]||{}).filter(([key])=>!home.has(key)));
   }

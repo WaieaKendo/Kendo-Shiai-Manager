@@ -60,9 +60,13 @@ function ksmTiebreaksBack(division:string,entries:Record<string,KSMEngine.CourtI
   }
   return Object.keys(back).length?{...entries,...back}:entries;
 }
+/** Whether match `i` of the division stays on its court: it has started, a device holds it, or this device's pad has its points. */
+export const ksmMatchHeld=(division:string,m:Match,i:number,drawn=false):boolean=>KSMEngine.matchStarted(m)||claimIsFresh(m.scoredBy)
+  ||(!drawn&&selectCurrentDivision(getState())===division&&selectCurrentIndex(getState())===i&&ksmPadHasPoints());
 /**
  * Moves what `keys` name (KSMEngine.matchCourtKey()) to `court`. Returns null when it did, else why not, with nothing
- * changed (`drawn`: the division was just drawn, so points left on this device's pad are the old draw's): one match that has started, or is held by a device, refuses the whole call.
+ * changed: one match that has started, or is held by a device, refuses the whole call (`drawn`: the division was just drawn,
+ * so points left on this device's pad are the old draw's).
  */
 export function ksmSetMatchCourts(division:string,keys:readonly string[],court:string,drawn=false):string|null{
   if(!KSMEngine.activeCourts(getState().tournament.settings).some(c=>c===court))return 'Choose a court that is in use.';
@@ -73,7 +77,7 @@ export function ksmSetMatchCourts(division:string,keys:readonly string[],court:s
     ...([['elim',selectSingleElimNodes(getState())],['champ',selectChampionshipNodes(getState())],['team',selectTeamBracketNodes(getState())]] as const).flatMap(([kind,nodes])=>((nodes as any)?.[division]||[]).map(n=>KSMEngine.matchCourtKeyForNode(kind,n)))]);
   if(!wanted.size||[...wanted].some(key=>!key||!known.has(key)))return 'This match is not in the draw any more.';
   const shown=selectCurrentDivision(getState())===division?selectCurrentIndex(getState()):-1;
-  if(list.some((m,i)=>moves(m)&&(KSMEngine.matchStarted(m)||claimIsFresh(m.scoredBy)||(!drawn&&i===shown&&ksmPadHasPoints()))))return 'A match that has started cannot be moved to the other court.';
+  if(list.some((m,i)=>moves(m)&&ksmMatchHeld(division,m,i,drawn)))return 'A match that has started cannot be moved to the other court.';
   return holdNotifications(()=>{
     const now=selectMatchCourts(getState())||{};
     ksmPutMatchCourts({...now,[division]:{...now[division],...(Object.fromEntries([...wanted].map(key=>[key,court])) as Record<string,KSMEngine.CourtId>)}});
