@@ -209,6 +209,10 @@ const pairingKey = (m: KeyedMatch | null | undefined): string => (m?.teamPair ||
 /** #210: the draw has "Winner of <division>" places: one filled later can make an earlier match ready while a court is on another. */
 const fillsLater = (comps: unknown, division: string): boolean => hasWinnerSlots(divisionList<{ name: string; dojo: string; winnerOf?: string }>(comps, division));
 
+/** Whether a court's open match has to be kept at all (keepOpenMatch()): the tournament has moved matches, or a draw with "Winner of" places. */
+export const keepsOpenMatches = (st: { matchCourts?: unknown; singleElimComps?: unknown }): boolean =>
+  !!st.matchCourts || Object.keys((st.singleElimComps as object | undefined) || {}).some(division => fillsLater(st.singleElimComps, division));
+
 /**
  * A move never changes the match a court has open. `next` is the index of the match `court` would go to in `division`: when
  * that one is there by a move (moved here, or back here), the court stays on its open match instead, while that is ready and

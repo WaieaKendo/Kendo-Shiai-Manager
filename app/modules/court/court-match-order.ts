@@ -183,9 +183,10 @@ export function ksmScreenMatch(court:string):Match|undefined{return selectCurren
 /**
  * The match Court `court` has open, best first: the one this device is at work on (points on its pad, its clock), the
  * court's pointer, this device's screen. The screen of a device that only looks on can be behind the court.
- * They are for ksmKeepOpenMatch().
+ * None without moved matches (#13) or a draw with "Winner of" places (#210): they are for ksmKeepOpenMatch().
  */
 export function ksmOpenMatches(court:string):(Match|undefined)[]{
+  if(!KSMEngine.keepsOpenMatches({matchCourts:selectMatchCourts(getState()),singleElimComps:selectSingleElimComps(getState())}))return [];
   const screen=ksmScreenMatch(court),pointer=ksmPointerMatch(court);
   return screen&&ksmShownMatchInUse()?[screen,pointer]:[pointer,screen];
 }

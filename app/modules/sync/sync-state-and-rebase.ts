@@ -167,7 +167,7 @@ function preserveOwnedCourtRuntimeState(rebasedState?,localState?,court?){
   if(!div||!Array.isArray(rebasedState?.allMatches?.[div]))return false;
   let idx=nextReadyIndexInState(rebasedState,div,c);
   // A moved match, or one whose player was put on it meanwhile (#210), does not take the open one's place (#13).
-  idx=KSMEngine.keepOpenMatch(rebasedState,div,c,idx,openMatchesForRebase(rebasedState,localState,c));
+  if(KSMEngine.keepsOpenMatches(rebasedState))idx=KSMEngine.keepOpenMatch(rebasedState,div,c,idx,openMatchesForRebase(rebasedState,localState,c));
   rebasedState.courtState=rebasedState.courtState||{};
   rebasedState.courtActiveDivision=rebasedState.courtActiveDivision||{};
   rebasedState.courtState[c]={division:div,index:idx};

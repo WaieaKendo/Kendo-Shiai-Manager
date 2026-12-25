@@ -1,5 +1,5 @@
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectMatches} from '../selectors.ts';
+import {selectAllMatches,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectMatchCourts,selectMatches,selectSingleElimComps} from '../selectors.ts';
 import {applyCourtState,findNextForCourt,individualMatchReady,ksmKeepOpenMatch,ksmPointerMatch} from './court-match-order.ts';
 import {fusen,matchRequiresWinner,updateUndoButton} from './court-scoring-and-history.ts';
 import {closeLineupDialog} from './team-lineup.ts';
@@ -54,7 +54,9 @@ export function ensureScorableCurrentMatch(){
     applyCourtState(court,next,true);rememberLocalCourtDivision(court,next.division);ksmSignalCourtHeader({currentDivision:next.division});
     return selectMatches(getState())[selectCurrentIndex(getState())]||null;
   }
-  if(next.index<arr.length){applyCourtState(court,ksmKeepOpenMatch(court,next,ksmPointerMatch(court),active),true);return selectMatches(getState())[selectCurrentIndex(getState())]||null;}
+  // Not off its open match for a moved one (#13), or for one of a draw with "Winner of" places that became ready meanwhile (#210).
+  const keeps=selectMatchCourts(getState())||selectSingleElimComps(getState())?.[div]?.some(c=>c?.winnerOf);
+  if(next.index<arr.length){applyCourtState(court,keeps?ksmKeepOpenMatch(court,next,ksmPointerMatch(court),active):next,true);return selectMatches(getState())[selectCurrentIndex(getState())]||null;}
   return null;
 }
 
