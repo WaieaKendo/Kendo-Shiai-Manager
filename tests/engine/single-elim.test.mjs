@@ -456,6 +456,23 @@ test('movedFusenBouts: the opponent is missing, or another player won the bout b
   assert.deepEqual(moved(out), ['F'], 'won by the other player');
 });
 
+test('movedFusenBouts: the withdrawn player did not get there', () => {
+  // The winner of the first bout withdrew before the Final; then that bout is undone, or won by the other player.
+  const { at, player, waiting, other, ...d } = withdrawnFinal(), out = [player('F', other)];
+  const [won, lost] = waiting === 'white' ? ['wp', 'rp'] : ['rp', 'wp'];
+  Object.assign(at('F'), { [won]: FF, [lost]: [] });
+  assert.deepEqual(d.moved(out), []);
+  Object.assign(at('SF1'), { done: false, wp: ['M'] });
+  assert.deepEqual(d.moved(out), ['F'], 'undone');
+  const was = { ...at('F') };
+  Object.assign(at('F'), { [other]: '', [other === 'white' ? 'wdojo' : 'rdojo']: '' });
+  assert.deepEqual(d.moved(out), ['F'], 'undone, an empty side');
+  assert.deepEqual(d.moved([{ name: 'Nobody', dojo: '' }]), [], 'another player withdrew');
+  Object.assign(at('F'), was);
+  Object.assign(at('SF1'), { done: true, wp: [], rp: ['M', 'K'] });
+  assert.deepEqual(d.moved(out), ['F'], 'won by the other player');
+});
+
 test('movedFusenBouts: only an F F the withdrawn player lost', () => {
   const { at, player, moved, out, waiting, other } = withdrawnFinal();
   Object.assign(at('SF1'), { wp: [], rp: ['M', 'K'] });

@@ -287,6 +287,31 @@ def route_b(browser, base, problems, fails):
     app.page.context.close()
 
 
+def route_c(browser, base, problems, fails):
+    """The semifinal's winner withdrawn, then the semifinal undone and won by the other player: that player has a Final to play.
+    (Setup offers no withdrawal once the player has started, so it comes from a director who had not seen the semifinal: in the copy.)"""
+    app, gc = local_gc(browser, problems)
+    waiting = {gc_rows(state_of(app), gc)['F'][s] for s in ('white', 'red')} - {''}
+    to_court(app)
+    first = dev.win(app, 'W')
+    payload = app.page.evaluate('KSMTest.payload()')
+    row = next(g for g in payload['state']['grandChampions'] if g['id'] == gc)
+    row['standIns'] = {source_of(payload['state'], gc, first[0]): {'winner': first[0], 'kind': 'fusen-sho'}}
+    app.page.evaluate(reb.APPLY, payload)
+    app.page.evaluate("KSMTest.app.criticalAutoSave('test')")
+    champion_named(app, state_of(app), gc, next(iter(waiting)), fails)
+    to_court(app)
+    app.undo(); app.undo()
+    app.wait_for(lambda: not gc_rows(state_of(app), gc)['SF1']['done'], message='the semifinal open again')
+    open_while_a_side_is_empty(app, state_of(app), gc, fails)
+    to_court(app)
+    assert dev.win(app, 'R') == first
+    final = gc_rows(state_of(app), gc)['F']
+    if final['done'] or {final['white'], final['red']} != waiting | {first[1]}:
+        fails.append(f'the Final should be open for {first[1]}: {brief(state_of(app), gc)}')
+    app.page.close()
+
+
 def undo_and_redo(plain):
     """The Final follows every Undo and Redo of the semifinal. `plain`: without "Winner of" places (an older save)."""
     def run(browser, base, problems, fails):
@@ -446,6 +471,7 @@ DEVICE_CASES = {
     '304, two devices, Fusen-sho and Final offline': two_devices,
     '307 a, waiting player withdrawn, semifinal won again': route_a,
     '307 b, Final opponent withdrawn, semifinal undone': route_b,
+    '307 c, semifinal winner withdrawn, semifinal undone': route_c,
     '307 old copy, semifinal open': old_copy('open', False),
     '307 old copy, semifinal won by the other, no "Winner of" places': old_copy('other', True),
     '307 Undo and Redo of the semifinal': undo_and_redo(False),
