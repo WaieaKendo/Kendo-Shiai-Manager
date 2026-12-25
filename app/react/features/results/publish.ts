@@ -165,12 +165,15 @@ export function ksmResultDetail(div: string): ResultDetailInput {
 
 /** openResultsBracket(div) (27-): the title is the division as textContent showed it. */
 export function ksmResultsBracketInputData(div: string | null | undefined): ResultsBracketInput {
-  return { kind: 'bracket', title: div == null ? '' : legacy('ksmDivisionName')(String(div)), detail: ksmResultDetail(div as string),
+  const tree = legacy('ksmBracketTree')(div as string);
+  return { kind: 'bracket', title: div == null ? '' : legacy('ksmDivisionName')(String(div)), detail: ksmResultDetail(div as string), ...(tree ? { tree } : {}),
     ...ksmResultCourts(div as string, ksmActiveCourtDivisions()) };
 }
 
 function refreshResults(): void {
   resultsWindow().ksmResultsInput = ksmResultsDashboardInput();
+  // #218: an open bracket follows the matches too (its live match and winners), not only the cards behind it.
+  if (window.document?.getElementById('resultsBracketModal')?.classList.contains('hidden') === false) window.dispatchEvent(new CustomEvent(RESULTS_BRACKET_EVENT));
 }
 
 function refreshBracket(): void {
@@ -182,7 +185,8 @@ function refreshBracket(): void {
  * Pull: computes the input on every ksm:results / ksm:results-bracket event, and once now for a
  * signal legacy sent before this module ran (until then the islands draw the static markup).
  * Call it before mounting, so it runs ahead of the islands' own listeners (they redraw on the
- * same events and read the input this computed); it dispatches nothing, so there is no loop.
+ * same events and read the input this computed). Results' event redraws an open bracket through the
+ * bracket's own event, which dispatches nothing, so there is no loop.
  */
 export function startResultsInput(): void {
   window.addEventListener(RESULTS_EVENT, refreshResults);

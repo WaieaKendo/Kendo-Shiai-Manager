@@ -66,7 +66,7 @@ from golden_screen import (
     ALL_COMPLETE_JS, ONLY, PANEL_FIBERS_JS, PANEL_JS, PLATFORM, PREPARE_JS, SPECTATOR_JS, UPDATE,
     Golden, geometry_recorded, match_points, people, team,
 )
-from ksm_app import KsmApp, _RESULTS_JS
+from ksm_app import KsmApp, _RESULTS_JS, show_bracket_list
 from ksm_browser import DIST, launch_chromium, load_app
 
 GOLDEN_DIR = Path(__file__).resolve().parent / 'golden' / 'results'
@@ -182,9 +182,14 @@ def phone_views(g, label):
     g.app.page.set_viewport_size(DESKTOP)
 
 
+def open_list(a, div):
+    press(a, CARD_BUTTON.format(div=div))
+    show_bracket_list(a.page)  # the tree has its own test (bracket-tree-test.py)
+
+
 def open_modal(g, div, label=''):
     """View Bracket / View Standings on the division's card, then close it (× and Escape)."""
-    g.do(f'{label}{div}: open the bracket', lambda a: press(a, CARD_BUTTON.format(div=div)))
+    g.do(f'{label}{div}: open the bracket', lambda a: open_list(a, div))
     g.do(f'{label}{div}: close with ×', lambda a: press(a, CLOSE_MODAL))
 
 
@@ -242,9 +247,9 @@ def awards_rr_4(browser, errors):
     # The division played through, Results after every match.
     play_all(g, 'awards-rr-4')
     g.do('complete', lambda a: a.page.evaluate(SHOW_RESULTS_JS))
-    g.do('Open: open the bracket', lambda a: press(a, CARD_BUTTON.format(div='Open')))
+    g.do('Open: open the bracket', lambda a: open_list(a, 'Open'))
     g.do('Open: close with ×', lambda a: press(a, CLOSE_MODAL))
-    g.do('Open: open the bracket again', lambda a: press(a, CARD_BUTTON.format(div='Open')))
+    g.do('Open: open the bracket again', lambda a: open_list(a, 'Open'))
     g.do('Open: bracket on a phone', lambda a: a.page.set_viewport_size(PHONES[0][1]))
     page.set_viewport_size(DESKTOP)
     g.do('Open: close with Escape', lambda a: a.page.keyboard.press('Escape'))
@@ -253,7 +258,7 @@ def awards_rr_4(browser, errors):
     # spectator's award input and pressed + Add Award have nothing to press any more).
     g.do('spectator (the awards read-only)', lambda a: (a.page.evaluate(SPECTATOR_JS), a.page.evaluate(SHOW_RESULTS_JS)))
     g.do('spectator: Results opened again', lambda a: a.page.evaluate(SHOW_RESULTS_JS))
-    g.do('spectator: Open: open the bracket', lambda a: press(a, CARD_BUTTON.format(div='Open')))
+    g.do('spectator: Open: open the bracket', lambda a: open_list(a, 'Open'))
     g.do('spectator: Open: close with ×', lambda a: press(a, CLOSE_MODAL))
     g.finish()
 

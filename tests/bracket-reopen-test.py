@@ -7,6 +7,7 @@
   4. A later match already being scored (points on it) is reset too, and named in the question.
 """
 from playwright.sync_api import sync_playwright
+from ksm_app import show_bracket_list
 from ksm_browser import launch_chromium, load_app
 from ksm_source import app_html
 
@@ -50,6 +51,7 @@ def show(page, role='staff'):
 
 def open_bracket(page):
     page.evaluate("KSMTest.app.navigateTo('results'); KSMTest.app.openResultsBracket('Sword')")
+    show_bracket_list(page)
     page.wait_for_selector('.bracket-card')
 
 

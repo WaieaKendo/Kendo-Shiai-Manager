@@ -14,7 +14,9 @@
 // except the one being typed in, which keeps its focus and text.
 // No colors or images of its own: the Results CSS and theme tokens; the brackets are the court
 // screen's components.
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { BracketTree } from '../../shared/ui/BracketTree.tsx';
+import { type TreeInput } from '../../shared/ui/bracket-tree-model.ts';
 import { Bracket } from '../../shared/ui/CourtContext.tsx';
 import {
   EMPTY_RESULTS, EMPTY_RESULTS_BRACKET, NO_AWARDS_TEXT, NO_DIVISIONS_TEXT, RESULTS_BRACKET_EVENT, RESULTS_EVENT,
@@ -180,27 +182,55 @@ export function ResultsTournamentName() {
   return <>{tournamentNameText(useResults())}</>;
 }
 
+/** The pools' tables of an opened bracket. */
+function PoolResults({ pools }: { pools: Extract<ResultDetailView, { kind: 'pools' }>['pools'] }) {
+  return (
+    <div className="context-box">
+      <h2>Pool Results</h2>
+      {pools.map((pool, i) => (
+        <div key={i} className="bracket-card">
+          <div className="bracket-round">{pool.title}</div>
+          {pool.standings.map((row, j) => (
+            <div key={j} className="stand-row">
+              <span>{row.rank}</span>
+              <div><b>{row.name}</b><div className="small">{row.dojo}</div></div>
+              <b>{row.wins}{row.tiebreak ? '*' : ''}</b><b>{row.pts}{row.tiebreak ? '*' : ''}</b>
+            </div>
+          ))}
+          {pool.tiebreakNote && <div className="small pool-tiebreak-note" data-testid="results-pool-tiebreak-note">{pool.tiebreakNote}</div>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** One division's opened bracket: the tree (#218), with the round-by-round list one press away. */
+let showList = false; // the last choice, for the next bracket opened on this page
+function ResultTree({ tree, detail }: { tree: TreeInput; detail: ResultDetailView }) {
+  const [list, setList] = useState(showList);
+  const choose = (next: boolean) => { showList = next; setList(next); };
+  const staff = tree.rounds.some(r => r.matches.some(m => m.reopen));
+  return (
+    <>
+      <div className="bracket-view-choice" role="group" aria-label="Show as">
+        <button type="button" aria-pressed={!list} data-testid="bracket-view-tree" onClick={() => choose(false)}>Bracket</button>
+        <button type="button" aria-pressed={list} data-testid="bracket-view-list" onClick={() => choose(true)}>List</button>
+      </div>
+      {list ? <ResultDetail detail={detail} /> : <>
+        <BracketTree tree={tree} onList={() => choose(true)} />
+        {staff && <p className="small tree-staff-note">To reopen a finished match, choose List.</p>}
+        {detail.kind === 'pools' && <PoolResults pools={detail.pools} />}
+      </>}
+    </>
+  );
+}
+
 /** completedResultDetailHtml(div). */
 function ResultDetail({ detail }: { detail: ResultDetailView }) {
   if (detail.kind === 'bracket') return <Bracket bracket={detail.bracket} />;
   return (
     <div className="context-split">
-      <div className="context-box">
-        <h2>Pool Results</h2>
-        {detail.pools.map((pool, i) => (
-          <div key={i} className="bracket-card">
-            <div className="bracket-round">{pool.title}</div>
-            {pool.standings.map((row, j) => (
-              <div key={j} className="stand-row">
-                <span>{row.rank}</span>
-                <div><b>{row.name}</b><div className="small">{row.dojo}</div></div>
-                <b>{row.wins}{row.tiebreak ? '*' : ''}</b><b>{row.pts}{row.tiebreak ? '*' : ''}</b>
-              </div>
-            ))}
-            {pool.tiebreakNote && <div className="small pool-tiebreak-note" data-testid="results-pool-tiebreak-note">{pool.tiebreakNote}</div>}
-          </div>
-        ))}
-      </div>
+      <PoolResults pools={detail.pools} />
       <div className="context-box"><h2>Championship Bracket</h2><Bracket bracket={detail.bracket} /></div>
     </div>
   );
@@ -216,5 +246,6 @@ export function ResultsBracketTitle() {
 /** #resultsBracketBody: the last opened division's pools and bracket, or team results. */
 export function ResultsBracketBody() {
   const view = resultsBracketView(useResultsBracket());
-  return view.kind === 'empty' ? null : <ResultDetail detail={view.detail} />;
+  if (view.kind === 'empty') return null;
+  return view.tree ? <ResultTree key={view.title} tree={view.tree} detail={view.detail} /> : <ResultDetail detail={view.detail} />;
 }

@@ -6,7 +6,7 @@
   4. The Pools tab's bracket preview is labelled too; the court screen is not.
 """
 from playwright.sync_api import sync_playwright
-from ksm_app import KsmApp, sel
+from ksm_app import KsmApp, sel, show_bracket_list
 from ksm_browser import launch_chromium, load_app, wait_for_react
 
 A, B = 'court a', 'court b'
@@ -44,6 +44,7 @@ def open_bracket(page, title):
     card.locator('.view-bracket-link').click()
     page.wait_for_selector('#resultsBracketModal:not(.hidden)')
     wait_for_react(page)
+    show_bracket_list(page)
     return tag
 
 

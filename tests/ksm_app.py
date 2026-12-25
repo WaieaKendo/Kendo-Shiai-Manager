@@ -51,6 +51,15 @@ def sel(testid):
     return f'[data-testid="{testid}"]'
 
 
+def show_bracket_list(page):
+    """The opened bracket as the round-by-round list (#218: it opens as a tree); nothing to press when it has no tree."""
+    page.evaluate("""async () => {
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      document.querySelector('[data-testid="bracket-view-list"]')?.click();
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    }""")
+
+
 def fetch_record(base, tid):
     """Server copy of a tournament: GET /api/tournaments/{id}."""
     with urllib.request.urlopen(f'{base}/api/tournaments/{tid}') as r:

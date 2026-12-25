@@ -7,6 +7,7 @@
 // must be a top-level `function` in app/js. When a legacy function moves into app/react or
 // app/engine, its entry is replaced by an import and removed here.
 
+import type { TreeInput } from './ui/bracket-tree-model.ts';
 import type { TournamentSettings } from '../../engine/settings.ts';
 import { CENTER_COURT, activeCourts, courtName, teamSlots, type CourtId } from '../../engine/index.ts';
 import type { SingleElimEntrant } from '../../engine/single-elim.ts';
@@ -105,6 +106,8 @@ export interface LegacyGlobals {
   isReadOnlySession: () => boolean;
   /** 35-react-court.js: the court screen's bracket data, reused by the Results modal. */
   ksmBracket: (div: string, options?: { courts?: boolean }) => BracketInput;
+  /** #218: react-bridges/bracket-tree.ts: the division's bracket as a tree, or null. */
+  ksmBracketTree: (div: string) => TreeInput | null;
   ksmTeamResults: (div: string, options?: { courts?: boolean }) => BracketInput;
   ksmPoolStandingRows: (div: string, poolLabel: string) => { note: string; rows: ResultPoolInput['standings'] };
   /** 11-court-queue-and-views.js: the court's current match (moving the court on, as before) and the next one on it. */

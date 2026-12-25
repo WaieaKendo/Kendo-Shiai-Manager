@@ -14,8 +14,7 @@ Release 4.1.0 before the spring tournament.
 ## Next, in order
 
 1. #91 Rename the production Worker. Needs a backup first.
-2. #218 Bracket tree view (one layout shared with #217 and #63)
-3. #184 Replay a real tournament day
+2. #184 Replay a real tournament day
 
 ## 4.1.0, not yet ordered
 
@@ -32,6 +31,7 @@ Release 4.1.0 before the spring tournament.
 
 ## Done
 
+- [x] #218 Bracket tree view: the whole tree on computers, one sliding round at a time on phones (the TV and court screens keep their lists)
 - [x] #317 Keep the pools: every kept pool has its place in the championship
 - [x] #119 An optional third court, and all Finals on it
 - [x] #304 No score lost after a reconnect when a grand champion player withdrew, and #307 no finished Final with an empty side or a blank Grand Champion

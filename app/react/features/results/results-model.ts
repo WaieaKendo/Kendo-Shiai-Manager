@@ -13,6 +13,7 @@
 import { CENTER_COURT } from '../../../engine/courts.ts';
 import { courtLabel } from '../../shared/legacy.ts';
 import { type CourtId } from '../../../engine/courts.ts';
+import { type TreeInput } from '../../shared/ui/bracket-tree-model.ts';
 import { bracketView, type BracketInput, type BracketView } from '../../shared/ui/context-model.ts';
 
 // ------------------------------------------------------------------------------ events
@@ -100,7 +101,7 @@ export type ResultsBracketInput =
   /** Never opened: the static markup. */
   | { kind: 'empty' }
   /** courts, nowOn and places as the division's card has them (#217). */
-  | ({ kind: 'bracket'; title: string; detail: ResultDetailInput } & Pick<ResultCardInput, 'courts' | 'nowOn' | 'places'>);
+  | ({ kind: 'bracket'; title: string; detail: ResultDetailInput; /** #218: the bracket as a tree, when it has one. */ tree?: TreeInput } & Pick<ResultCardInput, 'courts' | 'nowOn' | 'places'>);
 
 // ------------------------------------------------------------------------------- view
 
@@ -227,7 +228,7 @@ export type ResultDetailView =
   | { kind: 'pools'; pools: ResultPoolView[]; bracket: BracketView }
   | { kind: 'bracket'; bracket: BracketView };
 
-export type ResultsBracketView = { kind: 'empty'; title: string } | { kind: 'bracket'; title: string; court?: CourtTagView; detail: ResultDetailView };
+export type ResultsBracketView = { kind: 'empty'; title: string } | { kind: 'bracket'; title: string; court?: CourtTagView; detail: ResultDetailView; tree?: TreeInput };
 
 export function resultDetailView(detail: ResultDetailInput): ResultDetailView {
   if (detail.kind === 'bracket') return { kind: 'bracket', bracket: bracketView(detail.bracket) };
@@ -245,5 +246,5 @@ export function resultDetailView(detail: ResultDetailInput): ResultDetailView {
 export function resultsBracketView(input: ResultsBracketInput): ResultsBracketView {
   if (input.kind === 'empty') return { kind: 'empty', title: DEFAULT_BRACKET_TITLE };
   const court = courtTag(input);
-  return { kind: 'bracket', title: input.title, ...(court ? { court } : {}), detail: resultDetailView(input.detail) };
+  return { kind: 'bracket', title: input.title, ...(court ? { court } : {}), detail: resultDetailView(input.detail), ...(input.tree ? { tree: input.tree } : {}) };
 }
