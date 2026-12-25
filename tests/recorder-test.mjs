@@ -135,3 +135,48 @@ test('a full or failing disk stops the recording and nothing else', async () => 
   assert.equal(failing.rows.length, 0, 'a recording with a hole is not continued');
   assert.equal(failing.s.getState().device.currentCourt, 'A');
 });
+
+const load = matches => tournamentLoaded({ writes: [{ path: ['tournament', 'allMatches'], value: matches }] });
+
+test('switching tournaments: news during the load does not stop the recording, and the start copy is the new tournament', async () => {
+  const { s, r, rows, who } = device();
+  s.dispatch(load({ Old: [{ white: 'Old W', red: 'Old R' }] }));
+  who.tournamentId = 't2';
+  s.hold(() => { r.sync({ stage: 'Team division assignment repaired on load' }); s.dispatch(load({ New: [{ white: 'W', red: 'R' }] })); });
+  s.dispatch(deviceSlice.actions.courtChosen('B'));
+  await r.flush();
+  assert.equal(r.stopped(), '');
+  const start = rows.filter(x => x.k === 'start').at(-1);
+  assert.deepEqual(start.tournament.allMatches, { New: [{ white: 'W', red: 'R' }] });
+  assert.deepEqual(rows.at(-1).screen, [{ p: ['currentCourt'], v: 'B' }]);
+});
+
+test('logging out ends a recording; the next login starts one from the tournament as it is then', async () => {
+  const { s, r, rows, who } = device();
+  s.dispatch(deviceSlice.actions.courtChosen('B'));
+  who.staff = false; s.dispatch(load({ Open: [{ white: 'W', red: 'R' }] }));
+  who.staff = true; s.dispatch(deviceSlice.actions.courtChosen('A'));
+  await r.flush();
+  const starts = rows.filter(x => x.k === 'start');
+  assert.equal(starts.length, 2);
+  assert.deepEqual(starts[1].tournament.allMatches, { Open: [{ white: 'W', red: 'R' }] });
+  assert.equal(rows.at(-1).screen[0].v, 'A');
+});
+
+test('a remote update has the revision it brought, which the app sets right after applying it', async () => {
+  const { s, r, rows, who } = device();
+  who.remote = true;
+  s.dispatch(load({ Open: [{ white: 'W', red: 'R' }] }));
+  who.revision = 8; who.updatedAt = '2026-03-01T00:08:00.000Z'; who.remote = false;
+  await r.flush();
+  assert.equal(rows.at(-1).remote, true); assert.equal(rows.at(-1).rev, 8); assert.equal(rows.at(-1).updatedAt, '2026-03-01T00:08:00.000Z');
+});
+
+test('what a user did outside the store (Undo regenerate, Restore) is a step of their own', async () => {
+  const { s, r, rows, sessions } = device();
+  s.dispatch(deviceSlice.actions.courtChosen('B'));
+  r.user('Undo regenerate');
+  await r.flush();
+  assert.equal(rows.at(-1).label, 'Undo regenerate'); assert.equal(rows.at(-1).k, 'step'); assert.equal(rows.at(-1).remote, undefined);
+  assert.equal(sessions.at(-1).steps, 2);
+});

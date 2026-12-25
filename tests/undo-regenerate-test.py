@@ -190,6 +190,8 @@ def main():
         assert status(base, tid)['restorePoint'] is None
         assert director.all_matches() == before_matches, 'the restoring device did not apply the restored copy'
         director.wait_for(lambda: director.page.locator(sel('setup-undo-regenerate')).count() == 0, message='Undo regenerate gone')
+        # #184: the director's recording has the Undo regenerate as their own action (and this device's only).
+        assert director.page.evaluate("() => KSMTest.recordedLabels()").count('Undo regenerate') == 1
         # Results and brackets are back.
         assert director.page.evaluate('KSMTest.structure()') == structure_before, 'pools and brackets differ after the undo'
         assert director.final_state() == final_before, 'standings and results differ after the undo'

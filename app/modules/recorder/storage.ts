@@ -14,12 +14,16 @@ function openRecordings(): Promise<IDBDatabase> {
       request.result.createObjectStore('sessions', { keyPath: 'id' });
       request.result.createObjectStore('entries', { autoIncrement: true }).createIndex('session', 'session');
     };
-    request.onsuccess = () => { request.result.onversionchange = () => { request.result.close(); opened = null; }; ok(request.result); };
+    request.onsuccess = () => { request.result.onversionchange = () => { request.result.close(); opened = null; }; request.result.onclose = () => { opened = null; }; ok(request.result); };
     request.onerror = () => fail(request.error);
   }).catch(error => { opened = null; throw error; });
 }
 
-export async function appendRecording(session: RecordingSession, entries: string[]): Promise<void> {
+/** Writes them; once more on a new connection when the old one is gone (iPad Safari drops it while the tablet sleeps). */
+export function appendRecording(session: RecordingSession, entries: string[]): Promise<void> {
+  return writeEntries(session, entries).catch(() => { opened = null; return writeEntries(session, entries); });
+}
+async function writeEntries(session: RecordingSession, entries: string[]): Promise<void> {
   const tx = (await openRecordings()).transaction(['sessions', 'entries'], 'readwrite');
   tx.objectStore('sessions').put(session);
   for (const text of entries) tx.objectStore('entries').add({ session: session.id, text });

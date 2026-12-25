@@ -6,6 +6,7 @@ import {writeCloudDiagnosticsState} from './cloud-diagnostics.ts';
 import {applyRemoteCloudRecord,applyTournamentPayload,flushCloudOutbox,ksmAnnounceTournamentGone,ksmClockId,ksmCloudSavePending,ksmCloudTimer,ksmConfirmedMutationVersion,ksmLocalMutationVersion,ksmQueuedSaveRetryTimer,ksmSaveTimer,saveTournamentToCloudWithReason,setKsmApplyingRemoteSnapshot,setKsmCloudSavePending,setKsmCloudTimer,setKsmConfirmedMutationVersion,setKsmLastSuccessfulSaveAt,setKsmOutboxMutationVersion,setKsmQueuedSaveRetryTimer,setKsmSaveStatusMode,setKsmSaveTimer,showKsmToast} from './cloud-realtime-save-and-load.ts';
 import {clearOutbox,cloudSession,downloadRecoveryFile,ksmStoreAutosave,persistCloudSession,readOutbox,renderPersistentSaveStatus,tournamentPayload} from './cloud-session-and-autosave.ts';
 import {clearLocalCourtDivisions,ksmKeepRestoreRecovery,ksmParkWork,localChangesPending,pinnedCourt,rememberCloudBase,restorePinnedCourt} from './sync-state-and-rebase.ts';
+import {ksmRecordRestore} from '../recorder/index.ts';
 import {ksmOutboxKey} from './two-tabs.ts';
 import * as KSMEngine from '../../engine/index.ts';
 // #129 part 3: Undo regenerate (step 3d of #136, from app/js/03-undo-regenerate.js). Its listeners are
@@ -100,6 +101,7 @@ async function ksmUndoRegenerate(){
 // The restored record replaces this device's tournament as a save would; court positions and current
 // matches come from the restored copy (not a court's local division choice).
 export function ksmApplyRestoredRecord(record?,source='undo regenerate'){
+  ksmRecordRestore(source);  // #184
   clearLocalCourtDivisions();
   setKsmApplyingRemoteSnapshot(true);
   try{

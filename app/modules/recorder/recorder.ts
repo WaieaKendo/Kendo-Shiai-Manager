@@ -51,6 +51,7 @@ function recordedLabel(actions: Action[], state: State): { court?: string; label
 
 export function createRecorder(deps: RecorderDeps) {
   let session: RecordingSession | null = null, stop: '' | 'full' | 'failed' = '', on = true, room = 0, waiting = false;
+  /** The state after the last step seen, recorded or not. */
   let last: { tournamentId: string | null; state: State } | null = null;
   let queue: { session: RecordingSession; make: () => object | null }[] = [], writing: Promise<void> = Promise.resolve();
 
@@ -77,10 +78,14 @@ export function createRecorder(deps: RecorderDeps) {
     // The step that finds no recording yet is in it too, unless it is the load that brought this tournament here.
     const loads = before?.tournamentId !== me.tournamentId && actions.some(a => a.type === 'tournament/loaded');
     const from = before && !loads ? before.state : null;
-    const begun = !session || session.tournamentId !== me.tournamentId;
     begin(me, from || state);
-    if (begun && !from) return;
-    const was = from!, t = deps.now().toISOString();
+    // A load and a live update are applied first; the app sets the revision they brought right after, in the same turn.
+    if (me.remote || actions.some(a => a.type === 'tournament/loaded')) queueMicrotask(() => {
+      const { tournamentId, revision, updatedAt } = deps.who();
+      if (tournamentId === me.tournamentId) Object.assign(me, { revision, updatedAt });
+    });
+    if (!from) return;
+    const was = from, t = deps.now().toISOString();
     add(() => {
       const changes = diffValues(was.tournament, state.tournament, RECORDER_SKIPS), screen = diffValues(screenOf(was), screenOf(state));
       const named = recordedLabel(actions as Action[], state);
@@ -90,11 +95,26 @@ export function createRecorder(deps: RecorderDeps) {
     });
   }
 
+  /** A session for `me`, begun from the state last seen if that is this tournament's: during a load it is not yet. */
+  function ready(me: RecorderIdentity) {
+    if (session?.tournamentId === me.tournamentId) return true;
+    if (last?.tournamentId !== me.tournamentId) return false;
+    begin(me, last.state);
+    return true;
+  }
+  /** Something the user did that reaches the store as another copy of the tournament (Undo regenerate, Restore). */
+  function user(label: string) {
+    const me = deps.who();
+    if (!active(me) || !ready(me)) return;
+    const t = deps.now().toISOString();
+    add(() => ({ k: 'step', t, rev: me.revision, updatedAt: me.updatedAt, label, actions: [] }));
+  }
+
   /** News of the sync: a cloud diagnostics note, 'online', 'offline'. Pairs this device's clock with the server's. */
   function sync(note: Record<string, any>) {
     const me = deps.who();
     if (!active(me) || !note?.stage || /^(Sending|Idle)/.test(note.stage)) return;
-    if (!session || session.tournamentId !== me.tournamentId) { if (!last) return; begin(me, last.state); }
+    if (!ready(me)) return;
     const t = deps.now().toISOString(), { stage, serverRevision, lastSuccessAt, originalBaseRevision, rebaseAttempt } = note;
     add(() => ({ k: 'sync', t, rev: me.revision, stage, serverRevision, lastSuccessAt, originalBaseRevision, rebaseAttempt }));
   }
@@ -128,7 +148,7 @@ export function createRecorder(deps: RecorderDeps) {
   }
 
   return {
-    step: safe(step), sync: safe(sync), flush,
+    step: safe(step), sync: safe(sync), user: safe(user), flush,
     /** The state as it is now, for what comes next: at the start, and when the recording is switched on again. */
     watch(state: unknown) { last = { tournamentId: deps.who().tournamentId, state: state as State }; },
     /** Why it records no more on this page: '' (it does), 'full' or 'failed'. */

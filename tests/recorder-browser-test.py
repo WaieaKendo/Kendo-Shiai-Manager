@@ -99,8 +99,9 @@ with local_worker() as base, sync_playwright() as p:
         assert app.page.evaluate('KSMTest.app.cloudSession.clientId') == data['clientId']
         times = [e['t'] for s in data['sessions'] for e in s['entries']]
         assert times == sorted(times), f'{name}: entries out of order'
-        live = app.page.evaluate('KSMTest.app.state.allMatches')
-        assert rebuilt(data['sessions'][-1])['allMatches'] == live, f'{name}: the recording does not lead to the matches on the screen'
+        live = app.page.evaluate('''() => { const { courtActionHistory, courtRedoHistory, courtUndoLog, ...rest } = KSMStore.getState().tournament;
+          return JSON.parse(JSON.stringify(rest)); }''')
+        assert rebuilt(data['sessions'][-1]) == live, f'{name}: the recording does not lead to the tournament on the screen'
         size = len(json.dumps(data))
         steps = [e for e in entries(data) if e['k'] == 'step']
         print(f'Court {name}: {len(steps)} steps, {size} bytes, start copy {len(json.dumps(data["sessions"][0]["entries"][0]))} bytes')
@@ -121,6 +122,16 @@ with local_worker() as base, sync_playwright() as p:
     assert labels(fa2, 'A') == got_a + ['White M', 'White K', 'Next Match'], labels(fa2, 'A')
     advanced(a)
     a.page.wait_for_function("/action/.test(document.getElementById('setupRecordingNote').textContent)")
+
+    # The browser drops the storage connection (a tablet that slept): the next action is still written.
+    b.page.evaluate('''() => { const plain = IDBDatabase.prototype.transaction; let refuse = 1;
+      IDBDatabase.prototype.transaction = function (stores, mode) {
+        if (mode === 'readwrite' && refuse-- > 0) throw new DOMException('The database connection is closing.', 'InvalidStateError');
+        return plain.call(this, stores, mode); }; }''')
+    b.open_court('B')
+    b.score_point('W', 'D')
+    b.wait_idle()
+    assert labels(recording(b), 'B') == got_b + ['White D'], 'an action was lost with the connection'
 
     # Switched off in Developer Tools: scoring goes on, nothing is added.
     a.open_developer_tools()

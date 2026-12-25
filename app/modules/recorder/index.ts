@@ -19,6 +19,8 @@ export function ksmSetRecording(on:boolean){
 }
 /** A cloud diagnostics note (writeCloudDiagnosticsState()): saves, conflicts, refusals. */
 export function ksmRecordSync(note:Record<string,any>){recorder?.sync(note)}
+/** This device's user restored an earlier copy (ksmApplyRestoredRecord()): the copy itself follows as a remote update. */
+export function ksmRecordRestore(source:string){recorder?.user(source.charAt(0).toUpperCase()+source.slice(1))}
 
 /** This device's recording of a tournament (the open one). */
 export async function ksmRecordingSummary(id=cloudSession.tournamentId){
