@@ -54,6 +54,8 @@ interface PoolPlayer extends Partial<Competitor> {
   /** Fixed A/B/C/D slot letter shown on sheets; set when the pool is built or edited. */
   poolSlot?: string;
   poolSlotIndex?: number;
+  /** #210: a grand champion's pool of winners: the division whose winner this place is for; name and dojo '' until it is decided. */
+  winnerOf?: string;
   /** Team round-robin pools list teams. */
   team?: boolean;
   /** The Exhibition pool lists its matches ('White vs Red'). */

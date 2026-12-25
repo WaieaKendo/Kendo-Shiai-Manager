@@ -157,11 +157,11 @@ def small_screens(browser, problems):
 
 
 def undrawn_grand_champion(browser, problems):
-    """An undrawn grand champion waits on the court its matches were moved to only when all of them were. #210: a bracket
-    stays drawn when Z is reopened: its moved matches stay moved, and the court with only the Final waits for Z."""
+    """#210: a grand champion, pool or bracket, stays drawn when Z is reopened: its moved matches stay moved, and a court
+    waits for Z only when it has none of its matches that can start."""
     names = ['X', 'Y', 'Z']
-    # Two bracket matches moved: the semifinal can start on Court B, so no court waits.
-    for fmt, count, cases in (('Round Robin', 3, ((1, ['A']), (3, ['B']))), ('Single Elimination', 2, ((1, ['B']), (2, [])))):
+    # Pool: X-Y can start, the last match cannot. Two bracket matches moved: the semifinal can start on Court B, so no court waits.
+    for fmt, count, cases in (('Round Robin', 3, ((1, ['B']), (3, []))), ('Single Elimination', 2, ((1, ['B']), (2, [])))):
         for moved, waits in cases:
             app = device(browser, problems, [{'name': d, 'format': 'Single Elimination', 'court': 'A', 'entrants': entrants(d, 2)} for d in names])
             app.page.evaluate('KSMTest.app.setDraw({generated:false})')
@@ -178,12 +178,10 @@ def undrawn_grand_champion(browser, problems):
             assert mv.run(app, 'moveMatches', gc, keys[-moved:], 'B') == {'ok': True}
             app.open_court('A')
             app.undo()
-            if fmt == 'Round Robin':
-                app.wait_for(lambda: not state_of(app)['allMatches'].get(gc), message='the grand champion undrawn')
-            else:
-                app.wait_for(lambda: [c['name'] for c in state_of(app)['singleElimComps'][gc]][2] == '', message='Z\'s place empty again')
-                courts = {f"elim:{m['elimNodeId']}": m['court'] for m in state_of(app)['allMatches'][gc]}
-                assert courts == {k: 'B' if k in keys[-moved:] else 'A' for k in keys}, courts
+            places = lambda: state_of(app)['singleElimComps'].get(gc) or state_of(app)['pools'][gc][0]['players']
+            app.wait_for(lambda: places()[2]['name'] == '', message='Z\'s place empty again')
+            courts = {f"elim:{m['elimNodeId']}" if m.get('elimNodeId') else mv.key_of(app, m): m['court'] for m in state_of(app)['allMatches'][gc]}
+            assert courts == {k: 'B' if k in keys[-moved:] else 'A' for k in keys}, courts
             shown = [c for c in 'AB' if 'Waiting for' in app.page.evaluate('c => JSON.stringify(KSMTest.app.courtSummaryFor(c))', c)]
             assert shown == waits, f'{fmt}, {moved} of {count} moved: waits on {shown}, not {waits}'
             app.page.context.close()

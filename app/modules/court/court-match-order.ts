@@ -1,5 +1,5 @@
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectBrackets,selectCourtActiveDivision,selectCourtState,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectDivisionCourts,selectDivisions,selectMatchCourts,selectMatches,selectPoolViewDivision,selectSingleElimComps,selectTeamBracketNodes} from '../selectors.ts';
+import {selectAllMatches,selectBrackets,selectCourtActiveDivision,selectCourtState,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectDivisionCourts,selectDivisions,selectMatchCourts,selectMatches,selectPools,selectPoolViewDivision,selectSingleElimComps,selectTeamBracketNodes} from '../selectors.ts';
 import {ksmClearHistory,ksmEmptyScore,ksmSetCurrentCourt,ksmSetPoolViewDivision,ksmSetPublicCourt,ksmSetScore,ksmShowDivision,ksmShowMatch} from '../device-actions.ts';
 import {ksmDefaultDivisionCourts,ksmInRunningOrder} from '../setup/divisions-store.ts';
 import {loadScoreFromMatch} from './court-scoring-and-history.ts';
@@ -19,6 +19,7 @@ import {ksmDivisionName,ksmTeamDivisions} from '../registration/team-divisions.t
 import {renderPublic} from '../results/live-scores.ts';
 import {canCloudWrite} from '../session/staff-session-and-library.ts';
 import {applyCourtSides,localCourtDivision,pinCourtLocally,rememberLocalCourtDivision} from '../sync/sync-state-and-rebase.ts';
+import {ksmDrawPlaces} from '../engine/structure-store.ts';
 import * as KSMEngine from '../../engine/index.ts';
 export function isTeamMatch(m?){return KSMEngine.isTeamMatch(m);// moved to app/engine/match-helpers.ts
   }
@@ -79,7 +80,7 @@ export function sortIndividualDivisionMatches(div?,arr?){
  */
 export function ksmGrandChampionLeavesCourt(div:string,court:string):boolean{
   const st=getState(),list=selectAllMatches(st)?.[div]||[],here=(m:Match)=>matchBelongsToCourt(m,court);
-  if(!KSMEngine.drawLeavesCourtFree(selectSingleElimComps(st)?.[div],list,here))return false;
+  if(!KSMEngine.drawLeavesCourtFree(ksmDrawPlaces(div),list,here))return false;
   if(selectCurrentCourt(st)!==court)return true;
   return !(selectCurrentDivision(st)===div&&ksmPadHasPoints());
 }
@@ -104,7 +105,7 @@ export function findNextForCourt(court?,preferredDiv=null,startIndex=0){
   if(preferredDiv)return firstForDivision(preferredDiv);
   // Only a grand champion that waits for its divisions is left here (#210): the court is on it, with no match open yet.
   const left=divs.filter(d=>selectAllMatches(getState())[d].some(m=>!m.done&&matchBelongsToCourt(m,court)));
-  if(left.length&&left.every(d=>KSMEngine.hasWinnerSlots(selectSingleElimComps(getState())?.[d])))return firstForDivision(left[0]);
+  if(left.length&&left.every(d=>KSMEngine.hasWinnerSlots(ksmDrawPlaces(d))))return firstForDivision(left[0]);
   return {division:selectCurrentDivision(getState()),index:(selectAllMatches(getState())[selectCurrentDivision(getState())]||[]).length};
 }
 /**
@@ -186,7 +187,7 @@ export function ksmScreenMatch(court:string):Match|undefined{return selectCurren
  * None without moved matches (#13) or a draw with "Winner of" places (#210): they are for ksmKeepOpenMatch().
  */
 export function ksmOpenMatches(court:string):(Match|undefined)[]{
-  if(!KSMEngine.keepsOpenMatches({matchCourts:selectMatchCourts(getState()),singleElimComps:selectSingleElimComps(getState())}))return [];
+  if(!KSMEngine.keepsOpenMatches({matchCourts:selectMatchCourts(getState()),singleElimComps:selectSingleElimComps(getState()),pools:selectPools(getState())}))return [];
   const screen=ksmScreenMatch(court),pointer=ksmPointerMatch(court);
   return screen&&ksmShownMatchInUse()?[screen,pointer]:[pointer,screen];
 }
@@ -198,9 +199,9 @@ export function ksmOpenMatches(court:string):(Match|undefined)[]{
  * pointer and the screen are changed.
  */
 export function ksmKeepOpenMatch<CS extends {division:string|null,index:number}>(court:string,cs:CS,...open:(Match|undefined)[]):CS{
-  const matchCourts=selectMatchCourts(getState()),singleElimComps=selectSingleElimComps(getState());
-  if(!cs.division||(!matchCourts&&!KSMEngine.hasWinnerSlots(singleElimComps?.[cs.division])))return cs;
-  const index=KSMEngine.keepOpenMatch({allMatches:selectAllMatches(getState()),divisionCourts:selectDivisionCourts(getState()),matchCourts,singleElimComps},cs.division,court,cs.index,open);
+  const matchCourts=selectMatchCourts(getState());
+  if(!cs.division||(!matchCourts&&!KSMEngine.hasWinnerSlots(ksmDrawPlaces(cs.division))))return cs;
+  const index=KSMEngine.keepOpenMatch({allMatches:selectAllMatches(getState()),divisionCourts:selectDivisionCourts(getState()),matchCourts,singleElimComps:selectSingleElimComps(getState()),pools:selectPools(getState())},cs.division,court,cs.index,open);
   return index===cs.index?cs:{...cs,index};
 }
 export function openCourt(c?){

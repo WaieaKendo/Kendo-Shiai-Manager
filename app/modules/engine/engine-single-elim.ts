@@ -5,6 +5,7 @@ import {ksmSetDivisionMatches} from '../court/match-writes.ts';
 import {champWinnerObj,seedNameForLabel} from './engine-championship.ts';
 import {eligibleIndividuals} from './engine-pools.ts';
 import {teamBracketNodesForCount} from './engine-team-bracket.ts';
+import {ksmDrawPlaces} from './structure-store.ts';
 import * as KSMEngine from '../../engine/index.ts';
 const BRACKET_SLOT_TEMPLATES={
   4:[{slot:1,quadrant:0,protectedSeed:1},{slot:2,quadrant:0},{slot:3,quadrant:1,protectedSeed:2},{slot:4,quadrant:1}],
@@ -110,5 +111,6 @@ export function specificMatchSideLabel(match:Match,side:'white'|'red'):string{
     const node=(selectChampionshipNodes(getState())?.[match.division]||[]).find(n=>n.id===match.champNodeId);
     return championshipSideLabel(side==='white'?node?.right:node?.left,match.division);
   }
-  return 'TBD';
+  // A place of a grand champion's pool of winners (#210).
+  return KSMEngine.pendingMatchSideLabel(match,side,ksmDrawPlaces(match.division),[])||'TBD';
 }

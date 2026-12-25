@@ -9,6 +9,7 @@ import {isTeamDivision,ksmNodeCourt} from '../engine/engine-pools.ts';
 import {ksmRenderOverview} from '../react-bridges/overview.ts';
 import {ksmGrandChampionWaiting} from '../registration/grand-champion.ts';
 import {ksmDivisionName,ksmTeamSettings} from '../registration/team-divisions.ts';
+import {ksmDrawPlaces} from '../engine/structure-store.ts';
 import * as KSMEngine from '../../engine/index.ts';
 function directorMatchLabel(m?){return KSMEngine.directorMatchLabel(m);// moved to app/engine/match-helpers.ts
   }
@@ -101,7 +102,7 @@ export function courtSummaryFor(court?){
   const relevant=all.filter(m=>matchBelongsToCourt(m,court));
   // A draw with "Winner of <division>" places (#210): a match whose players are not both known is not the current one. (An
   // ordinary bracket still shows its waiting match with its label.)
-  const waits=m=>KSMEngine.waitsForPlayers(m)&&KSMEngine.hasWinnerSlots(selectSingleElimComps(getState())?.[div!]);
+  const waits=m=>KSMEngine.waitsForPlayers(m)&&KSMEngine.hasWinnerSlots(ksmDrawPlaces(div));
   const pending=relevant.filter(m=>!m.done),startable=pending.filter(m=>!waits(m));
   let current=null;
   if(div&&Number.isInteger(cs.index))current=all[cs.index]||null;
@@ -111,7 +112,7 @@ export function courtSummaryFor(court?){
   }
   const ordered=relevant.some(isTeamMatch)?sortTeamMatches(div).filter(m=>matchBelongsToCourt(m,court)):relevant;
   const currentPos=current?KSMEngine.matchIndexIn(ordered,current):-1; // by sync identity, not object identity (#15)
-  const later=currentPos>=0?KSMEngine.matchesAfter(selectMatchCourts(getState()),div!,ordered,currentPos,selectSingleElimComps(getState())).filter(m=>!m.done):pending.slice(current?1:0);
+  const later=currentPos>=0?KSMEngine.matchesAfter(selectMatchCourts(getState()),div!,ordered,currentPos,selectSingleElimComps(getState()),selectPools(getState())).filter(m=>!m.done):pending.slice(current?1:0);
   const progress=div?directorDivisionProgress(div,court):{completed:0,total:0,remaining:0,variable:false};
   let slots=[current,later[0]||null,later[1]||null];
   // #209: when the court's division runs out, Current / On Deck / Following carry on into the divisions the court
@@ -153,7 +154,7 @@ function undrawnCourt(gc:any){
   const n=(gc.sources||[]).length,all=KSMEngine.grandChampionFormat(gc)==='Round Robin'?n*(n-1)/2:n-1;
   return moved.length&&moved.length>=all&&new Set(moved).size===1?moved[0]:gc.court;
 }
-/** A grand champion on this court that cannot start yet shows as a placeholder: drawn (#210) it says which divisions its next match waits for; a pool not drawn yet has no matches. */
+/** A grand champion on this court that cannot start yet shows as a placeholder: drawn (#210) it says which divisions its next match waits for; one that cannot be drawn as set up has no matches. */
 function waitingGrandChampions(court:string){
   const all=selectAllMatches(getState())||{},rows=(selectGrandChampions(getState())||[]) as any[];
   const drawn=rows.map(gc=>({gc,note:gc&&ksmGrandChampionWaiting(gc.id,court)})).filter(x=>x.note)

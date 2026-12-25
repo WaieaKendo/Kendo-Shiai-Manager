@@ -110,7 +110,8 @@ export function pendingTiebreak(matches: Matches, poolLabel: string): boolean {
 /** Pool record only (wins, then points, then name); [] when there is no pool. */
 export function initialPoolStandings(pool: StandingsPool | null | undefined, matches: Matches): StandingRow[] {
   if (!pool) return [];
-  const rows: StandingRow[] = (pool.players || []).map(p => ({ name: p.name, dojo: p.dojo, wins: 0, pts: 0 }));
+  // A place still waiting for its division's winner (#210) has no name, and no row: it has played nothing.
+  const rows: StandingRow[] = (pool.players || []).filter(p => p.name).map(p => ({ name: p.name, dojo: p.dojo, wins: 0, pts: 0 }));
   matches.filter(m => m.pool === pool.label && m.done && !m.tiebreak).forEach(m => {
     const w = rows.find(r => r.name === m.white), r = rows.find(x => x.name === m.red);
     if (w) w.pts += len(m.wp); if (r) r.pts += len(m.rp);

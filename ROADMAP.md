@@ -9,13 +9,12 @@ Release 4.1.0 before the spring tournament.
 
 ## In progress
 
-- [ ] #13 Pending slots ("Winner of X") and a court that belongs to a match, not a division (done: the court is saved per match, staff move matches from Overview, and a bracket place can wait for a division's winner, which #210 will use; left: automatic move to the next division (1.1), a running order per court (1.2), editing a finished result (1.8))
-- [ ] #210 Grand champion: show it early and start ready bouts (done: offline scores on "Winner of" places are kept, brackets are drawn early; left: early pools)
+- [ ] #13 Pending slots ("Winner of X") and a court that belongs to a match, not a division (done: the court is saved per match, staff move matches from Overview, and a bracket place can wait for a division's winner, which #210 uses; left: automatic move to the next division (1.1), a running order per court (1.2), editing a finished result (1.8))
 
 ## Next, in order
 
 1. #91 Rename the production Worker. Needs a backup first.
-2. #302, #305, #304 and #307 Score bugs: a court that jumps to another match, points for the wrong player or lost after a reconnect, a blank Grand Champion. After #210.
+2. #302, #305, #304 and #307 Score bugs: a court that jumps to another match, points for the wrong player or lost after a reconnect, a blank Grand Champion.
 3. #208 Grand champion split across both courts. Needs #13.
 4. #119 Center court for finals. Needs #13.
 5. #218 Bracket tree view (one layout shared with #217 and #63)
@@ -37,6 +36,7 @@ Release 4.1.0 before the spring tournament.
 
 ## Done
 
+- [x] #210 Grand champion: show it early and start ready bouts
 - [x] #182 Replay real days as end-to-end tests
 - [x] #215 Two devices on one court (merge guard, per-match Undo, one scorer per match, bracket checks)
 - [x] #213 Regenerate keeps slots and leaves the other court alone

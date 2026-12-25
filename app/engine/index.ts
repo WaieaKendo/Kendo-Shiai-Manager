@@ -48,7 +48,7 @@ export type {
 export {
   singleElimBracketSize, protectedSeedQuadrant, singleElimSlotInfo, chooseBestSeedSlot, placeIndividualsForSingleElim,
   singleElimCourtFor, buildIndividualSingleElimMatches, indivSide, syncIndividualSingleElim, sideLabelGeneric,
-  isPendingPlace, hasWinnerSlots, drawLeavesCourtFree, fillWinnerSlots, placeBouts, pendingMatchSideLabel, pendingMatchSources, carriedPlaceStarted, placesToCarry, putPlaces, strayMatches,
+  isPendingPlace, placeLabel, drawPlaces, placeLists, poolSides, hasWinnerSlots, drawLeavesCourtFree, fillWinnerSlots, placeBouts, pendingMatchSideLabel, pendingMatchSources, carriedPlaceStarted, placesToCarry, putPlaces, strayMatches,
 } from './single-elim.ts';
 export type {
   SingleElimSource, SingleElimTemplateNode, SingleElimNode, SingleElimWinner, SingleElimEntrant, SlotInfo,
@@ -108,7 +108,7 @@ export type {
 export { finishedMatchSummary } from './finished-matches.ts';
 export { findAllBracketProblems, findBracketProblems } from './bracket-health.ts';
 export type { BracketNodeSets, BracketProblem, HealthMatch, HealthNode } from './bracket-health.ts';
-export { forgetReopenedHistory, planReopen, REOPEN_REMOVE, REOPEN_SET } from './bracket-reopen.ts';
+export { forgetReopenedHistory, forgetTiebreakHistory, planReopen, REOPEN_REMOVE, REOPEN_SET } from './bracket-reopen.ts';
 export type { ReopenPlan, ReopenStep } from './bracket-reopen.ts';
 export { reconcileRosterFollow } from './team-substitution.ts';
 export { mergeCompetitorRows } from './competitor-merge.ts';

@@ -274,14 +274,15 @@ winners meet, then choose the court and the awards (**Grand Champion only**, or 
 Runner-up**). Two divisions always play one match (a Final: a tie cannot end it, Encho decides).
 With three or more, choose **Single elimination** (a bracket of the winners) or **Pool of winners**
 (3–5 divisions, one round robin decided by the standings and their tiebreaks). The divisions, format
-and court can change until its first point (a pool: until it is drawn); the name and awards always can.
+and court can change until its first point; the name and awards always can.
 
-- **Drawn early (#210).** A bracket (also of two divisions) is drawn when the tournament is generated, with
+- **Drawn early (#210).** The bracket (also of two divisions) or the pool is drawn when the tournament is generated, with
   "Winner of <division>" places. Each division's winner takes its place when it is decided, and a match
   can start once both its players are known, while the others wait. A court with no match that can start
   says what it waits for ("Waiting for Women"), and goes on by itself to its next ready match in another
   division when it has one, unless the open match has points or a hansoku. A tournament saved before this gets its draw when staff
-  open it. A pool of winners is drawn when every chosen division is complete, as before.
+  open it. A pool's matches follow the order of the divisions in Setup, and changing the order of its players in
+  **Edit Pool** changes it in Setup. Its tiebreaks wait until every match of the pool is done.
 - **Withdrawal.** **Withdraw a player…** on the row: the division's **runner-up** plays instead, or
   the winner loses by **Fusen-sho** (every unplayed bout of theirs, recorded as the court's Fusen-sho).
   Offered until that player's match starts; in a bracket or pool already under way, a runner-up takes
@@ -293,9 +294,9 @@ and court can change until its first point (a pool: until it is drawn); the name
   follows, filled with the corrected winner, or emptied until the division is decided again.
 - **A division corrected after the match started**: nothing changes by itself. The director is asked
   in the page, only on a device showing Setup (every other device shows a notice; Setup's row has
-  **Decide…**). In a bracket with places the question is about that division's player: keep them and the
+  **Decide…**). In a draw with places the question is about that division's player: keep them and the
   results, or put the new winner in, which deletes only that player's matches and later ones that
-  depended on them. A pool, and a bracket drawn before #210, ask about the whole match: **Keep the match
+  depended on them (in a pool: that player's matches and the tiebreaks). A draw from before #210 asks about the whole match: **Keep the match
   as played**, or **Draw again** (its results are deleted). The answer is saved with the row, so every
   device does the same; a later correction asks again.
 - **Results, TV, print.** The match's places are its awards: **Grand Champion** (and **Runner-up**).
@@ -308,4 +309,4 @@ with the usual notice). The draw is
 not merged: every device that saves recomputes it from the divisions after each change, load and
 rebase, so they all reach the same draw. A court's points for players that another device has since
 replaced (a correction before the start) are not saved onto the new players; the court is told.
-Saved format 4 (`KSM_CLIENT_SCHEMA`): the server refuses saves from apps older than this.
+Saved format 5 (`KSM_CLIENT_SCHEMA`): the server refuses saves from apps older than this.

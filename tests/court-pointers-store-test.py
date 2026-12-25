@@ -263,10 +263,10 @@ def no_half_state(page):
       }
       phase = 'generate'; KSMTest.app.generatePools({validated: true}); phase = '';
       for (const court of ['A', 'B']) for (let i = 0; i < 4; i++) { if (!KSMTest.prepareCourt(court)) break; KSMTest.play([['W', 'M']]); }
-      // The grand champion: drawn when its sources finish, redrawn with a court on it, then a source reopened clears it.
+      // The grand champion: drawn when its sources finish, filled again with a court on it, then a source reopened, then a row left with one division clears it.
       const people = p => [1, 2].map(i => ({name: `${p} ${i}`, dojo: `${p} Dojo`, seed: '', status: 'Checked'}));
       phase = 'configure'; KSMTest.configure([{name: 'GC A', format: 'Single Elimination', court: 'A', entrants: people('GA')}, {name: 'GC B', format: 'Single Elimination', court: 'B', entrants: people('GB')}, {name: 'GC C', format: 'Single Elimination', court: 'A', entrants: people('GC')}]);
-      phase = ''; // A pool of winners: since #210 only a pool is cleared by a reopened source (a bracket keeps its draw and empties the place).
+      phase = ''; // (Since #210 a reopened source empties its place, in a bracket or a pool; a setup error clears the draw.)
       KSMTest.addGrandChampion(['GC A', 'GC B', 'GC C'], {name: 'Grand Champion', court: 'A', format: 'Round Robin'});
       phase = 'gc drawn'; for (const court of ['A', 'B', 'A']) { KSMTest.prepareCourt(court); KSMTest.play([['W', 'M']]); } KSMTest.app.renderAll();
       const gcId = Object.keys(a.state.allMatches).find(d => d.startsWith('gc:'));
@@ -275,9 +275,11 @@ def no_half_state(page):
       phase = 'gc redraw'; const q = KSMTest.app.tournamentPayload();
       q.state.allMatches['GC B'].forEach(m => { m.wp = []; m.rp = ['M']; delete m.completedResult; });
       KSMTest.app.applyTournamentPayload(q, false, {source: 'court pointers store test'}); KSMTest.app.renderAll();
-      phase = 'gc clear'; const before = types.length, p = KSMTest.app.tournamentPayload();
+      phase = 'gc reopened'; const p = KSMTest.app.tournamentPayload();
       p.state.allMatches['GC B'].forEach(m => { m.done = false; m.wp = []; m.rp = []; delete m.completedResult; });
-      KSMTest.app.applyTournamentPayload(p, false, {source: 'court pointers store test'}); KSMTest.app.renderAll(); phase = '';
+      KSMTest.app.applyTournamentPayload(p, false, {source: 'court pointers store test'}); KSMTest.app.renderAll();
+      phase = 'gc clear'; const before = types.length, one = KSMTest.app.tournamentPayload(); one.state.grandChampions[0].sources = ['GC A'];
+      KSMTest.app.applyTournamentPayload(one, false, {source: 'court pointers store test'}); KSMTest.app.renderAll(); phase = '';
       const cleared = Boolean(gcId) && types.slice(before).includes('tournament/divisionCleared');
       off(); store.dispatch = dispatch;
       return {bad: bad.slice(0, 5), allowed: Object.fromEntries(Object.entries(allowed).map(([k, v]) => [k, v.length])),

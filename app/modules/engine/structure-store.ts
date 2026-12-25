@@ -10,6 +10,7 @@
 // Like the old in-place writes, none of these schedules a save or renders: the caller does what it did before.
 import {selectManagementRevision,selectTournamentField} from '../selectors.ts';
 import {dispatch,getState,tournamentSlice} from '../../store/index.ts';
+import * as KSMEngine from '../../engine/index.ts';
 import {settingsMeta} from '../sync/cloud-session-and-autosave.ts';
 import type {DrawLists} from '../../store/index.ts';
 export type DrawKey='pools'|'teamPools'|'brackets'|'singleElimComps'|'byeWinners'|'championshipNodes'|'singleElimNodes'|'teamBracketNodes'|'teamElimTeams'|'currentByDivision';
@@ -51,6 +52,8 @@ export function ksmEditedPools(div:string,edit:(pool:any)=>any):DrawLists{
   }
   return out;
 }
+/** Division `div`'s places in one list (KSMEngine.drawPlaces()): a bracket's entrants, else its pools' players. */
+export function ksmDrawPlaces(div:string|null|undefined){return KSMEngine.drawPlaces({singleElimComps:selectTournamentField(getState(),'singleElimComps'),pools:selectTournamentField(getState(),'pools')},div||'')}
 /** Whether `pool` is one of the draw's pools of `div` now (store data), in `pools` or `teamPools`. */
 export function ksmDrawHolds(div:string,pool:unknown){return (['pools','teamPools'] as const).some(k=>Array.isArray(selectTournamentField(getState(),k)?.[div])&&(selectTournamentField(getState(),k)[div] as unknown[]).includes(pool))}
 /** The managementRevision a structural edit saves: the current one plus one (F10: the rebase compares it). */

@@ -1,7 +1,7 @@
 // app/engine/bracket-reopen.ts (#215, "edit result"): what reopening a finished bracket match resets.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { forgetReopenedHistory, planReopen, REOPEN_REMOVE, REOPEN_SET } from '../../app/engine/bracket-reopen.ts';
+import { forgetReopenedHistory, forgetTiebreakHistory, planReopen, REOPEN_REMOVE, REOPEN_SET } from '../../app/engine/bracket-reopen.ts';
 
 const nodes = [
   { id: 'QF1', round: 'Quarterfinal', left: { team: 1 }, right: { team: 2 } },
@@ -89,4 +89,20 @@ test('history: only the reopened matches\' patches go; other matches, other divi
 test('history: nothing to forget returns the same list', () => {
   const stack = [{ label: 'x', patches: [{ path: ['allMatches', 'Sword', 1, 'rp'], matchIdentity: 'elim:Sword:SF2' }] }];
   assert.equal(forgetReopenedHistory(stack, 'Sword', ['elim:Sword:SF1'], [0]), stack);
+});
+
+test('tiebreak history (#210): Undo keeps the finish without its tiebreaks, Redo drops the entry; other divisions stay', () => {
+  const bout = (div, id) => ({ path: ['allMatches', div, 0, 'done'], matchIdentity: id });
+  const tie = div => ({ division: div, pool: 'A', type: 'individual', tiebreak: true, white: 'A', red: 'B' });
+  const made = div => ({ label: `Finish ${div}`, patches: [], matchOps: { [div]: { remove: [], insert: [{ after: null, match: tie(div) }], patches: [bout(div, `pool:${div}:A:1`)] } } });
+  const scored = { label: 'Tiebreak point', patches: [bout('gc:g1', 'tiebreak:gc:g1:A:A:B')] };
+  const stack = [made('gc:g1'), scored, made('Open')];
+  const undo = forgetTiebreakHistory(stack, 'gc:g1', false);
+  assert.deepEqual(undo.map(a => a.label), ['Finish gc:g1', 'Finish Open']);
+  assert.deepEqual(undo[0].matchOps['gc:g1'].insert, []);
+  assert.equal(undo[0].matchOps['gc:g1'].patches.length, 1);
+  assert.equal(undo[1], stack[2]);
+  assert.deepEqual(forgetTiebreakHistory(stack, 'gc:g1', true), [stack[2]]);
+  const none = [made('Open')];
+  assert.equal(forgetTiebreakHistory(none, 'gc:g1', true), none);
 });

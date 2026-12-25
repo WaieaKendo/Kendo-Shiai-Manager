@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   grandChampionEntrants, startedPlaces, withoutUsedDecisions, grandChampionSignature, grandChampionPlan, grandChampionFusenBouts, grandChampionPlacements, grandChampionSetupError,
-  grandChampionFormat, grandChampionCompetitors, drawnEntrants, migrateGrandChampions, renameGrandChampionSources, newGrandChampion, isGrandChampionId, grandChampionSubstitutions, mergeGrandChampionRecords,
+  grandChampionFormat, grandChampionCompetitors, grandChampionPlaces, drawnEntrants, migrateGrandChampions, renameGrandChampionSources, newGrandChampion, isGrandChampionId, grandChampionSubstitutions, mergeGrandChampionRecords,
 } from '../../app/engine/grand-champion.ts';
 import { generateDivision } from '../../app/engine/generation.ts';
 import { matchRequiresWinner } from '../../app/engine/standings.ts';
@@ -10,6 +10,7 @@ import { renamedDivisionState } from '../../app/engine/divisions.ts';
 import { readSettings } from '../../app/engine/settings.ts';
 import { mergeTeamDivisionRecords } from '../../app/engine/team-divisions.ts';
 import { syncIndividualSingleElim } from '../../app/engine/single-elim.ts';
+import { buildPoolMatches, poolMatchPairs } from '../../app/engine/pools.ts';
 
 const gc = (over = {}) => ({ ...newGrandChampion('gc:1', 0, ['Open', 'Women']), ...over });
 const done = (winner, runnerUp) => ({ complete: true, winner: { name: winner, dojo: winner + ' Dojo' }, runnerUp: runnerUp ? { name: runnerUp, dojo: runnerUp + ' Dojo' } : null });
@@ -22,10 +23,11 @@ const placesDraw = (row, entrants) => {
   if (plan.kind === 'singleElim') syncIndividualSingleElim(plan.singleElimNodes, matches, plan.singleElimComps, row.court).updates.forEach(u => Object.assign(matches[u.index], u.set));
   return { matches, singleElimComps: plan.singleElimComps, pools: plan.pools };
 };
-/** A draw as made before #210: no "winnerOf" places. */
+/** A draw as made before #210: no "winnerOf" places, in a bracket or a pool. */
 const draw = (row, entrants) => {
   const s = placesDraw(row, entrants);
-  return { ...s, singleElimComps: s.singleElimComps?.map(c => { const { winnerOf, ...rest } = c; return rest; }) };
+  const plain = c => { const { winnerOf, ...rest } = c; return rest; };
+  return { ...s, singleElimComps: s.singleElimComps?.map(plain), pools: s.pools?.map(p => ({ ...p, players: p.players.map(plain) })) };
 };
 
 test('entrants wait for every source and follow stand-ins only while that person is still the winner', () => {
@@ -84,10 +86,11 @@ test('before the start the draw follows the sources: refilled, or its place wait
   assert.equal(refill.kind, 'draw'); assert.deepEqual(refill.entrants.map(e => e.name), ['Ben', 'Cora']);
   const reopened = grandChampionPlan(row, grandChampionEntrants(row, { ...results, Open: { complete: false } }), drawn);
   assert.equal(reopened.kind, 'draw'); assert.deepEqual(reopened.entrants.map(e => e.name), ['', 'Cora']);
-  // A pool of winners still has no draw until every source is decided.
+  // An old pool of winners (no places) not started, a source reopened: drawn again with places (#210).
   const pool = gc({ sources: ['Open', 'Women', 'Masters'], format: 'Round Robin' }), all = { ...results, Masters: done('Eli', 'Fay') };
   const pooled = draw(pool, grandChampionEntrants(pool, all).entrants);
-  assert.deepEqual(grandChampionPlan(pool, grandChampionEntrants(pool, { ...all, Open: { complete: false } }), pooled), { kind: 'clear' });
+  const again = grandChampionPlan(pool, grandChampionEntrants(pool, { ...all, Open: { complete: false } }), pooled);
+  assert.equal(again.kind, 'draw'); assert.deepEqual(again.entrants.map(e => [e.source, e.name]), [['Open', ''], ['Women', 'Cora'], ['Masters', 'Eli']]);
 });
 
 test('after the start a correction is the director\'s decision, remembered by signature', () => {
@@ -257,9 +260,16 @@ test('a valid bracket is drawn with no source decided, every place waiting', () 
   }
 });
 
-test('a pool of winners waits for every source, as before (guard until PR 3)', () => {
+test('a pool of winners is drawn at once, a place per source in Setup order, decided or not', () => {
+  for (const sources of [['Open', 'Women', 'Masters'], FOUR, [...FOUR, 'Teens']]) {
+    const row = gc({ sources, format: 'Round Robin' }), plan = grandChampionPlan(row, grandChampionEntrants(row, {}), {});
+    assert.equal(plan.kind, 'draw', `${sources.length} sources`);
+    assert.deepEqual(plan.entrants.map(e => [e.source, e.name]), sources.map(x => [x, '']));
+  }
   const row = gc({ sources: ['Open', 'Women', 'Masters'], format: 'Round Robin' });
-  assert.deepEqual(grandChampionPlan(row, grandChampionEntrants(row, results), {}), { kind: 'none' });
+  const plan = grandChampionPlan(row, grandChampionEntrants(row, results), {});
+  assert.equal(plan.kind, 'draw', 'two of three decided');
+  assert.deepEqual(plan.entrants.map(e => e.name), ['Aki', 'Cora', '']);
 });
 
 test('before the start, other sources or another order redraw the places; the name and awards never do', () => {
@@ -344,5 +354,90 @@ test('a double winner who has started keeps that place, also when an earlier sou
 test('a bracket not started whose format became a pool of winners is removed until every source is decided', () => {
   const row = gc({ sources: ['Open', 'Women', 'Masters'] }), now = grandChampionEntrants(row, results);
   const s = placesDraw(row, grandChampionPlan(row, now, {}).entrants);
-  assert.deepEqual(grandChampionPlan({ ...row, format: 'Round Robin' }, now, s), { kind: 'clear' });
+  const plan = grandChampionPlan({ ...row, format: 'Round Robin' }, now, s);
+  assert.equal(plan.kind, 'draw', 'drawn again as a pool, at once');
+  assert.deepEqual(plan.entrants.map(e => e.name), ['Aki', 'Cora', '']);
+});
+
+// ---- #210 PR 3: the pool of winners is drawn before its sources are decided -----------------------------------
+
+const THREE = ['Open', 'Women', 'Masters'];
+const three = { ...results, Masters: done('Eli', 'Fay') };
+const poolRow = (over = {}) => gc({ sources: THREE, format: 'Round Robin', ...over });
+/** A drawn pool with places, `winners` ({source: name}) filled; slots A, B, C in the sources' order. */
+function poolPlaces(winners, sources = THREE) {
+  const players = sources.map((source, i) => {
+    const name = winners[source] || '';
+    return { name, dojo: name && `${name} Dojo`, winnerOf: source, poolSlot: 'ABCDE'[i] };
+  });
+  const pools = [{ label: 'A', size: players.length, players }];
+  return { pools, matches: buildPoolMatches('gc:1', pools, ['A']) };
+}
+const ALL = { Open: 'Aki', Women: 'Cora', Masters: 'Eli' };
+const bout = (s, a, b) => s.matches.find(m => [m.whitePoolSlot, m.redPoolSlot].sort().join('') === a + b);
+
+test('the pool is drawn in Setup order whatever the names, filled or not, each place keeping its source', () => {
+  const sources = ['Masters', 'Women', 'Open'], row = poolRow({ sources, court: 'B' });
+  for (const decided of [{}, { Women: done('Cora', 'Dee') }, three]) {
+    const now = grandChampionEntrants(row, decided), s = placesDraw(row, grandChampionPlaces(now, sources));
+    assert.deepEqual(s.pools.map(p => p.players.map(x => [x.winnerOf, x.name, x.poolSlot])),
+      [sources.map((d, i) => [d, decided[d]?.winner.name || '', 'ABC'[i]])]);
+    assert.deepEqual(s.matches.map(m => ['ABC'.indexOf(m.whitePoolSlot), 'ABC'.indexOf(m.redPoolSlot)]), poolMatchPairs(3));
+    assert.ok(s.matches.every(m => m.court === 'B' && !m.done && !m.championship), JSON.stringify(s.matches));
+  }
+});
+
+test('a drawn pool with places stays while its sources are decided, corrected or reopened before the start', () => {
+  const row = poolRow();
+  for (const [what, s] of [['no place filled', poolPlaces({})], ['one filled', poolPlaces({ Open: 'Aki' })], ['all filled', poolPlaces(ALL)]])
+    for (const decided of [{}, { Open: done('Aki', 'Ben') }, three, { ...three, Open: done('Ben', 'Aki') }])
+      assert.deepEqual(grandChampionPlan(row, grandChampionEntrants(row, decided), s), { kind: 'none' }, what);
+});
+
+test('other sources, another order or another format draw a pool with places again, both ways; the name and awards never do', () => {
+  const row = poolRow(), s = poolPlaces({}), none = r => grandChampionEntrants(r, {});
+  assert.deepEqual(grandChampionPlan({ ...row, name: 'Kings', awardMode: 'top2' }, none(row), s), { kind: 'none' });
+  for (const sources of [['Masters', 'Open', 'Women'], FOUR]) {
+    const moved = { ...row, sources }, plan = grandChampionPlan(moved, none(moved), s);
+    assert.equal(plan.kind, 'draw', sources.join());
+    assert.deepEqual(plan.entrants.map(e => e.source), sources);
+  }
+  const bracket = { ...row, format: 'Single Elimination' };
+  assert.equal(grandChampionPlan(bracket, none(bracket), s).kind, 'draw', 'pool to bracket');
+  const drawn = placesDraw(bracket, grandChampionPlaces(none(bracket), THREE));
+  assert.equal(grandChampionPlan(row, none(row), drawn).kind, 'draw', 'bracket to pool');
+});
+
+test('the started places of a pool are those of the players with a started bout', () => {
+  const s = poolPlaces(ALL);
+  assert.deepEqual(startedPlaces(s), {});
+  bout(s, 'A', 'B').wp = ['M'];
+  assert.deepEqual(startedPlaces(s), { Open: { name: 'Aki', dojo: 'Aki Dojo' }, Women: { name: 'Cora', dojo: 'Cora Dojo' } });
+});
+
+test('a pool source corrected after its player started is asked about that player only; keep and replace are per source', () => {
+  const row = poolRow(), s = poolPlaces(ALL);
+  bout(s, 'A', 'B').wp = ['M'];
+  // Masters' player has played nothing: no question.
+  assert.deepEqual(grandChampionPlan(row, grandChampionEntrants(row, { ...three, Masters: done('Fay', 'Eli') }), s), { kind: 'none' });
+  const corrected = grandChampionEntrants(row, { ...three, Open: done('Ben', 'Aki') });
+  const asked = grandChampionPlan(row, corrected, s);
+  assert.deepEqual([asked.kind, asked.source, asked.from?.name, asked.to?.name], ['ask', 'Open', 'Aki', 'Ben']);
+  const decided = kind => ({ ...row, decisions: { Open: { kind, signature: asked.signature } } });
+  assert.deepEqual(grandChampionPlan(decided('keep'), corrected, s), { kind: 'none' });
+  assert.deepEqual(grandChampionPlan(decided('replace'), corrected, s), { kind: 'replace', source: 'Open', from: { name: 'Aki', dojo: 'Aki Dojo' } });
+});
+
+test('a pool source only reopened after its player started asks nothing', () => {
+  const row = poolRow(), s = poolPlaces(ALL);
+  bout(s, 'A', 'B').wp = ['M'];
+  assert.deepEqual(grandChampionPlan(row, grandChampionEntrants(row, { ...three, Open: { complete: false } }), s), { kind: 'none' });
+});
+
+test('guard: an old pool (no places) keeps its draw while nothing changes, and the whole-draw question once started', () => {
+  const row = poolRow(), now = grandChampionEntrants(row, three), s = draw(row, now.entrants);
+  assert.deepEqual(grandChampionPlan(row, now, s), { kind: 'none' });
+  s.matches[0].wp = ['M'];
+  const ask = grandChampionPlan(row, grandChampionEntrants(row, { ...three, Open: done('Ben', 'Aki') }), s);
+  assert.equal(ask.kind, 'ask'); assert.equal(ask.source, undefined);
 });

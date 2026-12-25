@@ -245,3 +245,18 @@ test('standings, required places and tiebreak matches equal the pre-move legacy 
   }
   assert.ok(groups > 50, `tied groups compared: ${groups}`);
 });
+
+// #210: a grand champion's pool of winners, a source not decided yet: that place has no name.
+test('a place waiting for its winner never ranks ahead of a player, and takes no result', () => {
+  const players = [{ name: 'Aki', dojo: 'A' }, { name: 'Ben', dojo: 'B' }, { name: '', dojo: '' }, { name: '', dojo: '' }];
+  const pool = { label: 'A', players };
+  const matches = [
+    { pool: 'A', white: 'Aki', red: 'Ben', wp: ['M'], rp: [], done: true },
+    { pool: 'A', white: 'Aki', red: '', wp: [], rp: [], done: false },
+    { pool: 'A', white: '', red: '', wp: [], rp: [], done: false },
+  ];
+  for (const rows of [initialPoolStandings(pool, matches), poolStandings(pool, matches, 3)]) {
+    assert.deepEqual(rows.map(r => r.name).filter((name, i) => name || i < 2), ['Aki', 'Ben'], JSON.stringify(rows));
+    assert.ok(rows.filter(r => !r.name).every(r => !r.wins && !r.pts), JSON.stringify(rows));
+  }
+});

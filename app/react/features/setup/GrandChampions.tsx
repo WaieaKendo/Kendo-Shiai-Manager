@@ -10,7 +10,7 @@
 import { Fragment, useEffect, useState, useSyncExternalStore } from 'react';
 import {
   EMPTY_GRAND_CHAMPION_SETUP, GC_AWARD_OPTIONS, GC_COURT_OPTIONS, GC_FORMAT_OPTIONS, GC_MULTIPLE, GC_TEXTS,
-  gcMoveLabel, gcRemoveLabel, gcSourceRemoveLabel, gcSwapLabel, grandChampionBracket, grandChampionControls, grandChampionFixed, grandChampionFixedTip, grandChampionSourceOptions, grandChampionStatus,
+  gcMoveLabel, gcRemoveLabel, gcSourceRemoveLabel, gcSwapLabel, grandChampionBracket, grandChampionControls, grandChampionSourceOptions, grandChampionStatus,
   type GcBracketSide, type GrandChampionRowInput, type GrandChampionSetupInput,
 } from './grand-champion-model.ts';
 
@@ -96,7 +96,7 @@ function Card({ input, row }: { input: GrandChampionSetupInput; row: GrandChampi
   const [error, setError] = useState<string | null>(null);
   const can = grandChampionControls(input, row), status = grandChampionStatus(row), w = gcWindow();
   const run = (result: string | null | undefined) => setError(result || null);
-  const fixedTip = grandChampionFixed(row) && !input.readOnly ? grandChampionFixedTip(row) : undefined;
+  const fixedTip = row.started && !input.readOnly ? GC_TEXTS.fixedTip : undefined;
   const select = (field: 'format' | 'court' | 'awardMode', label: string, options: readonly (readonly [string, string])[], enabled: boolean, tip?: string) => (
     <div className="field">
       <label>{label}</label>
@@ -161,9 +161,9 @@ function Card({ input, row }: { input: GrandChampionSetupInput; row: GrandChampi
   );
 }
 
-/** One grand champion (GC_MULTIPLE false): Enabled adds the match, Disabled removes it (not once it has started, or a pool is drawn). */
+/** One grand champion (GC_MULTIPLE false): Enabled adds the match, Disabled removes it (not once it has started). */
 function EnabledSwitch({ input }: { input: GrandChampionSetupInput }) {
-  const w = gcWindow(), on = input.rows.length > 0, fixed = input.rows.some(grandChampionFixed);
+  const w = gcWindow(), on = input.rows.length > 0, fixed = input.rows.some(r => r.started);
   const change = (value: string) => {
     if (value === GC_TEXTS.enabled && !on) w.ksmAddGrandChampion?.();
     if (value === GC_TEXTS.disabled) input.rows.forEach(r => w.ksmRemoveGrandChampion?.(r.id));

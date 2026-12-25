@@ -350,8 +350,7 @@ run('20 a pending place survives a save conflict', () => {
 
 // ---- Scores made offline in a match with a "Winner of <division>" place (#210) ----------------------------
 // A place the server copy has empty and this device filled gets this device's player before the local changes are
-// replayed, when the place lists match and that player's bout was started here. Brackets, and pools (nothing draws a
-// pool with places yet: #210 PR 3).
+// replayed, when the place lists match and that player's bout was started here. Brackets and pools.
 const GC = 'gc:g1', SOURCES = ['Open', 'Kids', 'Masters', 'Women'];
 const winnerIn = { Open: 'o1', Kids: 'k1', Masters: 'm1', Women: 'w1', Teens: 't1' };
 const NOT_SAVED = 'Champions: the players changed on another device, so this court\'s score for the old players was not saved.';
@@ -637,17 +636,17 @@ run('37 a carried place leaves courts and finished matches alone', () => {
   check(json(played) === json(there.state.allMatches[GC][1]), `37: the finished pool match (${json(played)})`);
 });
 
-run('38 a Redo for a player another device replaced is forgotten', () => {
+for (const k of KINDS) run(`38 ${k.kind}: a Redo for a player another device replaced is forgotten`, () => {
   // o1's point was taken back here (it is on the Redo list); Open is corrected to o2, or reopened, elsewhere.
-  const k = KINDS[0], base = k.draw(ALL), undone = scoreFirst(k, clone(base));
-  Object.assign(undone.state.allMatches[GC][0], { rp: [] }); delete undone.state.allMatches[GC][0].scoredBy;
+  const base = k.draw(ALL), undone = scoreFirst(k, clone(base));
+  Object.assign(undone.state.allMatches[GC][0], { [k.points]: [] }); delete undone.state.allMatches[GC][0].scoredBy;
   undone.state.courtRedoHistory.A = undone.state.courtActionHistory.A; undone.state.courtActionHistory.A = [];
   const redo = r => r.courtRedoHistory.A.flatMap(e => e.patches || []).filter(p => p.path[0] === 'allMatches' && p.path[1] === GC).length;
   for (const [what, there] of [['corrected', { ...ALL, Open: 'o2' }], ['reopened', NOT_OPEN]]) {
     const r = rebase(undone, k.draw(there), base);
-    check(!redo(r) && json(r.allMatches[GC][0].rp) === '[]', `38 ${what}: ${redo(r)} patches left`);
+    check(!redo(r) && json(r.allMatches[GC][0][k.points]) === '[]', `38 ${k.kind} ${what}: ${redo(r)} patches left`);
   }
-  check(redo(rebase(undone, k.draw(ALL), base)) > 0, '38: the same players, the Redo stays');
+  check(redo(rebase(undone, k.draw(ALL), base)) > 0, `38 ${k.kind}: the same players, the Redo stays`);
 });
 
 run('39 a score dropped because the side is empty, or the draw is gone, there', () => {
@@ -680,22 +679,31 @@ run('39 a score dropped because the side is empty, or the draw is gone, there', 
   check(!toasts.length, `39 an ordinary bracket: ${json(toasts)}`);
 });
 
-run('40 a player put on a place here, with nothing scored yet, stays through a save conflict', () => {
-  const k = KINDS[0], base = k.draw(NOT_OPEN), other = s => { s.allMatches.Women[0].wp = ['D']; };
+for (const k of KINDS) run(`40 ${k.kind}: a player put on a place here, with nothing scored yet, stays through a save conflict`, () => {
+  const base = k.draw(NOT_OPEN), other = s => { s.allMatches.Kids[0].wp = ['D']; };
   // Decided here and filled; the other court saved something else meanwhile. The saved copy and this court's pointer have the match.
   const here = changed(decideOpenHere(k, base), s => { s.courtState.A = { division: GC, index: 0 }; s.courtActiveDivision.A = GC; });
   const r = rebase(here, changed(clone(base), other), base);
-  check(sideText(r, k) === '["o1","k1",[]]' && k.places(r)[0].name === 'o1', `40: the player (${sideText(r, k)}, ${json(k.places(r)[0])})`);
-  check(json(r.courtState.A) === json({ division: GC, index: 0 }), `40: Court A stays on the match (${json(r.courtState.A)})`);
-  check(json(r.allMatches.Women[0].wp) === '["D"]' && !toasts.length, `40: the other court's point, no notice (${json(toasts)})`);
+  check(sideText(r, k) === '["o1","k1",[]]' && k.places(r)[0].name === 'o1', `40 ${k.kind}: the player (${sideText(r, k)}, ${json(k.places(r)[0])})`);
+  check(json(r.courtState.A) === json({ division: GC, index: 0 }), `40 ${k.kind}: Court A stays on the match (${json(r.courtState.A)})`);
+  check(json(r.allMatches.Kids[0].wp) === '["D"]' && !toasts.length, `40 ${k.kind}: the other court's point, no notice (${json(toasts)})`);
   // Reopened there, or another person: the server's place.
-  asServer(rebase(clone(k.draw(ALL)), k.draw(NOT_OPEN), k.draw(ALL)), k.draw(NOT_OPEN), '40 reopened there');
+  asServer(rebase(clone(k.draw(ALL)), k.draw(NOT_OPEN), k.draw(ALL)), k.draw(NOT_OPEN), `40 ${k.kind} reopened there`);
   // The same person on another place there already (two divisions won): the place waits for the director.
-  const twice = changed(k.draw(NOT_OPEN), s => { s.singleElimComps[GC][3].name = 'o1'; s.singleElimComps[GC][3].dojo = 'o1 dojo'; });
-  check(k.places(rebase(decideOpenHere(k, base), twice, base))[0].name === '', '40: one person on two places');
+  const twice = changed(k.draw(NOT_OPEN), s => { Object.assign(k.places(s).at(-1), { name: 'o1', dojo: 'o1 dojo' }); });
+  check(k.places(rebase(decideOpenHere(k, base), twice, base))[0].name === '', `40 ${k.kind}: one person on two places`);
   // The director's stand-in for that division differs: the sync decides.
   const standIn = changed(k.draw(NOT_OPEN), s => { s.grandChampions[0].standIns = { Open: { kind: 'runner-up', winner: 'o1' } }; });
-  check(k.places(rebase(decideOpenHere(k, base), standIn, base))[0].name === '', '40: a stand-in chosen there');
+  check(k.places(rebase(decideOpenHere(k, base), standIn, base))[0].name === '', `40 ${k.kind}: a stand-in chosen there`);
+});
+
+// The director's device moved the grand champion to Court B (it was not started there) while this one scored its first point.
+for (const k of KINDS) run(`41 ${k.kind}: a draw started here keeps its row's court`, () => {
+  const base = k.draw(ALL), server = changed(base, s => { s.grandChampions[0].court = 'B'; s.divisionCourts[GC] = 'B'; s.allMatches[GC].forEach(m => { m.court = 'B'; }); });
+  const r = rebase(scoreFirst(k, clone(base)), server, base), m = r.allMatches[GC][0];
+  check(json(m[k.points]) === '["M"]', `41 ${k.kind}: the point (${json(m[k.points])}, ${json(toasts)})`);
+  check(r.grandChampions[0].court === 'A' && r.divisionCourts[GC] === 'A' && r.allMatches[GC].every(x => x.court === 'A'),
+    `41 ${k.kind}: the started draw left its court (${r.grandChampions[0].court}, ${r.divisionCourts[GC]}, ${json(r.allMatches[GC].map(x => x.court))})`);
 });
 
 if (failed) process.exit(1);

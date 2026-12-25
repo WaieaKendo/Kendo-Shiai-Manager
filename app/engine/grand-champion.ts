@@ -1,8 +1,9 @@
 // Grand champion (#86): the winners of chosen individual divisions meet for a Grand Champion
 // award. A row (state.grandChampions[]) names its source divisions, its format, court and award;
 // its draw is a division of its own (key: the row's id, `gc:<hex>`), which the courts, Results, TV
-// and print show like any other. A single elimination is drawn as soon as the tournament is generated (#210): one place per
-// source, `winnerOf` its division, filled when that division is decided. A pool of winners is drawn once every source is decided.
+// and print show like any other. It is drawn as soon as the tournament is generated (#210): one place per source in the
+// sources' order, `winnerOf` its division, filled when that division is decided. A bracket's places are its entrants, a pool
+// of winners' its players; what follows holds for both unless it says which.
 //
 // The draw is derived, never edited by hand: it is the generated division of the entrants the
 // sources give right now (generateDivision with those entrants as its competitors), so every device
@@ -14,8 +15,8 @@
 //   * keep / rebuild: a source corrected after the grand champion started is either kept as played
 //     or drawn again; the decision names the entrants it was made for (a signature), so a later
 //     correction asks again;
-//   * decisions (#210): the same for a bracket with places, one per source: keep the player who has started, or
-//     replace them (only that player's bouts, and the later ones that depended on them, are played again).
+//   * decisions (#210): the same for a draw with places, one per source: keep the player who has started, or
+//     replace them (only that player's bouts, and the later ones that depended on them, are played again; in a pool its tiebreaks).
 // Sources are individual division names for 4.0.0 (team divisions, `state.teamDivisions[].id`,
 // are refused by grandChampionSetupError() until a team grand champion exists).
 // Pure: every function returns new values and never changes its inputs.
@@ -34,7 +35,7 @@ export interface GrandChampionStandIn {
   kind: 'runner-up' | 'fusen-sho';
 }
 
-/** The director's answer for one source of a bracket with places, corrected after its player started (#210). */
+/** The director's answer for one source of a draw with places, corrected after its player started (#210). */
 export interface GrandChampionDecision {
   kind: 'keep' | 'replace';
   /** Who had the place and who the source gives now (placeSignature()): another correction asks again. */
@@ -140,15 +141,20 @@ export function grandChampionCompetitors(gcId: string, entrants: readonly (Entra
 export interface GrandChampionStructure {
   matches?: readonly { white?: string; red?: string; wdojo?: string; rdojo?: string; done?: boolean; wp?: readonly unknown[]; rp?: readonly unknown[]; wt?: number | undefined; rt?: number | undefined }[] | null | undefined;
   singleElimComps?: readonly (Entrant & { winnerOf?: string | undefined } | null)[] | null | undefined;
-  pools?: readonly { players: readonly Entrant[] }[] | null | undefined;
+  pools?: readonly { players: readonly (Entrant & { winnerOf?: string | undefined })[] }[] | null | undefined;
 }
+
+/** The draw's places in one list: a bracket's entrants (null: a bye), or a pool's players. */
+export const structurePlaces = (s: Pick<GrandChampionStructure, 'singleElimComps' | 'pools'>): readonly (Entrant & { winnerOf?: string | undefined } | null)[] =>
+  s.singleElimComps?.length ? s.singleElimComps : (s.pools || []).flatMap(p => p.players || []);
+
+/** The format the draw has: a bracket has entrants, a pool only its players. */
+const structureFormat = (s: Pick<GrandChampionStructure, 'singleElimComps'>): GrandChampionFormat => (s.singleElimComps?.length ? 'Single Elimination' : 'Round Robin');
 
 /** Who the existing draw was made for (null: no draw). */
 export function drawnEntrants(s: GrandChampionStructure): Entrant[] | null {
   if (!s.matches?.length) return null;
-  const pooled = (s.pools || []).flatMap(p => p.players || []);
-  const list = (s.singleElimComps?.length ? s.singleElimComps : pooled).filter((e): e is Entrant => !!e && !!e.name);
-  return list.map(e => ({ name: e.name, dojo: e.dojo || '' }));
+  return structurePlaces(s).filter((e): e is Entrant => !!e && !!e.name).map(e => ({ name: e.name, dojo: e.dojo || '' }));
 }
 
 /** A bout of the draw has been played or scored. */
@@ -157,20 +163,20 @@ export function grandChampionStarted(matches: GrandChampionStructure['matches'])
 }
 
 /**
- * The player on each "Winner of" place of a bracket who has a started bout, by the place's source: until then a place follows
+ * The player on each "Winner of" place who has a started bout, by the place's source: until then a place follows
  * its division, and nobody is asked. (A person is on one place at most: grandChampionEntrants().)
  */
 export function startedPlaces(s: GrandChampionStructure): Record<string, Entrant> {
   const played = (s.matches || []).filter(m => m && grandChampionStarted([m]));
   const has = (c: Entrant) => played.some(m => (m.white === c.name && (m.wdojo || '') === (c.dojo || '')) || (m.red === c.name && (m.rdojo || '') === (c.dojo || '')));
-  return Object.fromEntries((s.singleElimComps || []).flatMap(c => (c?.winnerOf && c.name && has(c) ? [[c.winnerOf, { name: c.name, dojo: c.dojo || '' }]] : [])));
+  return Object.fromEntries(structurePlaces(s).flatMap(c => (c?.winnerOf && c.name && has(c) ? [[c.winnerOf, { name: c.name, dojo: c.dojo || '' }]] : [])));
 }
 
-/** The row a started bracket with places was drawn from: `gc` with the places' divisions, as a single elimination. The same row when it is. */
-export function drawnRow(gc: GrandChampion, comps: GrandChampionStructure['singleElimComps']): GrandChampion {
-  const sources = (comps || []).flatMap(c => (c?.winnerOf ? [c.winnerOf] : []));
+/** The row a started draw with places was made from: `gc` with the places' divisions, and the draw's format. The same row when it is. */
+export function drawnRow(gc: GrandChampion, draw: Pick<GrandChampionStructure, 'singleElimComps' | 'pools'>): GrandChampion {
+  const format = structureFormat(draw), sources = structurePlaces(draw).flatMap(c => (c?.winnerOf ? [c.winnerOf] : []));
   const next = JSON.stringify(sources) === JSON.stringify(gc.sources) ? gc : { ...gc, sources };
-  return grandChampionFormat(next) === 'Single Elimination' ? next : { ...next, format: 'Single Elimination' };
+  return grandChampionFormat(next) === format ? next : { ...next, format };
 }
 
 const personKey = (e: Entrant) => JSON.stringify([e.name, e.dojo || '']);
@@ -219,12 +225,12 @@ export type GrandChampionAction =
   | { kind: 'clear' }
   /** The draw has started and the sources changed: the director decides (keep, or draw again / clear). */
   | { kind: 'ask'; signature: string; ready: boolean; source?: undefined }
-  /** A bracket with places: the player of `source` has started and that division now has another winner (keep, or replace). */
+  /** A draw with places: the player of `source` has started and that division now has another winner (keep, or replace). */
   | { kind: 'ask'; source: string; signature: string; from: Entrant; to: Entrant }
-  /** The director chose the new winner of `source`: `from`'s bouts, and those that depended on them, are played again. */
+  /** The director chose the new winner of `source`: `from`'s bouts, and those that depended on them (a pool's tiebreaks), are played again. */
   | { kind: 'replace'; source: string; from: Entrant };
 
-/** Places of a bracket whose draw has started: a different winner of one source is that place's question; the rest follow by themselves. */
+/** Places of a draw that has started: a different winner of one source is that place's question; the rest follow by themselves. */
 function placesPlan(gc: Pick<GrandChampion, 'sources' | 'decisions'>, now: GrandChampionEntrants, structure: GrandChampionStructure): GrandChampionAction {
   const held = startedPlaces(structure);
   let ask: GrandChampionAction | null = null;
@@ -242,27 +248,27 @@ function placesPlan(gc: Pick<GrandChampion, 'sources' | 'decisions'>, now: Grand
  * What the draw needs now. Before it starts it always follows the sources (filled when they are
  * all decided, refilled or cleared when one is corrected, a bracket redrawn when they are reordered); once started, a change is the
  * director's decision, remembered by signature (keep: leave it; rebuild: draw again / clear).
- * A bracket (#210) is drawn with a place per source, decided or not: once drawn its places fill by themselves
- * (fillWinnerSlots()), other sources draw it again until it starts, and then each source is asked about by itself. A bracket drawn
- * before that (no `winnerOf`) keeps the rules above, and gets places when it is drawn again.
+ * It is drawn with a place per source (#210), decided or not: once drawn its places fill by themselves
+ * (fillWinnerSlots()), other sources, another order or another format draw it again until it starts, and then each source is
+ * asked about by itself. A draw made before that (no `winnerOf`) keeps the rules above, and gets places when it is drawn again.
  */
 export function grandChampionPlan(gc: Partial<Pick<GrandChampion, 'keep' | 'rebuild' | 'decisions' | 'sources' | 'format'>>, now: GrandChampionEntrants, structure: GrandChampionStructure): GrandChampionAction {
   const drawn = drawnEntrants(structure);
   const wanted = now.entrants.filter((e): e is GrandChampionEntrant => !!e);
   const row = { sources: gc.sources || [], format: gc.format || 'Single Elimination' };
-  const places: GrandChampionAction | null = row.sources.length > 1 && grandChampionFormat(row) === 'Single Elimination'
+  const places: GrandChampionAction | null = row.sources.length > 1
     ? { kind: 'draw', entrants: grandChampionPlaces(now, row.sources) } : null;
   if (!drawn) return places || (now.ready ? { kind: 'draw', entrants: wanted } : { kind: 'none' });
-  const started = grandChampionStarted(structure.matches), comps = structure.singleElimComps || [];
-  if (comps.some(c => c?.winnerOf)) {
+  const started = grandChampionStarted(structure.matches), drawnPlaces = structurePlaces(structure), sameFormat = structureFormat(structure) === grandChampionFormat(row);
+  if (drawnPlaces.some(c => c?.winnerOf)) {
     if (started) return placesPlan({ ...gc, sources: row.sources }, now, structure);
     if (!places) return now.ready ? { kind: 'draw', entrants: wanted } : { kind: 'clear' };
-    return JSON.stringify(comps.map(c => c?.winnerOf)) === JSON.stringify(row.sources) ? { kind: 'none' } : places;
+    return sameFormat && JSON.stringify(drawnPlaces.map(c => c?.winnerOf)) === JSON.stringify(row.sources) ? { kind: 'none' } : places;
   }
   // A bracket's slots are the sources' order: before the start, a reorder (or another device's) draws
-  // again; once started only who plays counts. A pool's order is its own (the pool draw).
+  // again; once started only who plays counts. The order of a pool without places is its own (made by the old pool draw).
   const sameOrder = !structure.singleElimComps?.length || drawn.map(key).join('\u0001') === wanted.map(key).join('\u0001');
-  if (now.ready && sameEntrants(drawn, wanted) && (started || sameOrder)) return { kind: 'none' };
+  if (now.ready && sameEntrants(drawn, wanted) && (started || (sameFormat && sameOrder))) return { kind: 'none' };
   const follow: GrandChampionAction = now.ready ? { kind: 'draw', entrants: wanted } : { kind: 'clear' };
   if (!started) return places || follow;
   // The decision names the new entrants and the draw it was made against: it is never reused for
