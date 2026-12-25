@@ -7,7 +7,7 @@ import {ksmMovedNotices} from './moved-notice.ts';
 import {KSM_UNDO_LOG_LIMIT,ksmMoveCourtHistory,ksmRecordCourtAction,ksmSetCourtHistories} from './court-history-store.ts';
 import {LIVE,ksmPlanMatchPaths,ksmUpdateMatch,ksmWriteMatchPath} from './match-writes.ts';
 import {getState,holdNotifications} from '../../store/index.ts';
-import {selectAllMatches,selectCourtActionHistory,selectCourtRedoHistory,selectCourtState,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectMatchCourts,selectMatches,selectScore,selectSingleElimComps,selectTournamentField} from '../selectors.ts';
+import {selectAllMatches,selectCourtActionHistory,selectCourtRedoHistory,selectCourtState,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectMatchCourts,selectMatches,selectScore,selectTournamentField} from '../selectors.ts';
 import {renderScore} from './scorekeeper-screen.ts';
 import {enforceUniqueIndividualMatches,maybeAdvanceChampionship,maybeCreateChampionship} from '../engine/engine-championship.ts';
 import {renderPools} from '../engine/engine-generation.ts';
@@ -25,6 +25,7 @@ import {KSM_LOCAL_VIEW_STATE_KEYS,cloneJson,courtMatchOpsWrites,historyEntryIden
 import {KSM_TAB_ID} from '../sync/two-tabs.ts';
 import {claimHeldByOther,claimNeedsWrite,claimsApply,isScoringLabel,newClaim} from './match-claim.ts';
 import {lineupAvailable,lineupFusenOffer} from './team-lineup.ts';
+import {ksmDrawPlaces} from '../engine/structure-store.ts';
 import * as KSMEngine from '../../engine/index.ts';
 export function loadScoreFromMatch(m?){
   if(!m || m.done){ksmSetScore(ksmEmptyScore());return;}
@@ -123,7 +124,7 @@ export function performCourtAction(label?,fn?){return holdNotifications(()=>{
   // A bout whose players are not both known takes no points and no result (#210): its division was reopened meanwhile. Nor
   // does a court with no match open on a draw that waits for its divisions: the points would wait for whoever comes next.
   const shown=currentMatchOnScreen();
-  if(shown?KSMEngine.waitsForPlayers(shown):KSMEngine.hasWinnerSlots(selectSingleElimComps(getState())?.[selectCurrentDivision(getState())!]))return undefined;
+  if(shown?KSMEngine.waitsForPlayers(shown):KSMEngine.hasWinnerSlots(ksmDrawPlaces(selectCurrentDivision(getState()))))return undefined;
   ensureCourtHistory();const court=currentHistoryCourt(),before=historyComparableState();
   writeClaimBeforeAction(label);
   const result=fn();const after=historyComparableState(),patches=buildHistoryPatches(before,after).map(patch=>stampHistoryPatchMatchIdentity(patch,before,after));

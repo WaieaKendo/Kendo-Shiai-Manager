@@ -9,7 +9,7 @@ import {isIndividualPoolTiebreakMatch,normalizeAllIndividualPoolTiebreakOrder,no
 import {ksmLinkParams} from '../links/path-urls.ts';
 import {claimHeldByOther,claimIsFresh,claimIsMine} from '../court/match-claim.ts';
 import {ksmTakeRefusedMoves} from '../court/moved-notice.ts';
-import {ksmCarryFilledPlaces,ksmCarryGrandChampionDraws,ksmForgetMovedPlayers,ksmKeepDecidedPlaces,ksmKeepStartedGrandChampions,ksmNoteGrandChampionPatchDropped,ksmSameGrandChampionDraw,ksmSettleCarriedPlaces} from '../registration/grand-champion.ts';
+import {ksmCarryFilledPlaces,ksmCarryGrandChampionDraws,ksmForgetMovedPlayers,ksmKeepDecidedPlaces,ksmKeepStartedGrandChampions,ksmNoteGrandChampionPatchDropped,ksmSameGrandChampionDraw,ksmSamePlaces,ksmSettleCarriedPlaces} from '../registration/grand-champion.ts';
 import {ksmTeamDivisionPayload,ksmTeamInDrawOf} from '../registration/team-divisions.ts';
 import {writeCloudDiagnosticsState} from './cloud-diagnostics.ts';
 import {applyRemoteCloudRecord,isTvSession,ksmCloudSaveInFlight,ksmCloudSavePending,ksmCloudTimer,ksmConfirmedMutationVersion,ksmLocalMutationVersion,ksmSaveTimer,setKsmLocalMutationVersion,showKsmToast} from './cloud-realtime-save-and-load.ts';
@@ -166,7 +166,7 @@ export function courtPointerUnmoved(base?,st?,c?){const a=base?.courtState?.[c],
  */
 function openMatchesForRebase(serverState?,localState?,c?,base:any=null){
   const at=s=>{const cs=s?.courtState?.[c];return cs?.division?s.allMatches?.[cs.division]?.[cs.index]:null},mine=at(localState),theirs=at(serverState);
-  return mine&&(KSMEngine.matchStarted(mine)||claimIsMine(mine.scoredBy)||(KSMEngine.hasWinnerSlots(serverState?.singleElimComps?.[mine.division])&&courtPointerUnmoved(base,serverState,c)))?[mine,theirs]:[theirs,mine];
+  return mine&&(KSMEngine.matchStarted(mine)||claimIsMine(mine.scoredBy)||(KSMEngine.hasWinnerSlots(KSMEngine.drawPlaces(serverState,mine.division))&&courtPointerUnmoved(base,serverState,c)))?[mine,theirs]:[theirs,mine];
 }
 function preserveOwnedCourtRuntimeState(rebasedState?,localState?,court?,base:any=null){
   const c=normalizeCourt(court);
@@ -229,6 +229,13 @@ function resolveRebasePatch(localState?,rebasedState?,patch?){
   const localMatch=localArr.find(match=>matchHasSyncIdentity(match,identity))||localArr[path[2]];
   if(!isValidMatchObject(localMatch))return null;
   let remoteIndex=remoteArr.findIndex(match=>matchHasSyncIdentity(match,identity));
+  // A pool match's identity has its players' names, and a "Winner of" place there can have another player, or nobody (#210): it is
+  // the match of the same two places, as a bracket's is that of its node, and the checks below judge its players.
+  if(remoteIndex<0&&KSMEngine.isGrandChampionId(div)&&!localMatch.tiebreak&&ksmSamePlaces(localState,rebasedState,div)){
+    const key=KSMEngine.matchCourtKey(localMatch);if(key)remoteIndex=remoteArr.findIndex(match=>KSMEngine.matchCourtKey(match)===key);
+    // A claim alone is not put on a match that lost a player there.
+    const there=remoteArr[remoteIndex];if(there&&path[3]==='scoredBy'&&((localMatch.white&&!there.white)||(localMatch.red&&!there.red)))return null;
+  }
   if(remoteIndex<0&&KSMEngine.isGrandChampionId(div)&&!ksmSameGrandChampionDraw(localState,rebasedState,div)){ksmNoteGrandChampionPatchDropped(div);return null}
   if(remoteIndex<0){
     // An identity stamped before the match's identity changed (a kachinuki bout before 2026-11-10 had no

@@ -13,7 +13,7 @@ import {syncChampionshipTemplate} from '../engine/engine-championship.ts';
 import {matchBelongsToCourt} from '../engine/engine-generation.ts';
 import {eligibleIndividuals} from '../engine/engine-pools.ts';
 import {repairCompletedMatchResults} from '../engine/engine-result-integrity.ts';
-import {ksmDrawWith,ksmSetDraw} from '../engine/structure-store.ts';
+import {ksmDrawWith,ksmSetDraw,ksmDrawPlaces} from '../engine/structure-store.ts';
 import {ksmAddDaihyosenForTeamAwards,normalizeAllIndividualPoolTiebreakOrder} from '../engine/engine-standings-and-tiebreaks.ts';
 import {esc} from '../html-text.ts';
 import {noteLocalMutation} from './sync-state-and-rebase.ts';
@@ -713,7 +713,7 @@ function rehydrateLoadedTournamentState(options?){
     // match that lost its player, which the pointer (in the same division) still names. The other screens follow the pointer, so this one is saved then.
     if(options.keepOpen){
       const screen=preserveLocalDivision?own.match:undefined,pointer=ksmPointerMatch(court),first=normalized;
-      const unmoved=screen&&pointer?.division===cs.division&&KSMEngine.hasWinnerSlots(selectSingleElimComps(getState())?.[cs.division])&&isCourtScorekeeper(court)&&courtPointerUnmoved(KSM_CLOUD_BASE.payload?.state,{courtState:selectCourtState(getState())},court);
+      const unmoved=screen&&pointer?.division===cs.division&&KSMEngine.hasWinnerSlots(ksmDrawPlaces(cs.division))&&isCourtScorekeeper(court)&&courtPointerUnmoved(KSM_CLOUD_BASE.payload?.state,{courtState:selectCourtState(getState())},court);
       normalized=ksmKeepOpenMatch(court,first,...(own.inUse||unmoved?[screen,pointer]:[pointer,screen]));
       movedOn=Boolean(unmoved)&&ksmKeepOpenMatch(court,first,pointer).index!==normalized.index;
     }

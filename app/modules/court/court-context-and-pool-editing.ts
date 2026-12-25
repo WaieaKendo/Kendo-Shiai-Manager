@@ -17,6 +17,7 @@ import {renderProgress} from '../navigation.ts';
 import {ksmPoolEditPools,ksmPoolEditToSave,ksmRenderPoolEditor} from '../react-bridges/pools.ts';
 import {ksmPasteNotice,ksmPasteRow} from '../react-bridges/registration.ts';
 import {renderExhibitions,renderReg,renderTeams} from '../registration/registration.ts';
+import {ksmReorderGrandChampionPool} from '../registration/grand-champion.ts';
 import {renderTournamentStatus} from '../registration/validation.ts';
 import {ksmRefreshTournamentChip} from '../session/tournament-switcher.ts';
 import {ksmSyncDangerZone} from '../setup/danger-zone.ts';
@@ -49,6 +50,7 @@ export function toggleEditPools(){let div=poolDiv?.value||selectCurrentDivision(
 function movePoolPlayer(fromPool?,idx?,toPool?){let div=poolDiv?.value||selectCurrentDivision(getState());let pools=ksmPoolEditPools(div);toPool=parseInt(toPool,10);if(fromPool===toPool)return;let player=pools[fromPool].players.splice(idx,1)[0];if(player)pools[toPool].players.push(player);toggleEditPools();}
 export function saveEditedPools(){
   let div=poolDiv?.value||selectCurrentDivision(getState());
+  if(KSMEngine.isGrandChampionId(div)&&ksmReorderGrandChampionPool(div,ksmPoolEditPools(div))){renderPools();return}
   const edited=ksmPoolEditToSave(div);if(!edited)return;const pools=assignPoolPlayerSlots(edited);
 
   // Pool editing occurs after the division has already been generated. Rebuild the
