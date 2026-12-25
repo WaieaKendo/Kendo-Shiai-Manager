@@ -321,8 +321,9 @@ export function pendingLocalUndoLogForRebase(localPayload?,serverRecord?,origina
  * holds the action (in its Undo stack, or replayed here); a Redo applies them forwards only while
  * the server copy has it undone (in its Redo stack, or undone here). So an Undo of a point the server
  * never had (it was undone before it was saved) changes nothing, and nothing is applied twice.
+ * Returns the refused Lineups' ids; the scores of a redrawn bracket (#118) go to `redrawn`, settled by ksmSettleRedrawnScores().
  */
-function replayPendingCourtHistory(actions?,undoLog?,localState?,rebasedState?,serverState?,court?){
+function replayPendingCourtHistory(actions?,undoLog?,localState?,rebasedState?,serverState?,court?,redrawn:RedrawnScore[]=[]){
   const applied=new Set((serverState?.courtActionHistory?.[court]||[]).map(historyEntryIdentity));
   const undone=new Set((serverState?.courtRedoHistory?.[court]||[]).map(historyEntryIdentity));
   // A patch under allMatches is written through match-writes.js on the server copy (`root`, in place; #206 review L2).
@@ -339,7 +340,8 @@ function replayPendingCourtHistory(actions?,undoLog?,localState?,rebasedState?,s
   steps.forEach(({entry,op})=>{
     const patches=entry.patches||[];
     // #216 PR B: a Lineup (or its Undo/Redo) on a pairing that moved on without this device on the server copy is dropped whole.
-    if(!op||(op==='UNDO'&&applied.has(entry.target))||(op==='REDO'&&undone.has(entry.target))){const why=ksmLineupReplayRefusal(entry,localState,rebasedState,written);if(why){refused.push(why);refusedIds.push(op?entry.target:historyEntryIdentity(entry));return}}
+    if(!op||(op==='UNDO'&&applied.has(entry.target))||(op==='REDO'&&undone.has(entry.target))){const why=ksmLineupReplayRefusal(entry,localState,rebasedState,written);if(why){refused.push(why);refusedIds.push(op?entry.target:historyEntryIdentity(entry));return}
+      const div=ksmRedrawnBracketOf(entry,localState,rebasedState);if(div){redrawn.push({div,court,id:op?entry.target:historyEntryIdentity(entry)});return}}
     // A division whose matches the action or the Undo/Redo inserted or removed is replayed by identity (entry.matchOps), not by its index patches.
     const matchOps=entry.matchOps&&typeof entry.matchOps==='object'?entry.matchOps:null;
     const byIndex=patch=>!(matchOps&&patch?.path?.[0]==='allMatches'&&Object.prototype.hasOwnProperty.call(matchOps,patch.path[1]));
@@ -356,6 +358,37 @@ function replayPendingCourtHistory(actions?,undoLog?,localState?,rebasedState?,s
   });
   ksmNoteLineupsRefused(refused);
   return refusedIds;
+}
+// #118: a bracket match keeps its identity (its node) when players are swapped or the bracket is drawn again, so a score made
+// here for the old pairing would land on the new one, and its winner in the next round. Such an action is dropped whole, as a
+// refused Lineup is. Judged on the matches the action scored: the winner's name it writes in the next match is no score of
+// that match, whose other half may be redrawn. Returns the division whose bracket it is, or null to replay the action. A grand champion has its own rule.
+function ksmRedrawnBracketOf(entry?,localState?,rebasedState?):string|null{
+  const hit=ksmLineupPatchBouts(entry,localState).find(({path,div,local})=>{
+    if(path[3]!=='scoredBy'&&!MATCH_RESULT_FIELDS.has(path[3]))return false;
+    const mine=localState?.singleElimComps?.[div],now=rebasedState?.singleElimComps?.[div];
+    const nodes=localState?.singleElimNodes?.[div],nodesNow=rebasedState?.singleElimNodes?.[div];
+    return local?.elimNodeId&&!KSMEngine.isGrandChampionId(div)&&[mine,now,nodes,nodesNow].every(x=>Array.isArray(x)&&x.length)&&KSMEngine.bracketMatchRedrawn({places:mine,nodes},{places:now,nodes:nodesNow},local.elimNodeId)});
+  return hit?String(hit.div):null;
+}
+/** A court action (`id`) of `court` that scored a match of `div` whose bracket the server copy has drawn differently. */
+type RedrawnScore={div:string;court:string;id:string};
+/**
+ * The end of the scores ksmRedrawnBracketOf() held back, once it is known which divisions this device's own copy replaced
+ * (`replayed`, replayStructuralEdit()): there the bracket was changed here, and the score came along with it. Elsewhere the
+ * score is gone, so its action leaves the court's Undo and Redo lists and the scorekeeper is told.
+ */
+function ksmSettleRedrawnScores(rebasedState,redrawn:RedrawnScore[],replayed){
+  const lost=redrawn.filter(({div})=>!(Array.isArray(replayed)&&replayed.includes(div)));
+  lost.forEach(({court,id})=>{for(const key of ['courtActionHistory','courtRedoHistory'])if(rebasedState[key]?.[court])rebasedState[key][court]=rebasedState[key][court].filter(e=>historyEntryIdentity(e)!==id)});
+  noteRedrawnBrackets([...new Set(lost.map(({div})=>div))]);
+}
+function noteRedrawnBrackets(divisions:string[]){
+  if(!divisions.length)return;
+  const message=`Your score in ${divisions.join(', ')} was not saved: the bracket was changed on another device first. Check who is in the match now and score it again.`;
+  writeCloudDiagnosticsState({stage:'Score not applied: bracket redrawn',redrawnBrackets:divisions});
+  updateSaveStatus(message);
+  showKsmToast(message,10000,true);
 }
 // #216 PR B: the court Lineup action through a save conflict. A Lineup changes who fights in one team pairing before it
 // starts; replayed onto a newer server copy it must not rename a pairing that, there, has started, was given its lineup by
@@ -410,6 +443,25 @@ export function ksmLineupPairings(entry?,targetState?){
   const pairs=new Set(ksmLineupPatchBouts(entry,targetState).filter(({local})=>local?.teamPair).map(({div,local})=>JSON.stringify([div,local.teamPair])));
   return [...pairs].flatMap(key=>{const [div,pair]=JSON.parse(key);
     return targetState.allMatches[div].filter(m=>m?.teamPair===pair).map(m=>({id:matchSyncIdentity(m),...Object.fromEntries(KSM_LINEUP_FIELDS.filter(f=>m[f]!==undefined).map(f=>[f,cloneJson(m[f])]))}))});
+}
+/**
+ * #118: the players of the individual bracket matches a court action scores, as they were before it (`targetState`): kept on its
+ * entry (`bracketPlayers`), for ksmBracketRedoRefusal(). Such a match keeps its identity when its players are swapped.
+ */
+export function ksmBracketPlayers(entry?,targetState?){
+  const out=new Map<string,any>();
+  for(const {path,div,identity,local} of ksmLineupPatchBouts(entry,targetState))
+    if((path[3]==='scoredBy'||MATCH_RESULT_FIELDS.has(path[3]))&&identity&&local?.elimNodeId&&!KSMEngine.isGrandChampionId(div))out.set(`${div}\u0000${identity}`,{div,id:identity,...ksmBoutPlayers(local)});
+  return [...out.values()];
+}
+const ksmBoutPlayers=m=>Object.fromEntries(['red','rdojo','white','wdojo'].map(f=>[f,m?.[f]||'']));
+/** #118: why Redo of a score is refused, or null: its bracket match has other players now (swapped or drawn again since). */
+export function ksmBracketRedoRefusal(entry?,targetState?){
+  for(const {div,id,...was} of entry?.bracketPlayers||[]){
+    const now=targetState?.allMatches?.[div]?.find(m=>matchHasSyncIdentity(m,id));
+    if(now&&JSON.stringify(ksmBoutPlayers(now))!==JSON.stringify(was))return `Redo not applied: the match in ${div} has other players now. Score it again.`;
+  }
+  return null;
 }
 /**
  * #285: why Redo of a Lineup is refused on this device's live matches, or null. A Redo list outlives a save conflict, so the
@@ -819,10 +871,11 @@ export function rebaseLocalPayloadOnRecord(localPayload?,serverRecord?,originalB
   const carried=ksmCarryFilledPlaces(rebased.state,localState);
   const actions=pendingLocalCourtActionsForRebase(localPayload,serverRecord,originalBaseRevision);
   // #216 review: a dropped Lineup leaves the Undo/Redo stacks below (a local Undo/Redo must not write its names, and a retry must not replay it).
-  const lineupsRefused={[court]:replayPendingCourtHistory(actions,pendingLocalUndoLogForRebase(localPayload,serverRecord,originalBaseRevision,court),localState,rebased.state,serverRecord.payload?.state,court)};
+  const redrawn:RedrawnScore[]=[];
+  const lineupsRefused={[court]:replayPendingCourtHistory(actions,pendingLocalUndoLogForRebase(localPayload,serverRecord,originalBaseRevision,court),localState,rebased.state,serverRecord.payload?.state,court,redrawn)};
   // F36: this tab's actions on the other court too (a closed tab's work it took over, or a director scoring both courts).
   const otherCourts=((ksmOtherRebaseCourts(localPayload,serverRecord,originalBaseRevision,court)) as any[]);
-  otherCourts.forEach(c=>lineupsRefused[c]=replayPendingCourtHistory(pendingLocalCourtActionsForRebase(localPayload,serverRecord,originalBaseRevision,c),pendingLocalUndoLogForRebase(localPayload,serverRecord,originalBaseRevision,c),localState,rebased.state,serverRecord.payload?.state,c));
+  otherCourts.forEach(c=>lineupsRefused[c]=replayPendingCourtHistory(pendingLocalCourtActionsForRebase(localPayload,serverRecord,originalBaseRevision,c),pendingLocalUndoLogForRebase(localPayload,serverRecord,originalBaseRevision,c),localState,rebased.state,serverRecord.payload?.state,c,redrawn));
   ksmSettleCarriedPlaces(rebased.state,carried,serverRecord.payload?.state);
   ksmKeepDecidedPlaces(rebased.state,localState);
   sanitizeLoadedTournamentState(rebased.state,'concurrent rebase');
@@ -841,6 +894,7 @@ export function rebaseLocalPayloadOnRecord(localPayload?,serverRecord?,originalB
     for(const key of ['courtActionHistory','courtRedoHistory'])if(rebased.state[key]?.[c])rebased.state[key][c]=rebased.state[key][c].filter(keep)});
   {const renames=rebaseDivisionRenamesForMerge(rebased,localPayload,basePayload,serverRecord.payload);
     const replayed=!renames.blocked.length&&(replayStructuralEdit(rebased,renames.local,renames.base,renames.server) as any),conflicts=mergeLocalEditsThreeWay(rebased,renames.local,renames.base,replayed);
+    ksmSettleRedrawnScores(rebased.state,redrawn,replayed);
     const stayed=ksmMergeMatchCourts(rebased,renames.local,renames.base,renames.server,replayed,court,conflicts);ksmKeepStartedGrandChampions(rebased.state,localState,serverRecord.payload?.state);noteMergeConflicts(conflicts,stayed,ksmTakeRefusedMoves(rebased.state));
     noteDivisionRenamesRefused(renames.refused);noteStructuralEditBlockedByRename(renames.blocked);dropOrphanedDivisionStructure(rebased,serverRecord.payload);}
   rebased.savedAt=new Date().toISOString();

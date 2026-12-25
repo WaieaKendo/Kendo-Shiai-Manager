@@ -43,7 +43,7 @@ import {initReactBridges} from './modules/react-bridges/index.ts';
 import {ksmAuthorizeLibraryTournament,ksmDecorateLibraryInput,ksmDeleteLibraryTournament,ksmDiscardLocalDraft,ksmDownloadDeleteBackup,ksmExportLibraryTournament,ksmLibraryAuthorizedIds,ksmOpenLocalDraft,ksmReadLocalDraft,ksmRenderLibrary,ksmReturnFromLibrary} from './modules/react-bridges/library.ts';
 import {ksmBetweenMatches,ksmRenderLiveScores,ksmUpNext} from './modules/react-bridges/live-scores.ts';
 import {ksmRenderOverview} from './modules/react-bridges/overview.ts';
-import {ksmPoolEditPools,ksmPoolEditToSave,ksmPoolEditorClick,ksmRenderPoolEditor} from './modules/react-bridges/pools.ts';
+import {ksmBracketEditPlaces,ksmCancelBracketEdit,ksmOpenBracketEditor,ksmPoolEditPools,ksmPoolEditToSave,ksmPoolEditorClick,ksmRenderPoolEditor,ksmSaveBracketEdit,ksmSwapBracketPlaces} from './modules/react-bridges/pools.ts';
 import {ksmBindRegistrationEntry,ksmBindRegistrationRow,ksmBlurRedrawn,ksmConfirmNoShow,ksmCycleExhibitionStatus,ksmExhibitionsEnabled,ksmExhibitionsStale,ksmHtmlText,ksmImportCSV,ksmImportCSVFile,ksmPasteHelp,ksmRegistrationRowsStale,ksmRemoveCompetitor,ksmRemoveExhibition,ksmRemoveTeam,ksmRenderExhibitions,ksmRenderRegistration,ksmRenderTeams,ksmRenderTournamentStatus,ksmSetExhibitionField,ksmSetTeamField,ksmTeamsStale,ksmTournamentGenerated,ksmUpdateCompetitor,setKsmExhibitionsStale,setKsmRegistrationRowsStale,setKsmTeamsStale} from './modules/react-bridges/registration.ts';
 import {ksmRenderResults,ksmRenderResultsBracket,ksmSetResultAward} from './modules/react-bridges/results.ts';
 import {ksmDivisionPresetNames,ksmDivisionRemoveBlocked,ksmDivisionRenameBlocked,ksmMoveSetupDivision,ksmPublishSetup,ksmRemoveSetupDivision,ksmRenameSetupDivision,ksmRenderSetupDivisions,ksmRenderSetupHeader,ksmRestoreStandardDivisions} from './modules/react-bridges/setup.ts';
@@ -358,6 +358,7 @@ Object.assign(window, {
   ksmOpenLocalDraft, ksmReadLocalDraft, ksmRenderLibrary, ksmReturnFromLibrary,
   // app/modules/react-bridges/pools.js
   ksmPoolEditPools, ksmPoolEditToSave, ksmRenderPoolEditor,
+  ksmBracketEditPlaces, ksmCancelBracketEdit, ksmOpenBracketEditor, ksmSaveBracketEdit, ksmSwapBracketPlaces,
   // app/modules/react-bridges/setup.js
   ksmDivisionPresetNames, ksmDivisionRemoveBlocked, ksmDivisionRenameBlocked, ksmMoveSetupDivision, ksmPublishSetup, ksmRemoveSetupDivision,
   ksmRenameSetupDivision, ksmRenderSetupDivisions, ksmRenderSetupHeader, ksmRestoreStandardDivisions,

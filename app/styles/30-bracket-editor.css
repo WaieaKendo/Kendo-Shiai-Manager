@@ -1,0 +1,21 @@
+/* ksm:post-split-begin bracket-editor */
+/* Edit Bracket in the Pools view (#118). Theme tokens only. */
+.bracket-edit{grid-column:1/-1;min-width:0}
+.bracket-edit-said{min-height:1.5em;margin:0 0 8px}
+.bracket-edit-warning{margin:0 0 12px;padding:10px 12px 10px 30px;border:1px solid var(--ksm-gold);border-radius:var(--ksm-radius-small);background:var(--ksm-gold-soft);color:var(--ink)}
+.bracket-edit-rounds{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.bracket-edit-round{flex:1 1 260px;min-width:0;max-width:480px;display:grid;gap:10px}
+.bracket-edit-round h3{margin:0}
+.bracket-edit-match{border:1px solid var(--line-strong);border-radius:var(--ksm-radius-small);background:var(--card);overflow:hidden}
+.bracket-edit-id{padding:3px 10px;font-size:12px;color:var(--muted);border-bottom:1px solid var(--line)}
+.bracket-edit-slot{display:flex;align-items:baseline;gap:8px;min-height:44px;padding:10px;color:var(--ink);box-sizing:border-box}
+.bracket-edit-slot+.bracket-edit-slot{border-top:1px solid var(--line)}
+.bracket-edit-from{color:var(--muted)}
+.bracket-edit-player{cursor:grab;user-select:none;touch-action:manipulation}
+.bracket-edit-player:hover,.bracket-edit-over{background:var(--ksm-gold-soft)}
+.bracket-edit-player:focus-visible{outline:2px solid var(--ksm-gold);outline-offset:-3px}
+.bracket-edit-picked{background:var(--ksm-gold-soft);box-shadow:inset 3px 0 0 var(--ksm-gold)}
+.bracket-edit-place{min-width:1.4em;color:var(--muted);font-size:12px}
+.bracket-edit-name{font-weight:600;overflow-wrap:anywhere}
+.bracket-edit-info{margin-left:auto;text-align:right;color:var(--muted);font-size:13px}
+/* ksm:post-split-end */

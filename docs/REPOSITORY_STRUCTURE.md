@@ -88,7 +88,7 @@ app/                 Front-end source (built by Vite into dist/, which is not co
                         signals; the draft reading, staff tokens and actions stay
                         classic; logo and card mark from shared/ui/branding.ts),
                         pools/ (the Pools view's #poolOutput, Registration -> Pools, and
-                        the Edit Pool editor, M.13; publish.ts computes their data when
+                        the Edit Pool and Edit Bracket (#118) editors, M.13; publish.ts computes their data when
                         app/js/41-react-pools.js signals; the F12 edit copy stays
                         classic; the preview reuses shared/ui/'s Bracket),
                         setup/ (the Setup screen's divisions table rows #divisionSetupRows

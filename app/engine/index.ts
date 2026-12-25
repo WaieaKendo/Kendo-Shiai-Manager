@@ -73,6 +73,8 @@ export {
   individualLogicalMatchKey, uniqueIndividualMatches, legacyTiebreakSyncIdentity, matchSyncIdentity, matchHasSyncIdentity, matchIndexIn, findMatchAgain,
 } from './integrity.ts';
 export type { CompletedResult, CompletedResultRepair, IdentityMatch } from './integrity.ts';
+export { bracketEditable, bracketEditMatches, swapBracketPlaces, sameClubMatches, bracketMatchRedrawn } from './bracket-edit.ts';
+export type { BracketEditMatch, BracketEditSide } from './bracket-edit.ts';
 export { planDrawUpdate, planBracketUpdate } from './draw-update.ts';
 export type { BracketUpdateOption, BracketUpdatePlan, DrawUpdateOption, DrawUpdatePlan } from './draw-update.ts';
 export { eligibleIndividuals, eligibleTeams, generateDivision, TEAM_DIVISION, EXHIBITION_DIVISION } from './generation.ts';

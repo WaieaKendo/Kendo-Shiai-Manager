@@ -9,6 +9,7 @@
 
 import type { TournamentSettings } from '../../engine/settings.ts';
 import { teamSlots } from '../../engine/index.ts';
+import type { SingleElimEntrant } from '../../engine/single-elim.ts';
 // A Match Object found again in a list by sync identity, not object identity (#15, before 13c).
 export { matchIndexIn, findMatchAgain } from '../../engine/index.ts';
 import type { ResultPoolInput } from '../features/results/results-model.ts';
@@ -129,6 +130,8 @@ export interface LegacyGlobals {
   poolPlayerSlotLetter: (index: number) => string;
   /** 41-react-pools.js (stays classic: the F12 edit copy is read and written synchronously by classic code). */
   ksmPoolEditPools: (div: string) => Pool[];
+  /** app/modules/react-bridges/pools.ts: Edit Bracket's places (#118), the copy being edited. */
+  ksmBracketEditPlaces: (div: string) => ReadonlyArray<SingleElimEntrant | null>;
   /** 43-react-registration.js (stay classic: classic actions read the rows' competitors and the stale flags synchronously, F17/F20; 21- and 44- call ksmHtmlText). */
   ksmHtmlText: (s: unknown) => string;
   ksmBindRegistrationRow: <R extends object>(competitor: Competitor, row: R) => R;
