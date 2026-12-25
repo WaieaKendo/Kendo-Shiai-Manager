@@ -439,3 +439,29 @@ export function putPlaces(draw: PlacedDraw, places: readonly CarriedPlace[]) {
   });
   return { singleElimComps, singleElimNodes, pools, updates };
 }
+
+/**
+ * The bouts of a bracket that a withdrawal finished (`withdrawn` lost F F) for an opponent who is no longer the one the
+ * bracket sends, or is missing: the bout before was undone or won by the other player (#307). By index into the draw's
+ * matches. The app reopens them, and the withdrawal is recorded again once the opponent is known. A bout with any other points is never one.
+ */
+export function movedFusenBouts(draw: PlacedDraw, withdrawn: readonly { name: string; dojo: string }[]): number[] {
+  const matches = [...(draw.matches || [])], moved: number[] = [];
+  const same = (a: { name: string; dojo?: string } | null, name?: string, dojo?: string) => !!a && a.name === name && (a.dojo || '') === (dojo || '');
+  const fusen = (won?: readonly unknown[], lost?: readonly unknown[]) => won?.length === 2 && won.every(p => p === 'F') && !lost?.length;
+  if (!withdrawn.length || !draw.singleElimComps?.length) return moved;
+  for (;;) {
+    // The winners from the results alone, without the bouts found so far: a later one may depend on them.
+    const { singleElimComps, singleElimNodes } = putPlaces({ ...draw, matches }, []);
+    const index = matches.findIndex(m => {
+      const node = m.singleElim && m.done && !m.wt && !m.rt ? singleElimNodes.find(n => n.id === m.elimNodeId) : null;
+      if (!node) return false;
+      const sent = (side: SingleElimSource | null) => indivSide(side, singleElimComps, singleElimNodes);
+      if (fusen(m.wp, m.rp)) return withdrawn.some(w => same(w, m.red, m.rdojo)) && !same(sent(node.right), m.white, m.wdojo);
+      return fusen(m.rp, m.wp) && withdrawn.some(w => same(w, m.white, m.wdojo)) && !same(sent(node.left), m.red, m.rdojo);
+    });
+    if (index < 0) return moved;
+    moved.push(index);
+    matches[index] = { ...matches[index]!, done: false, wp: [], rp: [] };
+  }
+}

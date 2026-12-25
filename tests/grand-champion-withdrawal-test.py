@@ -237,6 +237,8 @@ def champion_named(app, state, gc, winner, fails):
     got = app.placements().get('Champions')
     if not got or got[0] != ('Grand Champion', winner):
         fails.append(f'Results does not name {winner} Grand Champion: {got}')
+    if any(place == 'Runner-up' for place, _ in got or []):
+        fails.append(f'Results names a Runner-up, but the other finalist withdrew: {got}')
 
 
 def open_while_a_side_is_empty(app, state, gc, fails):
@@ -283,6 +285,35 @@ def route_b(browser, base, problems, fails):
     state = stable(base, tid, app, gc, problems, fails)
     champion_named(app, state, gc, second[1], fails)
     app.page.context.close()
+
+
+def undo_and_redo(plain):
+    """The Final follows every Undo and Redo of the semifinal. `plain`: without "Winner of" places (an older save)."""
+    def run(browser, base, problems, fails):
+        app, gc = local_gc(browser, problems)
+        if plain:
+            payload = app.page.evaluate('KSMTest.payload()')
+            for place in payload['state']['singleElimComps'][gc]:
+                place.pop('winnerOf', None)
+            app.page.evaluate(reb.APPLY, payload)
+        director_withdraws(app)
+        to_court(app)
+        for side in ('W', 'R'):
+            winner = dev.win(app, side)[0 if side == 'W' else 1]
+            champion_named(app, state_of(app), gc, winner, fails)
+            for _ in range(2):
+                to_court(app)
+                app.undo()
+                open_while_a_side_is_empty(app, state_of(app), gc, fails)
+                if gc_rows(state_of(app), gc)['F']['done']:
+                    fails.append(f'the Final is finished after the Undo: {brief(state_of(app), gc)}')
+                to_court(app)
+                app.redo()
+                champion_named(app, state_of(app), gc, winner, fails)
+            to_court(app)
+            app.undo(); app.undo()
+        app.page.close()
+    return run
 
 
 def broken_copy(payload, gc, semifinal):
@@ -417,6 +448,8 @@ DEVICE_CASES = {
     '307 b, Final opponent withdrawn, semifinal undone': route_b,
     '307 old copy, semifinal open': old_copy('open', False),
     '307 old copy, semifinal won by the other, no "Winner of" places': old_copy('other', True),
+    '307 Undo and Redo of the semifinal': undo_and_redo(False),
+    '307 Undo and Redo, no "Winner of" places': undo_and_redo(True),
     'control: ordinary withdrawal': ordinary_withdrawal,
     'control: a Final with real points': real_points,
     'control: F F recorded by hand': hand_fusen,

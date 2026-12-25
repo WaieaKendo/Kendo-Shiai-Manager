@@ -284,6 +284,21 @@ function ksmSubstituteGrandChampion(gc?,swaps?){
   ksmForgetGrandChampionHistory(gc.id);
   return true;
 }
+/**
+ * #307: the withdrawn players' Fusen-sho bouts whose opponent changed (the bout before was undone, or won by the other
+ * player) are open again, and the bracket's sides are filled again from its results. ksmApplyGrandChampionWithdrawals() then
+ * records the withdrawal for the opponent there is now, if any. Undo and Redo keep their entries: a Redo made for other players is refused.
+ */
+function ksmReopenMovedFusenBouts(id?,now?){return holdNotifications(()=>{
+  const moved=KSMEngine.movedFusenBouts(ksmPlacedDraw(getState().tournament,id),now.entrants.filter(e=>e?.via==='fusen-sho'));
+  if(!moved.length)return false;
+  ksmUpdateMatches(id,moved.map(index=>({index,set:{...KSMEngine.REOPEN_SET,wp:[],rp:[]},remove:[...KSMEngine.REOPEN_REMOVE]})) as import('../court/match-writes.ts').MatchUpdate[]);
+  const {updates,singleElimNodes}=KSMEngine.putPlaces(ksmPlacedDraw(getState().tournament,id),[]);
+  ksmUpdateMatches(id,updates as import('../court/match-writes.ts').MatchUpdate[]);
+  ksmSetDraw('drawEntriesUpdated',ksmDrawWith(id,{singleElimNodes}));
+  if(selectCurrentDivision(getState())===id&&moved.includes(selectCurrentIndex(getState())))ksmSetScore(ksmEmptyScore());
+  return true;
+})}
 // A withdrawal by Fusen-sho: the entrant's unplayed bouts are recorded as the court's Fusen-sho
 // records them (the winner gets F F), then the bracket or pool moves on as after any result.
 function ksmApplyGrandChampionWithdrawals(gc?,now?){
@@ -354,11 +369,13 @@ let ksmGrandChampionSyncing=false;
 function ksmFollowGrandChampionSources(id?,off?){
   let changed=false;
   // A draw made again is looked at again (places to fill, a withdrawal), and one removed is drawn with its places at once.
-  for(let step=0;step<4;step++){
+  for(let step=0;step<5;step++){
     const row=ksmGrandChampion(id),gc=ksmDrawnGrandChampion(row),now=ksmGrandChampionNow(gc),placed=!!ksmGrandChampionPlaceRows(id);
     // A started draw is kept, so its row says what it was made from again (saved by a device that did not).
     if(gc!==row){ksmReplaceGrandChampion(row,{sources:gc.sources,format:gc.format});changed=true;continue}
     if(!off){
+      // Before the plan: a bout that is open again no longer holds its players' places.
+      if(ksmReopenMovedFusenBouts(id,now)){changed=true;continue}
       const swaps=placed?null:KSMEngine.grandChampionSubstitutions(now,ksmGrandChampionStructure(id));
       if(swaps&&ksmSubstituteGrandChampion(gc,swaps))changed=true;
       const rest=KSMEngine.withoutUsedDecisions(gc,now);

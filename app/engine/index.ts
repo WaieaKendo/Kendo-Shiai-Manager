@@ -50,7 +50,7 @@ export type {
 export {
   singleElimBracketSize, protectedSeedQuadrant, singleElimSlotInfo, chooseBestSeedSlot, placeIndividualsForSingleElim,
   singleElimCourtFor, buildIndividualSingleElimMatches, indivSide, syncIndividualSingleElim, sideLabelGeneric,
-  isPendingPlace, placeLabel, drawPlaces, placeLists, poolSides, hasWinnerSlots, drawLeavesCourtFree, fillWinnerSlots, placeBouts, pendingMatchSideLabel, pendingMatchSources, carriedPlaceStarted, placesToCarry, putPlaces,
+  isPendingPlace, placeLabel, drawPlaces, placeLists, poolSides, hasWinnerSlots, drawLeavesCourtFree, fillWinnerSlots, placeBouts, pendingMatchSideLabel, pendingMatchSources, carriedPlaceStarted, placesToCarry, putPlaces, movedFusenBouts,
 } from './single-elim.ts';
 export type {
   SingleElimSource, SingleElimTemplateNode, SingleElimNode, SingleElimWinner, SingleElimEntrant, SlotInfo,
