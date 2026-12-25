@@ -656,6 +656,13 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
       **An earlier match ready meanwhile**: places fill one by one, so a match before the court's open one can become ready.
       The court stays on its open match, as with a moved match (#13): `keepOpenMatch()` and `matchesAfter()` take the
       draw's entrants, and the earlier match comes next. Ordinary brackets and pools still go to their first ready match.
+      **Moved off its match**: a court whose open match loses a player shows its next ready one. That move is not saved, so
+      the shared pointer still names the match it left. When that match is ready again, the court stays where it is if the
+      pointer is the one in the copy this device last loaded (`courtPointerUnmoved()`: no other device moved the court), in a
+      load and in a save conflict; a pointer another device moved is followed, as before. The court's scorekeeper device then
+      saves its place once, so the TV, the overlay, Overview and a second device on the court show the same match. Only
+      within one draw with "Winner of" places: a court that left for another division stays there, and the other
+      screens follow at its next save.
       **In a save conflict (#210)**: before this device's actions are replayed, a place the server copy has empty and this
       device has filled gets this device's player, in the place and its bouts, when both copies have the same places and
       that player's bout has started here (points or finished; a claim alone does not count). Otherwise the #215 rule for
