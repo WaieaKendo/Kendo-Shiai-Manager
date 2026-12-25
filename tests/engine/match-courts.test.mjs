@@ -191,7 +191,6 @@ test('keepOpenMatch, matchesAfter: a draw with "Winner of" places, an earlier ma
   assert.equal(keep([{ ...list[1], done: true }], [list[0], { ...list[1], done: true }, list[2]]), 0, 'the open match is finished');
   assert.equal(keep([], [list[0], { ...list[1], wp: ['M'] }, list[2]]), 1, 'a match with a point comes first');
   assert.deepEqual(engine.matchesAfter(list, 1), [list[0], list[2]], 'the earlier one is next');
-  assert.deepEqual(engine.matchesAfter(list, 1), [list[0], list[2]], 'without places too (#302)');
 });
 
 test('matchesAfter: a moved match that comes earlier is played next', () => {
@@ -270,7 +269,6 @@ test('a team pairing under way is finished before a moved one', () => {
   const over = matches.map(m => (m.teamNodeId === 'SF2' ? { ...m, done: true } : m));
   assert.equal(keep(over, [over[4]]), 0, 'the pairing is over');
   assert.deepEqual(engine.matchesAfter(matches, 3), [matches[4], matches[0], matches[1], matches[5]]);
-  assert.deepEqual(engine.matchesAfter(matches, 3), [matches[4], matches[0], matches[1], matches[5]], 'without a move too (#302)');
 });
 
 test('two pending bracket places are not one entrant: a move survives the other place being filled', () => {

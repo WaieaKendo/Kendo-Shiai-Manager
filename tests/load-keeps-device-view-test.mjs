@@ -34,7 +34,7 @@ const STUBS = ['renderAll', 'updateUndoButton', 'autoSaveTournament', 'scheduleA
   'ksmAddDaihyosenForTeamAwards', 'ksmSyncGrandChampions', 'repairLoadedEliminationAdvancement', 'sanitizeLoadedTournamentState',
   'normalizeAllIndividualPoolTiebreakOrder', 'replaceState', 'pinCourtLocally', 'pinnedCourt', 'restorePinnedCourt', 'isTvSession',
   'cloudSession', 'applyCourtSides', 'ensureCourtHistory', 'ksmLocalCourtDivision', 'point', 'renderScore', 'ksmNotifyStateChanged', 'renderPublic',
-  'setLocalCourtDivision', 'canCloudWrite'];
+  'setLocalCourtDivision', 'canCloudWrite', 'ksmMatchClockStarted'];
 const newCode = '"use strict";\n' + withDependencies(html, [...CHANGED, 'applyTournamentFilePayload'].map(n => extractFunction(html, n)).join('\n'), { exclude: [...STUBS, 'tournamentPayload', 'alert'] });
 const oldSource = gitShow(BASE, FILE);
 let oldCode = null;
@@ -64,7 +64,7 @@ function makeContext(code, { pin = null, tv = false, staff = true, local = {}, b
     renderAll() {}, updateUndoButton() {}, autoSaveTournament() {}, scheduleAutoSave() {}, applySetupSnapshot() {}, ksmNoteTeamsReassigned() {},
     ksmAddDaihyosenForTeamAwards: () => [], ksmSyncGrandChampions: () => false, repairLoadedEliminationAdvancement() {},
     sanitizeLoadedTournamentState() {}, normalizeAllIndividualPoolTiebreakOrder() {}, applyCourtSides() {}, renderScore() {}, ksmNotifyStateChanged() {}, renderPublic() {},
-    ensureCourtHistory() {},
+    ensureCourtHistory() {}, ksmMatchClockStarted: () => false,
     isTvSession: () => tv, canCloudWrite: () => staff, alert() {},
     tournamentPayload: () => ({ state: JSON.parse(JSON.stringify(context.state)), setup: {} }),
     setLocalCourtDivision(c, d) { context.ksmLocalCourtDivision[c] = d; },

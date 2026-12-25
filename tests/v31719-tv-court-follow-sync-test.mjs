@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { plainSelectors } from './lib/plain-selectors.mjs';
-import { extractFunction, html as appSource, sw as appServiceWorker } from './lib/ksm-source.mjs';
+import { engine, extractFunction, html as appSource, sw as appServiceWorker } from './lib/ksm-source.mjs';
 
 const html=appSource;
 const pkg=JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8'));
@@ -60,7 +60,7 @@ tvContext.applyCourtState=(court,cs)=>{
   const st=tvContext.state;st.currentCourt=court;st.courtState[court]=cs;st.courtActiveDivision[court]=cs.division;st.currentDivision=cs.division;st.matches=st.allMatches[cs.division]||[];st.current=cs.index;st.currentByDivision[cs.division]=cs.index;
 };
 vm.createContext(plainSelectors(tvContext));
-vm.runInContext(extractFunction(html,'rehydrateLoadedTournamentState'),tvContext);
+vm.runInContext([engine,...['ksmPointerMatch','ksmKeepOpenMatch','rehydrateLoadedTournamentState'].map(n=>extractFunction(html,n))].join('\n'),tvContext);
 tvContext.rehydrateLoadedTournamentState({preserveLocalDivision:false});
 check(tvContext.state.currentDivision==='Division New','Court B TV follows newly published Court B division');
 check(tvContext.state.matches[0]?.white==='New W','Court B TV renders match from newly active division');
@@ -89,7 +89,7 @@ scoreContext.applyCourtState=(court,cs)=>{
   const st=scoreContext.state;st.currentCourt=court;st.courtState[court]=cs;st.courtActiveDivision[court]=cs.division;st.currentDivision=cs.division;st.matches=st.allMatches[cs.division]||[];st.current=cs.index;st.currentByDivision[cs.division]=cs.index;
 };
 vm.createContext(plainSelectors(scoreContext));
-vm.runInContext(extractFunction(html,'rehydrateLoadedTournamentState'),scoreContext);
+vm.runInContext([engine,...['ksmPointerMatch','ksmKeepOpenMatch','rehydrateLoadedTournamentState'].map(n=>extractFunction(html,n))].join('\n'),scoreContext);
 scoreContext.rehydrateLoadedTournamentState({preserveLocalDivision:true});
 check(scoreContext.state.currentDivision==='Division Local','Court B scorekeeper retains its own local division');
 check(scoreContext.state.matches[0]?.white==='Local W','scorekeeper remains on its locally selected match');

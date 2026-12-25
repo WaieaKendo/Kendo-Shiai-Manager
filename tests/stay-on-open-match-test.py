@@ -122,13 +122,17 @@ def stays_conflict_case(browser, base, point):
     desk.close(); court.close()
 
 
-def drawn_again_case(browser, base):
-    """A bracket drawn again reuses the match ids: the court on QF2 starts at its first match."""
+def drawn_again_case(browser, base, here):
+    """A bracket drawn again, on the desk or on the court's own device (`here`), reuses the match ids: the court on QF2
+    starts at its first match."""
     problems = []
-    desk, court, tid, players = qf2_open(browser, base, 'redraw', problems)
+    desk, court, tid, players = qf2_open(browser, base, f'redraw {here}', problems)
     reopen(desk, 'QF1'); arrives(court, base, tid)  # nothing is left started, so the division can be drawn again
-    desk.expect_dialog('', accept=True)
-    desk.regenerate_division('Kyu'); desk.save_now(); desk.wait_idle(); arrives(court, base, tid)
+    device = court if here else desk
+    device.expect_dialog('', accept=True)
+    device.regenerate_division('Kyu'); device.save_now(); device.wait_idle(); arrives(court, base, tid)
+    if here:
+        court.open_court('A'); court.wait_idle()
     drawn = bouts(court)
     assert on_screen(court) == names(drawn['QF1']), f'drawn again: {on_screen(court)}'
     assert court.page.evaluate('KSMTest.app.state.courtState.A.index') == 0 and not scored(court), scored(court)
@@ -140,7 +144,8 @@ def main():
     with sync_playwright() as p:
         browser = launch_chromium(p)
         with local_worker() as base:
-            drawn_again_case(browser, base)
+            for here in (False, True):
+                drawn_again_case(browser, base, here)
             for point in (False, True):
                 stays_live_case(browser, base, point)
                 stays_conflict_case(browser, base, point)

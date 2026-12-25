@@ -29,7 +29,8 @@ vm.runInContext([
   extractFunction(html,'individualMatchReady'),
   extractFunction(html,'matchBelongsToCourtInState'),
   extractFunction(html,'nextReadyIndexInState'),
-  extractFunction(html,'preserveOwnedCourtRuntimeState')
+  ...['courtMatchesIn','courtPointerUnmoved','openMatchesForRebase','preserveOwnedCourtRuntimeState'].map(n=>extractFunction(html,n)),
+  'function claimIsMine(){return false}'
 ].join('\n'),pureContext);
 const localState={
   currentCourt:'A',currentDivision:'Division New',
@@ -102,7 +103,7 @@ localDivisionContext.applyCourtState=(court,cs)=>{
   const st=localDivisionContext.state;st.currentCourt=court;st.courtState[court]=cs;st.courtActiveDivision[court]=cs.division;st.currentDivision=cs.division;st.matches=st.allMatches[cs.division]||[];st.current=cs.index;st.currentByDivision[cs.division]=cs.index;
 };
 vm.createContext(plainSelectors(localDivisionContext));
-vm.runInContext(extractFunction(html,'rehydrateLoadedTournamentState'),localDivisionContext);
+vm.runInContext([engine,...['ksmPointerMatch','ksmKeepOpenMatch','rehydrateLoadedTournamentState'].map(n=>extractFunction(html,n))].join('\n'),localDivisionContext);
 localDivisionContext.rehydrateLoadedTournamentState({preserveLocalDivision:true});
 check(localDivisionContext.state.currentDivision==='Division New','live sync cannot revert manually selected division');
 check(localDivisionContext.state.current===2,'end/stale pointer self-heals to first ready QF');
@@ -125,7 +126,7 @@ renderContext.matchBelongsToCourt=(m,c)=>!!m&&m.court===c;
 renderContext.findNextForCourt=(court,div)=>({division:div,index:1});
 renderContext.applyCourtState=(court,cs)=>{const st=renderContext.state;st.currentCourt=court;st.currentDivision=cs.division;st.matches=st.allMatches[cs.division];st.current=cs.index;};
 vm.createContext(plainSelectors(renderContext));
-vm.runInContext(extractFunction(html,'ensureScorableCurrentMatch'),renderContext);
+vm.runInContext([engine,...['ksmPointerMatch','ksmKeepOpenMatch','ensureScorableCurrentMatch'].map(n=>extractFunction(html,n))].join('\n'),renderContext);
 const healed=renderContext.ensureScorableCurrentMatch();
 check(healed?.position==='Quarterfinal'&&renderContext.state.current===1,'score renderer repairs empty active pointer to ready QF');
 

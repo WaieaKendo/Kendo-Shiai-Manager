@@ -17,7 +17,7 @@ const json = v => JSON.stringify(v);
 
 const STUBS = ['renderDivisions', 'renderScore', 'renderPools', 'renderProgress', 'renderContext', 'renderPublic', 'applyCourtSides', 'criticalAutoSave',
   'isReadOnlySession', 'canCloudWrite', 'isTvSession', 'setLocalCourtDivision',
-  'ksmLocalCourtDivision', 'pinCourtLocally', 'show', 'ksmNotifyStateChanged'];
+  'ksmLocalCourtDivision', 'pinCourtLocally', 'show', 'ksmNotifyStateChanged', 'ksmMatchClockStarted'];
 const entry = ['applyCourtState', 'setActiveDivision', 'selectScorekeeperDivision', 'courtCurrentMatch', 'isCourtScorekeeper', 'syncOwnCourtPointer'].map(n => extractFunction(html, n)).join('\n');
 const code = '"use strict";\n' + withDependencies(html, entry, { exclude: STUBS });
 
@@ -45,7 +45,7 @@ function device({ staff = true, tv = false, court = 'A', source = code }) {
   const context = {
     console, window: {}, ksmLocalCourtDivision: local, saves: [],
     renderDivisions() {}, renderScore() {}, renderPools() {}, renderProgress() {}, renderContext() {}, renderPublic() {}, applyCourtSides() {}, show() {}, ksmNotifyStateChanged() {},
-    criticalAutoSave(reason) { context.saves.push(reason); }, isReadOnlySession: () => !staff, canCloudWrite: () => staff, isTvSession: () => tv, pinCourtLocally: c => c,
+    criticalAutoSave(reason) { context.saves.push(reason); }, isReadOnlySession: () => !staff, canCloudWrite: () => staff, isTvSession: () => tv, pinCourtLocally: c => c, ksmMatchClockStarted: () => false,
     setLocalCourtDivision(c, d) { local[c] = d; },
   };
   context.edit = vmStore(context, { ...tournament(), currentCourt: court }).edit;
