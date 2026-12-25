@@ -58,7 +58,10 @@ export function ksmPendingScores(courts:{court:string;actions:any[];undoLog:any[
       if(field==='completedResult'&&b.wasWinner===undefined)b.wasWinner=was?.winner||'';
     });
   });
-  ksmAgedScores(localState,serverState,baseState).forEach(b=>{
+  // A result with an action on the Undo list that is not one of the pending ones (another device's, or an older one) is not aged out.
+  const pendingIds=new Set(courts.flatMap(c=>c.actions.map(historyEntryIdentity))),listed=new Set(['A','B'].flatMap(c=>localState?.courtActionHistory?.[c]||[])
+    .filter(e=>!pendingIds.has(historyEntryIdentity(e))).flatMap(e=>ksmScoresOf(e,localState).map(ksmScoreKey)));
+  ksmAgedScores(localState,serverState,baseState).filter(b=>!listed.has(ksmScoreKey(b))).forEach(b=>{
     const known=out.get(ksmScoreKey(b));
     if(!known?.live)out.set(ksmScoreKey(b),b);else if(b.bring)known.bring=true;
   });
