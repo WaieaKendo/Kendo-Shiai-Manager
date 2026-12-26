@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { generateKeyPair, SignJWT } from 'jose';
 import { createInProcessApi } from './lib/worker-runtime.mjs';
 import { mockAuth0 } from './lib/mock-auth0.mjs';
-import { EMAIL_CLAIM, VERIFIED_CLAIM } from '../auth0-worker.mjs';
+import { EMAIL_CLAIM, VERIFIED_CLAIM } from '../auth0-worker.ts';
 const mock = await mockAuth0();
 const auth0 = { AUTH0_DOMAIN:mock.issuer, AUTH0_AUDIENCE:mock.audience, AUTH0_CLIENT_ID:mock.clientId, ADMIN_EMAILS:' ADMIN@Example.com ' };
 const api = await createInProcessApi({auth0});

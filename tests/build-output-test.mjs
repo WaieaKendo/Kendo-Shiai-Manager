@@ -7,7 +7,7 @@
 // run-all.mjs builds dist/ before the tests run.
 import fs from 'node:fs';
 import { printTheme } from '../scripts/print-theme.mjs';
-import { printDocuments } from '../app/print-documents.mjs';
+import { printDocuments } from '../app/print-documents.ts';
 import vm from 'node:vm';
 import path from 'node:path';
 import { APP_DIR, DIST_DIR, STYLE_TAG, SCRIPT_TAG, VERSION_PLACEHOLDER, withVersion, indexHtml, appStyles, appBundle, serviceWorker, extraPages } from '../scripts/app-sources.mjs';

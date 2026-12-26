@@ -3,7 +3,7 @@ import fs from 'node:fs';
 const html=appSource;
 const pkg=JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8'));
 const sw=appServiceWorker;
-const worker=fs.readFileSync(new URL('../src-worker.js',import.meta.url),'utf8');
+const worker=fs.readFileSync(new URL('../src-worker.ts',import.meta.url),'utf8');
 const checks=[
  [html.includes("KSM_PINNED_COURT_PREFIX='ksm.pinned.court.v3_17_11'"),'pinned court storage'],
  [html.includes('function restorePinnedCourt()'),'court restoration'],

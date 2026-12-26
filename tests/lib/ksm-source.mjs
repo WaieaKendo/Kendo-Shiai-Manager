@@ -28,7 +28,7 @@ async function engineIife() {
   } finally { await bundle.close(); }
 }
 export const engine = await engineIife();
-export const worker = readRepoFile('src-worker.js');
+export const worker = readRepoFile('src-worker.ts');
 export const sw = serviceWorker();
 export const pkg = JSON.parse(readRepoFile('package.json'));
 

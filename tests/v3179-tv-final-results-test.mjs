@@ -8,7 +8,7 @@ const tvPublish=readRepoFile('app/react/features/tv/publish.ts');
 const tvReact=readRepoFile('app/react/features/tv/Tv.tsx'),tvModel=readRepoFile('app/react/features/tv/tv-model.ts');
 const pkg=JSON.parse(fs.readFileSync('package.json','utf8'));
 const sw=appServiceWorker;
-const worker=fs.readFileSync('src-worker.js','utf8');
+const worker=fs.readFileSync('src-worker.ts','utf8');
 const checks=[
   [html.includes("division&&divisionComplete(division)&&resultPlacements(division).length"),'completed active division detection'],
   [html.includes("format:'results'"),'TV results view model'],

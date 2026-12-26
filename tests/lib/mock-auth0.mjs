@@ -2,7 +2,7 @@
 import { createServer } from 'node:http';
 import { createHash, randomUUID } from 'node:crypto';
 import { generateKeyPair, exportJWK, SignJWT } from 'jose';
-import { EMAIL_CLAIM, VERIFIED_CLAIM } from '../../auth0-worker.mjs';
+import { EMAIL_CLAIM, VERIFIED_CLAIM } from '../../auth0-worker.ts';
 export async function mockAuth0() {
   const { privateKey, publicKey } = await generateKeyPair('RS256');
   const jwk = { ...await exportJWK(publicKey), kid: 'local-key', alg: 'RS256', use: 'sig' };

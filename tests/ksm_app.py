@@ -28,7 +28,7 @@ DEFAULT_PASSWORD = 'e2e-staff-pass'
 
 
 # The saved format the app understands (KSM_CLIENT_SCHEMA, app/modules/registration/team-divisions.ts): the server refuses
-# saves without it (src-worker.js MIN_CLIENT_SCHEMA), as from an app loaded before an update.
+# saves without it (src-worker.ts MIN_CLIENT_SCHEMA), as from an app loaded before an update.
 CLIENT_SCHEMA = {'x-ksm-client-schema': re.search(r'KSM_CLIENT_SCHEMA\s*=\s*(\d+)', (Path(__file__).resolve().parents[1] / 'app' / 'modules' / 'registration' / 'team-divisions.ts').read_text()).group(1)}
 
 

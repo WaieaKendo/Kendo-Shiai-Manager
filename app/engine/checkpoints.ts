@@ -1,5 +1,5 @@
 // #261: which saves are a stage of the tournament worth an automatic restore point. The tournament
-// Durable Object (src-worker.js) calls stageChanges(stored payload, incoming payload) on every save
+// Durable Object (src-worker.ts) calls stageChanges(stored payload, incoming payload) on every save
 // and keeps one point per stage (tests/engine/checkpoints.test.mjs, tests/checkpoints-worker-test.mjs).
 //   before-generate         the draw is made (generated false -> true), or a regenerate (the save is
 //                           marked restorePoint: 'regenerate'): the point keeps the record before it;

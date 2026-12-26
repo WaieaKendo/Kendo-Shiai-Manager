@@ -76,8 +76,8 @@ Test names drop `-test.py`/`-test.mjs`; `vm` tests run extracted app code in Nod
 | F3 | Load Recovery File | `21:loadRecoveryFile()` | ✅ file-import-export, sync-saving | ✅ file-import-export | — | ✅ file-import-export | — (F7 guard ✅) |
 | F4 | Restore autosaved tournament (no link) | `21:restoreAutoSaveIfWanted()` | ✅ reload-restore | — | — | ✅ reload-restore | — |
 | L1 | New Tournament (create, staff password) | `33:createNewTournament()` | ✅ most server tests | ✅ | ✅ roles-access (library) | ✅ | — |
-| L2 | Delete a tournament / admin reset | API only (`src-worker.js`), no app control | ✅ worker-api, cloud-release | ✅ | ✅ worker-api (delete broadcast) | — | — |
-| L3 | Staff password, login and session (issue #9) | `33:toggleStaffSession()`, `src-worker.js` | ✅ staff-auth-hardening, staff-login-hardening | ✅ | — | ✅ staff-login-hardening | — |
+| L2 | Delete a tournament / admin reset | API only (`src-worker.ts`), no app control | ✅ worker-api, cloud-release | ✅ | ✅ worker-api (delete broadcast) | — | — |
+| L3 | Staff password, login and session (issue #9) | `33:toggleStaffSession()`, `src-worker.ts` | ✅ staff-auth-hardening, staff-login-hardening | ✅ | — | ✅ staff-login-hardening | — |
 
 ### Sync paths (how the edits above travel)
 

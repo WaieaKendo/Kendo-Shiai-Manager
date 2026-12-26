@@ -1,6 +1,6 @@
-// #261 PR 1: automatic restore points in the tournament Durable Object (src-worker.js TournamentState).
+// #261 PR 1: automatic restore points in the tournament Durable Object (src-worker.ts TournamentState).
 //
-// Runs the real src-worker.js in-process (tests/lib/worker-runtime.mjs). On every PUT /snapshot the
+// Runs the real src-worker.ts in-process (tests/lib/worker-runtime.mjs). On every PUT /snapshot the
 // DO asks app/engine/checkpoints.ts stageChanges(stored, incoming) and keeps one point per stage:
 // - storage 'checkpoint:<id>' holds a record (before-generate: the record the save replaces;
 //   division-start / division-finish: the saved record), and 'checkpoints' is the index

@@ -1,5 +1,5 @@
 import { html as appSource } from './lib/ksm-source.mjs';
-import fs from 'node:fs';const worker=fs.readFileSync('src-worker.js','utf8'),html=appSource;
+import fs from 'node:fs';const worker=fs.readFileSync('src-worker.ts','utf8'),html=appSource;
 // Declared (function/const/let/var NAME), not just mentioned: an import line of app/main.ts names it too.
 const declared=n=>new RegExp(`(?:function\\s+|(?:const|let|var)\\s+)${n}\\b`).test(html);
 

@@ -1,6 +1,6 @@
 # Deployment
 
-KSM runs as a Cloudflare Worker (`src-worker.js`) that serves the built app (`dist/`) as static assets and keeps each tournament in a `TournamentState` Durable Object (SQLite). There are two sites, each its own Worker with its own Durable Objects, so dev never sees or touches production data:
+KSM runs as a Cloudflare Worker (`src-worker.ts`) that serves the built app (`dist/`) as static assets and keeps each tournament in a `TournamentState` Durable Object (SQLite). There are two sites, each its own Worker with its own Durable Objects, so dev never sees or touches production data:
 
 | | **Dev** | **Production** |
 |---|---|---|
@@ -32,7 +32,7 @@ Screens have path URLs (roadmap M.9): `/t/<id>`, `/t/<id>/live`, `/t/<id>/court/
 
 ## Staff password and sessions (security notes)
 
-When Auth0 is unconfigured, each tournament has one shared staff password (issue #9 hardened it for 4.0.0). The opt-in account system is described under [Auth0 sign-in](#auth0-sign-in-not-enabled-in-production). Passwords and sessions live in the tournament's Durable Object (`src-worker.js`, `TournamentState`):
+When Auth0 is unconfigured, each tournament has one shared staff password (issue #9 hardened it for 4.0.0). The opt-in account system is described under [Auth0 sign-in](#auth0-sign-in-not-enabled-in-production). Passwords and sessions live in the tournament's Durable Object (`src-worker.ts`, `TournamentState`):
 
 - **Stored as PBKDF2-SHA256** (`staffPasswordHash`: `pbkdf2-sha256$<iterations>$<salt>$<hash>`), a random 16-byte salt per tournament, **20,000 iterations**. Measured locally (M1 Pro, `wrangler dev`/workerd): 100,000 iterations took about 9 ms per check, so 20,000 is about 2 ms, which keeps a login well inside the Workers Free plan's 10 ms CPU budget (Durable Objects on a paid plan allow 30 s). Only a password check pays it (Staff Login, tournament creation, and the rollout fallback below, where the last correct password is remembered in memory so repeated saves do not pay it again). Together with the attempt limit this is far stronger than the old unsalted SHA-256. The iteration count is stored with each hash (100,000 is the most WebCrypto accepts and is still read), and a hash with fewer than the current count is upgraded at the next correct password, so raising it later (e.g. on a paid plan) is safe; after deploying, check the dashboard for `exceededCpu` errors.
 - **Tournaments created before 4.0.0** keep their old unsalted SHA-256 hash until the next correct password (Staff Login, or a save from a device on the old app), which replaces it with the PBKDF2 hash of the same password, transparently. Nobody has to do anything; a tournament nobody logs into again keeps the old hash.
@@ -48,7 +48,7 @@ When Auth0 is unconfigured, each tournament has one shared staff password (issue
 
 ### Rollout of 4.0.0 and removing the password fallback
 
-Devices still running the previous app (an open tab, or the service worker's cached copy until it updates) send the password itself as their key. **For one release the Worker still accepts the password there** (`staffAccess()` in `src-worker.js`: a key that is not a session token is checked as a password, counted by the attempt limit). So deploying 4.0.0 during or right before an event does not log anyone out, and old devices also upgrade their tournament's hash.
+Devices still running the previous app (an open tab, or the service worker's cached copy until it updates) send the password itself as their key. **For one release the Worker still accepts the password there** (`staffAccess()` in `src-worker.ts`: a key that is not a session token is checked as a password, counted by the attempt limit). So deploying 4.0.0 during or right before an event does not log anyone out, and old devices also upgrade their tournament's hash.
 
 **Remove the fallback in a later rollout, after Auth0 adoption** (not phase 1 of #67), once every event device has reloaded the new app (any reload after the 4.0.0 deploy is enough; a device that logs in and gets a token is on the new app): in `staffAccess()` return 401 for any key that is not a session token, drop the in-memory `verifiedPassword`, and change `KsmApp.put_record(legacy_password=True)` and the compatibility checks in `staff-auth-hardening-test.mjs` / `staff-login-hardening-test.py` to expect 401. Keep the SHA-256 → PBKDF2 upgrade in Staff Login: it is what moves old tournaments over.
 
@@ -80,7 +80,7 @@ Two pushes in quick succession start two runs. Each deploy job has a concurrency
 
 ### Version gate (saved format)
 
-Every save sends `x-ksm-client-schema` (`KSM_CLIENT_SCHEMA`, app/js/01-team-divisions.js), and the Worker refuses tournament creates and saves below `MIN_CLIENT_SCHEMA` (src-worker.js) with 426. Both are 2 since team divisions (#85): an older app does not understand several team divisions and could rewrite them (for example, its Regenerate rebuilds one "Team Tournament" bracket over the other team divisions' draws). When a change makes older apps unsafe again, raise both numbers in the same release. Reading, live updates, Staff Login and deleting are not gated.
+Every save sends `x-ksm-client-schema` (`KSM_CLIENT_SCHEMA`, app/js/01-team-divisions.js), and the Worker refuses tournament creates and saves below `MIN_CLIENT_SCHEMA` (src-worker.ts) with 426. Both are 2 since team divisions (#85): an older app does not understand several team divisions and could rewrite them (for example, its Regenerate rebuilds one "Team Tournament" bracket over the other team divisions' draws). When a change makes older apps unsafe again, raise both numbers in the same release. Reading, live updates, Staff Login and deleting are not gated.
 
 ### No approval pause, and the event freeze
 
@@ -125,7 +125,7 @@ node scripts/health-check.mjs <production URL>
 `package.json` `"version"` is the only place the version is written. Everything else gets it at build time:
 
 - `app/index.html` (page title / About text, version badge), `app/modules/sync/cloud-diagnostics.ts` (`appVersion` in the diagnostics downloads) and `app/service-worker.js` (`CACHE_NAME`) contain the placeholder `__KSM_VERSION__`; Vite fills it in from `package.json` in the build and in `npm run dev:vite` (`withVersion()` in `scripts/app-sources.mjs`). A new version renames the service worker cache, which makes installed devices drop the old offline copy.
-- `src-worker.js` imports `package.json`; wrangler bundles it in, so `/api/health` reports the deployed version.
+- `src-worker.ts` imports `package.json`; wrangler bundles it in, so `/api/health` reports the deployed version.
 - `tests/version-consistency-test.mjs` checks the built `dist/` and `/api/health` against `package.json`, that no source hard-codes a version, and that `CHANGELOG.md` starts with this version.
 
 A release:
@@ -299,7 +299,7 @@ its user, canonical email and grants, and cannot consume the other user's invite
 
 ### Storage, migration and rollback
 
-`access-store.mjs` owns the schema in the SQLite-backed `TournamentState` instance named
+`access-store.ts` owns the schema in the SQLite-backed `TournamentState` instance named
 `__ksm_access__`, alongside the existing `__ksm_library__` registry pattern. No new Durable Object
 class or Wrangler migration is needed. Access is separate from tournament snapshots/files.
 Schema version 2 atomically converts step 1's subject-keyed users to KSM UUIDs, maps identities and

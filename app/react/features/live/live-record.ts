@@ -2,7 +2,7 @@
 // response or a spectator WebSocket message changes what the page shows. No React, no
 // DOM, so Node runs its unit tests directly (tests/react/live-record.test.mjs).
 //
-// Server side (src-worker.js): GET /api/tournaments/:id returns the CloudRecord (404
+// Server side (src-worker.ts): GET /api/tournaments/:id returns the CloudRecord (404
 // when there is none); /api/tournaments/:id/live is a WebSocket that needs no key for
 // spectators and sends JSON messages: 'connected' {record} once, 'snapshot' {record}
 // after every save, 'presence' (ignored here) and 'deleted'.

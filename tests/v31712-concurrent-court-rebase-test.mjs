@@ -5,7 +5,7 @@ import { extractFunction, withDependencies, html as appSource, sw as appServiceW
 const html=appSource;
 const pkg=JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8'));
 const sw=appServiceWorker;
-const worker=fs.readFileSync(new URL('../src-worker.js',import.meta.url),'utf8');
+const worker=fs.readFileSync(new URL('../src-worker.ts',import.meta.url),'utf8');
 
 function count(haystack,needle){return haystack.split(needle).length-1}
 

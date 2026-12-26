@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { printTheme } from './scripts/print-theme.mjs';
-import { printDocumentPage } from './app/print-documents.mjs';
+import { printDocumentPage } from './app/print-documents.ts';
 import path from 'node:path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -69,7 +69,7 @@ function ksmClassicBundle() {
         // Extra pages at their clean URL (/overlay), as Cloudflare's asset server does.
         if (printDocumentPage(url)) req.url = req.url.replace(url, '/' + printDocumentPage(url));
         else if (pages.includes(`${url.slice(1)}.html`)) req.url = req.url.replace(url, `${url}.html`);
-        // Path URLs (M.9): /t/<id>/overlay/a is the overlay page, as src-worker.js answers it; other
+        // Path URLs (M.9): /t/<id>/overlay/a is the overlay page, as src-worker.ts answers it; other
         // /t/... paths get index.html from Vite's single-page fallback, as from Cloudflare's.
         else if (servesOverlay(url)) req.url = req.url.replace(url, '/overlay.html');
         else if (servesAppShell(url)) req.url = req.url.replace(url, '/index.html');

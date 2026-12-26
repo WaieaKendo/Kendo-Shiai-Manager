@@ -102,7 +102,7 @@ FAIL rr-04-courtA: engine output changed
 - **Intended** (a deliberate rule or display change): run `npm run test:golden:update`, review the JSON diff in git, and commit it with the code change so the reviewer sees exactly what changed.
 - **Just one scenario:** `.venv/bin/python tests/golden-engine-test.py rr-12`.
 
-**Backend API contract (`worker-api-test.mjs`)** runs the real `src-worker.js` against an in-memory Cloudflare runtime (`tests/lib/worker-runtime.mjs`, shared with `staff-auth-hardening-test.mjs`) and checks tournament creation, staff password auth, stale-revision rejection (409), simultaneous saves (exactly one wins), integrity validation (422), WebSocket snapshot/presence/delete broadcasts, the tournament library, deletion and admin reset.
+**Backend API contract (`worker-api-test.mjs`)** runs the real `src-worker.ts` against an in-memory Cloudflare runtime (`tests/lib/worker-runtime.mjs`, shared with `staff-auth-hardening-test.mjs`) and checks tournament creation, staff password auth, stale-revision rejection (409), simultaneous saves (exactly one wins), integrity validation (422), WebSocket snapshot/presence/delete broadcasts, the tournament library, deletion and admin reset.
 
 **Staff password hardening (issue #9).** `staff-auth-hardening-test.mjs` runs the Worker in-process with the Durable Object's clock under the test's control (`api.durableObject(id).now`): the attempt limit (403 ×4, then 429 with `Retry-After`, the wait doubling to 15 min, success resets, saves/deletes/live connections count, a parallel burst, per tournament, spectators unaffected), the PBKDF2 hash (format, own salt, checked against an independent PBKDF2; an old SHA-256 tournament logs in, is upgraded and still logs in; malformed or missing hashes) and the session tokens (only the hash stored, 24 h sliding expiry, revoked by `setStaffPassword()`, at most 50, a stale token is not an attempt, the password still accepted as the key for one release). `staff-login-hardening-test.py` checks the app on a local `wrangler dev`: the creator holds a token without a second prompt, every save header and live socket `key` after login is the device's token and never the password, a second device and a reload + Staff Login keep scoring, a password-keyed save (the previous app) is accepted, a 401 logs the device out and its point is sent after login, and five wrong passwords show the server's wait message.
 
@@ -222,7 +222,7 @@ How it works:
 - **behaviour**: loads the real app in Chromium and drives it (through `KsmApp`/test IDs, or by calling engine globals);
 - **golden**: snapshot comparison; **e2e**: several devices against local `wrangler dev`;
 - **vm-extract**: pulls functions out of the app source (`tests/lib/ksm-source.mjs`) and runs them in a Node `vm`;
-- **source grep**: asserts that strings/regexes exist in the app source (or `src-worker.js`, `service-worker.js`);
+- **source grep**: asserts that strings/regexes exist in the app source (or `src-worker.ts`, `service-worker.js`);
 - **layout**: measures rendered boxes at phone/desktop sizes; **API contract**: calls the Worker; **guard**: repository consistency rule.
 
 Fate in the migration:
@@ -232,7 +232,7 @@ Fate in the migration:
 - **convert**: replace with a behaviour (or layout) test before the code it checks moves into modules or React, because a grep stops meaning anything then (the M.5 split kept the code as one text, so the greps still hold for now);
 - **retire — covered by X**: X already checks it.
 
-Greps of `src-worker.js`, `wrangler.jsonc` and `service-worker.js` are not affected by the front-end split and are marked keep unless worker-api-test covers them.
+Greps of `src-worker.ts`, `wrangler.jsonc` and `service-worker.js` are not affected by the front-end split and are marked keep unless worker-api-test covers them.
 
 | Test file | Protects | How | Migration fate |
 |---|---|---|---|

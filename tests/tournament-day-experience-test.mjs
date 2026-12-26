@@ -6,7 +6,7 @@ const declared=n=>new RegExp(`(?:function\\s+|(?:const|let|var)\\s+)${n}\\b`).te
 // M.13: the shell (navigation, header, dialogs) is React: app/react/features/shell/ draws it, app/js/44-react-shell.js
 // publishes what the legacy code decided (tests/golden/shell pins the result).
 const shellReact = ['nav-model.ts', 'dialogs-model.ts', 'Dialogs.tsx', 'Shell.tsx'].map(f => readRepoFile(`app/react/features/shell/${f}`)).join('\n');
-const worker=fs.readFileSync('src-worker.js','utf8');
+const worker=fs.readFileSync('src-worker.ts','utf8');
 const checks=[
  ['persistent online status',html.includes('🟢 Online')&&html.includes('humanSaveAge')],
  ['manual Save Now retained',html.includes('saveNow()')&&shellReact.includes('h.retry && <button') && shellReact.includes('data-testid="header-save-now"')],

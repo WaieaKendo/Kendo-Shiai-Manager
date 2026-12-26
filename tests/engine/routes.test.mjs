@@ -167,8 +167,8 @@ const rule = (file, from, to) => {
   return ctx;
 };
 
-test('src-worker.js serves the overlay page exactly for servesOverlay() paths under /t/', () => {
-  const { isOverlayPath } = rule('src-worker.js', 'const OVERLAY_PATH', 'function safeRole');
+test('src-worker.ts serves the overlay page exactly for servesOverlay() paths under /t/', () => {
+  const { isOverlayPath } = rule('src-worker.ts', 'const OVERLAY_PATH', 'function safeRole');
   for (const p of PATHS) assert.equal(isOverlayPath(p), p.startsWith('/t') && servesOverlay(p), p);
 });
 

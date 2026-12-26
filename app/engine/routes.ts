@@ -21,8 +21,8 @@ export const DEFAULT_TOURNAMENT_SCREEN = TOURNAMENT_HOME.screen;
 // /t/<id>/court means /t/<id>; uppercase letters and a trailing slash are tidied. Any other
 // /t/... path is invalid: the app shows the Tournament Library (as for an unknown tournament).
 
-import { isValidSlug } from '../slug-rules.mjs';
-export { isValidSlug, suggestSlug, RESERVED_SLUGS } from '../slug-rules.mjs';
+import { isValidSlug } from '../slug-rules.ts';
+export { isValidSlug, suggestSlug, RESERVED_SLUGS } from '../slug-rules.ts';
 
 export type RouteCourt = CourtId;
 export type Route = (

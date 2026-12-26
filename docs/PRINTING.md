@@ -34,10 +34,10 @@ only an explicit `--out dist/...` makes a PDF a public build asset.
 
 ## Add a document (next: tournament program, #63)
 
-1. Create `app/print/program.html` and register one entry in `app/print-documents.mjs`:
+1. Create `app/print/program.html` and register one entry in `app/print-documents.ts`:
    `'program': 'print/program.html'`. Vite entries, clean worker routes and document
    precaching all use this registry. Query strings, e.g. `?tournament=<id>`, survive routing.
-2. Link `/print/theme.css` and load `/print/shell.js` as a module. The shared shell
+2. Link `/print/theme.css` and load `/print/shell.ts` as a module. The shared shell
    supplies app/version header and footer; `print.css` supplies Letter margins,
    page numbers, mobile layout and unbroken sections/figures. Use `article.side`
    for explicit sides. Colours come from the existing theme tokens.

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 // The app's own saved-format number (KSM_CLIENT_SCHEMA), so the requests follow it.
 const CLIENT_SCHEMA = fs.readFileSync(new URL('../../app/modules/registration/team-divisions.ts', import.meta.url), 'utf8').match(/KSM_CLIENT_SCHEMA\s*=\s*(\d+)/)[1];
 // In-memory stand-in for the Cloudflare runtime (Durable Objects, storage, WebSocketPair,
-// static assets), so Node tests run the real src-worker.js in-process, with no network.
+// static assets), so Node tests run the real src-worker.ts in-process, with no network.
 // Used by worker-api-test.mjs (the API contract) and staff-auth-hardening-test.mjs.
 //
 //   const api = await createInProcessApi({ resetKey });
@@ -89,7 +89,7 @@ export class MemoryStorage {
 
 export async function createInProcessApi({ resetKey = 'test-reset-key', auth0 = {} } = {}) {
   installCloudflareShims();
-  const { default: workerEntry, TournamentState } = await import('../../src-worker.js');
+  const { default: workerEntry, TournamentState } = await import('../../src-worker.ts');
   const objects = new Map();
   // A Durable Object handles one request at a time here. (Real DOs use input
   // gates; see the concurrent-save check, which should also be run in live mode.)
@@ -126,7 +126,7 @@ export async function createInProcessApi({ resetKey = 'test-reset-key', auth0 = 
     ...auth0,
   };
   const call = async (method, path, { headers = {}, body } = {}) => {
-    // As the app: every request names the saved format it understands (src-worker.js MIN_CLIENT_SCHEMA);
+    // As the app: every request names the saved format it understands (src-worker.ts MIN_CLIENT_SCHEMA);
       // a header set to undefined is left out (an app from before the version gate).
       const init = { method, headers: Object.fromEntries(Object.entries({ 'x-ksm-client-schema': CLIENT_SCHEMA, ...headers }).filter(([, v]) => v !== undefined)) };
     if (body !== undefined) { init.body = JSON.stringify(body); init.headers['content-type'] = 'application/json'; }
