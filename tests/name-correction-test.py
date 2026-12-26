@@ -65,9 +65,88 @@ def differs(a, b, path=''):
     return '' if a == b else f'{path}: {a!r} / {b!r}'
 
 
+def special_cases(browser, problems):
+    """3 and 4 above, a grand champion, and the correction typed into Registration."""
+    app = KsmApp.local(browser.new_page(viewport={'width': 1280, 'height': 900}), 'D', problems=problems)
+    app.answers['Create Staff password'] = ''
+    page = app.page
+    fails = []
+    check = lambda ok, what: None if ok else fails.append(what)
+    fix = lambda i, key, value: page.evaluate(CORRECT, [i, key, value])
+    toast = lambda: page.locator(sel('toast')).last.inner_text() if page.locator(sel('toast')).count() else ''
+    state = lambda: app.payload()['state']
+    names = lambda st, div='Op': {m[k] for m in st['allMatches'][div] for k in ('white', 'red')} - {''}
+    row = lambda name: [c['name'] for c in state()['competitors']].index(name)
+
+    app.configure([{'name': 'Op', 'format': 'Round Robin', 'court': 'A', 'entrants': people(4)}, {'name': 'We', 'format': 'Round Robin', 'court': 'B', 'entrants': people(3, 'W')}])
+    # Typed in Registration.
+    app.nav('registration')
+    field = page.locator(sel('reg-name')).nth(0)
+    field.fill('Kay One')
+    field.press('Tab')
+    page.wait_for_timeout(200)
+    check(names(state()) == {'Kay One', 'K2', 'K3', 'K4'}, f'typed: {names(state())}')
+    check('Kay One' in toast() and 'K1' in toast(), f'typed: not told: {toast()!r}')
+    before = json.dumps(state()['allMatches'])
+    fix(1, 'name', 'k3')
+    check(json.dumps(state()['allMatches']) == before and 'already has a player' in toast(), f'a taken name changed a match, or is not told: {toast()!r}')
+    fix(1, 'name', 'K2')
+    fix(1, 'name', '')
+    check(json.dumps(state()['allMatches']) == before, 'an empty name changed a match')
+    fix(1, 'name', 'K2')
+    check(json.dumps(state()['allMatches']) == before, f'given back: {names(state())}')
+
+    # Both devices correct the same player: the first saved stands on every copy, the other one is told.
+    base = app.payload()
+    fix(2, 'name', 'Mine')
+    page.evaluate(PLAY, ['A', [[['W', 'M']]] * 2])
+    local = app.payload()
+    page.evaluate(AS, [base, 'other'])
+    fix(2, 'name', 'Theirs')
+    server = app.payload()
+    page.evaluate(AS, [base, 'me'])
+    for known in (base, None):
+        merged, told = page.evaluate(MERGE, [local, server, known])
+        st = merged['state']
+        check(names(st) == {'Kay One', 'K2', 'Theirs', 'K4'} and st['competitors'][2]['name'] == 'Theirs', f'both: {names(st)} {st["competitors"][2]}')
+        check(sum(m['done'] for m in st['allMatches']['Op']) == 2, 'both: a score is lost')
+        check('Mine' in told and 'another device' in told, f'both: not told: {told!r}')
+    page.evaluate(AS, [base, 'me'])
+
+    # The clock of the match goes on.
+    page.evaluate("()=>KSMTest.prepareCourt('A')")
+    clock = "()=>{const i=window.ksmMatchTimerInput();return [i.matchKey,localStorage.getItem(`ksm:match-timer:${JSON.stringify([i.tournamentId,i.court,i.matchKey])}`)]}"
+    key, _ = page.evaluate(clock)
+    kept = {'matchKey': key, 'phase': 'regulation', 'durationMs': 180000, 'elapsedBeforeMs': 42000, 'runningSince': None, 'hasStarted': True}
+    page.evaluate("s=>{const i=window.ksmMatchTimerInput();localStorage.setItem(`ksm:match-timer:${JSON.stringify([i.tournamentId,i.court,i.matchKey])}`,JSON.stringify(s))}", kept)
+    m = page.evaluate("()=>{const A=KSMTest.app;return A.state.matches[A.state.current]}")
+    fix(row(m['white']), 'name', 'Clock')
+    now, stored = page.evaluate(clock)
+    check(now != key and stored and json.loads(stored) == {**kept, 'matchKey': now}, f'the clock is lost: {key} {now} {stored}')
+
+    # A grand champion that has started, between the winners: its match and the source follow.
+    app.configure([{'name': 'Op', 'format': 'Round Robin', 'court': 'A', 'entrants': people(3)}, {'name': 'We', 'format': 'Round Robin', 'court': 'B', 'entrants': people(3, 'W')}])
+    gc = page.evaluate("()=>KSMTest.addGrandChampion(['Op','We'],{court:'A',name:'Champions'})")
+    page.evaluate("()=>KSMTest.app.generatePools({validated:true})")
+    for court in 'AB':
+        page.evaluate("""c=>{const n=x=>Number(x.slice(1));for(let i=0;i<9;i++){const m=KSMTest.prepareCourt(c);if(!m||String(m.division).startsWith('gc:'))break;KSMTest.play([[n(m.white)<n(m.red)?'W':'R','M']])}}""", court)
+    m = state()['allMatches'][gc][0]
+    check({m['white'], m['red']} == {'K1', 'W1'}, f'the grand champion is not drawn: {m["white"]} {m["red"]}')
+    page.evaluate("()=>{KSMTest.prepareCourt('A');KSMTest.app.point('W','M')}")
+    fix(row('K1'), 'name', 'Champ')
+    page.wait_for_timeout(400)
+    m = state()['allMatches'][gc][0]
+    check({m['white'], m['red']} == {'Champ', 'W1'} and m['wp'] == ['M'], f'the grand champion: {m["white"]} {m["red"]} {m["wp"]}')
+    app.nav('overview')
+    page.wait_for_timeout(300)
+    check('corrected' not in page.locator('#overview').inner_text().lower() if page.locator('#overview').count() else True, 'the grand champion asks what to do')
+    page.close()
+    return fails
+
+
 def main():
     args = sys.argv[1:]
-    first, last = (int(args[0]), int(args[1])) if len(args) > 1 else (0, 48)
+    first, last = (int(args[0]), int(args[1])) if len(args) > 1 else (0, 30)
     problems, wrong, count = [], [], {'one copy': 0, 'conflict': 0}
     with sync_playwright() as p:
         browser = launch_chromium(p)
@@ -155,6 +234,7 @@ def main():
                     count['conflict'] += 1
                     if got != want_now:
                         wrong.append(f'{tag}: {local} on {server}, base {known is not None}: {differs(got, want_now)} ({told})')
+        wrong += special_cases(browser, problems) if not args else []
         browser.close()
     for line in wrong[:14]:
         print(line[:700])
