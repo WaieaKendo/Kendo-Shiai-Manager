@@ -28,7 +28,7 @@ export interface Recording { fileType: string; format: string; tournamentId: str
 export interface Op { device: string; at: number; gap: number; needs?: Record<string, number>; do: string; [key: string]: any }
 
 // Kept by the app itself, never an edit: who is scoring a match just now, and which match each court is on.
-const keptByApp = (c: Change) => /^court(State|ActiveDivision)$/.test(String(c.p[0])) || c.p.some(key => /claim/i.test(String(key)));
+const keptByApp = (c: Change) => /^(court(State|ActiveDivision)|currentByDivision)$/.test(String(c.p[0])) || c.p.some(key => /claim/i.test(String(key)));
 const PLAYER_FIELDS = new Set(['name', 'dojo', 'seed']);
 const TEAM_FIELDS = new Set(['team', 'senpo', 'jiho', 'chuken', 'fukusho', 'taisho']), NONE = new Set<string>();
 const LINEUP_SLOTS = ['senpo', 'chuken', 'taisho'];
@@ -98,7 +98,7 @@ function serverTimes(entries: readonly Entry[]): number[] {
 
 /** What one device's entries are as ops, and the tournament it ended with. An op without `do` only carries the order. */
 function opsOf(stream: Stream) {
-  let state: any = null, screen: any = null, session = -1;
+  let state: any = null, screen: any = null, session = -1, restore = '';
   const ops: { op: any; entry: Entry; at: number }[] = [], seen: any[] = [];
   let start: any = null;
   stream.entries.forEach((e, i) => {
@@ -118,7 +118,10 @@ function opsOf(stream: Stream) {
     if (e.screen) screen = applyChanges(screen, e.screen as Change[]);
     // The rows as they are now: anonymizing finds a name by its row, and a name can be gone again by the day's end.
     for (const c of changes) if (c.v !== undefined || c.s) seen.push(c.p.slice(0, c.p[0] === 'allMatches' ? 3 : 2).reduce((x: any, key) => x?.[key], state));
-    if (e.remote) { add({}); return; }
+    // Undo regenerate or a restored copy: the user's press has the label, the copy itself arrives next as a loaded one.
+    if (!e.remote && e.label && !e.actions?.length && !changes.length) { restore = e.label; add({}); return; }
+    if (e.remote && !(restore && changes.length && e.actions?.includes('tournament/loaded'))) { add({}); return; }
+    if (e.remote) { add({ do: 'edit', label: restore, changes: placed(before, changes.filter(c => !keptByApp(c))) }); restore = ''; return; }
     const row = (s: any, sc: any) => s?.allMatches?.[sc?.currentDivision]?.[sc?.currentMatchIndex];
     const m = row(before, was), shown = m && (e.court || 'A') === was.currentCourt ? { division: was.currentDivision, white: m.white || '', red: m.red || '' } : undefined;
     const button = e.label ? buttonOf(e.label) : null;
@@ -216,4 +219,4 @@ export function mergeRecordings(files: readonly Recording[], { name = 'day', ano
   return { ...day, payload: { ...day.payload, setup: value.payload.setup, state: value.payload.state }, ops: value.payload.day.ops as Op[], expected: value.payload.day.expected };
 }
 // Free text that can name people (as anonymize() clears it in the start copy).
-const FREE_TEXT: Record<string, string> = { tName: 'Replay fixture', tHost: '', tLocation: '', court1Refs: '', court2Refs: '', court3Refs: '' };
+const FREE_TEXT: Record<string, string> = { tName: 'Replay fixture', tHost: '', tLocation: '', court1Refs: '', court2Refs: '', court3Refs: '', court3Name: '' };

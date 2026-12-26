@@ -78,3 +78,31 @@ test('files that do not belong together are refused', () => {
   assert.throws(() => mergeRecordings([{ ...a, format: 'ksm-recording/2' }]), /not a recording/);
   assert.throws(() => mergeRecordings([file('a', 0, [[0, 1, {}]])]), /nobody did anything/);
 });
+
+test('names inside other texts and in keys, short and quoted ones, free text of Setup and awards: none is left', () => {
+  const quoted = 'Ken "KJ" Sato', extra = { settings: { tName: 'Cup', court3Name: 'Yamada Memorial Court' }, divisions: ['Open', 'Li Division'],
+    competitors: [{ id: 'c1', name: 'Jo', dojo: 'UH', division: 'Open' }, { id: 'c2', name: 'Bé Núñez', dojo: 'O\'Neil', division: 'Open' }], teams: [{ id: 't1', team: 'UH' }],
+    awards: [{ award: 'Fighting spirit for Grandma Ito', name: 'Jo', dojo: 'UH' }], exhibitions: [{ white: quoted, red: 'Mo', division: 'Open' }],
+    matchCourts: { 'Exhibition Matches': { [`show:${quoted}|Mo`]: 'B' }, Open: { [`tie:A:${JSON.stringify(['Bé Núñez|O\'Neil', 'Jo|UH'])}`]: 'A' } },
+    grandChampions: [{ id: 'g', name: 'Champion', keep: `x|${JSON.stringify(['Jo\u0000UH', 'Mo\u0000'])}`, decisions: { s: { signature: `${JSON.stringify([quoted, 'UH'])}>${JSON.stringify(['Jo', 'UH'])}` } } }],
+    allMatches: { Open: [bout('Jo', 'Bé Núñez', { wdojo: 'UH', rdojo: 'O\'Neil', scoredBy: { name: 'Grandpa phone' } }), bout('UH Representative', 'Mo')], 'Li Division': [] } };
+  const input = file('a', 0, [[0, 1, {}], [1, 1, { actions: ['x'], changes: [{ p: ['matchCourts', 'Exhibition Matches', `show:${quoted}|Mo`], v: 'A' }] }], [2, 1, { actions: ['x'], changes: [{ p: ['awards', 0, 'award'], v: 'For Auntie' }] }]]);
+  input.sessions[0].entries[0].tournament = extra;
+  const day = mergeRecordings([input]), state = day.payload.state, all = [];
+  JSON.stringify(day, (key, v) => { all.push(key); if (typeof v === 'string') all.push(v); return v; });
+  const text = all.join('\n');
+  for (const name of ['KJ', 'Sato', 'Núñez', 'Neil', 'Yamada', 'Ito', 'Auntie', 'Grandpa']) assert.ok(!text.includes(name), `${name} is left`);
+  assert.doesNotMatch(text, /(^|0000|[^A-Za-z])(Jo|Mo|UH)(?![A-Za-z])/m);
+  assert.ok(text.includes('Li Division'));
+  // A key and a signature still name the same people.
+  const show = state.exhibitions[0], [match] = state.allMatches.Open;
+  assert.deepEqual(Object.keys(state.matchCourts['Exhibition Matches']), [`show:${show.white}|${show.red}`]);
+  assert.deepEqual(day.ops.find(op => op.do === 'edit').changes[0].p[2], `show:${show.white}|${show.red}`);
+  assert.equal(state.grandChampions[0].decisions.s.signature, `${JSON.stringify([show.white, match.wdojo])}>${JSON.stringify([match.white, match.wdojo])}`);
+});
+
+test('Undo regenerate is in the day: the copy it brings back', () => {
+  const day = mergeRecordings([file('a', 0, [[0, 1, {}], [1, 1, { label: 'Undo regenerate', actions: [] }], [1.1, 2, { remote: true, actions: ['tournament/loaded'], changes: [{ p: ['allMatches', 'Open'], v: [] }] }],
+    [2, 3, { remote: true, actions: ['tournament/loaded'], changes: [{ p: ['allMatches', 'Youth'], v: [] }] }]])], { anonymize: false });
+  assert.deepEqual(day.ops.slice(1).map(op => [op.do, op.label, op.changes.length]), [['edit', 'Undo regenerate', 1]]);
+});

@@ -34,9 +34,11 @@ const KEPT = new Set(['hikiwake', '']); // results that are not names
 const isSynthetic = value => / representative$/i.test(String(value).trim());
 
 function collectNames(root, protectedNames = new Set()) {
-  const found = { person: new Set(), dojo: new Set(), team: new Set() };
+  const found = { person: new Set(), dojo: new Set(), team: new Set(), award: new Set() };
+  // As they are written: a short name inside a longer text is only looked for as it was typed.
+  const typed = new Set();
   const add = (kind, value) => {
-    if (typeof value === 'string' && !KEPT.has(normalize(value)) && !isSynthetic(value) && !protectedNames.has(normalize(value))) found[kind].add(normalize(value));
+    if (typeof value === 'string' && !KEPT.has(normalize(value)) && !isSynthetic(value) && !protectedNames.has(normalize(value))) { found[kind].add(normalize(value)); typed.add(value.trim()); }
   };
   const walk = (node, parentKey) => {
     if (Array.isArray(node)) {
@@ -50,6 +52,7 @@ function collectNames(root, protectedNames = new Set()) {
         else if (PERSON_KEYS.has(key)) add('person', value);
         else if (DOJO_KEYS.has(key)) add('dojo', value);
         else if (TEAM_KEYS.has(key)) add('team', value);
+        else if (key === 'award') add('award', value);
       } else walk(value, key);
     }
   };
@@ -58,13 +61,14 @@ function collectNames(root, protectedNames = new Set()) {
   // a value in several classes takes the strongest (team, then dojo, then person).
   for (const value of found.team) { found.dojo.delete(value); found.person.delete(value); }
   for (const value of found.dojo) found.person.delete(value);
-  return found;
+  for (const value of [...found.team, ...found.dojo, ...found.person]) found.award.delete(value);
+  return { found, typed };
 }
 
 /** Aliases that keep the sort order of the originals (the app falls back to names when it breaks ties). */
 function buildAliases(found) {
   const aliases = new Map();
-  for (const [kind, label] of [['person', 'Player'], ['team', 'Team'], ['dojo', 'Dojo']]) {
+  for (const [kind, label] of [['person', 'Player'], ['team', 'Team'], ['dojo', 'Dojo'], ['award', 'Award']]) {
     const sorted = [...found[kind]].sort();
     const width = Math.max(2, String(sorted.length).length);
     sorted.forEach((value, i) => aliases.set(value, `${label} ${String(i + 1).padStart(width, '0')}`));
@@ -88,6 +92,7 @@ export function anonymize(input, others: any[] = []) {
   if (payload.setup) {
     Object.assign(payload.setup, { tName: 'Replay fixture', tHost: '', tLocation: '', court1Refs: '', court2Refs: '' });
     if ('court3Refs' in payload.setup) payload.setup.court3Refs = '';
+    if ('court3Name' in payload.setup) payload.setup.court3Name = '';
   }
   for (const key of ['courtActionHistory', 'courtRedoHistory', 'courtUndoLog']) {
     if (state[key]) state[key] = Object.fromEntries(Object.keys(state[key]).map(court => [court, []]));
@@ -95,39 +100,57 @@ export function anonymize(input, others: any[] = []) {
   // Division names are not personal and are keys all over the state: they stay as they are.
   const divisionNames = s => [...(s.divisions || []), ...Object.keys(s.allMatches || {}), ...(s.teamDivisions || []).flatMap(d => [d.id, d.name]), ...(s.grandChampions || []).flatMap(g => [g.id, g.name])];
   const protectedNames = new Set([state, ...others].flatMap(divisionNames).filter(Boolean).map(normalize));
-  const found = collectNames(payload, protectedNames);
+  const { found, typed } = collectNames(payload, protectedNames);
   const aliases = buildAliases(found);
-  // One pass per string with every name in one pattern, longest first, so "Team Lihue Representative"
-  // is not half-replaced by a shorter name (names x strings in separate patterns is far slower on a real record).
+  // One pass per string with every name in one pattern, longest first, so "Team Lihue Representative" is not half-replaced by a
+  // shorter name (names x strings in separate patterns is far slower on a real record). A division's name is matched too, and stays.
+  // A name can stand in a longer text (a playoff's side, a grand champion's signature, the key of a moved match), there also as
+  // JSON writes it or in small letters.
   const escape = k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+');
-  const inside = [...aliases.keys()].filter(k => k.length >= 4 && !found.dojo.has(k)).sort((a, b) => b.length - a.length);
-  const insidePattern = inside.length ? new RegExp(`(^|[^\\p{L}\\p{N}])(${inside.map(escape).join('|')})(?![\\p{L}\\p{N}])`, 'giu') : null;
+  const forms = new Map();
+  for (const k of [...protectedNames as Set<string>, ...aliases.keys()]) if (k.length >= 2) for (const form of [k, JSON.stringify(k).slice(1, -1)]) forms.set(form, k);
+  const inside = [...forms.keys()].sort((a, b) => b.length - a.length);
+  const insidePattern = inside.length ? new RegExp(`(^|\\\\u0000|[^\\p{L}\\p{N}])(${inside.map(escape).join('|')})(?![\\p{L}\\p{N}])`, 'giu') : null;
+  const isComposite = text => /[|:[]/.test(text);
+  const replaceInside = text => (insidePattern ? text.replace(insidePattern, (whole, lead, name) => {
+    const alias = aliases.get(forms.get(normalize(name)));
+    if (!alias || (name.length < 4 && !typed.has(name) && !isComposite(text))) return whole;
+    return lead + (name === name.toLowerCase() && !typed.has(name) && !typed.has(name.replace(/\\(.)/g, '$1')) ? alias.toLowerCase() : alias);
+  }) : text);
   // A team of an old save has an id made of its name (app/engine/team-divisions.ts).
   const inId = text => text.replace(/legacy-team:([^:]*):/g, (whole, name) => { const alias = aliases.get(normalize(decodeURIComponent(name))); return alias ? `legacy-team:${encodeURIComponent(alias)}:` : whole; });
   const replace = plain => {
     const exact = aliases.get(normalize(plain));
     if (exact) return exact;
     const text = plain.includes('legacy-team:') ? inId(plain) : plain;
-    return insidePattern ? text.replace(insidePattern, (m, lead, name) => lead + aliases.get(normalize(name))) : text;
+    return replaceInside(text);
   };
-  const walk = node => {
-    if (Array.isArray(node)) { node.forEach((item, i) => { node[i] = typeof item === 'string' ? replace(item) : (walk(item), item); }); return; }
+  const inKey = key => (isComposite(key) ? replace(key) : key);
+  const walk = (node, parentKey = '') => {
+    // (`p` is the path of a recorded change: keys.)
+    if (Array.isArray(node)) { node.forEach((item, i) => { node[i] = typeof item === 'string' ? (parentKey === 'p' ? inKey(item) : replace(item)) : (walk(item), item); }); return; }
     if (!isObject(node)) return;
-    for (const key of Object.keys(node)) {
-      if (typeof node[key] === 'string') node[key] = replace(node[key]);
-      else walk(node[key]);
+    for (const [key, item] of Object.entries(node)) {
+      if (typeof item === 'string') node[key] = replace(item);
+      else walk(item, key);
+      if (inKey(key) !== key) { node[inKey(key)] = node[key]; delete node[key]; }
     }
   };
   walk(payload);
-  assertNoNamesLeft(payload, aliases);
+  assertNoNamesLeft(payload, aliases, typed);
   return { value, aliases };
 }
 
 /** Throws when an original name (whole, any case) is still in the anonymized data. */
-export function assertNoNamesLeft(anonymized, aliases) {
-  const text = JSON.stringify(anonymized).toLowerCase();
+export function assertNoNamesLeft(anonymized, aliases, typed = new Set()) {
+  // Every text and key as it is (in JSON a quote in a name is written differently).
+  const texts = [];
+  const walk = node => { if (typeof node === 'string') texts.push(node); else if (node && typeof node === 'object') for (const [key, x] of Object.entries(node)) { if (!Array.isArray(node)) texts.push(key); walk(x); } };
+  walk(anonymized);
+  const written = [...new Set(texts)].join('\n'), text = written.toLowerCase();
   const aliasText = new Set([...aliases.values()].map(a => a.toLowerCase()));
-  const left = [...aliases.keys()].filter(k => k.length >= 3 && (text.includes(k) || text.includes(encodeURIComponent(k).toLowerCase())) && !aliasText.has(k));
+  const short = k => [...typed as Set<string>].some(t => normalize(t) === k && new RegExp(`(^|[^\\p{L}\\p{N}])${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'u').test(written));
+  const left = [...aliases.keys()].filter(k => !aliasText.has(k) && (k.length >= 3 ? [k, JSON.stringify(k).slice(1, -1), encodeURIComponent(k).toLowerCase()].some(form => text.includes(form)) : k.length === 2 && short(k)));
   if (left.length) throw new Error(`anonymize: ${left.length} original name(s) are still in the data (first: ${process.env.KSM_FIXTURE_DEBUG ? left[0] : "index " + [...aliases.keys()].indexOf(left[0])}); refusing to continue`);
 }
 

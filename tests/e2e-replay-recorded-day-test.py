@@ -1,8 +1,8 @@
 """A recorded tournament day is played again without the idle time (#184, part 2).
 
 A made-up day is played first on three devices (Court A, Court B and a director) while the app's recorder runs: points,
-hansoku, fusen, Undo and Redo, a lineup, a corrected name, a player added and the division drawn again, a court offline for a while, a page
-load. The devices' files are merged into one day and played again at two speeds with random network delays: the same
+hansoku, fusen, Undo and Redo, a lineup, a corrected name, a player added and the division drawn again, a new draw of everything undone, a
+match moved to the other court, an award, a court offline for a while, a page load. The devices' files are merged into one day and played again at two speeds with random network delays: the same
 results and placements must come out, and the server and every device must agree at the end.
 
     .venv/bin/python tests/e2e-replay-recorded-day-test.py                     the made-up day, and every day in tests/fixtures/recorded-days/
@@ -19,7 +19,7 @@ from playwright.sync_api import sync_playwright
 from ksm_app import KsmApp, app_path, fetch_record, sel
 from ksm_browser import launch_chromium
 from ksm_server import local_worker
-from recorded_day import check_placements, differences, play_day
+from recorded_day import check_placements, differences, other_differences, play_day
 
 ROOT = Path(__file__).resolve().parent.parent
 DAYS = ROOT / 'tests' / 'fixtures' / 'recorded-days'
@@ -88,6 +88,34 @@ def made_up_day(browser, base, folder):
     a.reload()
     a.open_court('A')
     win(a)
+    # Everything is drawn again by mistake, and that is undone.
+    settle(a, b, d)
+    d.show_screen('setup')
+    advanced = d.page.locator('#setup-tournament-actions details')
+    advanced.evaluate('el => { el.open = true; }')
+    d.click('setup-regenerate-tournament')
+    d.page.wait_for_selector(f'{sel("validation-modal")}:not(.hidden)')
+    d.click('generate-confirm')
+    d.page.locator(sel('regenerate-warning-input')).fill('REGENERATE')
+    with d.page.expect_download():
+        d.click('regenerate-warning-confirm')
+    d.wait_for(lambda: d.page.locator(sel('regenerate-warning')).count() == 0, message='warning closed')
+    settle(d)
+    assert not any(m.get('done') for ms in fetch_record(base, tid)['payload']['state']['allMatches'].values() for m in ms), 'not drawn again'
+    d.show_screen('setup')
+    advanced.evaluate('el => { el.open = true; }')
+    d.expect_dialog('Undo regenerate?', accept=True)
+    d.click('setup-undo-regenerate')
+    d.wait_toast('✓ Regenerate undone')
+    settle(a, b, d)
+    # A match goes to the other court, and an award is given.
+    left = next(m for m in d.all_matches()['Open'] if not m.get('done'))
+    reason = d.page.evaluate("key => KSMTest.app.ksmSetMatchCourts('Open', [key], 'B')", d.page.evaluate('m => KSMEngine.matchCourtKey(m)', left))
+    assert not reason, reason
+    d.add_award('Beautiful kata by Aki', 'Aki1', 'Aki Kendo Club 1')
+    settle(d)
+    b.open_court('B')
+    b.switch_division('Youth')
     while b.current_match() and b.court_screen()['division'] == 'Youth':
         win(b)
     b.switch_division('Team Tournament')
@@ -114,6 +142,7 @@ def made_up_day(browser, base, folder):
         assert name not in text, f'{name!r} is still in the anonymized day'
     day = json.loads(text)
     kinds = {op['do'] for op in day['ops']}
+    assert any(op.get('label') == 'Undo regenerate' for op in day['ops']), 'Undo regenerate is not in the day'
     assert kinds >= {'point', 'hansoku', 'fusen', 'next', 'undo', 'redo', 'lineup', 'player', 'edit', 'offline', 'online', 'reload'}, sorted(kinds)
     count = lambda payload: sum(1 for matches in payload['state']['allMatches'].values() for m in matches if m.get('done'))
     assert count(day['expected']) == count(record) > 10, 'the day does not end as the tournament did'
@@ -132,7 +161,7 @@ def placements(browser, payload):
 def check_day(browser, base, day, speed, delay, seed):
     problems = []
     got, notes = play_day(browser, base, day, problems, speed, delay, seed)
-    off = differences(got, day['expected'])
+    off = differences(got, day['expected']) + other_differences(got, day['expected'])
     mine, real = placements(browser, got), placements(browser, day['expected'])
     check_placements(mine)
     off += [f'{div}: placements on the day {real.get(div)}, in the replay {mine.get(div)}' for div in {*mine, *real} if mine.get(div) != real.get(div)]

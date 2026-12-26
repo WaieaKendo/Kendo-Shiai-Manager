@@ -7,6 +7,7 @@ Before each action its device has what it had on the day; between them the real 
 clocks jump over the rest. A seeded random delay is on every device's requests."""
 import json
 import random
+import re
 import time
 
 from ksm_app import KsmApp, app_path, fetch_record, put_record, sel
@@ -215,6 +216,38 @@ def differences(got, want):
     """What the replay ended with that the day did not, match by match."""
     got, want = results(got), results(want)
     return [f'{key}: the day {json.dumps(want.get(key))}, the replay {json.dumps(got.get(key))}' for key in sorted({*got, *want}) if got.get(key) != want.get(key)]
+
+
+# What a replay cannot have as on the day: who scores, when, and the app's own counters and ids. (Matches: see results().)
+OWN = re.compile(r'claim|scoredBy|At$|^when$|^id$|Revision$|^rev$|^court(State|ActiveDivision|ActionHistory|RedoHistory|UndoLog)$|^currentByDivision$|^(history|contextMode|teamBracketState|sliceVersion|legacyKeys)$', re.I)
+
+# This device's own screen in its saved copy (the recording has none).
+SCREEN = {'current', 'currentCourt', 'currentDivision', 'localCourtDivision', 'currentMatchIndex', 'matches', 'score',
+          'poolViewDivision', 'publicCourt', 'regMode', 'teamAwardMode'}  # (the last follows Setup)
+
+
+def rest(payload):
+    """Everything else of a tournament (Setup, players, teams, awards, courts, the draw), by its path; an empty value is none."""
+    out = {}
+
+    def walk(node, path):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if not OWN.search(str(key)):
+                    walk(value, f'{path}/{key}')
+        elif isinstance(node, list):
+            for i, value in enumerate(node):
+                walk(value, f'{path}/{i + 1}')
+        elif node not in (None, '', False, 0):
+            out[path] = node
+    walk(payload['setup'], 'Setup')
+    walk({key: value for key, value in payload['state'].items() if key not in SCREEN}, '')
+    return out
+
+
+def other_differences(got, want):
+    got, want = rest(got), rest(want)
+    return [f'{path}: the day {want.get(path)!r}, the replay {got.get(path)!r}' for path in sorted({*got, *want}) if got.get(path) != want.get(path)]
 
 
 def check_rules(server, copies):
