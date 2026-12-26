@@ -22,7 +22,7 @@ import { renamedDivisionRecords, type DivisionRename } from './division-lists.ts
 
 export {
   DIVISION_PRESETS, TEAM_COURT_KEY, addedDivision, defaultedDivisionCourts, movedDivision, removedDivision, renamedDivisionRecords, withDivisionCourts, orderedDivisions,
-  setupRunningOrder, movedRunningOrder, runningTeamDivisions,
+  courtRunningOrder, divisionsAfter, movedCourtOrder, setupRunningOrder, movedRunningOrder, runningTeamDivisions,
 } from './division-lists.ts';
 export type { DivisionListsState, DivisionRecords, DivisionRename, RunningOrderState } from './division-lists.ts';
 
@@ -38,6 +38,8 @@ export interface RenameState {
   divisionRenames?: DivisionRename[] | undefined;
   /** #200: the combined running order (names and team division ids); a rename rewrites the name in it. */
   divisionOrder?: string[] | undefined;
+  /** #13: each court's own order; a rename rewrites the name in it. */
+  courtDivisionOrder?: Record<string, string[]> | undefined;
   /** #86: grand champion rows name their source divisions. */
   grandChampions?: GrandChampion[] | undefined;
   generated?: boolean | undefined;
@@ -160,6 +162,8 @@ export function divisionRenameError(st: RenameState, presets: readonly string[],
   return null;
 }
 
+const renamedIn = (list: readonly string[], from: string, to: string): string[] => [...new Set(list.map(d => (d === from ? to : d)))];
+
 /**
  * The state parts a rename rewrites, renamed (assign them over the state): `from` becomes `to`
  * everywhere it is used, in place. When `to` already exists (two devices' divisions meeting in a
@@ -171,8 +175,10 @@ export function renamedDivisionState(st: RenameState, from: string, to: string, 
   const out: Partial<RenameState> = { ...renamedDivisionRecords(st, from, to) };
   if (st.divisionOrder?.includes(from)) {
     // Where `to` already exists (two devices' divisions meeting) the list keeps the first of the two.
-    const renamed = st.divisionOrder.map(d => (d === from ? to : d));
-    out.divisionOrder = renamed.filter((d, i) => renamed.indexOf(d) === i);
+    out.divisionOrder = renamedIn(st.divisionOrder, from, to);
+  }
+  if (Object.values(st.courtDivisionOrder || {}).some(list => list?.includes(from))) {
+    out.courtDivisionOrder = Object.fromEntries(Object.entries(st.courtDivisionOrder || {}).map(([court, list]) => [court, renamedIn(list || [], from, to)]));
   }
   if (st.competitors) out.competitors = st.competitors.map(c => (c && c.division === from ? { ...c, division: to } : c));
   if (st.grandChampions) out.grandChampions = renameGrandChampionSources(st.grandChampions, from, to);

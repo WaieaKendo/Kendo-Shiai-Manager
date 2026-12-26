@@ -73,10 +73,11 @@ export function courtCompleteView(input: CourtCompleteInput): CourtCompleteView 
  * Owner decision 7 and issue #31: on the court screen, a completed division's box: "<Division> is
  * complete. Final results are showing on the Court X TV." with [Continue to <next> →] and
  * [Keep showing results]; once results are kept, [Close TV results] (the same move-on) stays; with
- * no division left to continue to, "All divisions on Court X are done." No timer.
+ * no division left to continue to, "All divisions on Court X are done." With Setup's "go to the next
+ * division after one minute" (#13) the offer counts down on the court's own scoring device (ksmAutoNextDivision()).
  */
 export type ContinueBoxView =
-  | { kind: 'offer'; message: string; next: string; continueLabel: string }
+  | { kind: 'offer'; message: string; next: string; nextName: string; continueLabel: string }
   | { kind: 'kept'; message: string; next: string }
   | { kind: 'done'; message: string; doneText: string };
 
@@ -84,6 +85,13 @@ export const CONTINUE_TEXTS = {
   keep: 'Keep showing results',
   close: 'Close TV results',
 } as const;
+
+/** #13: how long the results stay before the court goes on by itself. */
+export const AUTO_NEXT_SECONDS = 60;
+
+export function countdownText(next: string, seconds: number): string {
+  return `Going to ${next} in ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
 
 export function continueLabel(next: string): string {
   return `Continue to ${next} →`;
@@ -95,7 +103,7 @@ export function continueBoxView(input: CourtCompleteInput, kept: boolean): Conti
   const message = `${input.division} is complete. Final results are showing on the ${courtLabel(input.court)} TV.`;
   if (!input.next) return { kind: 'done', message, doneText: `All divisions on ${courtLabel(input.court)} are done.` };
   if (kept) return { kind: 'kept', message, next: input.next };
-  return { kind: 'offer', message, next: input.next, continueLabel: continueLabel(input.nextName || input.next) };
+  return { kind: 'offer', message, next: input.next, nextName: input.nextName || input.next, continueLabel: continueLabel(input.nextName || input.next) };
 }
 
 /** What "Keep showing results" remembers: the court and division it was pressed for. */

@@ -1,5 +1,5 @@
 import {getState} from '../../store/index.ts';
-import {selectAllMatches,selectChampionshipNodes,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectDivisionOrder,selectDivisions,selectScore,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes} from '../selectors.ts';
+import {selectAllMatches,selectChampionshipNodes,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectDivisions,selectScore,selectSingleElimComps,selectSingleElimNodes,selectTeamBracketNodes} from '../selectors.ts';
 import {individualMatchReady,isTeamMatch} from '../court/court-match-order.ts';
 import {SINGLE_ELIM_CONTEXT_LAYOUTS} from '../court/court-queue-and-context.ts';
 import {activeScoreArrays,isScoringMatch,teamSideLabel} from '../court/court-queue-and-views.ts';
@@ -17,6 +17,7 @@ import {teamWinner} from '../engine/engine-team-bracket.ts';
 import {poolStandings} from '../engine/engine-standings-and-tiebreaks.ts';
 import * as KSMEngine from '../../engine/index.ts';
 import {navigateTo} from '../navigation.ts';
+import {ksmInRunningOrder} from '../setup/divisions-store.ts';
 import {ksmGrandChampion} from '../registration/grand-champion.ts';
 import {ksmDivisionName,ksmTeamDivisions,ksmTeamSettings} from '../registration/team-divisions.ts';
 import {divisionComplete,isPoolOnlyDivision,teamFinalPlacements} from '../results/results-and-awards.ts';
@@ -119,7 +120,7 @@ export function ksmDivisionCompleteInput(div?,complete?){
 // dropdown's options (renderDivisions(), 02-: state.divisions, then any other generated division
 // such as the team event; the divisions on this court, split ones and a team event on both).
 export function ksmCourtDivisionList(court?){
-  const all=KSMEngine.orderedDivisions([...new Set([...selectDivisions(getState()),...ksmTeamDivisions().filter(d=>selectAllMatches(getState())?.[d.id]).map(d=>d.id),...Object.keys(selectAllMatches(getState())||{})])].filter(Boolean),selectDivisionOrder(getState()));
+  const all=ksmInRunningOrder([...new Set([...selectDivisions(getState()),...ksmTeamDivisions().filter(d=>selectAllMatches(getState())?.[d.id]).map(d=>d.id),...Object.keys(selectAllMatches(getState())||{})])].filter(Boolean),court);
   return all.filter(d=>ksmDivisionOnCourt(d,court));
 }
 // A division has a match ready to play on the court (as findNextForCourt() picks one): generated,
@@ -130,9 +131,7 @@ export function ksmDivisionReadyOnCourt(d?,court?){
 // Owner decision 7 / #31: the division a court continues to after `current`: the next one in the
 // court's list that has a match ready on the court (after `current`, then from the top), or null.
 export function ksmNextCourtDivision(court?,current?){
-  const list=ksmCourtDivisionList(court),i=list.indexOf(current);
-  const order=i<0?list:[...list.slice(i+1),...list.slice(0,i)];
-  return order.find(d=>d!==current&&ksmDivisionReadyOnCourt(d,court))||null;
+  return KSMEngine.divisionsAfter(ksmCourtDivisionList(court),current).find(d=>d!==current&&ksmDivisionReadyOnCourt(d,court))||null;
 }
 
 // Signals (see the header). Each records its request on window and dispatches; the module

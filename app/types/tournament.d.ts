@@ -242,6 +242,8 @@ interface TournamentState {
   hiddenPresets?: string[];
   /** #200: the combined running order (individual names and team division ids); absent = individuals, then team events. */
   divisionOrder?: string[];
+  /** #13: a court's own order of its divisions, by court; absent until staff change one on Overview. */
+  courtDivisionOrder?: Record<string, string[]>;
   divisionTypes: ByDivision<DivisionFormat>;
   divisionCourts: ByDivision<CourtMode>;
   /** #25: the division rename log ({id, from, to}) the save-conflict replay uses; absent until a rename (#15 PR 9 types it). */
@@ -304,6 +306,7 @@ interface SetupSnapshot {
   teamEnabled?: 'Enabled' | 'Disabled'; teamFormat?: TeamFormat; teamTournamentFormat?: 'Single Elimination' | 'Round Robin';
   teamCourt?: CourtMode; teamAwardMode?: string; exhibitionEnabled?: 'Enabled' | 'Disabled';
   court1Refs?: string; court2Refs?: string; court1RedSide?: 'left' | 'right'; court2RedSide?: 'left' | 'right'; court1TvRedSide?: 'left' | 'right'; court2TvRedSide?: 'left' | 'right';
+  autoNextDivision?: 'Enabled' | 'Disabled';
   centerCourt?: 'Enabled' | 'Disabled'; centerCourtFinals?: 'Enabled' | 'Disabled'; court3Name?: string; court3Refs?: string; court3RedSide?: 'left' | 'right'; court3TvRedSide?: 'left' | 'right'; court3TimerSound?: 'whistle01' | 'whistle02'; court3TimerEnabled?: 'On' | 'Off';
 }
 

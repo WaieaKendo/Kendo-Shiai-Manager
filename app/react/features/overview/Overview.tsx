@@ -9,7 +9,7 @@
 import { useLayoutEffect, type MouseEvent, useRef, useState, useSyncExternalStore } from 'react';
 import {
   BRACKET_PROBLEMS_HELP, BRACKET_PROBLEMS_TITLE, DIVISION_PROGRESS_LABEL, EMPTY_OVERVIEW, NO_MATCH_TEXT, OVERALL_PROGRESS_LABEL, OVERVIEW_KICKER,
-  overviewView, type OverviewCourtView, type OverviewInput, type OverviewMatchRowView, type OverviewMoveView, type OverviewMovableInput,
+  overviewView, type OverviewCourtView, type OverviewInput, type OverviewMatchRowView, type OverviewMoveView, type OverviewMovableInput, type OverviewOrderInput,
 } from './overview-model.ts';
 import { OVERVIEW_EVENT } from './publish.ts';
 import { LIVE_SCORES_EVENT } from '../live-scores/live-scores-model.ts';
@@ -77,7 +77,11 @@ function CourtTitle({ court }: { court: OverviewCourtView }) {
 }
 
 interface MoveWindow {
-  KSMCommands?: { moveMatches(division: string, keys: readonly string[], court: string): { ok: boolean; reason?: string } };
+  KSMCommands?: {
+    moveCourtDivision(court: string, division: string, direction: 'up' | 'down'): { ok: boolean; reason?: string };
+    resetCourtOrder(court: string): { ok: boolean; reason?: string };
+    moveMatches(division: string, keys: readonly string[], court: string): { ok: boolean; reason?: string };
+  };
   showKsmToast?: (message: string, duration?: number, isError?: boolean) => void;
 }
 
@@ -131,6 +135,27 @@ function MoveMatches({ move }: { move: OverviewMoveView }) {
   );
 }
 
+/** Staff: the divisions this court has yet to play, with up and down buttons (#13). */
+function DivisionOrder({ court, order }: { court: string; order: OverviewOrderInput }) {
+  const commands = () => (window as unknown as MoveWindow).KSMCommands;
+  const last = order.divisions.length - 1;
+  return (
+    <div className="director-order" role="group" aria-label="Next divisions" data-testid={`overview-order-${court.toLowerCase()}`}>
+      <h3>Next divisions</h3>
+      <ol>
+        {order.divisions.map((d, i) => (
+          <li key={d.division}>
+            <span>{d.name}{!d.ready && <small> waiting for other matches</small>}</span>
+            <button type="button" className="secondary" disabled={i === 0} aria-label={`${d.name}: earlier`} onClick={() => commands()?.moveCourtDivision(court, d.division, 'up')}>↑</button>
+            <button type="button" className="secondary" disabled={i === last} aria-label={`${d.name}: later`} onClick={() => commands()?.moveCourtDivision(court, d.division, 'down')}>↓</button>
+          </li>
+        ))}
+      </ol>
+      {order.own && <button type="button" className="secondary" onClick={() => commands()?.resetCourtOrder(court)}>Use the order from Setup</button>}
+    </div>
+  );
+}
+
 function CourtCard({ court }: { court: OverviewCourtView }) {
   return (
     <section className="director-court-card">
@@ -146,6 +171,7 @@ function CourtCard({ court }: { court: OverviewCourtView }) {
       <div className="director-match-list">
         {court.rows.map(row => <MatchRow key={row.label} row={row} />)}
       </div>
+      {court.order && <DivisionOrder court={court.court} order={court.order} />}
       {court.move && <MoveMatches move={court.move} />}
     </section>
   );

@@ -49,7 +49,8 @@ export function ksmOverviewCourt(c: string): OverviewCourtInput {
   // #193: the live score of the court's current match (Live Scores' own court data) and the court page's address.
   const id = legacy('ksmLegacyCloudSession')()?.tournamentId;
   // #13: only for a session that can write; the command checks again.
-  const move = legacy('canCloudWrite')() ? legacy('ksmMoveOptions')(c) : undefined;
+  const staff = legacy('canCloudWrite')(), move = staff ? legacy('ksmMoveOptions')(c) : undefined;
+  const order = staff ? legacy('ksmCourtOrderOptions')(c) : undefined;
   return {
     court: c,
     ...(c === CENTER_COURT ? { name: courtLabel(c) } : {}),
@@ -62,6 +63,7 @@ export function ksmOverviewCourt(c: string): OverviewCourtInput {
     onDeck: ksmOverviewMatch(x.onDeck),
     following: ksmOverviewMatch(x.following),
     ...(move ? { move } : {}),
+    ...(order ? { order } : {}),
   };
 }
 

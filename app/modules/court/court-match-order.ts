@@ -101,7 +101,7 @@ export function findNextForCourt(court?,preferredDiv=null,startIndex=0){
   if(preferredDiv&&!ksmGrandChampionLeavesCourt(preferredDiv,court))return firstForDivision(preferredDiv);
   // Only divisions with a match on this court are scanned (and so sorted): the other court's divisions are left as they
   // are, so their match lists are not re-sorted or replaced (#177 review). They could not be found here anyway.
-  let divs=ksmInRunningOrder(Object.keys(selectAllMatches(getState())||{}).filter(d=>d&&(selectAllMatches(getState())[d]||[]).some(m=>matchBelongsToCourt(m,court))));
+  let divs=ksmInRunningOrder(Object.keys(selectAllMatches(getState())||{}).filter(d=>d&&(selectAllMatches(getState())[d]||[]).some(m=>matchBelongsToCourt(m,court))),court);
   for(let d of divs){let found=firstForDivision(d);if(found.index < (selectAllMatches(getState())[d]||[]).length)return found;}
   if(preferredDiv)return firstForDivision(preferredDiv);
   // Only a grand champion that waits for its divisions is left here (#210): the court is on it, with no match open yet.
@@ -172,7 +172,7 @@ export function renderDivisions(){
   if(window.poolDiv){let all=ksmInRunningOrder([...new Set([...selectDivisions(getState()),...ksmTeamDivisions().filter(d=>selectAllMatches(getState())?.[d.id]).map(d=>d.id),...Object.keys(selectAllMatches(getState())||{})])]);let selected=(poolDiv.value&&all.includes(poolDiv.value))?poolDiv.value:((selectPoolViewDivision(getState())&&all.includes(selectPoolViewDivision(getState())))?selectPoolViewDivision(getState()):selectCurrentDivision(getState()));ksmSetPoolViewDivision(selected);poolDiv.innerHTML=all.map(d=>`<option ${d===selected?'selected':''}${ksmDivisionName(d)!==d?` value="${esc(d)}"`:''}>${esc(ksmDivisionName(d))}</option>`).join('');if(selected)poolDiv.value=selected;}
   if(window.scoreDiv){
     let court=selectCurrentCourt(getState())||'A';
-    let all=ksmInRunningOrder([...new Set([...selectDivisions(getState()),...Object.keys(selectAllMatches(getState())||{})])]);
+    let all=ksmInRunningOrder([...new Set([...selectDivisions(getState()),...Object.keys(selectAllMatches(getState())||{})])],court);
     let opts=all.filter(d=>ksmDivisionOnCourt(d,court));
     // The React court header (35-react-court.js) draws the court title and the select.
     ksmSignalCourtHeader({court,divisions:opts,currentDivision:selectCurrentDivision(getState())||''});

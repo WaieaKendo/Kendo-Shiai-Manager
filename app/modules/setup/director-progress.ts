@@ -96,7 +96,7 @@ export function courtSummaryFor(court?){
   let div=cs.division||selectCourtActiveDivision(getState())?.[court]||null;
   // The court has gone on from a grand champion that waits (#210), also before its device has saved that.
   // Read only, on every Overview refresh: the same division findNextForCourt() goes to, without its sorting.
-  const goesTo=div&&ksmGrandChampionLeavesCourt(div,court)&&ksmInRunningOrder(Object.keys(selectAllMatches(getState())||{})).find(d=>ksmDivisionReadyOnCourt(d,court));
+  const goesTo=div&&ksmGrandChampionLeavesCourt(div,court)&&ksmInRunningOrder(Object.keys(selectAllMatches(getState())||{}),court).find(d=>ksmDivisionReadyOnCourt(d,court));
   if(goesTo){cs={};div=goesTo}
   const all=div?(selectAllMatches(getState())?.[div]||[]):[];
   const relevant=all.filter(m=>matchBelongsToCourt(m,court));

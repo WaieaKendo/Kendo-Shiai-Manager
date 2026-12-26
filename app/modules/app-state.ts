@@ -103,6 +103,7 @@ wire('divisionTypes',['tournament','divisionTypes']);
 wire('divisionCourts',['tournament','divisionCourts']);
 wire('hiddenPresets',['tournament','hiddenPresets']);
 wire('divisionOrder',['tournament','divisionOrder']);// #200: absent until set
+wire('courtDivisionOrder',['tournament','courtDivisionOrder']);// #13: absent until set
 wire('divisionRenames',['tournament','divisionRenames']);
 // The people (PR 10, docs/STORE.md section 3 item 10): the `tournament` slice holds Registration's players, teams and
 // exhibition matches and the team divisions, written only through app/modules/registration/people-store.js (one

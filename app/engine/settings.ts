@@ -53,6 +53,7 @@ export const SETUP_KEYS = [
   'timeQuarterfinal', 'timeSemifinal', 'timeFinal', 'timeTeam', 'timeEncho', 'court1TimerSound', 'court2TimerSound',
   'court1TimerEnabled', 'court2TimerEnabled', 'court1TvRedSide', 'court2TvRedSide',
   'centerCourt', 'centerCourtFinals', 'court3Name', 'court3Refs', 'court3RedSide', 'court3TvRedSide', 'court3TimerSound', 'court3TimerEnabled',
+  'autoNextDivision',
 ] as const;
 
 export type SetupKey = typeof SETUP_KEYS[number];
@@ -74,6 +75,7 @@ export const SETUP_SELECT_OPTIONS: Readonly<Partial<Record<SetupKey, readonly st
   court1TimerEnabled: ['On', 'Off'], court2TimerEnabled: ['On', 'Off'],
   centerCourt: ['Disabled', 'Enabled'], centerCourtFinals: ['Disabled', 'Enabled'], court3RedSide: SIDES, court3TvRedSide: SIDES,
   court3TimerSound: ['whistle01', 'whistle02'], court3TimerEnabled: ['On', 'Off'],
+  autoNextDivision: ['Disabled', 'Enabled'],
 };
 
 /** Whether `key` is a Setup field. */

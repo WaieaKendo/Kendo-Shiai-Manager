@@ -115,6 +115,14 @@
 .director-move-choice{display:grid;align-content:center;justify-items:center;gap:2px;width:100%;line-height:1.25;white-space:normal}
 .director-move-choice span{font-weight:700}
 .director-move-choice small{color:var(--muted)}
+.director-order{display:grid;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.director-order h3{margin:0;text-align:center;font-size:16px}
+.director-order ol{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.director-order li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px}
+.director-order li span{overflow-wrap:anywhere;font-weight:700}
+.director-order small{display:block;color:var(--muted);font-weight:400}
+.director-order button{min-width:44px;min-height:44px}
+.director-order button:disabled{opacity:.35}
 /* KSM v3.10.9 — spectator Live Scores and progressive pool context */
 .mobile-name-break{display:none}
 .pool-result-card.completed-pool-card{opacity:.72;background:#f8f5ef}
