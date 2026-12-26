@@ -84,5 +84,7 @@ export const selectPublicCourt=(s:RootState):T['publicCourt']=>(selectDevice(s) 
 export const selectHiddenPresets=(s:RootState)=>selectTournamentField(s,'hiddenPresets');
 /** `state.divisionOrder` (#200): the combined running order, or undefined. */
 export const selectDivisionOrder=(s:RootState)=>selectTournamentField(s,'divisionOrder');
+/** `state.courtDivisionOrder` (#13): the courts' own orders, or undefined. */
+export const selectCourtDivisionOrder=(s:RootState)=>selectTournamentField(s,'courtDivisionOrder');
 /** `state.divisionRenames`. */
 export const selectDivisionRenames=(s:RootState)=>selectTournamentField(s,'divisionRenames');

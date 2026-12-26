@@ -443,8 +443,8 @@ M.11 itself:
 
 | # | Task | Branch | Status | Notes |
 |---|---|---|---|---|
-| 1.1 | Court automatically moves to the next division with ready matches | `feat/court-auto-advance` | ⏳ | Today the scorekeeper switches by hand when a division ends |
-| 1.2 | Preset per-court division running order in Setup | `feat/court-running-order` | ⏳ | Feeds 1.1 |
+| 1.1 | Court automatically moves to the next division with ready matches | `feat/court-auto-advance` | ✅ | Today the scorekeeper switches by hand when a division ends |
+| 1.2 | A division order per court, changed on Overview | `feat/court-running-order` | ✅ | Feeds 1.1. See docs/TOURNAMENT_MANAGEMENT.md, "Division running order and Continue" |
 | 1.3 | One-click PDF download of print sheets (today: browser Print → Save as PDF) | `feat/pdf-export` | ⏳ | e.g. to email sheets to dojos before the event |
 | 1.4 | Livestream overlay page | `feat/react-overlay` | ✅ | The first React page (M.6). See below; a real live-stream test is still to do |
 | 1.8 | Edit a match result directly (correct mistakes), separate from Undo | `feat/edit-match` | ✅ | Undo only unwinds a court's history in order, so fixing a match three bouts back means undoing everything after it. See below |

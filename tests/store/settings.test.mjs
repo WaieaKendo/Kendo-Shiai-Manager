@@ -35,7 +35,7 @@ function pageDefault(id) {
   return attr(attrs, 'value') ?? '';
 }
 
-const THIRD_COURT = ['centerCourt', 'centerCourtFinals', 'court3Name', 'court3Refs', 'court3RedSide', 'court3TvRedSide', 'court3TimerSound', 'court3TimerEnabled'];
+const THIRD_COURT = ['centerCourt', 'centerCourtFinals', 'court3Name', 'court3Refs', 'court3RedSide', 'court3TvRedSide', 'court3TimerSound', 'court3TimerEnabled', 'autoNextDivision'];
 
 test('the Setup fields: the snapshot order, the page\'s defaults and select options', () => {
   assert.deepEqual(Object.keys(initialSettings), [...SETUP_KEYS], 'the slice\'s keys in the order of payload.setup');
@@ -50,7 +50,7 @@ test('the Setup fields: the snapshot order, the page\'s defaults and select opti
   // The order getSetupSnapshot() read the inputs in before PR 8 (without the fields added since).
   const before = fs.readFileSync(path.join(ROOT, 'tests/store/fixtures/setup-snapshot-ids-before.json'), 'utf8');
   assert.deepEqual(JSON.parse(before), SETUP_KEYS.filter(k => k !== 'timeTeam' && !THIRD_COURT.includes(k)));
-  assert.deepEqual(SETUP_KEYS.slice(-THIRD_COURT.length), THIRD_COURT, 'the third court (#119) comes last');
+  assert.deepEqual(SETUP_KEYS.slice(-THIRD_COURT.length), THIRD_COURT, 'the third court (#119) comes last, then the automatic next division (#13)');
   const s = createKsmStore();
   // Since PR 9 the slice also holds the division lists (tests/store/divisions.test.mjs), since PR 10 the people
   // (tests/store/people.test.mjs), since PR 11 the awards (tests/store/awards.test.mjs), since PR 12a the draw

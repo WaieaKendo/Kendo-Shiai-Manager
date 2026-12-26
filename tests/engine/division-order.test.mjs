@@ -166,3 +166,35 @@ test('merged moves: the next move of either kind brings the three lists back int
   assertOrder(move(merged(), 't1', 'down', ['t1', 't2']).next, ['Kids', 't2', 'Juniors', 't1']);
   assertOrder(move(merged(), 'Juniors', 'up', visible).next, ['Kids', 'Juniors', 't1', 't2']);
 });
+
+test('#13: a court\'s own order, and what it does not name after it in the running order', () => {
+  const { courtRunningOrder } = KSMDivisions, own = { A: ['team-1', 'gone', 'Juniors'] };
+  assert.deepEqual(courtRunningOrder(ALL, ['Masters', 'Kids'], own, 'A'), ['team-1', 'Juniors', 'Masters', 'Kids', 'team-2']);
+  for (const none of [undefined, null, {}, { A: [] }, { B: ['team-1'] }]) assert.deepEqual(courtRunningOrder(ALL, ['Masters', 'Kids'], none, 'A'), orderedDivisions(ALL, ['Masters', 'Kids']));
+});
+
+test('#13: a move on a court: the coming divisions follow the one it is on, whatever comes before', () => {
+  const { movedCourtOrder, divisionsAfter } = KSMDivisions, list = ['Kids', 'Juniors', 'Masters', 'team-1', 'team-2'];
+  // The court is on Masters, Juniors is finished: it goes on to team-1, team-2, then Kids.
+  const coming = divisionsAfter(list, 'Masters').filter(d => d !== 'Juniors');
+  assert.deepEqual(coming, ['team-1', 'team-2', 'Kids']);
+  for (const [id, direction, want] of [['Kids', 'up', ['team-1', 'Kids', 'team-2']], ['team-1', 'down', ['team-2', 'team-1', 'Kids']]]) {
+    const order = movedCourtOrder(list, coming, id, direction);
+    assert.deepEqual([...order].sort(), [...list].sort(), 'every division once');
+    assert.deepEqual(divisionsAfter(order, 'Masters').filter(d => d !== 'Juniors'), want);
+  }
+  for (const [id, direction] of [['team-1', 'up'], ['Kids', 'down'], ['Masters', 'up'], ['gone', 'down']]) assert.equal(movedCourtOrder(list, coming, id, direction), null);
+  assert.deepEqual(divisionsAfter(list, null), list);
+});
+
+test('#13: a rename renames the division in each court\'s order', () => {
+  const s = { divisions: ['Kids', 'Juniors'], courtDivisionOrder: { A: ['Juniors', 'Kids'], B: ['Juniors'] } };
+  assert.deepEqual(renamedDivisionState(s, 'Kids', 'Under 12').courtDivisionOrder, { A: ['Juniors', 'Under 12'], B: ['Juniors'] });
+  assert.ok(!('courtDivisionOrder' in renamedDivisionState({ divisions: ['Kids'] }, 'Kids', 'Under 12')));
+});
+
+test('#13: a removed division leaves each court\'s order', () => {
+  const s = { divisions: ['Kids', 'Juniors'], courtDivisionOrder: { A: ['Juniors', 'Kids'], B: ['Juniors'] } };
+  for (const keepSettings of [false, true]) assert.deepEqual(removedDivision(s, 'Kids', { keepSettings }).courtDivisionOrder, { A: ['Juniors'], B: ['Juniors'] });
+  assert.ok(!('courtDivisionOrder' in removedDivision({ divisions: ['Kids'] }, 'Kids')));
+});

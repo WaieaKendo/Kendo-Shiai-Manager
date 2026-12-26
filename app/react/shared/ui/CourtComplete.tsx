@@ -6,12 +6,13 @@
 // itself is legacy markup that holds the other islands, so the panel is a portal into it and
 // the class is set on it after each render. The legacy setCourtCompletePresentation()
 // publishes whether the division is complete and its placements (ksm:court-complete).
-import { useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  COMPLETE_EVENT, CONTINUE_TEXTS, DIVISION_COMPLETE_CLASS, NOT_COMPLETE, NO_PLACEMENTS_TEXT, continueBoxView, courtCompleteView, keptKey,
+  AUTO_NEXT_SECONDS, COMPLETE_EVENT, CONTINUE_TEXTS, DIVISION_COMPLETE_CLASS, NOT_COMPLETE, NO_PLACEMENTS_TEXT, continueBoxView, countdownText, courtCompleteView, keptKey,
   type ContinueBoxView, type CourtCompleteInput, type CourtCompleteView,
 } from './complete-model.ts';
+import { legacy } from '../legacy.ts';
 
 export { COMPLETE_EVENT };
 
@@ -49,13 +50,43 @@ export function DivisionCompletePanel({ view, children }: { view: CourtCompleteV
   );
 }
 
+/**
+ * #13: the seconds until the court goes on to `next` by itself, or null when it does not (the Setup choice is off, another
+ * device scores this court). Only while the box can be seen: opening the court screen again starts a new minute.
+ */
+function useAutoNext(division: string, next: string | null, card: Element, go: (next: string) => void): number | null {
+  const [left, setLeft] = useState<number | null>(null);
+  const latest = useRef({ next, go });
+  latest.current = { next, go };
+  const offered = next !== null;
+  useEffect(() => {
+    if (!offered) return undefined;
+    let end = 0;
+    const tick = () => {
+      const { next: to, go: move } = latest.current;
+      if (to === null || !card.getClientRects().length || !legacy('ksmAutoNextDivision')(division)) { end = 0; setLeft(null); return; }
+      end ||= Date.now() + AUTO_NEXT_SECONDS * 1000;
+      const seconds = Math.ceil((end - Date.now()) / 1000);
+      if (seconds <= 0) { end = 0; setLeft(null); move(to); } else setLeft(seconds);
+    };
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => { clearInterval(timer); setLeft(null); };
+  }, [division, offered, card]);
+  // Gone to another division, by itself or by hand: opened again, this one stays. (After an Undo the finish is another one.)
+  useEffect(() => () => legacy('ksmSettleAutoNext')(division), [division]);
+  return left;
+}
+
 /** Owner decision 7 / #31: the court screen's "<Division> is complete" box with Continue. */
-function ContinueBox({ box, onKeep }: { box: ContinueBoxView; onKeep: () => void }) {
+function ContinueBox({ box, division, card, onKeep }: { box: ContinueBoxView; division: string; card: Element; onKeep: () => void }) {
   const go = (next: string) => (window as unknown as CourtWindow).selectScorekeeperDivision?.(next);
+  const left = useAutoNext(division, box.kind === 'offer' ? box.next : null, card, go);
   return (
     <div className="muted-card court-continue-box" role="status" data-testid="court-continue-box">
       <div className="court-continue-message" data-testid="court-continue-message">{box.message}</div>
       {box.kind === 'done' && <div className="court-continue-done" data-testid="court-all-done">{box.doneText}</div>}
+      {box.kind === 'offer' && left !== null && <div className="court-continue-done" aria-live="off" data-testid="court-continue-countdown">{countdownText(box.nextName, left)}</div>}
       {box.kind !== 'done' && (
         <div className="row court-continue-actions">
           {box.kind === 'offer' && <>
@@ -80,6 +111,6 @@ export function CourtComplete({ card }: { card: Element }) {
     card.classList.toggle(DIVISION_COMPLETE_CLASS, view.complete);
   }, [card, view.complete]);
   return view.complete
-    ? createPortal(<DivisionCompletePanel view={view}>{box && <ContinueBox box={box} onKeep={() => setKept(keptKey(input))} />}</DivisionCompletePanel>, card)
+    ? createPortal(<DivisionCompletePanel view={view}>{box && <ContinueBox key={keptKey(input)} box={box} division={input.divisionId ?? input.division ?? ''} card={card} onKeep={() => { legacy('ksmSettleAutoNext')(input.divisionId ?? input.division ?? ''); setKept(keptKey(input)); }} />}</DivisionCompletePanel>, card)
     : null;
 }

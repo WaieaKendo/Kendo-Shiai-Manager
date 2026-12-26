@@ -40,6 +40,8 @@ export interface TournamentSetup {
   /** #119: the optional third court ('Enabled' / 'Disabled') and its own settings. */
   centerCourt: string; centerCourtFinals: string; court3Name: string; court3Refs: string; court3RedSide: string; court3TvRedSide: string;
   court3TimerSound: string; court3TimerEnabled: string;
+  /** #13: a court goes on by itself one minute after its division is complete ('Enabled' / 'Disabled'). */
+  autoNextDivision: string;
 }
 
 export type SetupKey = keyof TournamentSetup;
@@ -57,6 +59,7 @@ export const initialSettings: TournamentSetup = {
   court1TimerEnabled: 'On', court2TimerEnabled: 'On', court1TvRedSide: 'right', court2TvRedSide: 'right',
   centerCourt: 'Disabled', centerCourtFinals: 'Disabled', court3Name: '', court3Refs: '', court3RedSide: 'right', court3TvRedSide: 'right',
   court3TimerSound: 'whistle01', court3TimerEnabled: 'On',
+  autoNextDivision: 'Disabled',
 };
 
 export interface TournamentSliceState {
@@ -73,6 +76,8 @@ export interface TournamentSliceState {
   hiddenPresets?: string[] | undefined;
   /** #200: every division's place in the running order (names and team division ids); absent until a director reorders with a team event. */
   divisionOrder?: string[] | undefined;
+  /** #13: a court's own order of its divisions, by court; absent until staff change one on Overview. */
+  courtDivisionOrder?: Record<string, string[]> | undefined;
   /** The rename log the save-conflict replay uses (#25, #36); absent until a rename. */
   divisionRenames?: DivisionRename[] | undefined;
   /** Registration's players, in the order they were added (`state.competitors`): `{name, dojo, division, seed, status}`. */
@@ -221,7 +226,7 @@ export function withTeamCourt(s: TournamentSliceState): TournamentSliceState {
  * The division lists a division action sets: each key it names gets that value (the five `state` fields of PR 9; a
  * rename's `competitors` too, PR 10; its `grandChampions`, PR 11; the courts' divisions, PR 13a; a move's `teamDivisions`, #200).
  */
-export type DivisionLists = Partial<Pick<TournamentSliceState, 'divisions' | 'divisionTypes' | 'divisionCourts' | 'hiddenPresets' | 'divisionOrder' | 'divisionRenames' | 'competitors' | 'grandChampions' | 'teamDivisions'
+export type DivisionLists = Partial<Pick<TournamentSliceState, 'divisions' | 'divisionTypes' | 'divisionCourts' | 'hiddenPresets' | 'divisionOrder' | 'courtDivisionOrder' | 'divisionRenames' | 'competitors' | 'grandChampions' | 'teamDivisions'
   | 'courtState' | 'courtActiveDivision'>>;
 /** The people lists a bulk or team division action sets (PR 10): each key it names gets that value. */
 export type PeopleLists = Partial<Pick<TournamentSliceState, PeopleKey | 'teamDivisions'>>;

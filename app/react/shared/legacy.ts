@@ -18,7 +18,7 @@ import type { HansokuCounts, UpNextInput } from '../features/live-scores/live-sc
 import type { CourtCompleteInput } from './ui/complete-model.ts';
 import type { BracketInput, CourtContextInput, KachinukiSheetInput, TeamSheetInput } from './ui/context-model.ts';
 import type { AlignedRowInput, BracketCardInput } from './ui/rows-model.ts';
-import type { OverviewMoveInput } from '../features/overview/overview-model.ts';
+import type { OverviewMoveInput, OverviewOrderInput } from '../features/overview/overview-model.ts';
 import type { FinalResultsInput, QueueUpNext } from '../features/court/queue-model.ts';
 import type { DialogsInput } from '../features/shell/dialogs-model.ts';
 import type { HeaderInput } from '../features/shell/header-model.ts';
@@ -83,6 +83,9 @@ export interface LegacyGlobals {
   /** #13: whether this session writes the tournament (staff, or no cloud tournament), and what can be moved from a court. */
   canCloudWrite: () => boolean;
   ksmMoveOptions: (court: string) => OverviewMoveInput | undefined;
+  ksmCourtOrderOptions: (court: string) => OverviewOrderInput | undefined;
+  ksmAutoNextDivision: (division: string) => boolean;
+  ksmSettleAutoNext: (division: string) => void;
   /** #215: the bracket problems for staff sessions ([] for read-only ones). */
   staffBracketProblems: () => Array<{ division: string; nodeId: string; text: string }>;
   /** 27-results-screen.js: a completed division's places (the engine's rule); [] while it is running. */

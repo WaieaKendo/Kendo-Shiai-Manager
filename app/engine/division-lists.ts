@@ -68,6 +68,8 @@ export interface DivisionListsState extends DivisionRecords {
   divisionRenames?: DivisionRename[] | undefined;
   /** #200: every division's place in the running order (individual names and team division ids); absent = the default order. */
   divisionOrder?: string[] | undefined;
+  /** #13: a court's own order, by court, once staff changed it on Overview; a court without one follows the running order. */
+  courtDivisionOrder?: Record<string, string[]> | undefined;
 }
 /** The lists a move reads and writes (#200): the division lists and the team divisions, whose `order` is their place among themselves. */
 export interface RunningOrderState extends DivisionListsState {
@@ -86,6 +88,34 @@ export function orderedDivisions(all: readonly string[], order?: readonly string
   for (const d of order) if (typeof d === 'string' && have.has(d) && !seen.has(d)) { seen.add(d); out.push(d); }
   for (const d of all) if (!seen.has(d)) { seen.add(d); out.push(d); }
   return out;
+}
+
+/**
+ * #13: `all` in the order court `court` plays them: its own order (`courtOrders`), then, for the divisions that does not
+ * name (drawn or moved to the court since), the running order.
+ */
+export function courtRunningOrder(all: readonly string[], order: readonly string[] | null | undefined, courtOrders: Record<string, readonly string[]> | null | undefined, court: string): string[] {
+  return orderedDivisions(orderedDivisions(all, order), courtOrders?.[court]);
+}
+
+/** The divisions after `current` in a court's list, then those from the top: the order the court goes to them. */
+export function divisionsAfter(list: readonly string[], current: string | null | undefined): string[] {
+  const i = current ? list.indexOf(current) : -1;
+  return i < 0 ? [...list] : [...list.slice(i + 1), ...list.slice(0, i)];
+}
+
+/**
+ * #13: a court's new own order when `id` trades places with its neighbour in `coming` (the divisions the court has yet to
+ * play, in order); null when it has none there. `list` is every drawn division of the court in its order now; those not in
+ * `coming` (the one it is on, the finished ones) go first, so that the court goes on to `coming` from the top. (Divisions
+ * without matches yet are left out by the caller: named here they would come before `coming` once they are drawn.)
+ */
+export function movedCourtOrder(list: readonly string[], coming: readonly string[], id: string, direction: 'up' | 'down'): string[] | null {
+  const i = coming.indexOf(id), j = i + (direction === 'up' ? -1 : 1);
+  if (i < 0 || j < 0 || j >= coming.length) return null;
+  const next = [...coming];
+  [next[i], next[j]] = [next[j] as string, next[i] as string];
+  return [...list.filter(d => !coming.includes(d)), ...next];
 }
 
 /** `courts` with each named division's court set (null: forgotten), the team court's entry left alone. */
@@ -124,6 +154,9 @@ export function removedDivision(st: DivisionListsState, division: string, { inde
   // An order left empty is dropped (undefined would still be an own key), so no key shows in the saved copy: the order is
   // then absent in effect; the caller's assign writes `[]`, which reads as "no order" (orderedDivisions()).
   if (st.divisionOrder && gone !== undefined && st.divisionOrder.includes(gone)) out.divisionOrder = st.divisionOrder.filter(d => d !== gone);
+  if (gone !== undefined && Object.values(st.courtDivisionOrder || {}).some(list => list?.includes(gone))) {
+    out.courtDivisionOrder = Object.fromEntries(Object.entries(st.courtDivisionOrder || {}).map(([court, list]) => [court, (list || []).filter(d => d !== gone)]));
+  }
   if (keepSettings) return out;
   const types = { ...(st.divisionTypes || {}) };
   delete types[division];

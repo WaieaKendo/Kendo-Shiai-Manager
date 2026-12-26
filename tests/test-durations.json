@@ -12,6 +12,7 @@
  "court-actions-test.py": 43,
  "court-clarity-test.py": 1,
  "court-configure-test.py": 11,
+ "court-order-test.py": 37,
  "court-screen-details-test.py": 7,
  "court-side-setting-test.py": 2,
  "court-state-conflict-test.py": 11,

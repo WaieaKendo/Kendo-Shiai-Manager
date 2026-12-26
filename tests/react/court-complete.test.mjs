@@ -53,7 +53,7 @@ test('continueBoxView: the division-complete box on the court screen (owner deci
   const message = 'Kids is complete. Final results are showing on the Court A TV.';
   assert.equal(continueLabel('Masters'), 'Continue to Masters →');
   assert.deepEqual(CONTINUE_TEXTS, { keep: 'Keep showing results', close: 'Close TV results' });
-  assert.deepEqual(continueBoxView({ ...base, next: 'Masters' }, false), { kind: 'offer', message, next: 'Masters', continueLabel: 'Continue to Masters →' });
+  assert.deepEqual(continueBoxView({ ...base, next: 'Masters' }, false), { kind: 'offer', message, next: 'Masters', nextName: 'Masters', continueLabel: 'Continue to Masters →' });
   assert.deepEqual(continueBoxView({ ...base, next: 'Masters' }, true), { kind: 'kept', message, next: 'Masters' });
   assert.deepEqual(continueBoxView({ ...base, next: null }, false), { kind: 'done', message, doneText: 'All divisions on Court A are done.' });
   assert.deepEqual(continueBoxView({ ...base, next: null }, true), { kind: 'done', message, doneText: 'All divisions on Court A are done.' });
@@ -69,4 +69,9 @@ test('team division Continue labels and kept results use persisted identity sepa
   assert.equal(box.continueLabel,'Continue to Adult Open →');
   assert.equal(box.next,'team-adults');
   assert.equal(keptKey(input),keptKey({...input,division:'Kids renamed'}));
+});
+
+test('#13: the countdown to the next division reads as minutes and seconds', async () => {
+  const { AUTO_NEXT_SECONDS, countdownText } = await import('../../app/react/shared/ui/complete-model.ts');
+  assert.deepEqual([AUTO_NEXT_SECONDS, 59, 5].map(s => countdownText('Masters', s)), ['Going to Masters in 1:00', 'Going to Masters in 0:59', 'Going to Masters in 0:05']);
 });

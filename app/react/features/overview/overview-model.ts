@@ -54,6 +54,14 @@ export interface OverviewMoveInput {
   movedHere: (OverviewMovableInput & { back: string })[];
 }
 
+/** #13: ksmCourtOrderOptions(court) (app/modules/court/court-order.ts): the divisions the court has yet to play, in order. */
+export interface OverviewOrderInput {
+  /** `ready`: a match of it can be played on this court now. */
+  divisions: { division: string; name: string; ready: boolean }[];
+  /** The order was changed for this court, so it no longer follows Setup's. */
+  own: boolean;
+}
+
 /** courtSummaryFor(court) as data. */
 export interface OverviewCourtInput extends OverviewProgressInput {
   /** The court's own name, when it has one (the third court). */
@@ -69,6 +77,8 @@ export interface OverviewCourtInput extends OverviewProgressInput {
   following: OverviewMatchInput | null;
   /** #13: what can be moved to the other court; absent for a spectator and while there is nothing to play. */
   move?: OverviewMoveInput;
+  /** #13: the coming divisions, for staff; absent with fewer than two. */
+  order?: OverviewOrderInput;
   /** #193: the live score of the court's current match (the Live Scores court card's data). */
   live?: LiveCourtInput;
   /** #193: the court page's address (/t/<id>/court/a); absent before the tournament has a cloud ID. */
@@ -126,6 +136,7 @@ export interface OverviewCourtView {
   barStyle: string | null;
   rows: OverviewMatchRowView[];
   move?: OverviewMoveView;
+  order?: OverviewOrderInput;
 }
 
 export interface OverviewMoveView {
@@ -176,6 +187,7 @@ export function overviewCourtView(x: OverviewCourtInput): OverviewCourtView {
       { label: 'Following', match: x.following },
     ],
     ...(x.move ? { move: moveView(x.move) } : {}),
+    ...(x.order ? { order: x.order } : {}),
   };
 }
 

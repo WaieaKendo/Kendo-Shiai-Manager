@@ -89,7 +89,7 @@ export {
   RENAME_AFTER_DRAW_MESSAGE, RENAME_EMPTY_MESSAGE, DIVISION_STRUCTURE_KEYS, drawMade, presetNames, divisionNamesInUse, isDivision,
   divisionRenameError, renamedDivisionState, rebaseDivisionRenames, orphanedDivisionStructure, withoutDivisionStructure,
   DIVISION_PRESETS, divisionAddError, loadedDivisionCourts, TEAM_COURT_KEY, addedDivision, defaultedDivisionCourts, movedDivision,
-  removedDivision, withDivisionCourts, orderedDivisions, setupRunningOrder, movedRunningOrder, runningTeamDivisions,
+  removedDivision, withDivisionCourts, orderedDivisions, courtRunningOrder, divisionsAfter, movedCourtOrder, setupRunningOrder, movedRunningOrder, runningTeamDivisions,
 } from './divisions.ts';
 export type { DivisionRename, DivisionCourtsState, DivisionListsState, RunningOrderState, RenameState, RefusedRename, RenameRebase } from './divisions.ts';
 

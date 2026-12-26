@@ -311,6 +311,10 @@
             <label for="court2TvRedSide">Court B — TV: Red side (as seen by the audience)</label>
             <select id="court2TvRedSide" onchange="saveSetup();applyCourtSides();renderAll()" data-testid="setup-tv-red-side-b"><option value="right">Red on the right</option><option value="left">Red on the left</option></select>
           </div>
+          <div class="field">
+            <label for="autoNextDivision">When a division is complete on a court</label>
+            <select id="autoNextDivision" onchange="saveSetup()" data-testid="setup-autoNextDivision"><option value="Disabled" selected>Keep showing its results</option><option value="Enabled">Go to the next division after one minute</option></select>
+          </div>
         </div>
       </section>
 
