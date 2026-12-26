@@ -184,11 +184,11 @@ def team_cases(browser, problems):
         fix(0, value); page.wait_for_timeout(200)
         check(json.dumps(state()['allMatches']) == before and state()['teams'][0]['team'] == 'Honolulu', f'{value!r} changed something')
         check(any(why in t for t in page.evaluate('()=>KSMTest.toasts()')), f'{value!r} is not told')
-    # A Lineup made before a correction (of its team, of the other one) can still be undone.
+    # A Lineup in a bout whose other member is not named yet, made before a correction, can still be undone.
     app.open_court('A')
     app.click('court-lineup')
     page.wait_for_selector(sel('lineup-dialog'), state='visible')
-    page.fill(sel('lineup-input-W-taisho'), 'Sub')
+    page.fill(sel('lineup-input-W-senpo'), 'Sub')
     app.click('lineup-save')
     page.wait_for_selector(sel('lineup-dialog'), state='hidden')
     shown = lambda: next(m for m in state()['allMatches']['Team Tournament'] if m['teamWhite'] and m['teamRed'])
