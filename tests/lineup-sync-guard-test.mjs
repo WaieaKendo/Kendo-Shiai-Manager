@@ -24,7 +24,7 @@ const code = [engine, constant('KSM_LOCAL_VIEW_STATE_KEYS'), constant('KSM_UNDO_
     'individualMatchReady', 'matchBelongsToCourtInState', 'nextReadyIndexInState', 'preserveOwnedCourtRuntimeState', 'applyPatchToStateObject',
     'resolveRebasePatch', 'mergeHistoryEntries', 'historyEntryIdentity', 'pendingLocalCourtActionsForRebase', 'ksmRebaseCutoff', 'ksmPendingMutationRevisions', 'undoLogEntryIdentity',
     'pendingLocalUndoLogForRebase', 'replayPendingCourtHistory', 'replayCourtMatchOps', 'courtMatchOpsWrites', 'mergeCourtHistoryStacks', 'ksmTeamDivisionPayload', 'rebaseLocalPayloadOnRecord',
-    'ksmCarryGrandChampionDraws', 'ksmOwnHistoryEntry', 'ksmOtherRebaseCourts', 'ksmLineupPairings', 'ksmLineupRedoRefusal',
+    'ksmCarryGrandChampionDraws', 'ksmOwnHistoryEntry', 'ksmOtherRebaseCourts', 'ksmLineupPairings', 'ksmLineupRedoRefusal', 'ksmLineupUndoRefusal',
     'isIndividualPoolTiebreakMatch', 'reindexPointersAfterMatchReorder', 'normalizeIndividualPoolTiebreakOrderInState', 'normalizeAllIndividualPoolTiebreakOrder'].map(n => extractFunction(html, n))].join('\n')
   + ['KSM_UNCONFIRMED_MUTATIONS'].map(constant).join('\n')
   + '\n' + matchWritesSource;
@@ -263,6 +263,54 @@ const inStacks = (s, id) => [...(s.courtActionHistory?.A || []), ...(s.courtRedo
   check(kachiRefusal(kachi()) === null, `13: no names kept, kachinuki untouched: Redo allowed (${kachiRefusal(kachi())})`);
   check(/another device changed/.test(kachiRefusal(kachi({ lineupW: ['A1', 'Their B1', 'C1'] }))), '13: no names kept, the same kachinuki slot changed: refused');
   check(context.ksmLineupRedoRefusal({ ...LINEUP, label: 'Next Match: x' }, [], { allMatches: { [DIV]: change(0, { wp: ['M'] }) } }) === null, '13: another action: never refused');
+}
+
+// A kachinuki pairing of a round robin: its pairing id is two row numbers.
+const rrBout = (lineupW = ['A1', 'B1', 'C1'], extra = {}) => ({ division: DIV, pool: 'A', type: 'kachinuki', teamPair: '0-1', position: 'Kachinuki', teamWhite: 'Team 1', teamRed: 'Team 2',
+  wdojo: 'Team 1', rdojo: 'Team 2', lineupW, lineupR: ['A2', 'B2', 'C2'], wIndex: 0, rIndex: 0, white: 'A1', red: 'A2', wp: [], rp: [], done: false, court: 'A', origin: 'TEMPLATE', ...extra });
+const slotLineup = (n, slot, before, after, revision = 10) => ({ format: 'patch-v1', label: 'Lineup: Team 1', court: 'A', when: t(n), clientId: 'court-a', revision,
+  patches: [{ path: ['allMatches', DIV, 0, 'lineupW', slot], before, after, matchIdentity: idOf(rrBout()) }] });
+
+// 14 (#333). This device's own saved kachinuki lineup is its own: a second Lineup of the same place, and of another, is replayed.
+{
+  const saved = slotLineup(1, 1, 'B1', 'One', 9), again = slotLineup(2, 1, 'One', 'Two'), third = slotLineup(3, 2, 'C1', 'Three');
+  const server = () => st({ list: [rrBout(['A1', 'One', 'C1'], { lineupSet: true })], done: [saved] });
+  const r = rebase(st({ list: [rrBout(['A1', 'Two', 'Three'], { lineupSet: true })], done: [saved, again, third] }), server());
+  check(JSON.stringify(r.allMatches[DIV][0].lineupW) === '["A1","Two","Three"]', `14: this device's later kachinuki Lineups are replayed (${r.allMatches[DIV][0].lineupW})`);
+  check(!told(), `14: no notice (${notices.join(' | ')})`);
+  // Another device's name in a place this one did not write, or in the place it did.
+  for (const theirs of [['Their A', 'One', 'C1'], ['A1', 'Their B', 'C1']]) {
+    const o = rebase(st({ list: [rrBout(['A1', 'Two', 'C1'], { lineupSet: true })], done: [saved, again] }), st({ list: [rrBout(theirs, { lineupSet: true })], done: [saved] }));
+    check(JSON.stringify(o.allMatches[DIV][0].lineupW) === JSON.stringify(theirs), `14: another device's kachinuki lineup stays (${o.allMatches[DIV][0].lineupW})`);
+    check(told(), '14: ... and the scorer is told');
+  }
+}
+
+// 15 (#332). The notice names the teams, not the pairing's id.
+{
+  const lineup = slotLineup(1, 1, 'B1', 'One');
+  rebase(st({ list: [rrBout(['A1', 'One', 'C1'], { lineupSet: true })], done: [lineup] }), st({ list: [rrBout(undefined, { wp: ['M'] })] }));
+  check(notices.some(n => n.includes('Lineup not applied: Team 1 vs Team 2 has started')) && !notices.some(n => n.includes('0-1')), `15: the teams are named (${notices.join(' | ')})`);
+}
+
+// 16 (#299). Undo pressed on this device: refused when the pairing has moved on elsewhere since the Lineup.
+{
+  const entry = { ...LINEUP, lineup: clone(context.ksmLineupPairings(LINEUP, { allMatches: { [DIV]: withLineup() } })) };
+  const refusal = (now, e = entry) => context.ksmLineupUndoRefusal(e, { allMatches: { [DIV]: now } });
+  const change = (i, set) => { const list = withLineup(); list[i] = { ...list[i], ...set }; return list; };
+  for (const [e, name] of [[entry, ''], [LINEUP, ' (an entry of an older version)']]) {
+    check(refusal(withLineup(), e) === null, `16: nothing changed since: Undo allowed${name}`);
+    check(/another device changed/.test(refusal(change(2, { white: 'Their C' }), e)), `16: the same place changed: refused${name}`);
+    check(/has started/.test(refusal(change(0, { wp: ['M'] }), e)), `16: a started pairing: refused${name}`);
+    check(/being scored on Court B tablet/.test(refusal(change(0, { scoredBy: freshClaim() }), e)), `16: a held pairing: refused${name}`);
+    check(refusal(change(5, { white: 'X', lineupSet: true, wp: ['M'] }), e) === null, `16: another pairing changed: Undo allowed${name}`);
+  }
+  check(/another device changed/.test(refusal(change(2, { red: 'Their R' }))), '16: the other side of the bout: refused (Undo would take its lineup mark away)');
+  check(refusal(change(0, { white: 'Roster S' })) === null, '16: only a roster rename: Undo allowed');
+  const slot = slotLineup(1, 1, 'B1', 'One'), on = (w) => ({ allMatches: { [DIV]: [rrBout(w, { lineupSet: true })] } });
+  check(context.ksmLineupUndoRefusal(slot, on(['A1', 'One', 'C1'])) === null, '16: kachinuki untouched: Undo allowed');
+  check(/another device changed/.test(context.ksmLineupUndoRefusal(slot, on(['A1', 'Their B', 'C1']))), '16: the same kachinuki place changed: refused');
+  check(context.ksmLineupUndoRefusal({ ...entry, label: 'White M' }, { allMatches: { [DIV]: change(0, { wp: ['M'] }) } }) === null, '16: another action: never refused');
 }
 
 if (failed) process.exit(1);
