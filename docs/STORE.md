@@ -683,7 +683,9 @@ Each line: fields → actions; risk; tests to add. Every PR keeps every golden u
       `ksmUpsets()` refuses a change to an earlier match, or to a pool, after which the bracket would send others to a match
       another device has started, unless this device had seen it started. So is an Undo that takes out the bout the undone one
       had made (the next kachinuki bout, a team playoff, a pool's tiebreak, in a pool too) once another device has started it; one that a Redo or the same
-      winner puts back keeps the other device's score (#318, `TakenOut`). The Undo list keeps 100 actions, so a result scored since
+      winner puts back keeps the other device's score (#318, `TakenOut`). "Seen it
+      started" means as it is there now: a match another device has scored further since is not touched. A Reopen ("Edit result") is on
+      no Undo list; a match it emptied that nobody touched since is emptied in the merged copy too (`emptied`, #319). The Undo list keeps 100 actions, so a result scored since
       the last loaded copy also comes along without its actions when the server copy lacks it
       (`ksmAgedScores()`, `ksmBringAgedScores()`). Only when it is certain that nobody touched the match: the server copy of it equals
       the base copy (started or not), the division has the same draw in both, and no save of this device landed unseen since

@@ -5,6 +5,7 @@ lets the other device change it (the server's copy), goes back to the base, scor
   - the first match held or finished with another winner there: the later rounds scored here go (bracket, two later
     rounds, championship after pools, team bracket, grand champion with and without "Winner of" places);
   - a semifinal of a grand champion emptied there, and a No Show saved there (#316);
+  - a semifinal reopened here while the Final was scored, or not, there (#319);
   - the controls: both players did get there, so nothing may be dropped.
 A dropped action leaves Undo and Redo, and merging the result again changes nothing and says nothing.
 
@@ -702,6 +703,39 @@ def later_started(how, finished=False, known=False):
     return run
 
 
+def reopened(how, there):
+    """#319: both semifinals (and, unless `there` is 'started', a Final with one point) were loaded here. This device reopens a
+    semifinal (Reopen is on no Undo list). `there`: 'started' the Final there; 'untouched'; 'undone' that point; 'more' points on it."""
+    def run(browser, problems):
+        c = Case(browser, bracket(4), problems)
+        c.as_device('me')
+        c.play('W')
+        second = c.play('W')
+        final = {}
+        if there != 'started':
+            final = c.play('W', finish=0)
+        base = c.app.payload()
+        change = {'started': lambda: final.update(c.play('W', finish=0)), 'untouched': None,
+                  'undone': lambda: c.page.evaluate("()=>{KSMTest.prepareCourt('A');KSMTest.app.undo()}"),
+                  'more': lambda: c.page.evaluate("()=>{KSMTest.prepareCourt('A');KSMTest.app.point('W','K')}")}[there]
+        server = c.server(base, change)
+        assert c.page.evaluate(REOPEN, [DIV, second['node']]) == {'ok': True}
+        labels = own(c.state())
+        c.check(len(labels) == 3, f'the reopened matches are still on the Undo list: {labels}')
+        if how == 'undo':
+            c.page.evaluate("()=>KSMTest.app.undo()")
+        mine = c.state()
+        state, toast = c.run(server, base)
+        if there in ('untouched', 'undone'):
+            c.check(rows(state, DIV) == rows(mine, DIV), f'not as here: {[(a, b) for a, b in zip(rows(state, DIV), rows(mine, DIV)) if a != b]}')
+            c.quiet(toast)
+        else:
+            c.as_server(state, server)
+            c.told(toast, started_text(DIV, final))
+        return c
+    return run
+
+
 def later_started_championship(browser, problems):
     """The last pool match is undone and won by the other player here, after the championship was started there."""
     c = pools(browser, problems)
@@ -756,6 +790,8 @@ CASES = {
     'later match started there, the pools changed here': later_started_championship,
     'later match started there, team bout undone here': later_started_team,
     'control: the later match was known, result edited': later_started('edit', known=True),
+    **{f'reopened here{", then Undo" if how == "undo" else ""}, the Final {there} there': reopened(how, there)
+       for how in ('only', 'undo') for there in ('started', 'untouched', 'undone', 'more')},
     'bracket 305, first match held': issue_case('held', 'left'),
     'bracket 305, first match finished with another winner': issue_case('finished', 'left'),
     'bracket 305, Final point undone, first match held': issue_case('held', 'undone'),

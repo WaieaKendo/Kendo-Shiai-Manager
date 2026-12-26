@@ -15,7 +15,7 @@ import {writeCloudDiagnosticsState} from './cloud-diagnostics.ts';
 import {applyRemoteCloudRecord,isTvSession,ksmCloudSaveInFlight,ksmCloudSavePending,ksmCloudTimer,ksmConfirmedMutationVersion,ksmLocalMutationVersion,ksmSaveTimer,setKsmLocalMutationVersion,showKsmToast} from './cloud-realtime-save-and-load.ts';
 import {cloudSession,persistCloudSession,readOutbox,updateSaveStatus} from './cloud-session-and-autosave.ts';
 import {ksmLocalTvChange} from './local-tv.ts';
-import {ksmBringAgedScores,ksmHistoryIds,ksmForgetRefusedScores,ksmPendingScores,ksmRefusedByServer,ksmRefusedScoreTexts,ksmReplayLacks,ksmScoreKey,ksmScoresRefused,ksmSettleBrackets,ksmStrayScores,ksmUpsets} from './refused-scores.ts';
+import {ksmBringAgedScores,ksmHistoryIds,ksmForgetEmptiedScores,ksmForgetRefusedScores,ksmPendingScores,ksmRefusedByServer,ksmRefusedScoreTexts,ksmReplayLacks,ksmScoreKey,ksmScoresRefused,ksmSettleBrackets,ksmStrayScores,ksmUpsets} from './refused-scores.ts';
 import type {RefusedScores,TakenOut} from './refused-scores.ts';
 import {ksmOtherRebaseCourts,ksmOwnHistoryEntry} from './two-tabs.ts';
 import {replaceable} from '../replaceable.ts';
@@ -942,6 +942,7 @@ export function rebaseLocalPayloadOnRecord(localPayload?,serverRecord?,originalB
   mergeCourtHistoryStacks(rebased.state,localState,court);
   otherCourts.forEach(c=>{rebased.state.courtActionHistory[c]=rebased.state.courtActionHistory[c]||[];rebased.state.courtRedoHistory[c]=rebased.state.courtRedoHistory[c]||[];mergeCourtHistoryStacks(rebased.state,localState,c,true)});
   ksmForgetMovedPlayers(rebased.state,localState);
+  ksmForgetEmptiedScores(rebased.state,pending,refused);
   lineups.forEach(({court:c,left})=>{if(left.size)for(const key of ['courtActionHistory','courtRedoHistory','courtUndoLog'])if(rebased.state[key]?.[c])
     rebased.state[key][c]=rebased.state[key][c].map(e=>{const lineup=left.get(key!=='courtUndoLog'?historyEntryIdentity(e):e.kind==='REDO'?e.target:undoLogEntryIdentity(e));return lineup?{...e,lineup}:e})});
   // #216 review: a dropped Lineup leaves the Undo/Redo stacks (a local Undo/Redo must not write its names, and a retry must not replay it).

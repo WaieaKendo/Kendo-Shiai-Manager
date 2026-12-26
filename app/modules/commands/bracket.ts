@@ -61,7 +61,7 @@ export function reopenBracketMatch(div:string,nodeId:string,ask?:(summary:string
     const ids=plan.steps.map(x=>matchSyncIdentity(before[x.index])).filter(Boolean) as string[];
     // The reopened match is the editor's while it is open (one scorer per match); later rounds are only reset.
     ksmUpdateMatches(div,plan.steps.map((x,i)=>({index:x.index,set:{...REOPEN_SET,wp:[],rp:[],...(i===0&&claimsApply()?{scoredBy:newClaim()}:{})},remove:[...REOPEN_REMOVE].filter(k=>!(i===0&&claimsApply()&&k==='scoredBy'))})));
-    ksmForgetBoutHistory(div,ids,plan.steps.map(x=>x.index));
+    ksmForgetBoutHistory(div,ids,plan.steps.map(x=>x.index),true);
     if(kind==='singleElim'){
       // The nodes remember each winner; clear the reopened ones, then the sync fills sides and winners again.
       const nodes=(selectSingleElimNodes(getState())?.[div]||[]) as any[];
