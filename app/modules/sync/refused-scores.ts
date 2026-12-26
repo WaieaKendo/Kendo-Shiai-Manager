@@ -208,8 +208,8 @@ function ksmTakeOversIn(courts:{actions:any[]}[],localState){
   }));
 }
 /** A take over that was not honoured leaves the lists: pending, it would take the match at the next save conflict, unasked. */
-export function ksmForgetRefusedTakeOvers(rebasedState,courts:{actions:any[]}[],localState,refused:RefusedScores){
-  const gone=new Set(ksmTakeOversIn(courts,localState).filter(({b})=>refused.has(ksmScoreKey(b))||claimHeldByOther(ksmMatchIn(rebasedState,b)||{})).map(({entry})=>historyEntryIdentity(entry)));
+export function ksmForgetRefusedTakeOvers(rebasedState,courts:{actions:any[]}[],localState,refused:RefusedScores,serverState){
+  const gone=new Set(ksmTakeOversIn(courts,localState).filter(({b})=>refused.has(ksmScoreKey(b))||ksmMatchIn(serverState,b)?.done||claimHeldByOther(ksmMatchIn(rebasedState,b)||{})).map(({entry})=>historyEntryIdentity(entry)));
   if(gone.size)for(const key of ['courtActionHistory','courtRedoHistory','courtUndoLog'])for(const c of KSMEngine.COURTS)if(Array.isArray(rebasedState[key]?.[c]))
     rebasedState[key][c]=rebasedState[key][c].filter(e=>!gone.has(e.target||historyEntryIdentity(e)));
 }

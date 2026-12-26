@@ -959,7 +959,7 @@ export function rebaseLocalPayloadOnRecord(localPayload?,serverRecord?,originalB
   otherCourts.forEach(c=>{rebased.state.courtActionHistory[c]=rebased.state.courtActionHistory[c]||[];rebased.state.courtRedoHistory[c]=rebased.state.courtRedoHistory[c]||[];mergeCourtHistoryStacks(rebased.state,localState,c,true)});
   ksmForgetMovedPlayers(rebased.state,localState);
   ksmForgetEmptiedScores(rebased.state,pending,refused);
-  ksmForgetRefusedTakeOvers(rebased.state,courts,localState,refused);
+  ksmForgetRefusedTakeOvers(rebased.state,courts,localState,refused,serverRecord.payload?.state);
   lineups.forEach(({court:c,left})=>{if(left.size)for(const key of ['courtActionHistory','courtRedoHistory','courtUndoLog'])if(rebased.state[key]?.[c])
     rebased.state[key][c]=rebased.state[key][c].map(e=>{const lineup=left.get(key!=='courtUndoLog'?historyEntryIdentity(e):e.kind==='REDO'?e.target:undoLogEntryIdentity(e));return lineup?{...e,lineup}:e})});
   // #216 review: a dropped Lineup leaves the Undo/Redo stacks (a local Undo/Redo must not write its names, and a retry must not replay it).

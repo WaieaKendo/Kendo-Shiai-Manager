@@ -26,6 +26,7 @@ import {getState} from '../../store/index.ts';
 export function ksmRenderResults(){
   window.ksmResultsRequested=true;
   window.dispatchEvent(new CustomEvent('ksm:results'));
+  setTimeout(ksmFollowTypedAward);
 }
 export function ksmRenderResultsBracket(div){
   window.ksmResultsBracketRequested={div};
@@ -35,11 +36,14 @@ export function ksmRenderResultsBracket(div){
 // saveAuto() is the scheduled autosave defined for F11 in app/modules/sync/cloud-session-and-autosave.js).
 // The award being typed in is found again by what it holds: another device's awards can have moved it in the list meanwhile (#331).
 type AwardText={award?:string;name?:string;dojo?:string};
-let ksmTypedAward:{index:number;row:AwardText}|null=null,ksmAwardMoved:{from:number;to:number}|null=null;
+let ksmTypedAward:{index:number;row:AwardText;count:number}|null=null,ksmAwardMoved:{from:number;to:number}|null=null;
 const ksmAwardDiffers=(a:AwardText,b?:AwardText)=>(['award','name','dojo'] as const).filter(k=>String(a[k]??'')!==String(b?.[k]??''));
-/** Where `typed` is in the list now: its own row, else still in its place with one filled field changed since (on another device), else -1. */
-function ksmFindAward(list:AwardText[],index:number,typed:AwardText):number{
-  const near=(row?:AwardText)=>{const d=ksmAwardDiffers(typed,row);return !!row&&d.length===1&&!!typed[d[0]!]};
+/**
+ * Where the typed award is in the list now: its own row, else still in its place with one field changed since on another device
+ * (the other two, both filled in, say that it is the same award; `count`: the list is as long as it was), else -1.
+ */
+function ksmFindAward(list:AwardText[],index:number,{row:typed,count}:{row:AwardText;count:number}):number{
+  const near=(row?:AwardText)=>!!row&&list.length===count&&ksmAwardDiffers(typed,row).length===1&&ksmAwardDiffers(typed,{}).length===3;
   if(list[index]&&!ksmAwardDiffers(typed,list[index]).length)return index;
   const same=list.findIndex(row=>!ksmAwardDiffers(typed,row).length);
   return same>=0?same:near(list[index])?index:-1;
@@ -47,19 +51,30 @@ function ksmFindAward(list:AwardText[],index:number,typed:AwardText):number{
 /** The field of award `index` has the focus. Tab from an award that has just moved goes on in that award's row. */
 export function ksmResultAwardFocused(index){
   if(ksmAwardMoved?.from===index){
-    const rows=[...document.querySelectorAll('.award-edit-row')].map(r=>[...r.querySelectorAll('input')]),field=rows[index]?.indexOf(document.activeElement as HTMLInputElement)??-1,next=rows[ksmAwardMoved.to]?.[field];
+    const rows=ksmAwardInputs(),field=rows[index]?.indexOf(document.activeElement as HTMLInputElement)??-1,next=rows[ksmAwardMoved.to]?.[field];
     ksmAwardMoved=null;if(next){next.focus();return}
   }
-  const row=selectAwards(getState())?.[index];ksmTypedAward=row?{index,row}:null;
+  const row=selectAwards(getState())?.[index];ksmTypedAward=row?{index,row,count:selectAwards(getState()).length}:null;
+}
+const ksmAwardInputs=()=>[...document.querySelectorAll('.award-edit-row')].map(r=>[...r.querySelectorAll('input')]);
+/** Drawn again with the typed award in another place: the focus goes there, and what was typed so far with it. */
+function ksmFollowTypedAward(){
+  const typed=ksmTypedAward,rows=typed?ksmAwardInputs():[],field=typed?rows[typed.index]?.indexOf(document.activeElement as HTMLInputElement)??-1:-1;
+  if(!typed||field<0)return;
+  const to=ksmFindAward(selectAwards(getState())||[],typed.index,typed),input=rows[to]?.[field];
+  if(to===typed.index||!input)return;
+  input.value=(document.activeElement as HTMLInputElement).value;
+  ksmAwardMoved=null;input.focus();// leaving the old place saves the text (its change event)
+  input.setSelectionRange(input.value.length,input.value.length);
 }
 export function ksmSetResultAward(index,field,value){
-  const typed=ksmTypedAward?.index===index?ksmTypedAward.row:null,at=typed?ksmFindAward(selectAwards(getState())||[],index,typed):index;
+  const typed=ksmTypedAward?.index===index?ksmTypedAward:null,at=typed?ksmFindAward(selectAwards(getState())||[],index,typed):index;
   if(at<0){
     ksmTypedAward=null;renderResultsDashboard();
     showKsmToast('Your change to an award was not saved: another device changed it while you were typing. Enter it again.',10000,true);return;
   }
   ksmSetAward(at,{[field]:value});saveAuto();
-  if(typed)ksmTypedAward={index,row:selectAwards(getState())[at]};
+  if(typed)ksmTypedAward={index,row:selectAwards(getState())[at],count:selectAwards(getState()).length};
   if(at!==index){ksmAwardMoved={from:index,to:at};setTimeout(()=>{ksmAwardMoved=null});renderResultsDashboard()}
 }
 
