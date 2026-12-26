@@ -104,7 +104,7 @@ def special_cases(browser, problems):
     fix(1, 'name', 'K2')
     check(json.dumps(state()['allMatches']) == before, f'given back: {names(state())}')
     # A row typed after the draw is another person, also with a drawn player's name.
-    page.evaluate("()=>addRow()")
+    page.evaluate("()=>KSMTest.app.addRow()")
     new = len(state()['competitors']) - 1
     fix(new, 'division', 'Op')
     fix(new, 'name', 'K3')
@@ -131,10 +131,10 @@ def special_cases(browser, problems):
 
     # The clock of the match goes on.
     page.evaluate("()=>KSMTest.prepareCourt('A')")
-    clock = "()=>{const i=window.ksmMatchTimerInput();return [i.matchKey,localStorage.getItem(`ksm:match-timer:${JSON.stringify([i.tournamentId,i.court,i.matchKey])}`)]}"
+    clock = "()=>{const i=KSMTest.app.ksmMatchTimerInput();return [i.matchKey,localStorage.getItem(`ksm:match-timer:${JSON.stringify([i.tournamentId,i.court,i.matchKey])}`)]}"
     key, _ = page.evaluate(clock)
     kept = {'matchKey': key, 'phase': 'regulation', 'durationMs': 180000, 'elapsedBeforeMs': 42000, 'runningSince': None, 'hasStarted': True}
-    page.evaluate("s=>{const i=window.ksmMatchTimerInput();localStorage.setItem(`ksm:match-timer:${JSON.stringify([i.tournamentId,i.court,i.matchKey])}`,JSON.stringify(s))}", kept)
+    page.evaluate("s=>{const i=KSMTest.app.ksmMatchTimerInput();localStorage.setItem(`ksm:match-timer:${JSON.stringify([i.tournamentId,i.court,i.matchKey])}`,JSON.stringify(s))}", kept)
     m = page.evaluate("()=>{const A=KSMTest.app;return A.state.matches[A.state.current]}")
     fix(row(m['white']), 'name', 'Clock')
     now, stored = page.evaluate(clock)
