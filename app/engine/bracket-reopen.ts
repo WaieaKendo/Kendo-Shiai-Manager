@@ -86,7 +86,8 @@ export function forgetReopenedHistory(stack: any[], div: string, ids: readonly s
   /* eslint-disable @typescript-eslint/no-explicit-any */
   const mine = (p: any) => p?.path?.[0] === 'allMatches' && p.path[1] === div && (p.matchIdentity ? ids.includes(p.matchIdentity) : indexes.includes(Number(p.path[2])))
     && !(keepSides && ADVANCED_FIELDS.has(p.path[3]));
-  const touches = (op: any) => [...(op?.remove || []), ...(op?.insert || []).map((i: any) => matchSyncIdentity(i?.match))].some((id: string) => ids.includes(id) && !corrected.includes(id));
+  const gone = (id: string) => ids.includes(id) && !corrected.includes(id);
+  const touches = (op: any) => [...(op?.remove || []), ...(op?.insert || []).map((i: any) => matchSyncIdentity(i?.match))].some(gone);
   const scored = (a: any, op: any) => [...a.patches, ...(op?.patches || [])].some((p: any) => mine(p) && corrected.includes(p.matchIdentity));
   const emptyOp = (op: any) => !op || !((op.insert || []).length || (op.remove || []).length || (op.patches || []).length);
   const follows = (p: any) => FOLLOWS_A_SCORE.has(p?.path?.[0]) || (p?.path?.[0] === 'allMatches' && ADVANCED_FIELDS.has(p.path[3]));
@@ -95,7 +96,12 @@ export function forgetReopenedHistory(stack: any[], div: string, ids: readonly s
     const op = a.matchOps?.[div];
     if (!a.patches.some(mine) && !(op && (touches(op) || (op.patches || []).some(mine)))) return a;
     const { [div]: _gone, ...otherOps } = a.matchOps || {};
-    const kept = op && !touches(op) ? { ...op, patches: (op.patches || []).filter((p: any) => !mine(p)) } : null;
+    const kept = op && (corrected.length || !touches(op)) ? { ...op, patches: (op.patches || []).filter((p: any) => !mine(p)) } : null;
+    // A bout that a correction made needless goes from the entry that made it; what else that entry did can still be taken back.
+    if (kept && touches(op)) {
+      const stays = (i: any) => !gone(matchSyncIdentity(i?.match));
+      Object.assign(kept, { insert: (op.insert || []).filter(stays), remove: (op.remove || []).filter((id: string) => !gone(id)), ...(op.restore ? { restore: op.restore.filter(stays) } : {}) });
+    }
     const ops = kept && !emptyOp(kept) ? { ...otherOps, [div]: kept } : otherOps;
     const { matchOps: _old, ...rest } = a, patches = a.patches.filter((p: any) => !mine(p));
     if (patches.every(follows) && Object.values(ops).every((o: any) => (scored(a, op) || !o?.insert?.length && !o?.remove?.length) && (o?.patches || []).every(follows))) return { patches: [] };

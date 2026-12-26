@@ -73,6 +73,7 @@ def main():
             play(4)
             server, (_, theirs) = app.payload(), look()
             page.evaluate(AS, [base, 'here'])
+            play(3 if rng.random() < .6 else 0)  # so the corrected one can be a match only this device has
             mine = correct()
             if not mine:
                 continue
@@ -86,6 +87,8 @@ def main():
             page.evaluate(AS, [merged, 'here'])
             got, results = look()
             left = page.evaluate('([d,r])=>ED.again(d,r)', [draw, results])
+            if 'tie' in left:  # a draw the test's own player does not enter
+                continue
             want = page.evaluate('()=>ED.look()')
             tag = f'seed {seed} {kind}: corrected {mine}: {ours[mine]["wp"]} {ours[mine]["rp"]}'
             kept = same(results.get(mine), ours[mine])

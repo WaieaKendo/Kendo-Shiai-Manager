@@ -116,8 +116,9 @@ function syncRounds(div:string){
  * winner, a pool that needed no tiebreak then), so a division with a corrected result is settled again.
  */
 export function ksmSettleAfterHistory(div:string){
-  const corrected=matchesOf(div).filter(m=>m?.done&&KSMEngine.editedAtOf(m)).map(matchSyncIdentity);
-  if(!corrected.length)return;
+  const list=matchesOf(div).filter(m=>m?.done);if(!list.some(m=>KSMEngine.editedAtOf(m)))return;
+  // One match of each pool and team match: a correction can change what another one of them needed.
+  const corrected=[...new Map(list.map(m=>[m.teamPair?`${m.teamNodeId||''} ${m.teamPair}`:String(m.pool),matchSyncIdentity(m)])).values()];
   const open=openMatches(div);
   for(const id of corrected){
     const now=ksmEditCopy(state,div),m=now.matches.find(x=>matchSyncIdentity(x)===id),settled=m&&KSMEngine.settleEditedResult(div,now,now,m,ksmEditRules(div));

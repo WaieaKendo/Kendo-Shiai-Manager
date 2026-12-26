@@ -35,7 +35,7 @@ window.ED={
   // The results by match, and whether each was played.
   results(){const out={};for(const m of A.state.allMatches[ED.div()])if(m.done||m.wp.length||m.rp.length)out[id(m)]={wp:m.wp,rp:m.rp,done:m.done,who:ED.who(m)};return out},
   // Its players, and for a tiebreak how many are level: another group plays another series.
-  who(m){return [m.white,m.red,m.tiebreak?A.state.allMatches[ED.div()].filter(x=>x.tiebreak&&x.pool===m.pool&&x.tiebreakSeries===m.tiebreakSeries).length:0].join()},
+  who(m){return [m.white,m.red,m.tiebreak&&(!m.teamPair||m.roundRobinTiebreak)?A.state.allMatches[ED.div()].filter(x=>x.tiebreak&&x.pool===m.pool&&x.tiebreakSeries===m.tiebreakSeries).length:0].join()},
   again(draw,results){A.applyTournamentPayload(clone(draw),false,{source:'test'});
     const left={...results};
     // Any match that can be played now and has a result: a correction can open a match before the ones played after it.
@@ -79,7 +79,14 @@ def main():
             page.evaluate("()=>KSMTest.app.setDraw({generated:false,managementRevision:0})")
             app.configure([KINDS[kind](rng.randint)])
             draw = app.payload()
+            for key in ('courtActionHistory', 'courtRedoHistory', 'courtUndoLog'):  # not the last division's
+                draw['state'][key] = {'A': [], 'B': []}
+            page.evaluate("p=>KSMTest.app.applyTournamentPayload(p,false,{source:'test'})", draw)
             page.evaluate('([n,s,p])=>ED.random(n,s,p)', [rng.randint(1, 30), [rng.choice(scores) for _ in range(40)], rng.random() < .3])
+            # Half of the time some of it is undone first, and the correction is followed by Undo and Redo.
+            turns = rng.random() < .5
+            if turns:
+                page.evaluate('n=>{for(;n>0;n--)KSMTest.app.undo()}', rng.randint(0, 5))
             done = page.evaluate('()=>ED.list()')
             if not done:
                 continue
@@ -90,20 +97,30 @@ def main():
                 continue
             results = page.evaluate('()=>ED.results()')
             before, saved = page.evaluate('()=>ED.look()'), page.evaluate('([i,s,e])=>ED.save(i,s,e)', [match['id'], score, match['seen']])
+            if turns and saved['ok']:
+                for step in rng.choices(['undo', 'redo', 'redo'], k=rng.randint(1, 7)):
+                    page.evaluate('s=>{KSMTest.app[s]()}', step)
+                results = page.evaluate('()=>ED.results()')
+                if results.get(match['id'], {}).get('wp') != wp or results[match['id']]['rp'] != rp:
+                    wrong.append(f"seed {seed} {kind}: Undo or Redo took the correction back")
+                    continue
             got, opened = page.evaluate('()=>ED.look()'), page.evaluate('()=>ED.open()')
-            results[match['id']].update(wp=wp, rp=rp)
+            if not (turns and saved['ok']):
+                results[match['id']].update(wp=wp, rp=rp)
             left = page.evaluate('([d,r])=>ED.again(d,r)', [draw, results])
             want = page.evaluate('()=>ED.look()')
             tag = f"seed {seed} {kind}: {match['label']} {match['white']} vs {match['red']} -> {wp} {rp}"
             if saved['ok']:
                 count['saved'] += 1
+                if 'tie' in left:  # a draw the test's own player does not enter
+                    continue
                 if left:
                     wrong.append(f'{tag}: saved, but played again these are not reached: {left}')
                 elif got != want:
                     diff = [(a, b) for a, b in zip(got['matches'], want['matches']) if a != b][:2] if len(got['matches']) == len(want['matches']) else \
                         [[m for m in got['matches'] if m not in want['matches']][:3], [m for m in want['matches'] if m not in got['matches']][:3]]
                     wrong.append(f"{tag}: not as played again {json.dumps(diff)} nodes {got['nodes'] == want['nodes']} order {got['order'] == want['order']}")
-                elif opened != page.evaluate('()=>ED.open()'):
+                elif not turns and opened != page.evaluate('()=>ED.open()'):
                     wrong.append(f'{tag}: the court is on {opened}')
             else:
                 count['refused'] += 1

@@ -2,11 +2,13 @@
 // brings it along like a result whose actions have aged out (ksmPendingScores()); what follows from it is settled here by the
 // same rules, on the merged copy. One that cannot be kept is told.
 import {claimHeldByOther} from '../court/match-claim.ts';
-import {ksmSetDivisionMatches} from '../court/match-writes.ts';
+import {ksmSetDivisionMatches,ksmUpdateMatches} from '../court/match-writes.ts';
+import type {MatchUpdate} from '../court/match-writes.ts';
 import {eligibleTeams,poolCourtFor} from '../engine/engine-pools.ts';
 import {ksmDivisionName,ksmTeamSettings} from '../registration/team-divisions.ts';
 import {matchHasSyncIdentity,matchSyncIdentity} from './sync-state-and-rebase.ts';
-import {ksmBracketCopy} from './refused-scores.ts';
+import {state} from '../app-state.ts';
+import {ksmBracketCopy,ksmIsWithdrawal} from './refused-scores.ts';
 import * as KSMEngine from '../../engine/index.ts';
 import type {EditCopy,EditRules} from '../../engine/index.ts';
 
@@ -16,7 +18,7 @@ export function ksmEditCopy(st,div:string):EditCopy{
   return {...ksmBracketCopy(st,div),teamFormat:settings.teamFormat as any,teams:(eligibleTeams(div)||[]) as any,countedPlaces:KSMEngine.teamRoundRobinCountedPlaces(settings.teamAwardMode)};
 }
 export function ksmEditRules(div:string):EditRules{
-  return {started:m=>KSMEngine.matchStarted(m)||!!claimHeldByOther(m),poolCourt:pool=>poolCourtFor(div,pool)};
+  return {started:m=>(KSMEngine.matchStarted(m)&&!ksmIsWithdrawal(state,div,m))||!!claimHeldByOther(m),poolCourt:pool=>poolCourtFor(div,pool)};
 }
 type Bout={div:string;id:string;here:any};
 const inCopy=(st,{div,id}:{div:string;id:string})=>(st?.allMatches?.[div]||[]).find(m=>matchHasSyncIdentity(m,id));
@@ -41,15 +43,32 @@ export function ksmSettleEdits(rebasedState,serverState,baseState,edits:Bout[],r
     const other=samePoints(m,there)?was||there:there;// its result without the correction
     const now=ksmEditCopy(rebasedState,div),before={...now,matches:now.matches.map(x=>x===m?{...x,...other}:x)};
     const rules=ksmEditRules(div),settle=(started:EditRules['started'])=>KSMEngine.settleEditedResult(div,before,now,m,{...rules,started});
-    const at=x=>({div,id:matchSyncIdentity(x)}),startedThere=x=>KSMEngine.matchStarted(inCopy(serverState,at(x))||{} as any)||!!claimHeldByOther(x);
+    const at=x=>({div,id:matchSyncIdentity(x)}),startedThere=x=>{const on=inCopy(serverState,at(x));return (!!on&&KSMEngine.matchStarted(on)&&!ksmIsWithdrawal(serverState,div,on))||!!claimHeldByOther(x)};
     if(edits.includes(edit)&&!refused(edit)){const theirs=settle(startedThere);if(theirs.ok===false)return {...edit,why:'started',later:theirs.later}}
     const ours=settle(x=>rules.started(x)&&!startedThere(x)&&!!mine(at(x))&&!refused(at(x)));
     if(ours.ok===false)return {...mine(at(ours.later)),why:'changed'};
+    // A championship match started here whose pool is open again: its place has nobody yet.
+    const seeded=KSMEngine.seedsOf(now),open=now.matches.find(x=>{
+      const node:any=(now.championshipNodes||[]).find((n:any)=>n.id===x.champNodeId);
+      return !!node&&KSMEngine.matchStarted(x)&&!startedThere(x)&&!!mine(at(x))&&!refused(at(x))&&[node.left?.seed,node.right?.seed].some(seed=>!!seed&&!seeded(seed));
+    });
+    if(open)return {...mine(at(open)),why:'changed'};
     const settled=settle(rules.started);if(settled.ok===false)continue;
     ksmSetDivisionMatches(div,settled.matches as any,rebasedState);
     // The winners are found again from the matches (ksmSettleBrackets()).
     for(const key of ['singleElimNodes','teamBracketNodes'])if(rebasedState[key]?.[div])rebasedState[key][div]=rebasedState[key][div].map(n=>({...n,winner:null}));
   }
+  // A bracket match another device started keeps the players it was scored for: a finish replayed here can have put in the one its
+  // pool or round sent on before the correction.
+  new Set(corrected(serverState,baseState,edits).map(e=>e.div)).forEach(div=>{
+    const updates=(rebasedState.allMatches?.[div]||[]).flatMap((m,index)=>{
+      const at={div,id:matchSyncIdentity(m)},there=KSMEngine.isBracketBout(m)&&inCopy(serverState,at);
+      if(!there||!KSMEngine.matchStarted(there)||!samePoints(m,there)||(mine(at)&&!refused(at)))return [];
+      const set=Object.fromEntries(['white','red','wdojo','rdojo'].filter(k=>there[k]!==undefined&&there[k]!==m[k]).map(k=>[k,there[k]]));
+      return Object.keys(set).length?[{index,set}]:[];
+    });
+    if(updates.length)ksmUpdateMatches(div,updates as MatchUpdate[],rebasedState);
+  });
   return null;
 }
 /** The corrections made here that the merged copy does not have, and no other sentence names. */

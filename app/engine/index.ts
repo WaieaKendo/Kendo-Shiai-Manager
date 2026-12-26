@@ -113,7 +113,7 @@ export type {
 export { finishedMatchSummary } from './finished-matches.ts';
 export { findAllBracketProblems, findBracketProblems } from './bracket-health.ts';
 export type { BracketNodeSets, BracketProblem, HealthMatch, HealthNode } from './bracket-health.ts';
-export { boutSides, championshipSides, isBracketBout, leadsTo, settledTeamBracket, strayBouts, winningSide } from './stray-bouts.ts';
+export { boutSides, championshipSides, isBracketBout, leadsTo, seedsOf, settledTeamBracket, strayBouts, winningSide } from './stray-bouts.ts';
 export type { BracketBout, BracketCopy } from './stray-bouts.ts';
 export { forgetReopenedHistory, forgetTiebreakHistory, planReopen, REOPEN_REMOVE, REOPEN_SET } from './bracket-reopen.ts';
 export type { ReopenPlan, ReopenStep } from './bracket-reopen.ts';
