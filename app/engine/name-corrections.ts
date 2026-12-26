@@ -43,7 +43,7 @@ function renamed(v: unknown, from: PersonName, to: PersonName, ids?: Map<string,
   if (v.winner === from.name) out.winner = to.name;
   if (!Object.keys(v).some(k => out[k] !== v[k])) return v;
   if (ids && 'white' in v && 'red' in v) {
-    for (const of of [matchSyncIdentity, matchCourtKey]) { const was = of(v), now = of(out); if (was && was !== now) ids.set(was, now); }
+    for (const idOf of [matchSyncIdentity, matchCourtKey]) { const was = idOf(v), now = idOf(out); if (was && was !== now) ids.set(was, now); }
   }
   return out;
 }
@@ -140,8 +140,8 @@ export function correctedState(st: NamedState, c: NameCorrection, record = true)
   }
   // The director's decisions name the player as `<name><NUL><dojo>`, or by the name alone (a stand-in's `winner`).
   if (grand.length) {
-    // Both also inside JSON text (grandChampionSignature(), placeSignature()).
-    const forms = ({ name, dojo }: PersonName) => { const key = `${name}\u0000${dojo}`; return [key, JSON.stringify(key).slice(1, -1), JSON.stringify([name, dojo])]; };
+    // Also inside JSON text: `"name","dojo"` in grandChampionSignature() and placeSignature().
+    const forms = ({ name, dojo }: PersonName) => { const key = `${name}\u0000${dojo}`; return [key, JSON.stringify(key).slice(1, -1), JSON.stringify([name, dojo]).slice(1, -1)]; };
     const now = forms(to), signed = (v: unknown): unknown => typeof v === 'string' ? forms(from).reduce((t, was, i) => t.split(was).join(now[i]), v)
       : Array.isArray(v) ? v.map(signed) : isDict(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, signed(x)])) : v;
     out.grandChampions = (st.grandChampions as Dict[]).map(g => (grand.includes(g) ? signed(renamed(g, from, to)) : g));

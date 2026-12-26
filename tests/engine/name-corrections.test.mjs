@@ -3,14 +3,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { correctedState, correctionError, earlierIdentities, rebaseNameCorrections } from '../../app/engine/name-corrections.ts';
+import { grandChampionSignature } from '../../app/engine/grand-champion.ts';
 import { matchSyncIdentity } from '../../app/engine/integrity.ts';
 
 const freeze = v => { if (v && typeof v === 'object') { Object.values(v).forEach(freeze); Object.freeze(v); } return v; };
 const bout = (white, red, division = 'Op') => ({ division, pool: 'A', type: 'individual', white, red, wdojo: 'D', rdojo: 'D', wp: [], rp: [], done: false });
+// The two kinds of signature grand-champion.ts writes: grandChampionSignature() and placeSignature().
+const decided = name => ({ Op: { kind: 'keep', signature: grandChampionSignature([{ source: 'Op', name, dojo: 'D', via: 'winner' }]), winner: name }, Kids: { kind: 'replace', signature: `["Al","X"]>["${name}","D"]` } });
 const tournament = () => freeze({
   competitors: ['Al', 'Bo'].map(name => ({ name, dojo: 'D', division: 'Op' })).concat({ name: 'Al', dojo: 'D', division: 'Kids' }),
   allMatches: { Op: [bout('Al', 'Bo')], Kids: [bout('Al', 'Cy', 'Kids')], 'gc:1': [bout('Al', 'Di', 'gc:1')] },
-  grandChampions: [{ id: 'gc:1', name: 'Champions', sources: ['Op'], decisions: [{ signature: JSON.stringify([JSON.stringify(['Al', 'D'])]), winner: 'Al' }], keep: ['Al\u0000D'] }],
+  grandChampions: [{ id: 'gc:1', name: 'Champions', sources: ['Op'], decisions: decided('Al'), keep: ['Al\u0000D'] }],
 });
 const fix = (id, from, to, division = 'Op') => ({ id, division, from: { name: from, dojo: 'D' }, to: { name: to, dojo: 'D' } });
 const made = (st, c) => ({ ...st, ...correctedState(st, c) });
@@ -22,7 +25,7 @@ test('a correction reaches the division and the grand champion it feeds, no othe
   assert.equal(st.allMatches['gc:1'][0].white, 'Alan');
   assert.equal(st.allMatches.Kids[0].white, 'Al');
   assert.deepEqual(st.competitors.map(c => c.name), ['Alan', 'Bo', 'Al']);
-  assert.deepEqual(st.grandChampions[0].decisions, [{ signature: JSON.stringify([JSON.stringify(['Alan', 'D'])]), winner: 'Alan' }]);
+  assert.deepEqual(st.grandChampions[0].decisions, decided('Alan'));
   assert.deepEqual(st.grandChampions[0].keep, ['Alan\u0000D']);
   assert.deepEqual(st.nameCorrections, [fix('1', 'Al', 'Alan')]);
 });
