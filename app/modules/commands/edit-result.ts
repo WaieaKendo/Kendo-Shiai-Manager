@@ -78,7 +78,7 @@ export function previewResultEdit(div:string,id:string,score:EditedScore,seen?:s
   if(!p.edited.elimNodeId&&!p.edited.champNodeId&&!p.edited.tiebreak)changes.unshift(p.edited.teamPair?'The team result is counted again.':`The standings of Pool ${p.edited.pool} are counted again.`);
   if(gone)changes.push(`${gone===1?'A match that is':`${gone} matches that are`} not needed any more ${gone===1?'goes':'go'}.`);
   if(made)changes.push(`${made===1?'A new match is':`${made} new matches are`} needed.`);
-  if(((selectGrandChampions(getState())||[]) as any[]).some(g=>(g.sources||[]).includes(div)))changes.push('If the winner of this division changes, so does the grand champion match.');
+  if(((selectGrandChampions(getState())||[]) as any[]).some(g=>(g.sources||[]).includes(div)))changes.push('If the winner of this division changes, the grand champion match follows. Once that player has a score there, Setup asks what to do.');
   return {ok:true,text:was===now?`${name(now)}, as before.`:`${name(now)}. Before: ${name(was).replace(/^D/,'d')}.`,changes};
 }
 
@@ -100,6 +100,34 @@ function putCourtsBack(div:string,before:ReturnType<typeof openMatches>){
   ksmShowMatch(index);
   if(!before.shown||before.shown.done||matchSyncIdentity(now)!==matchSyncIdentity(before.shown))loadScoreFromMatch(now);
 }
+/** The later rounds again from the matches: the nodes remember each winner, and without them the sync finds every one. */
+function syncRounds(div:string){
+  const cleared=(nodes:any[])=>ksmNodesWithWinners(nodes,nodes.map((_n,index)=>({index,winner:null})));
+  const elim=(selectSingleElimNodes(getState())?.[div]||[]) as any[],team=(selectTeamBracketNodes(getState())?.[div]||[]) as any[];
+  if(elim.length){
+    ksmAdvanceBracket(div,'singleElimNodes',elim,cleared(elim));
+    syncIndividualSingleElim(div,matchesOf(div) as any,(selectSingleElimComps(getState())?.[div]||eligibleIndividuals(div).filter((c:any)=>c.name)) as any);
+  }
+  if(team.length){ksmAdvanceBracket(div,'teamBracketNodes',team,cleared(team));syncTeamBracket(div,matchesOf(div) as any,teamBracketPlaces(div) as any)}
+  syncChampionshipTemplate(div);
+}
+/**
+ * After an Undo or Redo in `div`: the entry holds what followed when it was made, before a result was corrected (a team match's
+ * winner, a pool that needed no tiebreak then), so a division with a corrected result is settled again.
+ */
+export function ksmSettleAfterHistory(div:string){
+  const corrected=matchesOf(div).filter(m=>m?.done&&KSMEngine.editedAtOf(m)).map(matchSyncIdentity);
+  if(!corrected.length)return;
+  const open=openMatches(div);
+  for(const id of corrected){
+    const now=ksmEditCopy(state,div),m=now.matches.find(x=>matchSyncIdentity(x)===id),settled=m&&KSMEngine.settleEditedResult(div,now,now,m,ksmEditRules(div));
+    if(!settled||settled.ok===false)continue;
+    const made=settled.matches.filter(x=>!now.matches.includes(x)),placed=ksmOnMovedCourts(div,made as any[]);
+    if(made.length||settled.matches.length!==now.matches.length)ksmSetDivisionMatches(div,settled.matches.map(x=>made.includes(x)?placed[made.indexOf(x)]:x) as any);
+  }
+  syncRounds(div);
+  putCourtsBack(div,open);
+}
 /** Saves a corrected score. `seen`: the result the editor showed; another one now refuses, so nobody's correction is written over unseen. */
 export function saveResultEdit(div:string,id:string,score:EditedScore,seen?:string):CommandResult{
   if(!canReopenRole())return refuse('not-allowed');
@@ -108,18 +136,10 @@ export function saveResultEdit(div:string,id:string,score:EditedScore,seen?:stri
   const old=p.before.matches,gone=old.filter(x=>x!==p.m&&!p.matches.includes(x)),made=p.matches.filter(x=>x!==p.edited&&!old.includes(x));
   holdNotifications(()=>{
     const open=openMatches(div),ids=[p.m,...gone].map(matchSyncIdentity),placed=ksmOnMovedCourts(div,made);
-    ksmForgetBoutHistory(div,ids,[p.m,...gone].map(x=>old.indexOf(x)),true);
+    ksmForgetBoutHistory(div,ids,[p.m,...gone].map(x=>old.indexOf(x)),true,[ids[0]!]);
     ksmSetDivisionMatches(div,p.matches.map(x=>made.includes(x)?placed[made.indexOf(x)]:x));
     normalizeIndividualPoolTiebreakOrderInState(state,div,'result edited');
-    // The nodes remember each winner; without them the sync finds every one again from the matches.
-    const cleared=(nodes:any[])=>ksmNodesWithWinners(nodes,nodes.map((_n,index)=>({index,winner:null})));
-    const elim=(selectSingleElimNodes(getState())?.[div]||[]) as any[],team=(selectTeamBracketNodes(getState())?.[div]||[]) as any[];
-    if(elim.length){
-      ksmAdvanceBracket(div,'singleElimNodes',elim,cleared(elim));
-      syncIndividualSingleElim(div,matchesOf(div) as any,(selectSingleElimComps(getState())?.[div]||eligibleIndividuals(div).filter((c:any)=>c.name)) as any);
-    }
-    if(team.length){ksmAdvanceBracket(div,'teamBracketNodes',team,cleared(team));syncTeamBracket(div,matchesOf(div) as any,teamBracketPlaces(div) as any)}
-    syncChampionshipTemplate(div);
+    syncRounds(div);
     putCourtsBack(div,open);
     renderAll();
   });

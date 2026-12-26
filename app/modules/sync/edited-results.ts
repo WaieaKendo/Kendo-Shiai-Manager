@@ -37,7 +37,7 @@ function corrected(serverState,baseState,edits:Bout[]):Bout[]{
 export function ksmSettleEdits(rebasedState,serverState,baseState,edits:Bout[],refused:(b:{div:string;id:string})=>boolean,mine:(b:{div:string;id:string})=>Bout|undefined):any|null{
   for(const edit of corrected(serverState,baseState,edits)){
     const {div}=edit,m=inCopy(rebasedState,edit),there=inCopy(serverState,edit),was=inCopy(baseState,edit);
-    if(!m||!there||!m.done)continue;
+    if(!m?.done)continue;
     const other=samePoints(m,there)?was||there:there;// its result without the correction
     const now=ksmEditCopy(rebasedState,div),before={...now,matches:now.matches.map(x=>x===m?{...x,...other}:x)};
     const rules=ksmEditRules(div),settle=(started:EditRules['started'])=>KSMEngine.settleEditedResult(div,before,now,m,{...rules,started});

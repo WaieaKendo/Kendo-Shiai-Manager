@@ -58,7 +58,7 @@ export function ksmSetCourtHistories(type:'historyNormalized'|'historyForgotten'
   if(writes.length)dispatch(courtHistoryActions[type]({writes},meta(null)));
 }
 /** Both courts' Undo and Redo lists lose the parts that touch these bouts of `div` (forgetReopenedHistory(), engine): a reopened match, or a grand champion place with another player. */
-export function ksmForgetBoutHistory(div:string,ids:string[],indexes:number[],keepSides=false){forgetInHistory(stack=>forgetReopenedHistory(stack,div,ids,indexes,keepSides))}
+export function ksmForgetBoutHistory(div:string,ids:string[],indexes:number[],keepSides=false,corrected:string[]=[]){forgetInHistory(stack=>forgetReopenedHistory(stack,div,ids,indexes,keepSides,corrected))}
 /** The same for the pool tiebreaks of `div`: another player came into the pool (forgetTiebreakHistory(), engine, #210). */
 export function ksmForgetTiebreakHistory(div:string){forgetInHistory((stack,key)=>forgetTiebreakHistory(stack,div,key==='courtRedoHistory'))}
 function forgetInHistory(forget:(stack:any[],key:HistoryKey)=>any[]){

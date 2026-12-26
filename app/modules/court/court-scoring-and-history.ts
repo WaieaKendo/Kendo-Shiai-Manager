@@ -25,6 +25,7 @@ import {cloudSession,updateSaveStatus} from '../sync/cloud-session-and-autosave.
 import {KSM_LOCAL_VIEW_STATE_KEYS,cloneJson,courtMatchOpsWrites,historyEntryIdentity,ksmBracketPlayers,ksmBracketRedoRefusal,ksmLineupPairings,ksmLineupRedoRefusal,ksmLineupUndoRefusal,ksmNoteLineupsRefused,matchHasSyncIdentity,matchSyncIdentity} from '../sync/sync-state-and-rebase.ts';
 import {KSM_TAB_ID} from '../sync/two-tabs.ts';
 import {claimHeldByOther,claimNeedsWrite,claimsApply,isScoringLabel,newClaim} from './match-claim.ts';
+import {ksmSettleAfterHistory} from '../commands/edit-result.ts';
 import {lineupAvailable,lineupFusenOffer} from './team-lineup.ts';
 import {ksmDrawPlaces} from '../engine/structure-store.ts';
 import * as KSMEngine from '../../engine/index.ts';
@@ -513,6 +514,11 @@ function moveCourtHistory(kind?,court?,action?){
   ksmMoveCourtHistory(kind,court,courtUndoLogEntry(court,kind==='undo'?'UNDO':'REDO',courtHistoryAppliedEntry(action),matchesBefore,matchesAfter),values||{});
   if(values)rebuildCourtViewAfterHistory();
 }
+/** The divisions an Undo or Redo touched are settled again where a result was corrected (#13). */
+function settleCorrected(action){
+  const divs=new Set<string>([...Object.keys(action.matchOps||{}),...(action.patches||[]).filter(p=>p?.path?.[0]==='allMatches').map(p=>p.path[1])]);
+  divs.forEach(div=>ksmSettleAfterHistory(div));
+}
 export function undo(){return holdNotifications(()=>{
   syncOwnCourtPointer();
   ensureCourtHistory();const court=currentHistoryCourt(),stack=selectCourtActionHistory(getState())[court]||[],action=stack[stack.length-1];
@@ -525,7 +531,7 @@ export function undo(){return holdNotifications(()=>{
   // #337: nor does it take a player out of a later match that has started, on the other court or by another device.
   const later=ksmUndoStartedRefusal(action,selectTournament(getState()));
   if(later){updateSaveStatus(later);showKsmToast(later,5000,true);updateUndoButton();return false}
-  moveCourtHistory('undo',court,action);
+  moveCourtHistory('undo',court,action);settleCorrected(action);
   updateUndoButton();updateSaveStatus('Undid '+action.label+courtHistorySkippedNote('Undo'));criticalAutoSave('Undo: '+action.label);return true;
 })}
 export function redo(){return holdNotifications(()=>{
@@ -539,7 +545,7 @@ export function redo(){return holdNotifications(()=>{
   // #118: the score was made for other players than the bracket has there now. The entry stays, as a refused Lineup's does.
   const redrawn=ksmBracketRedoRefusal(action,{allMatches:selectAllMatches(getState())});
   if(redrawn){updateSaveStatus(redrawn);showKsmToast(redrawn,5000,true);updateUndoButton();return false}
-  moveCourtHistory('redo',court,action);
+  moveCourtHistory('redo',court,action);settleCorrected(action);
   updateUndoButton();updateSaveStatus('Redid '+action.label+courtHistorySkippedNote('Redo'));criticalAutoSave('Redo: '+action.label);return true;
 })}
 // The score pad is store data (selectScore(getState()), device/scoreChanged, #15 PR 7): each change builds a new pad.

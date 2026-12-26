@@ -83,13 +83,15 @@ function ksmAgedScores(localState,serverState,baseState):PendingScore[]{
   const landed=ksmSaveLanded(localState,serverState,baseState);
   // A draw made again here empties matches too: that is an edit of Setup, with its own question.
   const redrawn=(localState?.managementRevision||0)!==(baseState.managementRevision||0);
+  const correctedHere=(div:string)=>localState.allMatches[div].some(m=>KSMEngine.editedAtOf(m)&&KSMEngine.editedAtOf(m)!==KSMEngine.editedAtOf(ksmMatchIn(baseState,{div,id:matchSyncIdentity(m)})));
   return Object.keys(localState?.allMatches||{}).filter(div=>[baseState,serverState].every(st=>Array.isArray(st?.allMatches?.[div]))&&ksmDrawOf(baseState,div)===ksmDrawOf(serverState,div)).flatMap(div=>localState.allMatches[div].flatMap((here,index)=>{
     const id=matchSyncIdentity(here),b={div,id,here,live:true},was=id&&ksmMatchIn(baseState,b),there=id&&ksmMatchIn(serverState,b);
     // A match missing in that copy was made here (the next round of teams, a tiebreak), or the division was drawn again.
     // Emptied here: a Reopen ("Edit result") cleared it, which is on no Undo list (#319). It comes along if nobody touched the match since.
     if(id&&was&&!here.teamNodeId&&KSMEngine.isBracketBout(here)&&!KSMEngine.matchStarted(here)&&KSMEngine.matchStarted(was)&&there&&!landed&&!redrawn&&ksmResultOf(was)===ksmResultOf(there)&&!claimHeldByOther(there)
       &&!ksmRedrawnBracketOf({patches:[{path:['allMatches',div,index,'done'],matchIdentity:id}]},localState,serverState))return [{...b,bring:true,emptied:true}];
-    if(!id||!KSMEngine.matchStarted(here)||(was?ksmResultOf(was)===ksmResultOf(here):!here.teamNodeId&&!here.tiebreak))return [];
+    // (In a division with a result corrected here, also the next kachinuki bout: what made it is not on the Undo list any more, #13.)
+    if(!id||!KSMEngine.matchStarted(here)||(was?ksmResultOf(was)===ksmResultOf(here):!here.teamNodeId&&!here.tiebreak&&(redrawn||!correctedHere(div))))return [];
     if(ksmRedrawnBracketOf({patches:[{path:['allMatches',div,index,'done'],matchIdentity:id}]},localState,serverState))return [];
     if(!there||ksmUntouched(was,there,here))return landed?[]:[{...b,bring:true}];
     return KSMEngine.matchStarted(there)||claimHeldByOther(there)?[{...b,gone:true}]:[];
@@ -137,7 +139,7 @@ export function ksmReplayLacks(rebasedState,pending:PendingScore[],refused:Refus
 export function ksmForgetEmptiedScores(state,pending:PendingScore[],refused:RefusedScores,edited:(b:PendingScore)=>boolean){
   pending.filter(b=>(b.emptied||edited(b))&&b.lacks&&!refused.has(ksmScoreKey(b))).forEach(b=>{
     const index=(state.allMatches?.[b.div]||[]).findIndex(m=>matchHasSyncIdentity(m,b.id));
-    KSM_HISTORY_LISTS.forEach(k=>KSMEngine.COURTS.forEach(c=>{if(state[k]?.[c])state[k][c]=KSMEngine.forgetReopenedHistory(state[k][c],b.div,[b.id],[index],true)}));
+    KSM_HISTORY_LISTS.forEach(k=>KSMEngine.COURTS.forEach(c=>{if(state[k]?.[c])state[k][c]=KSMEngine.forgetReopenedHistory(state[k][c],b.div,[b.id],[index],true,edited(b)?[b.id]:[])}));
   });
 }
 /**
@@ -167,8 +169,13 @@ export function ksmBringAgedScores(rebasedState,localState,baseState,pending:Pen
       ksmUpdateMatches(div,[{index:list.indexOf(m),set:result,remove:[...MATCH_RESULT_FIELDS].filter(k=>here[k]===undefined&&m[k]!==undefined)}] as MatchUpdate[],rebasedState);return;
     }
     if(was||KSMEngine.isGrandChampionId(div))return;
-    const mine=localState.allMatches[div],before=mine.slice(0,mine.indexOf(here)).map(matchSyncIdentity),{scoredBy,...bout}=cloneJson(here);
-    ksmInsertMatches(div,list.findLastIndex(x=>before.includes(matchSyncIdentity(x)))+1,[bout],rebasedState);
+    // With the other bouts of its team match: they are made together, and a team match with some of them only would end too early.
+    const mine=localState.allMatches[div],team=here.type==='teamPosition'?mine.filter(x=>x.type===here.type&&x.teamPair===here.teamPair&&x.teamNodeId===here.teamNodeId):[here];
+    team.filter(x=>x===here||!ksmMatchIn(rebasedState,{div,id:matchSyncIdentity(x)})).forEach(x=>{
+      const before=mine.slice(0,mine.indexOf(x)).map(matchSyncIdentity),{scoredBy,...bout}=cloneJson(x);
+      if(x!==here)Object.assign(bout,{done:false,wp:[],rp:[],wt:0,rt:0}),delete bout.completedResult,delete bout.winner;
+      ksmInsertMatches(div,rebasedState.allMatches[div].findLastIndex(y=>before.includes(matchSyncIdentity(y)))+1,[bout],rebasedState);
+    });
   });
 }
 /** Whether the last action that scored match `b` on the server copy (with `finish`: that finished it) is this device's: a save that landed though its reply was lost. */
