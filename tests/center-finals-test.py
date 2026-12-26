@@ -184,12 +184,15 @@ def conflict_case(browser, base):
     print('PASS a Final started offline meanwhile stays on its court with its points')
 
 
-def drawn_offline_case(browser, base, draws_offline):
-    """One device draws while the other switches the setting on (#334): every Final is on the third court, whoever saves first."""
+def drawn_offline_case(browser, base, draws_offline, off=False):
+    """One device draws while the other switches the setting on (#334): every Final is on the third court, whoever saves first.
+    `off`: the other device switches it off instead: every Final is on its own court."""
     problems = []
-    desk = KsmApp.open_device(browser, base, 'Desk', problems, tournament_name=f"Finals drawn {'offline' if draws_offline else 'online'}")
+    desk = KsmApp.open_device(browser, base, 'Desk', problems, tournament_name=f"Finals drawn {'offline' if draws_offline else 'online'}{' off' if off else ''}")
     tid = desk.create_tournament(); desk.wait_idle()
     desk.page.evaluate('entries=>KSMTest.configure(entries)', [OPEN, WOMEN])
+    if off:
+        switch(desk); finals(desk)
     desk.save_now(); desk.wait_idle()
     a = KsmApp.open_device(browser, base, 'Tablet', problems, f'?tournament={tid}')
     a.staff_login(); a.wait_idle()
@@ -197,15 +200,18 @@ def drawn_offline_case(browser, base, draws_offline):
     drawer, chooser = (offline, online) if draws_offline else (online, offline)
     offline.page.context.set_offline(True)
     drawer.page.evaluate(GENERATE)
-    switch(chooser); finals(chooser)
+    if off:
+        finals(chooser, on=False)
+    else:
+        switch(chooser); finals(chooser)
     online.save_now(); online.wait_idle()
     offline.page.context.set_offline(False); offline.save_now()
     state = settle(base, tid, desk, a)
-    want = {'Open': {'Semifinal': {'A'}, 'Final': {'C'}}, 'Women': {'Semifinal': {'B'}, 'Final': {'C'}}}
+    want = {'Open': {'Semifinal': {'A'}, 'Final': {'A' if off else 'C'}}, 'Women': {'Semifinal': {'B'}, 'Final': {'B' if off else 'C'}}}
     assert courts(state) == want, (draws_offline, courts(state))
-    assert {d: m.get('elim:F') for d, m in state['matchCourts'].items()} == {'Open': 'C', 'Women': 'C'}, state['matchCourts']
+    assert off or {d: m.get('elim:F') for d, m in state['matchCourts'].items()} == {'Open': 'C', 'Women': 'C'}, state['matchCourts']
     desk.close(); a.close(); assert not problems, problems
-    print(f"PASS drawn {'offline' if draws_offline else 'online'} while the other device chose the third court: the Finals go there")
+    print(f"PASS drawn {'offline' if draws_offline else 'online'} while the other device switched the third court's Finals {'off: they are on their own courts' if off else 'on: they go there'}")
 
 
 if __name__ == '__main__':
@@ -218,4 +224,5 @@ if __name__ == '__main__':
         conflict_case(browser, base)
         for draws_offline in (True, False):
             drawn_offline_case(browser, base, draws_offline)
+            drawn_offline_case(browser, base, draws_offline, off=True)
         browser.close()

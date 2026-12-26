@@ -88,6 +88,15 @@ run('1 move here, scores there', () => {
   check(!noticed(), `1: no notice (${json(toasts)})`);
 });
 
+run('1b moved there, being played here: it stays, also in the next save conflict', () => {
+  const server = move(tournament(), 'Open', 'SF2', 'B'), here = changed(tournament(), s => { s.allMatches.Open[1].wp = ['M']; s.allMatches.Open[1].scoredBy = { clientId: 'desk', tabId: 'd', name: 'Desk', at: Date.now() }; });
+  const first = rebase(here, server);
+  check(court(first, 'Open', 'SF2') === 'A' && json(first.allMatches.Open[1].wp) === '["M"]', `1b: it stays on A (${court(first, 'Open', 'SF2')})`);
+  const again = rebase({ ...server, state: first }, changed(server, s => { s.allMatches.Kids[0].rp = ['K']; }), server);
+  check(court(again, 'Open', 'SF2') === 'A' && entry(again, 'Open', 'SF2') !== 'B', `1b: and in the next one (${court(again, 'Open', 'SF2')}, ${json(again.matchCourts)})`);
+  check(json(again.allMatches.Open[1].wp) === '["M"]' && json(again.allMatches.Kids[0].rp) === '["K"]', '1b: with both points');
+});
+
 run('2 two different moves', () => {
   const r = rebase(move(tournament(), 'Open', 'SF2', 'B'), move(move(tournament(), 'Open', 'SF3', 'B'), 'Kids', 'SF2', 'A'));
   for (const [div, id, c] of [['Open', 'SF2', 'B'], ['Open', 'SF3', 'B'], ['Kids', 'SF2', 'A']])

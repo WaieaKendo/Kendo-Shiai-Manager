@@ -2798,7 +2798,7 @@
   ],
   "values": {
    "allMatches": "sha256:a5d6ae9b9c698b26eaf059d46aecb4ade76f2af57dc805b5aca52891f81ce61b",
-   "awards": "[{\"award\":\"Best Kote\",\"name\":\"A\",\"dojo\":\"\"},{\"award\":\"Kantosho\",\"name\":\"Server B\",\"dojo\":\"\"},{\"award\":\"Server new\",\"name\":\"S\",\"dojo\":\"\"}]",
+   "awards": "[{\"award\":\"Best Kote\",\"name\":\"Local A\",\"dojo\":\"\"},{\"award\":\"Kantosho\",\"name\":\"Server B\",\"dojo\":\"\"},{\"award\":\"Server new\",\"name\":\"S\",\"dojo\":\"\"},{\"award\":\"Fighting Spirit\",\"name\":\"\",\"dojo\":\"\"}]",
    "brackets": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
    "byeWinners": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
    "championshipNodes": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",

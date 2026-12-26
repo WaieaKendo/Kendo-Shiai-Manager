@@ -29,7 +29,8 @@ from ksm_browser import launch_chromium, load_app
 
 DUMP = '--dump' in sys.argv
 # The steps with a grand champion were recorded again with #210: its bracket is drawn before its sources finish, each place
-# keeps `winnerOf`, and a reopened source empties its place (it cleared the draw).
+# keeps `winnerOf`, and a reopened source empties its place (it cleared the draw). `conflict: awards on both` was recorded
+# again with #331: both devices' awards are kept.
 EXPECTED_FILE = Path(__file__).parent / 'store/fixtures/awards-snapshots-before.json'
 checks = 0
 
