@@ -16,11 +16,11 @@ the division twice. As for a bracket (bracket-redrawn-score-test.py), such a sco
 from collections import Counter
 
 from playwright.sync_api import sync_playwright
-from ksm_app import KsmApp
+from ksm_app import KsmApp, sel
 from ksm_browser import launch_chromium
 
 DIV = 'Op'
-MERGE = """([local,server,base])=>{window.confirm=()=>true;return KSMTest.app.rebaseLocalPayloadOnRecord(local,{payload:server,revision:1},0,base).state}"""
+MERGE = """([local,server,base,ok])=>{window.confirm=()=>ok;return KSMTest.app.rebaseLocalPayloadOnRecord(local,{payload:server,revision:1},0,base).state}"""
 APPLY = "p=>KSMTest.app.applyTournamentPayload(p,false,{source:'test'})"
 LOST = 'was not saved: the draw was changed on another device'
 
@@ -60,12 +60,14 @@ def main():
         def server_copy(app, base, change):
             change(app)
             saved = app.payload()
+            if app.page.locator(sel('regenerate-modal')).is_visible():
+                app.click('regenerate-modal-close')
             app.page.evaluate(APPLY, base)
             return saved
 
-        def merge(app, server, base):
+        def merge(app, server, base, ok=True):
             app.page.evaluate("()=>document.querySelectorAll('[id*=oast]').forEach(x=>{x.textContent=''})")
-            return app.page.evaluate(MERGE, [app.payload(), server, base]), app.toast()
+            return app.page.evaluate(MERGE, [app.payload(), server, base, ok]), app.toast()
 
         def play(app, kind):
             app.page.evaluate("""kind=>{KSMTest.prepareCourt('A');if(kind==='done')KSMTest.play([['W','M']]);else if(kind==='half')KSMTest.app.point('W','M')}""", kind)
@@ -129,6 +131,39 @@ def main():
             assert not any(m['done'] or m['wp'] or m['rp'] for m in got), f'{fmt}: a score is on other teams: {got}'
             assert LOST in toast and not state['courtActionHistory']['A'], (fmt, toast)
             app.page.close()
+
+            # A Lineup neither
+            app, base = device({**team, 'format': fmt, 'teams': 4})
+            app.division = 'Team Tournament'
+            other = server_copy(app, base, first_team_out)
+            before = {m['white'] for m in other['state']['allMatches'][app.division]} | {m['red'] for m in other['state']['allMatches'][app.division]}
+            app.open_court('A')
+            app.click('court-lineup')
+            app.page.wait_for_selector(sel('lineup-dialog'), state='visible')
+            app.page.fill(sel('lineup-input-W-senpo'), 'TA2'); app.page.fill(sel('lineup-input-W-chuken'), 'TA1')
+            app.click('lineup-save')
+            app.page.wait_for_selector(sel('lineup-dialog'), state='hidden')
+            assert any(e['label'].startswith('Lineup') for e in app.payload()['state']['courtActionHistory']['A']), 'no Lineup made, so this test shows nothing'
+            state, toast = merge(app, other, base)
+            got = state['allMatches'][app.division]
+            assert {m['white'] for m in got} | {m['red'] for m in got} == before, f'{fmt}: a lineup is on other teams: {got}'
+            assert 'lineup change in Team Tournament ' + LOST in toast, (fmt, toast)
+            app.page.close()
+
+        # 4a. Scored, then drawn again here, and the other device's draw stays: the score still fits there
+        app, base = device(rr)
+        app.division = DIV
+        other = server_copy(app, base, lambda a: a.page.evaluate("""()=>{const A=KSMTest.app,p=A.tournamentPayload(),m=p.state.allMatches.Op.at(-1);
+          Object.assign(m,{done:true,wp:['M'],completedResult:{winner:m.white,wp:['M'],rp:[],wt:0,rt:0}});A.applyTournamentPayload(p,false,{source:'test'})}"""))
+        play(app, 'done')
+        first = next(m for m in app.payload()['state']['allMatches'][DIV] if m['done'])
+        app.page.evaluate("""()=>{const p=KSMTest.app.tournamentPayload(),c=p.state.competitors;c.unshift({...c.find(x=>x.division==='Op'),id:undefined,name:'A new one',dojo:'New Dojo'});
+          KSMTest.app.applyTournamentPayload(p,false,{source:'test'});KSMTest.app.generatePools({validated:true})}""")
+        assert len(app.payload()['state']['allMatches'][DIV]) == 10, 'not drawn again here, so this test shows nothing'
+        state, toast = merge(app, other, base, ok=False)
+        got = next(m for m in state['allMatches'][DIV] if (m['white'], m['red']) == (first['white'], first['red']))
+        assert len(state['allMatches'][DIV]) == 6 and got['done'], f'a score that fits is dropped: {got}, {toast!r}'
+        app.page.close()
 
         # 5. The last bout makes other bouts
         for division, scores in (({**rr, 'entrants': people('P', [1, 2, 3])}, [[], [], []]), ({**team, 'format': 'Kachinuki', 'teams': 4}, [[['W', 'M']]])):
