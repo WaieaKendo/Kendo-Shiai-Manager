@@ -286,6 +286,7 @@ window.KSMTest = {
     loadTeamSamples: (...a) => loadTeamSamples(...a),
     clearCompetitors: (...a) => clearCompetitors(...a),
     clearTeams: (...a) => clearTeams(...a),
+    ksmMatchTimerInput: (...a) => ksmMatchTimerInput(...a),
     clearExhibitions: (...a) => clearExhibitions(...a),
     get registrationInputs() { return {players: window.ksmRegistrationPlayersInput, teams: window.ksmRegistrationTeamsInput, exhibitions: window.ksmRegistrationExhibitionsInput}; },
     get cloudSession() { return cloudSession; },

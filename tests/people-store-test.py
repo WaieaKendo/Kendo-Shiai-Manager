@@ -19,7 +19,8 @@ Checked (one offline page, strict store: a write the conversion missed, a row ed
      people's and the divisions' are kept as a hash). #216 PR 4b changed one thing on purpose: a team member edited after the draw
      now also renames that member in the team's unstarted bouts, so `allMatches` / `matches` (and the court history that
      follows from the first team round) differ from the "edits after the draw" step on. #287 changed another: competitors added
-     on both devices are all kept, so `competitors` has Local D from the "both add players" step on; nothing else was re-recorded. The order of the top-level keys may differ after a load
+     on both devices are all kept, so `competitors` has Local D from the "both add players" step on; nothing else was re-recorded. #15's name corrections a third: the dojo edited after the draw also reaches the matches, with its record in
+     `nameCorrections`. The order of the top-level keys may differ after a load
      (docs/STORE.md section 3 item 5 (3)); the order inside each value, rows included, may not.
   2. The team court: `divisionCourts['Team Tournament']` equals the Setup field after every step.
   3. A row is named by its index, resolved from the row the island showed right before the dispatch: an edit through a
@@ -46,6 +47,7 @@ checks = 0
 SNAPSHOT = r"""() => {
   const p = KSMTest.app.tournamentPayload(), st = p.state;
   if (Array.isArray(st.divisionRenames)) st.divisionRenames = st.divisionRenames.map((r, i) => ({...r, id: `rename ${i}`}));
+  if (Array.isArray(st.nameCorrections)) st.nameCorrections = st.nameCorrections.map((r, i) => ({...r, id: `correction ${i}`}));
   // New team / team division ids are random (crypto): numbered in the order they first appear, keys in sorted order.
   // Played bouts carry the time (recordedAt, the court history) and the court history this tab's random id: marks.
   const ids = new Map(), number = text => text.replace(/team:[0-9a-f]{32}/g, id => { if (!ids.has(id)) ids.set(id, `team #${ids.size}`); return ids.get(id); })
