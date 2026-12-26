@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { stripTypeScriptTypes } from 'node:module';
 import {
   TOURNAMENT_HOME, DEFAULT_TOURNAMENT_SCREEN, RESERVED_SLUGS, isValidSlug, suggestSlug, routePath, routeUrl, parseRoutePath, parseLegacyLink, resolveUrl, legacyQuery, servesAppShell, servesOverlay,
 } from '../../app/engine/routes.ts';
@@ -163,7 +164,7 @@ const rule = (file, from, to) => {
   const code = source.slice(source.indexOf(from), source.indexOf(to));
   assert.ok(code.includes('function isOverlayPath'), `${file}: the overlay path rule`);
   const ctx = vm.createContext({});
-  vm.runInContext(`${code}\nthis.isOverlayPath = isOverlayPath; this.servesAppShell = typeof servesAppShell === 'function' ? servesAppShell : null;`, ctx);
+  vm.runInContext(`${stripTypeScriptTypes(code)}\nthis.isOverlayPath = isOverlayPath; this.servesAppShell = typeof servesAppShell === 'function' ? servesAppShell : null;`, ctx);
   return ctx;
 };
 
