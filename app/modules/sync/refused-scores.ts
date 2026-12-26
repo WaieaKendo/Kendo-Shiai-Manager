@@ -232,6 +232,24 @@ export function ksmUpsets(rebasedState,serverState,localState,baseState,pending:
   return [];
 }
 /**
+ * Why Undo of `action` is refused, '' when it is not (#337): it takes back a result whose winner is in a later match that has
+ * started, on the other court or by another device, or it takes out a bout that has started (the next kachinuki bout, a
+ * playoff, a tiebreak). The first saved stands, as in a save conflict (ksmUpsets()).
+ */
+export function ksmUndoStartedRefusal(action,state):string{
+  const started=m=>KSMEngine.matchStarted(m)||claimHeldByOther(m);
+  let later;
+  Object.entries(action?.matchOps||{}).forEach(([div,op]:[string,any])=>(op?.insert||[]).forEach(({match})=>{const m=match&&ksmMatchIn(state,{div,id:matchSyncIdentity(match)});if(m&&started(m))later||={div,here:m}}));
+  for(const {div,here,field,was} of ksmScoresOf(action,state)){
+    if(later||field!=='done'||was||!here.done)continue;
+    const copy=ksmBracketCopy(state,div),m=copy.matches.find(x=>KSMEngine.isBracketBout(x)&&started(x)&&KSMEngine.leadsTo(copy,here,x));
+    if(m)later={div,here:m};
+  }
+  if(!later)return '';
+  const {white,red}=KSMEngine.boutSides(later.here);
+  return `Undo stops here: ${white||'TBD'} vs ${red||'TBD'} (${ksmDivisionName(later.div)}) has started. Take back its score first.`;
+}
+/**
  * The merged copy's brackets once the refused scores are left out: filled again in every division this device scored, as a kept
  * score can have been made next to a refused one (the match it feeds was "ready", or got its teams, only on this device; also
  * at the next conflict, when only the kept one is replayed). A kept match both players did reach, though the server copy had not written them on it yet, gets their names.

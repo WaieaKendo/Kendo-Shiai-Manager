@@ -6,8 +6,9 @@ import {applyCourtState,findNextForCourt,ksmKeepOpenMatch,syncOwnCourtPointer} f
 import {ksmMovedNotices} from './moved-notice.ts';
 import {KSM_UNDO_LOG_LIMIT,ksmMoveCourtHistory,ksmRecordCourtAction,ksmSetCourtHistories} from './court-history-store.ts';
 import {LIVE,ksmPlanMatchPaths,ksmUpdateMatch,ksmWriteMatchPath} from './match-writes.ts';
-import {getState,holdNotifications} from '../../store/index.ts';
+import {getState,holdNotifications,selectTournament} from '../../store/index.ts';
 import {selectAllMatches,selectCourtActionHistory,selectCourtRedoHistory,selectCourtState,selectCurrentCourt,selectCurrentDivision,selectCurrentIndex,selectMatchCourts,selectMatches,selectScore,selectTournamentField} from '../selectors.ts';
+import {ksmUndoStartedRefusal} from '../sync/refused-scores.ts';
 import {renderScore} from './scorekeeper-screen.ts';
 import {enforceUniqueIndividualMatches,maybeAdvanceChampionship,maybeCreateChampionship} from '../engine/engine-championship.ts';
 import {renderPools} from '../engine/engine-generation.ts';
@@ -521,6 +522,9 @@ export function undo(){return holdNotifications(()=>{
   // #299: a lineup another device has set since stays. The entry stays on the Undo list, as a refused Redo does.
   const refused=ksmLineupUndoRefusal(action,selectTournamentField(getState(),'courtUndoLog')?.[court],{allMatches:selectAllMatches(getState())});
   if(refused){ksmNoteLineupsRefused([refused]);updateUndoButton();return false}
+  // #337: nor does it take a player out of a later match that has started, on the other court or by another device.
+  const later=ksmUndoStartedRefusal(action,selectTournament(getState()));
+  if(later){updateSaveStatus(later);showKsmToast(later,5000,true);updateUndoButton();return false}
   moveCourtHistory('undo',court,action);
   updateUndoButton();updateSaveStatus('Undid '+action.label+courtHistorySkippedNote('Undo'));criticalAutoSave('Undo: '+action.label);return true;
 })}
