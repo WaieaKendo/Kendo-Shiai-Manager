@@ -1,6 +1,6 @@
 import * as KSMEngine from '../../engine/index.ts';
 import {getState} from '../../store/index.ts';
-import {selectCurrentCourt,selectCurrentIndex,selectMatches,selectScore,selectTeamBracketNodes} from '../selectors.ts';
+import {selectCurrentCourt,selectCurrentIndex,selectMatches,selectNameCorrections,selectScore,selectTeamBracketNodes} from '../selectors.ts';
 import {renderAll} from './court-context-and-pool-editing.ts';
 import {matchRequiresWinner} from './court-scoring-and-history.ts';
 import {isTeamMatch} from './court-match-order.ts';
@@ -55,6 +55,15 @@ export function ksmClockStarted(input:{tournamentId:string,court:string,matchKey
     return !!clock&&clock.matchKey===input.matchKey&&!!(clock.hasStarted??(clock.runningSince!==null||clock.elapsedBeforeMs));
   }catch(_){return false}
 }
+/** A match whose player's name was corrected (#15) has another key: its clock, running or not, goes with it. */
+function ksmKeepClock(m,court:string){
+  const was=KSMEngine.earlierIdentities(m,selectNameCorrections(getState()),m.division);if(!was.length)return;
+  const matchKey=matchSyncIdentity(m),at=(key:string)=>`ksm:match-timer:${JSON.stringify([cloudSession.tournamentId||'local',court,key])}`;
+  try{
+    const from=localStorage.getItem(at(matchKey))?undefined:was.find(key=>key!==matchKey&&localStorage.getItem(at(key)));if(!from)return;
+    localStorage.setItem(at(matchKey),JSON.stringify({...JSON.parse(localStorage.getItem(at(from))),matchKey}));localStorage.removeItem(at(from));
+  }catch(_){/* no storage: the clock starts again */}
+}
 export function ksmMatchTimerInput(){
   const m=selectMatches(getState())?.[selectCurrentIndex(getState())],court=selectCurrentCourt(getState())||'A';
   if(isReadOnlySession()||isTvSession()||!m||m.done||!matchBelongsToCourt(m,court))return null;
@@ -63,6 +72,7 @@ export function ksmMatchTimerInput(){
   const stage=node?.round||m.round||m.position;
   const field={Quarterfinal:'timeQuarterfinal',Semifinal:'timeSemifinal',Final:'timeFinal'}[stage];
   const ms=value=>{if(!value)return 0;const [minutes,seconds]=value.split(':').map(Number);return (minutes*60+seconds)*1000};
+  ksmKeepClock(m,court);
   // Unassigned local tournaments have one local autosave slot; cloud tournaments use their ID.
   return {tournamentId:cloudSession.tournamentId||'local',court,matchKey:matchSyncIdentity(m),
     sound:settings[KSMEngine.courtSettingKey(court,'TimerSound')],enabled:settings[KSMEngine.courtSettingKey(court,'TimerEnabled')]!=='Off',durationMs:ms((isTeamMatch(m)&&settings.timeTeam)||settings[field]||settings.timeRegular),enchoMs:ms(settings.timeEncho),

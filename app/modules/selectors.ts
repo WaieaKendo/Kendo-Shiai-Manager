@@ -88,3 +88,5 @@ export const selectDivisionOrder=(s:RootState)=>selectTournamentField(s,'divisio
 export const selectCourtDivisionOrder=(s:RootState)=>selectTournamentField(s,'courtDivisionOrder');
 /** `state.divisionRenames`. */
 export const selectDivisionRenames=(s:RootState)=>selectTournamentField(s,'divisionRenames');
+/** `state.nameCorrections`. */
+export const selectNameCorrections=(s:RootState)=>selectTournamentField(s,'nameCorrections');

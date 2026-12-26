@@ -248,6 +248,8 @@ interface TournamentState {
   divisionCourts: ByDivision<CourtMode>;
   /** #25: the division rename log ({id, from, to}) the save-conflict replay uses; absent until a rename (#15 PR 9 types it). */
   divisionRenames?: import('../engine/division-lists.ts').DivisionRename[];
+  /** #15: players' names and dojos corrected after the draw, for a save conflict; absent until the first. */
+  nameCorrections?: import('../engine/name-corrections.ts').NameCorrection[];
   competitors: Competitor[];
   teams: Team[];
   exhibitions: Exhibition[];
