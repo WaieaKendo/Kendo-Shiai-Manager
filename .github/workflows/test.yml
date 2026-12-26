@@ -34,6 +34,10 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
+      # The runner's own Node may be too old to run a .ts script.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
       - name: Check package.json version against ${{ github.base_ref }}
         env:
           BASE_REF: ${{ github.base_ref }}
