@@ -222,7 +222,7 @@ How it works:
 - **behaviour**: loads the real app in Chromium and drives it (through `KsmApp`/test IDs, or by calling engine globals);
 - **golden**: snapshot comparison; **e2e**: several devices against local `wrangler dev`;
 - **vm-extract**: pulls functions out of the app source (`tests/lib/ksm-source.mjs`) and runs them in a Node `vm`;
-- **source grep**: asserts that strings/regexes exist in the app source (or `src-worker.ts`, `service-worker.js`);
+- **source grep**: asserts that strings/regexes exist in the app source (or `src-worker.ts`, `service-worker.ts`);
 - **layout**: measures rendered boxes at phone/desktop sizes; **API contract**: calls the Worker; **guard**: repository consistency rule.
 
 Fate in the migration:
@@ -232,7 +232,7 @@ Fate in the migration:
 - **convert**: replace with a behaviour (or layout) test before the code it checks moves into modules or React, because a grep stops meaning anything then (the M.5 split kept the code as one text, so the greps still hold for now);
 - **retire — covered by X**: X already checks it.
 
-Greps of `src-worker.ts`, `wrangler.jsonc` and `service-worker.js` are not affected by the front-end split and are marked keep unless worker-api-test covers them.
+Greps of `src-worker.ts`, `wrangler.jsonc` and `service-worker.ts` are not affected by the front-end split and are marked keep unless worker-api-test covers them.
 
 | Test file | Protects | How | Migration fate |
 |---|---|---|---|

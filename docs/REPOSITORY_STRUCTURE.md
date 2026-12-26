@@ -123,7 +123,7 @@ app/                 Front-end source (built by Vite into dist/, which is not co
                         html-text.ts, bracket-helpers.ts: a third batch (#136 step 1c)
   types/*.d.ts        Tournament data types and globals for `npm run typecheck`
   public/             Icons, SVG assets and manifest, served at the site root unchanged
-  service-worker.js   PWA service worker (the build adds the hashed bundle names); serves the
+  service-worker.ts   PWA service worker (the build adds the hashed bundle names); serves the
                       offline app for /, /index.html and the path URLs /t/... (not the overlay)
 src-worker.ts        Cloudflare Worker backend (API + Durable Object); answers /t/<id>/overlay/...
                       with overlay.html (wrangler.jsonc run_worker_first: /api/*, /t/*)

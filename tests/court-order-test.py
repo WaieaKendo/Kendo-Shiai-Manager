@@ -128,6 +128,12 @@ def main():
         court.page.clock.run_for(20000); court.page.clock.fast_forward(90000); court.page.clock.run_for(3000)
         assert court.court_screen()['division'] == 'Kids', 'it moved right after the device woke up'
         court.wait_for(lambda: '0:5' in (text(court, 'court-continue-countdown') or ''), message='a new minute after the sleep')
+        # A page nobody can see (another tab in front, a locked screen) waits too.
+        hidden = lambda value: court.page.evaluate("v=>Object.defineProperty(document,'hidden',{configurable:true,get:()=>v})", value)
+        hidden(True); court.page.clock.run_for(90000)
+        assert court.court_screen()['division'] == 'Kids', 'it moved on a hidden page'
+        hidden(False); court.page.clock.run_for(3000)
+        court.wait_for(lambda: '0:5' in (text(court, 'court-continue-countdown') or ''), message='a new minute once the page is seen')
         # Away from the court screen it waits; back again it is a new minute.
         court.page.clock.run_for(40000)
         court.nav('overview'); court.page.clock.run_for(90000)

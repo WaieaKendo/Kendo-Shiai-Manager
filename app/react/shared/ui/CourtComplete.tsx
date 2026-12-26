@@ -68,7 +68,7 @@ function useAutoNext(division: string, next: string | null, card: Element, go: (
       if (Math.abs(now - seen) > 5000) end = 0;
       seen = now;
       const { next: to, go: move } = latest.current;
-      if (to === null || !card.getClientRects().length || !legacy('ksmAutoNextDivision')(division)) { end = 0; setLeft(null); return; }
+      if (to === null || document.hidden || !card.getClientRects().length || !legacy('ksmAutoNextDivision')(division)) { end = 0; setLeft(null); return; }
       end ||= Date.now() + AUTO_NEXT_SECONDS * 1000;
       const seconds = Math.ceil((end - Date.now()) / 1000);
       if (seconds <= 0) { end = 0; setLeft(null); move(to); } else setLeft(seconds);
