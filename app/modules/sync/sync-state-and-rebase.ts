@@ -15,7 +15,7 @@ import {writeCloudDiagnosticsState} from './cloud-diagnostics.ts';
 import {applyRemoteCloudRecord,isTvSession,ksmCloudSaveInFlight,ksmCloudSavePending,ksmCloudTimer,ksmConfirmedMutationVersion,ksmLocalMutationVersion,ksmSaveTimer,setKsmLocalMutationVersion,showKsmToast} from './cloud-realtime-save-and-load.ts';
 import {cloudSession,persistCloudSession,readOutbox,updateSaveStatus} from './cloud-session-and-autosave.ts';
 import {ksmLocalTvChange} from './local-tv.ts';
-import {ksmCorrectedDivisions,ksmEditedHere,ksmLostEditTexts,ksmSettleEdits} from './edited-results.ts';
+import {ksmCorrectedDivisions,ksmEditedHere,ksmLostEditTexts,ksmSettleEdits,ksmSettleTiebreaks} from './edited-results.ts';
 import {ksmBringAgedScores,ksmHistoryIds,ksmLostReopenTexts,ksmForgetEmptiedScores,ksmForgetRefusedScores,ksmForgetRefusedTakeOvers,ksmPendingScores,ksmRefusedByServer,ksmRefusedScoreTexts,ksmReplayLacks,ksmScoreKey,ksmScoresRefused,ksmSettleBrackets,ksmStrayScores,ksmUpsets,ksmWithTakeOvers} from './refused-scores.ts';
 import type {RefusedScores,TakenOut} from './refused-scores.ts';
 import {ksmOtherRebaseCourts,ksmOwnHistoryEntry} from './two-tabs.ts';
@@ -944,6 +944,7 @@ export function rebaseLocalPayloadOnRecord(localPayload?,serverRecord?,originalB
     if(ksmReplayLacks(rebased.state,pending,refused))continue;
     let stray=ksmStrayScores(rebased.state,serverState,localState,pending,refused);
     if(!stray.length)stray=ksmUpsets(rebased.state,serverState,localState,basePayload?.state,pending,refused,lineups.flatMap(l=>l.out));
+    if(!stray.length)stray=ksmSettleTiebreaks(rebased.state,serverState,localState,basePayload?.state,pending.filter(b=>b.live&&!refused.has(ksmScoreKey(b))),isEdit);
     // A corrected result (here or on another device) settles what follows from it, unless that has started.
     // (On the final points: a match both devices scored has them from its result only now.)
     if(!stray.length&&(ksmCorrectedDivisions(rebased.state).length||pending.some(isEdit)))repairCompletedMatchResults(rebased.state,'concurrent rebase');

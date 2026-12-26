@@ -29,6 +29,16 @@ ENTRIES = {
 # Every pool match won by the player the circle P1 > P2 > P3 > P1 names, so the last one makes the tiebreak.
 CIRCLE = "()=>{const m=KSMTest.prepareCourt('A');const n=x=>Number(x.slice(1));KSMTest.play([[n(m.red)===n(m.white)%3+1?'W':'R','M']])}"
 
+# matchCourtKey() (app/engine/match-courts.ts) of a pool match and a pool tiebreak.
+KEY = """([div,i])=>{const KEY=m=>m.tiebreak?`tiebreak:${m.pool}:${m.tiebreakSeries||1}:`+JSON.stringify([`${m.white}|${m.wdojo}`,`${m.red}|${m.rdojo}`].sort())
+  :`pool:${m.pool}:${[String(m.whitePoolSlot),String(m.redPoolSlot)].sort().join('-')}`;"""
+
+
+MERGE = """async([local,server,base])=>{const A=KSMTest.app;A.showKsmToast('-');const n=KSMTest.toasts().length,c=x=>JSON.parse(JSON.stringify(x));
+  A.cloudSession.tournamentId='T';let out;try{out=A.rebaseLocalPayloadOnRecord(c(local),{payload:c(server),revision:2},1,c(base))}finally{A.cloudSession.tournamentId=''}
+  return new Promise(r=>setTimeout(()=>r([out,KSMTest.toasts().slice(n).join(' | ')])))}"""
+AS = "([p,id])=>{const A=KSMTest.app;A.cloudSession.clientId=id;A.applyTournamentPayload(JSON.parse(JSON.stringify(p)),false,{source:'test'})}"
+
 
 def case(browser, name, problems):
     entries, div, count = ENTRIES[name]
@@ -74,14 +84,73 @@ def case(browser, name, problems):
     return c
 
 
+def split_pool(browser, problems):
+    """The pool's first match on Court A, the others and their tiebreak on Court B: Undo on Court A stops too (#340)."""
+    c = d.Case(browser, ENTRIES['pool tiebreak'][0], problems)
+    c.div = d.DIV
+    c.as_device('me')
+    page = c.page
+    first, *rest = c.state()['allMatches'][d.DIV]
+    circle = lambda court: page.evaluate(CIRCLE.replace("'A'", f"'{court}'"))
+    circle('A')
+    keys = page.evaluate(KEY + "return KSMTest.app.state.allMatches[div].filter(m=>!m.done).map(m=>KEY(m))}", [d.DIV])
+    assert page.evaluate(MOVE, [d.DIV, keys]) == {'ok': True}, keys
+    for _ in rest:
+        circle('B')
+    tie = next(m for m in c.state()['allMatches'][d.DIV] if m.get('tiebreak'))
+    tie_key = page.evaluate(KEY + "return KEY(KSMTest.app.state.allMatches[div][i])}", [d.DIV, c.state()['allMatches'][d.DIV].index(tie)])
+    page.evaluate(MOVE, [d.DIV, [tie_key]])
+    c.play('W', finish=0, court='B')
+    scored = d.rows(c.state(), d.DIV)
+    c.check(sum(1 for m in c.state()['allMatches'][d.DIV] if m.get('tiebreak') and (m['wp'] or m['rp'])) == 1, 'no tiebreak has started: nothing is checked')
+    c.check(page.evaluate("()=>{KSMTest.prepareCourt('A');return KSMTest.app.undo()}") is False, 'Undo is not refused')
+    c.check(d.rows(c.state(), d.DIV) == scored, 'the refused Undo changed a match')
+    c.check('Undo stops here' in c.app.toast(), f'not told why: {c.app.toast()!r}')
+    # The point taken back there first, then the match here: both stay undone after a save conflict, as this device knew the tiebreak.
+    base = c.app.payload()
+    c.check(page.evaluate("()=>{KSMTest.prepareCourt('B');return KSMTest.app.undo()}") is True, 'the tiebreak point is not taken back')
+    c.check(page.evaluate("()=>{KSMTest.prepareCourt('A');return KSMTest.app.undo()}") is True, 'Undo is still refused')
+    local = c.app.payload()
+    for known in (base, None):
+        merged, told = page.evaluate(MERGE, [local, base, known])
+        after = merged['state']['allMatches'][d.DIV]
+        c.check(not next(m for m in after if [m['white'], m['red']] == [first['white'], first['red']])['done'], f'the Undo is reversed (base {known is not None}): {told}')
+        c.check(not any(m.get('tiebreak') for m in after), f'a tiebreak of an open pool is left (base {known is not None})')
+    return c
+
+
+def two_courts(browser, problems):
+    """The pool's last two matches finished on two devices at once: the merge makes the tiebreak neither could make."""
+    c = d.Case(browser, ENTRIES['pool tiebreak'][0], problems)
+    c.div = d.DIV
+    c.as_device('me')
+    page = c.page
+    page.evaluate(CIRCLE)
+    base = c.app.payload()
+    last = base['state']['allMatches'][d.DIV][2]
+    keys = [page.evaluate(KEY + "return KEY(KSMTest.app.state.allMatches[div][i])}", [d.DIV, 2])]
+    assert page.evaluate(MOVE, [d.DIV, keys]) == {'ok': True}, keys
+    base = c.app.payload()
+    page.evaluate(AS, [base, 'other'])
+    page.evaluate(CIRCLE.replace("'A'", "'B'"))
+    server = c.app.payload()
+    page.evaluate(AS, [base, 'me'])
+    page.evaluate(CIRCLE)
+    merged, told = page.evaluate(MERGE, [c.app.payload(), server, base])
+    after = merged['state']['allMatches'][d.DIV]
+    c.check(sum(1 for m in after if m['done']) == 3, f'a result is lost: {told}')
+    c.check(sum(1 for m in after if m.get('tiebreak')) > 0, f'no tiebreak for {last["pool"]}')
+    return c
+
+
 def main():
     failed = []
     with sync_playwright() as p:
         browser = launch_chromium(p)
-        for name in ENTRIES:
+        for name in [*ENTRIES, 'split pool', 'two courts']:
             problems = []
             try:
-                c = case(browser, name, problems)
+                c = {'split pool': split_pool, 'two courts': two_courts}[name](browser, problems) if name not in ENTRIES else case(browser, name, problems)
                 fails = c.fails + problems
                 c.page.close()
             except Exception as e:
@@ -92,7 +161,7 @@ def main():
             failed += [name] if fails else []
         browser.close()
     assert not failed, f'{len(failed)} cases failed: {failed}'
-    print('PASS Undo stops at a result whose winner is in a started match (#337)')
+    print('PASS Undo stops at a result whose winner is in a started match (#337, #340)')
 
 
 if __name__ == '__main__':
