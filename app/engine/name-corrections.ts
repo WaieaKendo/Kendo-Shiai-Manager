@@ -4,18 +4,22 @@
 // tournament). A save conflict replays the record on the other copies first (rebaseNameCorrections()), so scores made under
 // the old name and under the new one meet on the same match. No new identity is saved: a tournament without corrections is
 // saved as before, and an older version of the app reads one with them.
+// A team's name (#345) follows the same rules, marked `team`: its row is in `teams`, a bout names it in teamWhite / teamRed and the
+// dojo fields, and a member not named yet is "<team> Senpo".
 // Pure: every function returns new values and never changes its inputs.
 import { DIVISION_STRUCTURE_KEYS } from './divisions.ts';
 import { matchSyncIdentity } from './integrity.ts';
 import { matchCourtKey } from './match-courts.ts';
 
-export interface PersonName { name: string; dojo: string }
+/** `team`: it is a team's name (no dojo). */
+export interface PersonName { name: string; dojo: string; team?: true }
 export interface NameCorrection { id: string; division: string; from: PersonName; to: PersonName }
 
 type Dict = Record<string, unknown>;
 /** The parts of a tournament copy a correction reads and rewrites (the rest is passed through). */
 export interface NamedState {
   competitors?: readonly object[] | undefined;
+  teams?: readonly object[] | undefined;
   nameCorrections?: readonly NameCorrection[] | undefined;
   [key: string]: unknown;
 }
@@ -26,11 +30,38 @@ const fold = (name: unknown): string => String(name ?? '').trim().toLowerCase();
 const PAIRS = [['name', 'dojo'], ['white', 'wdojo'], ['red', 'rdojo']] as const;
 const HISTORY_KEYS = ['courtActionHistory', 'courtRedoHistory', 'courtUndoLog'] as const;
 
+const TEAM_KEYS = ['team', 'name', 'teamWhite', 'teamRed', 'wdojo', 'rdojo', 'winner'];
+/** The names made from a team's: a member not named yet, the player of a playoff. */
+const TEAM_PLACES = ['Senpo', 'Jiho', 'Chuken', 'Fukusho', 'Taisho', 'Representative'];
+/** The text `v` of the field `key` with the team `from` as `to`. `bout`: of a match, whose winner is a player. */
+function teamText(v: string, key: unknown, bout: boolean, from: PersonName, to: PersonName): string {
+  if (v === from.name) return TEAM_KEYS.includes(String(key)) && !(bout && key === 'winner') ? to.name : v;
+  return v.startsWith(`${from.name} `) && !TEAM_KEYS.slice(0, 6).includes(String(key)) && TEAM_PLACES.includes(v.slice(from.name.length + 1)) ? `${to.name}${v.slice(from.name.length)}` : v;
+}
+/** renamed() for a team. */
+function teamRenamed(v: unknown, from: PersonName, to: PersonName, ids?: Map<string, string>, key?: unknown, bout = false): unknown {
+  if (typeof v === 'string') return teamText(v, key, bout, from, to);
+  if (Array.isArray(v)) {
+    const out = v.map(x => teamRenamed(x, from, to, ids, key, bout));
+    return out.some((x, i) => x !== v[i]) ? out : v;
+  }
+  if (!isDict(v)) return v;
+  const match = 'white' in v && 'red' in v, out: Dict = {};
+  for (const [k, x] of Object.entries(v)) out[k] = teamRenamed(x, from, to, ids, k, match);
+  if (!Object.keys(v).some(k => out[k] !== v[k])) return v;
+  if (match) noteIds(v, out, ids);
+  return out;
+}
+function noteIds(was: Dict, now: Dict, ids?: Map<string, string>): void {
+  if (ids) for (const idOf of [matchSyncIdentity, matchCourtKey]) { const a = idOf(was), b = idOf(now); if (a && a !== b) ids.set(a, b); }
+}
+
 /**
  * `v` with the player `from` as `to`; the same object when nothing in it changes. `ids` gets the new identity of each match
  * changed. `exact`: the dojo must be the same too (a grand champion, where another division's winner can have the same name).
  */
 function renamed(v: unknown, from: PersonName, to: PersonName, ids?: Map<string, string>, exact = false): unknown {
+  if (from.team) return teamRenamed(v, from, to, ids);
   if (Array.isArray(v)) {
     const out = v.map(x => renamed(x, from, to, ids, exact));
     return out.some((x, i) => x !== v[i]) ? out : v;
@@ -48,9 +79,7 @@ function renamed(v: unknown, from: PersonName, to: PersonName, ids?: Map<string,
   }
   if (v.winner === from.name) out.winner = to.name;
   if (!Object.keys(v).some(k => out[k] !== v[k])) return v;
-  if (ids && 'white' in v && 'red' in v) {
-    for (const idOf of [matchSyncIdentity, matchCourtKey]) { const was = idOf(v), now = idOf(out); if (was && was !== now) ids.set(was, now); }
-  }
+  if ('white' in v && 'red' in v) noteIds(v, out, ids);
   return out;
 }
 
@@ -63,7 +92,8 @@ function renamedPatch(patch: unknown, from: PersonName, to: PersonName, ids: Map
   for (const side of ['before', 'after'] as const) {
     if (!(side in patch)) continue;
     const v = patch[side];
-    if (typeof v !== 'string') out[side] = renamed(v, from, to, ids, exact);
+    if (from.team) out[side] = teamRenamed(v, from, to, ids, last, path[0] === 'allMatches' || path[0] === 'matches');
+    else if (typeof v !== 'string') out[side] = renamed(v, from, to, ids, exact);
     else if (v === from.name && (last === 'winner' || PAIRS.some(p => p[0] === last))) out[side] = to.name;
     else if (beside && beside[side] === from.name && v === from.dojo) out[side] = to.dojo;
   }
@@ -103,16 +133,22 @@ function renamedEntry(entry: unknown, divisions: readonly string[], from: Person
   return JSON.stringify(out) === JSON.stringify(entry) ? entry : out;
 }
 
-/** The names in a division's draw and matches. */
-function drawnNames(st: NamedState, division: string): Set<string> {
+/** The names (of its players, or its teams) in a division's draw and matches. */
+function drawnNames(st: NamedState, division: string, team?: boolean): Set<string> {
+  const fields = team ? ['team', 'teamWhite', 'teamRed'] : PAIRS.map(([who]) => who as string);
   const out = new Set<string>();
   const walk = (v: unknown): void => {
     if (Array.isArray(v)) v.forEach(walk);
-    else if (isDict(v)) { for (const [who] of PAIRS) if (typeof v[who] === 'string') out.add(v[who] as string); Object.values(v).forEach(x => { if (typeof x === 'object') walk(x); }); }
+    else if (isDict(v)) { for (const who of fields) if (typeof v[who] === 'string') out.add(v[who] as string); Object.values(v).forEach(x => { if (typeof x === 'object') walk(x); }); }
   };
   for (const k of DIVISION_STRUCTURE_KEYS) if (isDict(st[k])) walk((st[k] as Dict)[division]);
   return out;
 }
+
+/** Registration's rows of players or of teams. */
+const rowsOf = (st: NamedState, team?: boolean): readonly Dict[] => ((team ? st.teams : st.competitors) || []) as readonly Dict[];
+const rowDivision = (row: Dict, team?: boolean): unknown => (team ? row.teamDivisionId || 'Team Tournament' : row.division);
+const rowName = (row: Dict, team?: boolean): unknown => (team ? row.team : row.name);
 
 /** The dojo next to the player's name in a part of the draw. */
 function dojoOf(v: unknown, name: string): string | undefined {
@@ -127,6 +163,13 @@ function dojoOf(v: unknown, name: string): string | undefined {
  * person, not in the draw), or the one another device moved to a division since. -1 when there is none.
  */
 export function drawnPersonRow(st: NamedState, division: string, who: PersonName): number {
+  if (who.team) {
+    // Two teams with the name: the drawn one has the id of the draw.
+    const rows = rowsOf(st, true), drawn = isDict(st.teamElimTeams) ? st.teamElimTeams[division] : null;
+    const ids: unknown[] = (Array.isArray(drawn) ? drawn : []).flatMap(t => (isDict(t) && t.team === who.name && t.id ? [t.id] : []));
+    const named = rows.flatMap((r, i) => (r.team === who.name ? [{ i, drawn: ids.includes(r.id), here: rowDivision(r, true) === division }] : []));
+    return (named.find(x => x.here && x.drawn) || named.find(x => x.here) || named.find(x => x.drawn))?.i ?? -1;
+  }
   const rows = (st.competitors || []) as readonly Dict[], here = rows.findIndex(r => r.division === division && r.name === who.name);
   if (here >= 0) {
     // Two rows with the name: the drawn one has the dojo of the draw.
@@ -143,10 +186,10 @@ export function drawnPersonRow(st: NamedState, division: string, who: PersonName
  * 'taken' when another player there, or in Registration, already has the new name.
  */
 export function correctionError(st: NamedState, c: Pick<NameCorrection, 'division' | 'from' | 'to'>): '' | 'none' | 'taken' {
-  const drawn = drawnNames(st, c.division);
+  const { team } = c.from, drawn = drawnNames(st, c.division, team);
   if (!c.from.name || !c.to.name.trim() || !drawn.has(c.from.name)) return 'none';
   if (c.from.name === c.to.name) return '';
-  const rows = (st.competitors || []).filter(r => (r as Dict).division === c.division).map(r => (r as Dict).name);
+  const rows = rowsOf(st, team).filter(r => rowDivision(r, team) === c.division).map(r => rowName(r, team));
   return [...drawn, ...rows].some(n => n !== c.from.name && fold(n) === fold(c.to.name)) ? 'taken' : '';
 }
 
@@ -164,9 +207,10 @@ export function correctedState(st: NamedState, c: NameCorrection, record = true)
     const changed = divisions.filter(d => map[d] !== undefined).map(d => [d, renamed(map[d], from, to, ids, d !== division)] as const).filter(([d, v]) => v !== map[d]);
     if (changed.length) out[k] = { ...map, ...Object.fromEntries(changed) };
   }
-  if (st.competitors) {
+  const rows = from.team ? 'teams' : 'competitors', list = st[rows];
+  if (list) {
     const at = drawnPersonRow(st, division, from);
-    if (at >= 0) out.competitors = st.competitors.map((r, i) => (i === at ? renamed(r, from, to) as object : r));
+    if (at >= 0) out[rows] = list.map((r, i) => (i !== at ? r : from.team ? { ...r, team: to.name } : renamed(r, from, to) as object)) as object[];
   }
   // The director's decisions name the player as `<name><NUL><dojo>`, or by the name alone (a stand-in's `winner`).
   if (grand.length) {
@@ -202,7 +246,7 @@ function traced(list: readonly NameCorrection[]): Traced[] {
   const people: Traced[] = [];
   for (const c of list) {
     const p = people.find(x => x.division === c.division && x.now.name === c.from.name);
-    if (p) { p.now = { name: c.to.name, dojo: c.to.dojo }; p.id = c.id; continue; }
+    if (p) { p.now = c.to; p.id = c.id; continue; }
     // (The same first name again is somebody drawn later under it: no other copy knows them.)
     if (!people.some(x => x.division === c.division && x.orig.name === c.from.name)) people.push({ division: c.division, orig: c.from, now: c.to, id: c.id });
   }
@@ -214,7 +258,7 @@ function inOrder(changes: readonly NameCorrection[]): NameCorrection[] {
   while (left.length) {
     const free = left.findIndex(c => !left.some(o => o !== c && o.division === c.division && fold(o.from.name) === fold(c.to.name)));
     if (free >= 0) { out.push(...left.splice(free, 1)); continue; }
-    const c = left[0]!, over = { name: `${c.from.name} \u2026${c.id}`, dojo: c.from.dojo };
+    const c = left[0]!, over = { ...c.from, name: `${c.from.name} \u2026${c.id}` };
     out.push({ ...c, id: `${c.id}~`, to: over });
     c.from = over;
   }
@@ -247,10 +291,10 @@ export function rebaseNameCorrections<S extends NamedState>(serverState: S, loca
     const find = (l: Traced[] | undefined) => l?.find(t => t.division === division && t.orig.name === orig.name);
     const m = find(mine), server = find(theirs)?.now || orig, local = m?.now || orig, base = find(old)?.now || orig;
     const own = (k: 'name' | 'dojo') => local[k] !== base[k] && server[k] === base[k];
-    return { division, id: m?.id || id, server, local, base, now: { name: own('name') ? local.name : server.name, dojo: own('dojo') ? local.dojo : server.dojo } };
+    return { division, id: m?.id || id, server, local, base, now: { ...orig, name: own('name') ? local.name : server.name, dojo: own('dojo') ? local.dojo : server.dojo } };
   });
   // Two players cannot end with one name: this device's correction gives way, and then one that took the name it goes back to.
-  const inUse = (p: typeof people[number]) => [...drawnNames(serverState, p.division), ...(serverState.competitors || []).flatMap(c => ((c as Dict).division === p.division ? [String((c as Dict).name || '')] : []))].some(n => fold(n) === fold(p.now.name) && !people.some(o => o.division === p.division && o.server.name === n))
+  const inUse = (p: typeof people[number]) => [...drawnNames(serverState, p.division, p.now.team), ...rowsOf(serverState, p.now.team).flatMap(c => (rowDivision(c, p.now.team) === p.division ? [String(rowName(c, p.now.team) || '')] : []))].some(n => fold(n) === fold(p.now.name) && !people.some(o => o.division === p.division && o.server.name === n))
     || people.some(o => o !== p && o.division === p.division && fold(o.now.name) === fold(p.now.name));
   for (let clash; (clash = people.find(p => p.now.name !== p.server.name && inUse(p)));) clash.now = { ...clash.now, name: clash.server.name };
   const changes = (of: 'server' | 'local' | 'base') => inOrder(people.map(p => ({ id: p.id, division: p.division, from: p[of], to: p.now })));
