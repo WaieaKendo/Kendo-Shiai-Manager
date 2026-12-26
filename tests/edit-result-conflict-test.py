@@ -66,7 +66,7 @@ def main():
             page.evaluate(AS, [draw, 'other'])
             play(25)
             # 'here': corrected on this device; 'there': only on the other one; 'before': already saved, then Undo and Redo here.
-            mode = rng.choice(['here', 'here', 'there', 'before'])
+            mode = rng.choice(['here', 'here', 'there', 'before', 'undone'])
             if mode == 'before' and not correct():
                 continue
             base = app.payload()
@@ -74,7 +74,12 @@ def main():
             _, was = look()
             if mode == 'there' and not correct() or mode == 'here' and rng.random() < .3 and not correct():
                 continue
-            play(4)
+            if mode == 'undone':  # the other device takes results back, this one plays on: the tiebreaks it plays can be for nothing
+                for _ in range(rng.randint(1, 3)):
+                    page.evaluate('()=>{KSMTest.app.undo()}')
+                play(rng.choice([0, 0, 2]))
+            else:
+                play(4)
             server, (_, theirs) = app.payload(), look()
             page.evaluate(AS, [base, 'here'])
             play(3 if rng.random() < .6 else 0)  # so the corrected one can be a match only this device has
@@ -83,6 +88,8 @@ def main():
                 continue
             if mode == 'here':
                 play(3 if rng.random() < .5 else 0)
+            elif mode == 'undone':
+                play(4)
             else:
                 for step in rng.choice([[], ['undo', 'redo'], ['undo', 'undo', 'redo'], ['undo', 'undo', 'redo', 'redo'], ['undo']]):
                     page.evaluate('s=>{KSMTest.app[s]()}', step)
@@ -94,10 +101,6 @@ def main():
             merged, told = page.evaluate(MERGE, [local, server, base])
             page.evaluate(AS, [merged, 'here'])
             got, results = look()
-            # An Undo here of a pool match while the other device played that pool's tiebreak leaves both, with or without a
-            # correction: that is not what is checked here.
-            if any(r['done'] and i.startswith('pool:') and not (results.get(i) or {}).get('done') for i, r in was.items()):
-                continue
             left = page.evaluate('([d,r])=>ED.again(d,r)', [draw, results])
             if 'tie' in left:  # a draw the test's own player does not enter
                 continue
@@ -112,6 +115,8 @@ def main():
             elif got['matches'] != want['matches'] or got['nodes'] != want['nodes']:
                 diff = [[m for m in got['matches'] if m not in want['matches']][:3], [m for m in want['matches'] if m not in got['matches']][:3]]
                 wrong.append(f"{tag}: not as played again {json.dumps(diff)} nodes {got['nodes'] == want['nodes']} ({told})")
+            if mode == 'undone' and not told and any(not same(r, was.get(i)) and not same(r, results.get(i)) for i, r in ours.items()):
+                wrong.append(f'{tag}: a score of this device is gone without a word')
             for i, r in theirs.items():
                 if not same(r, was.get(i)) and not same(r, results.get(i)) and not same(ours.get(i), results.get(i)):
                     wrong.append(f'{tag}: {i} of the other device is gone ({told})')

@@ -29,6 +29,10 @@ ENTRIES = {
 # Every pool match won by the player the circle P1 > P2 > P3 > P1 names, so the last one makes the tiebreak.
 CIRCLE = "()=>{const m=KSMTest.prepareCourt('A');const n=x=>Number(x.slice(1));KSMTest.play([[n(m.red)===n(m.white)%3+1?'W':'R','M']])}"
 
+# matchCourtKey() (app/engine/match-courts.ts) of a pool match and a pool tiebreak.
+KEY = """([div,i])=>{const KEY=m=>m.tiebreak?`tiebreak:${m.pool}:${m.tiebreakSeries||1}:`+JSON.stringify([`${m.white}|${m.wdojo}`,`${m.red}|${m.rdojo}`].sort())
+  :`pool:${m.pool}:${[String(m.whitePoolSlot),String(m.redPoolSlot)].sort().join('-')}`;"""
+
 
 def case(browser, name, problems):
     entries, div, count = ENTRIES[name]
@@ -74,14 +78,39 @@ def case(browser, name, problems):
     return c
 
 
+def split_pool(browser, problems):
+    """The pool's first match on Court A, the others and their tiebreak on Court B: Undo on Court A stops too (#340)."""
+    c = d.Case(browser, ENTRIES['pool tiebreak'][0], problems)
+    c.div = d.DIV
+    c.as_device('me')
+    page = c.page
+    first, *rest = c.state()['allMatches'][d.DIV]
+    circle = lambda court: page.evaluate(CIRCLE.replace("'A'", f"'{court}'"))
+    circle('A')
+    keys = page.evaluate(KEY + "return KSMTest.app.state.allMatches[div].filter(m=>!m.done).map(m=>KEY(m))}", [d.DIV])
+    assert page.evaluate(MOVE, [d.DIV, keys]) == {'ok': True}, keys
+    for _ in rest:
+        circle('B')
+    tie = next(m for m in c.state()['allMatches'][d.DIV] if m.get('tiebreak'))
+    tie_key = page.evaluate(KEY + "return KEY(KSMTest.app.state.allMatches[div][i])}", [d.DIV, c.state()['allMatches'][d.DIV].index(tie)])
+    page.evaluate(MOVE, [d.DIV, [tie_key]])
+    c.play('W', finish=0, court='B')
+    scored = d.rows(c.state(), d.DIV)
+    c.check(sum(1 for m in c.state()['allMatches'][d.DIV] if m.get('tiebreak') and (m['wp'] or m['rp'])) == 1, 'no tiebreak has started: nothing is checked')
+    c.check(page.evaluate("()=>{KSMTest.prepareCourt('A');return KSMTest.app.undo()}") is False, 'Undo is not refused')
+    c.check(d.rows(c.state(), d.DIV) == scored, 'the refused Undo changed a match')
+    c.check('Undo stops here' in c.app.toast(), f'not told why: {c.app.toast()!r}')
+    return c
+
+
 def main():
     failed = []
     with sync_playwright() as p:
         browser = launch_chromium(p)
-        for name in ENTRIES:
+        for name in [*ENTRIES, 'split pool']:
             problems = []
             try:
-                c = case(browser, name, problems)
+                c = split_pool(browser, problems) if name == 'split pool' else case(browser, name, problems)
                 fails = c.fails + problems
                 c.page.close()
             except Exception as e:
@@ -92,7 +121,7 @@ def main():
             failed += [name] if fails else []
         browser.close()
     assert not failed, f'{len(failed)} cases failed: {failed}'
-    print('PASS Undo stops at a result whose winner is in a started match (#337)')
+    print('PASS Undo stops at a result whose winner is in a started match (#337, #340)')
 
 
 if __name__ == '__main__':

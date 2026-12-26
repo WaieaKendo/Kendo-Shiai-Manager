@@ -306,7 +306,9 @@ export function ksmUndoStartedRefusal(action,state):string{
   Object.entries(action?.matchOps||{}).forEach(([div,op]:[string,any])=>(op?.insert||[]).forEach(({match})=>{const m=match&&ksmMatchIn(state,{div,id:matchSyncIdentity(match)});if(m&&started(m))later||={div,here:m}}));
   for(const {div,here,field,was} of ksmScoresOf(action,state)){
     if(later||field!=='done'||was||!here.done)continue;
-    const copy=ksmBracketCopy(state,div),m=copy.matches.find(x=>KSMEngine.isBracketBout(x)&&started(x)&&!ksmIsWithdrawal(state,div,x)&&KSMEngine.leadsTo(copy,here,x));
+    // Or a tiebreak of its pool that has started, made by a match finished later on another court (#340).
+    const ties=x=>x.tiebreak&&x.type==='individual'&&here.type===x.type&&!KSMEngine.isBracketBout(here)&&x.pool===here.pool&&Number(x.tiebreakSeries||1)>(here.tiebreak?Number(here.tiebreakSeries||1):0);
+    const copy=ksmBracketCopy(state,div),m=copy.matches.find(x=>started(x)&&(KSMEngine.isBracketBout(x)?!ksmIsWithdrawal(state,div,x)&&KSMEngine.leadsTo(copy,here,x):ties(x)));
     if(m)later={div,here:m};
   }
   if(!later)return '';
