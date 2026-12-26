@@ -386,15 +386,25 @@ function replayPendingCourtHistory(actions?,undoLog?,localState?,rebasedState?,s
 // here for the old pairing would land on the new one, and its winner in the next round. Such an action is dropped whole, as a
 // refused Lineup is. Judged on the matches the action scored: the winner's name it writes in the next match is no score of
 // that match, whose other half may be redrawn. Returns the division whose bracket it is, or null to replay the action. A grand champion has its own rule.
+// #344: a pool match has no such identity: drawn again, it can be missing there (another place in the order, the colours changed), and
+// the action would add the old match next to the new one. It is dropped the same way.
 export function ksmRedrawnBracketOf(entry?,localState?,rebasedState?):string|null{
   const hit=ksmLineupPatchBouts(entry,localState).find(({path,div,local})=>{
     if(path[3]!=='scoredBy'&&!MATCH_RESULT_FIELDS.has(path[3]))return false;
+    if(local&&ksmPoolMatchGone(local,rebasedState?.allMatches?.[div]))return true;
     const mine=localState?.singleElimComps?.[div],now=rebasedState?.singleElimComps?.[div];
     const nodes=localState?.singleElimNodes?.[div],nodesNow=rebasedState?.singleElimNodes?.[div];
     return local?.elimNodeId&&!KSMEngine.isGrandChampionId(div)&&[mine,now,nodes,nodesNow].every(x=>Array.isArray(x)&&x.length)&&KSMEngine.bracketMatchRedrawn({places:mine,nodes},{places:now,nodes:nodesNow},local.elimNodeId)});
   return hit?String(hit.div):null;
 }
-/** A court action (`id`) of `court` that scored a match of `div` whose bracket the server copy has drawn differently. */
+/** A drawn pool match (or a bout of a drawn pool team match) that is not in `list`, the matches of its division in another copy. */
+function ksmPoolMatchGone(m,list):boolean{
+  if(!Array.isArray(list)||!list.length||m.teamNodeId||KSMEngine.isGrandChampionId(m.division))return false;
+  // (A kachinuki pairing's later bouts and its playoff are made while it is played: the pairing counts.)
+  if(m.teamPair)return !list.some(x=>x?.teamPair===m.teamPair);
+  return m.type==='individual'&&!m.tiebreak&&!KSMEngine.isBracketBout(m)&&!list.some(x=>matchHasSyncIdentity(x,matchSyncIdentity(m)));
+}
+/** A court action (`id`) of `court` that scored a match of `div` whose bracket or pools the server copy has drawn differently. */
 type RedrawnScore={div:string;court:string;id:string};
 /**
  * The end of the scores ksmRedrawnBracketOf() held back, once it is known which divisions this device's own copy replaced
@@ -405,7 +415,9 @@ function ksmSettleRedrawnScores(rebasedState,redrawn:RedrawnScore[],replayed):st
   const lost=redrawn.filter(({div})=>!(Array.isArray(replayed)&&replayed.includes(div)));
   lost.forEach(({court,id})=>{for(const key of ['courtActionHistory','courtRedoHistory'])if(rebasedState[key]?.[court])rebasedState[key][court]=rebasedState[key][court].filter(e=>historyEntryIdentity(e)!==id)});
   const divisions=[...new Set(lost.map(({div})=>div))];
-  return divisions.length?[`Your score in ${divisions.join(', ')} was not saved: the bracket was changed on another device first. Check who is in the match now and score it again.`]:[];
+  const bracket=divisions.filter(div=>rebasedState?.singleElimNodes?.[div]?.length),pools=divisions.filter(div=>!bracket.includes(div)).map(ksmDivisionName);
+  return [...bracket.length?[`Your score in ${bracket.join(', ')} was not saved: the bracket was changed on another device first. Check who is in the match now and score it again.`]:[],
+    ...pools.length?[`Your score in ${pools.join(', ')} was not saved: the draw was changed on another device first. Check the court's match list and score it again.`]:[]];
 }
 // #216 PR B: the court Lineup action through a save conflict. A Lineup changes who fights in one team pairing before it
 // starts; replayed onto a newer server copy it must not rename a pairing that, there, has started, was given its lineup by

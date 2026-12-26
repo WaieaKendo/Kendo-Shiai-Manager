@@ -109,6 +109,7 @@
  "path-urls-test.py": 12,
  "pool-edit-safety-test.py": 4,
  "pool-only-bracket-message-test.py": 1,
+ "pool-redrawn-score-test.py": 25,
  "pools-regenerate-division-test.py": 3,
  "pr82-review-fixes-test.py": 13,
  "print-guide-test.py": 7,
