@@ -255,15 +255,16 @@ export function ResultsBracketTitle() {
 export function ResultsBracketBody() {
   const view = resultsBracketView(useResultsBracket());
   if (view.kind === 'empty') return null;
-  return <OpenedDivision key={view.edit ? `${view.edit.division}:${view.edit.opened}` : view.title} view={view} />;
+  return <OpenedDivision key={view.edit?.division ?? view.title} view={view} />;
 }
 
 /** The opened division: its bracket or results, or (#13, staff) the editor of a finished match in its place. */
 function OpenedDivision({ view }: { view: Extract<ReturnType<typeof resultsBracketView>, { kind: 'bracket' }> }) {
-  const [editing, setEditing] = useState(false);
-  if (editing && view.edit) return <EditResult division={view.edit.division} onClose={() => setEditing(false)} />;
+  // The opening the editor was asked for in: opened again, the division shows its bracket.
+  const [editing, setEditing] = useState(0);
+  if (view.edit && editing === view.edit.opened) return <EditResult division={view.edit.division} onClose={() => setEditing(0)} />;
   return <>
-    {view.edit && <button type="button" className="edit-result-open" data-testid="edit-result-open" onClick={() => setEditing(true)}>Edit a result</button>}
+    {view.edit && <button type="button" className="edit-result-open" data-testid="edit-result-open" onClick={() => setEditing(view.edit?.opened ?? 0)}>Edit a result</button>}
     <OpenedResults view={view} />
   </>;
 }

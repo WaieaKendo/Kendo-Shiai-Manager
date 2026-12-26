@@ -21,10 +21,10 @@ export function ksmEditRules(div:string):EditRules{
   return {started:m=>(KSMEngine.matchStarted(m)&&!ksmIsWithdrawal(state,div,m))||!!claimHeldByOther(m),poolCourt:pool=>poolCourtFor(div,pool)};
 }
 type Bout={div:string;id:string;here:any};
-const inCopy=(st,{div,id}:{div:string;id:string})=>(st?.allMatches?.[div]||[]).find(m=>matchHasSyncIdentity(m,id));
+function inCopy(st,{div,id}:{div:string;id:string}){return (st?.allMatches?.[div]||[]).find(m=>matchHasSyncIdentity(m,id))}
 /** Whether `here` was corrected on this device since the copy it last loaded. */
-export const ksmEditedHere=(b:Bout,baseState)=>!!KSMEngine.editedAtOf(b.here)&&KSMEngine.editedAtOf(b.here)!==KSMEngine.editedAtOf(inCopy(baseState,b));
-const samePoints=(a,b)=>JSON.stringify([a?.wp,a?.rp])===JSON.stringify([b?.wp,b?.rp]);
+export function ksmEditedHere(b:Bout,baseState){return !!KSMEngine.editedAtOf(b.here)&&KSMEngine.editedAtOf(b.here)!==KSMEngine.editedAtOf(inCopy(baseState,b))}
+function samePoints(a,b){return JSON.stringify([a?.wp,a?.rp])===JSON.stringify([b?.wp,b?.rp])}
 /** The matches whose result was corrected since the copy this device last loaded: here (`edits`), or on another device. */
 function corrected(rebasedState,serverState,baseState,edits:Bout[]):Bout[]{
   const there=Object.keys(baseState?.allMatches||{}).flatMap(div=>(Array.isArray(serverState?.allMatches?.[div])?serverState.allMatches[div]:[]).filter(m=>KSMEngine.editedAtOf(m)).map(here=>({div,id:matchSyncIdentity(here),here})))
@@ -35,7 +35,7 @@ function corrected(rebasedState,serverState,baseState,edits:Bout[]):Bout[]{
   return [...edits,...there,...groups.filter(g=>![...edits,...there].some(e=>e.div===g.div&&e.id===g.id))];
 }
 /** The divisions of a tournament copy with a corrected result. */
-export const ksmCorrectedDivisions=(st):string[]=>Object.keys(st?.allMatches||{}).filter(div=>Array.isArray(st.allMatches[div])&&st.allMatches[div].some(m=>KSMEngine.editedAtOf(m)));
+export function ksmCorrectedDivisions(st):string[]{return Object.keys(st?.allMatches||{}).filter(div=>Array.isArray(st.allMatches[div])&&st.allMatches[div].some(m=>KSMEngine.editedAtOf(m)))}
 /**
  * Settles the merged copy after each correction since the copy this device last loaded: the ones made here (`edits`, `refused`
  * or not) and the ones another device saved. What cannot stay is returned, to be left out when the merge starts over: a score made

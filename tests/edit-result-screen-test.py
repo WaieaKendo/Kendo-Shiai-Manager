@@ -41,7 +41,7 @@ def main():
 
         def open_editor():
             app.show_screen('results')
-            page.evaluate("()=>openResultsBracket('Op')")
+            page.evaluate("()=>KSMTest.app.openResultsBracket('Op')")
             page.locator(sel('edit-result-open')).click()
 
         def pick(name):
@@ -106,7 +106,7 @@ def main():
         payload = app.payload()
         viewer = KsmApp.local(browser.new_page(), 'V', session='spectator', problems=problems)
         viewer.apply_live_update(payload)
-        viewer.page.evaluate("()=>openResultsBracket('Op')")
+        viewer.page.evaluate("()=>KSMTest.app.openResultsBracket('Op')")
         check(viewer.page.locator(sel('edit-result-open')).count() == 0, 'a spectator has no button')
         refused = viewer.page.evaluate("()=>{const c=KSMTest.app.KSMCommands,m=KSMTest.app.state.allMatches.Op.find(m=>m.done);return [c.editableResults('Op').length,c.saveResultEdit('Op',KSMTest.app.matchSyncIdentity(m),{wp:['M'],rp:[],wt:0,rt:0}).ok]}")
         check(refused == [0, False], refused)

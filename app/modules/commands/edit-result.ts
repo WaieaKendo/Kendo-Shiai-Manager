@@ -33,13 +33,13 @@ import type {CommandResult} from './result.ts';
 export type EditableResult={id:string;label:string;white:string;red:string;score:EditedScore;seen:string;winnerNeeded:boolean};
 export type ResultEditPreview={ok:boolean;/** Why not, or who wins. */text:string;/** What else changes. */changes:string[]};
 
-const matchesOf=(div:string)=>(selectAllMatches(getState())?.[div]||[]) as any[];
-const scoreOf=(m:any):EditedScore=>({wp:[...(m.wp||[])],rp:[...(m.rp||[])],wt:Number(m.wt||0),rt:Number(m.rt||0)});
-const seenOf=(m:any)=>JSON.stringify([scoreOf(m),KSMEngine.editedAtOf(m)]);
-const sameScore=(a:EditedScore,b:EditedScore)=>JSON.stringify([a.wp,a.rp,a.wt,a.rt])===JSON.stringify([b.wp,b.rp,b.wt,b.rt]);
-const winnerNeeded=(m:any)=>KSMEngine.editedScoreError(m,{wp:[],rp:[],wt:0,rt:0})==='tie';
+function editedMatchesOf(div:string){return (selectAllMatches(getState())?.[div]||[]) as any[]}
+function editedScoreOf(m:any):EditedScore{return {wp:[...(m.wp||[])],rp:[...(m.rp||[])],wt:Number(m.wt||0),rt:Number(m.rt||0)}}
+function seenOf(m:any){return JSON.stringify([editedScoreOf(m),KSMEngine.editedAtOf(m)])}
+function sameScore(a:EditedScore,b:EditedScore){return JSON.stringify([a.wp,a.rp,a.wt,a.rt])===JSON.stringify([b.wp,b.rp,b.wt,b.rt])}
+function winnerNeeded(m:any){return KSMEngine.editedScoreError(m,{wp:[],rp:[],wt:0,rt:0})==='tie'}
 
-function labelOf(m:any):string{
+function resultLabel(m:any):string{
   if(m.teamPair){
     const round=m.roundRobinTiebreak?'':m.teamNodeId?m.pool:'';
     return [round,`${m.teamWhite} vs ${m.teamRed}`,m.position].filter(Boolean).join(' · ');
@@ -50,18 +50,18 @@ function labelOf(m:any):string{
 /** The finished matches of a division this session may edit; none for a spectator. */
 export function editableResults(div:string):EditableResult[]{
   if(!canReopenRole())return [];
-  return matchesOf(div).filter(m=>m?.done&&matchSyncIdentity(m)).map(m=>({id:matchSyncIdentity(m),label:labelOf(m),white:String(specificMatchSideLabel(m,'white')),red:String(specificMatchSideLabel(m,'red')),
-    score:scoreOf(m),seen:seenOf(m),winnerNeeded:winnerNeeded(m)}));
+  return editedMatchesOf(div).filter(m=>m?.done&&matchSyncIdentity(m)).map(m=>({id:matchSyncIdentity(m),label:resultLabel(m),white:String(specificMatchSideLabel(m,'white')),red:String(specificMatchSideLabel(m,'red')),
+    score:editedScoreOf(m),seen:seenOf(m),winnerNeeded:winnerNeeded(m)}));
 }
-export function ksmCanEditResults(div:string):boolean{return canReopenRole()&&matchesOf(div).some(m=>m?.done)}
-const sidesText=(m:any)=>{const {white,red}=m.teamPair?{white:m.teamWhite,red:m.teamRed}:{white:m.white,red:m.red};return `${white||'TBD'} vs ${red||'TBD'}`};
+export function ksmCanEditResults(div:string):boolean{return canReopenRole()&&editedMatchesOf(div).some(m=>m?.done)}
+function sidesText(m:any){const {white,red}=m.teamPair?{white:m.teamWhite,red:m.teamRed}:{white:m.white,red:m.red};return `${white||'TBD'} vs ${red||'TBD'}`}
 
-function planFor(div:string,id:string,score:EditedScore,seen?:string){
-  const index=matchesOf(div).findIndex(m=>matchSyncIdentity(m)===id),m=matchesOf(div)[index];
+function editPlanFor(div:string,id:string,score:EditedScore,seen?:string){
+  const index=editedMatchesOf(div).findIndex(m=>matchSyncIdentity(m)===id),m=editedMatchesOf(div)[index];
   if(!m?.done||(seen!==undefined&&seen!==seenOf(m)))return {error:'This match was changed on another device. Look at it again.'};
   const wrong=KSMEngine.editedScoreError(m,score);
   if(wrong)return {error:wrong==='tie'?'This match needs a winner.':'A match has at most two points, and two for one side only.'};
-  if(sameScore(scoreOf(m),score))return {error:''};
+  if(sameScore(editedScoreOf(m),score))return {error:''};
   const before=ksmEditCopy(state,div),{edited,settled}=KSMEngine.planResultEdit(div,before,index,score,new Date().toISOString(),ksmEditRules(div));
   if(settled.ok===false)return {error:`${sidesText(settled.later)} has started and depends on this result.${m.elimNodeId||m.champNodeId?' Use "Reopen this match" to play both again.':' It cannot be changed any more.'}`};
   return {index,m,edited:edited as any,matches:settled.matches as any[],before};
@@ -69,7 +69,7 @@ function planFor(div:string,id:string,score:EditedScore,seen?:string){
 /** What saving this score would do, or why it cannot be saved ('' when nothing has changed yet). Writes nothing. */
 export function previewResultEdit(div:string,id:string,score:EditedScore,seen?:string):ResultEditPreview{
   if(!canReopenRole())return {ok:false,text:'Only staff can change a result.',changes:[]};
-  const p=planFor(div,id,score,seen);
+  const p=editPlanFor(div,id,score,seen);
   if('error' in p)return {ok:false,text:p.error!,changes:[]};
   const was=KSMEngine.winnerOf(p.m),now=KSMEngine.winnerOf(p.edited),name=(w:string)=>w==='Hikiwake'?'Draw (hikiwake)':`${w} wins`;
   const after={...p.before,matches:p.matches},changes=KSMEngine.changedSides(div,p.before,after)
@@ -84,19 +84,19 @@ export function previewResultEdit(div:string,id:string,score:EditedScore,seen?:s
 
 /** Each court's open match of `div`, to find it again after the list has changed. */
 function openMatches(div:string){
-  const list=matchesOf(div);
+  const list=editedMatchesOf(div);
   return {shown:selectCurrentDivision(getState())===div?list[selectCurrentIndex(getState())]:null,
     courts:KSMEngine.COURTS.filter(c=>selectCourtState(getState())?.[c]?.division===div).map(c=>({c,open:list[selectCourtState(getState())[c]!.index]}))};
 }
 function putCourtsBack(div:string,before:ReturnType<typeof openMatches>){
   const at=(open:any,c:string)=>{
-    const next=findNextForCourt(c,div,0),index=open&&!open.done?KSMEngine.matchIndexIn(matchesOf(div),open):-1;
-    return index>=0&&KSMEngine.individualMatchReady(matchesOf(div)[index])?index:next.index;
+    const next=findNextForCourt(c,div,0),index=open&&!open.done?KSMEngine.matchIndexIn(editedMatchesOf(div),open):-1;
+    return index>=0&&KSMEngine.individualMatchReady(editedMatchesOf(div)[index])?index:next.index;
   };
   const courtState=Object.fromEntries(before.courts.map(({c,open})=>[c,{division:div,index:at(open,c)}]));
   if(before.courts.length)ksmMoveCourtPointers('pointersResolved',{courtState} as any);
   if(selectCurrentDivision(getState())!==div)return;
-  const index=at(before.shown,String(selectCurrentCourt(getState())||'A')),now=matchesOf(div)[index];
+  const index=at(before.shown,String(selectCurrentCourt(getState())||'A')),now=editedMatchesOf(div)[index];
   ksmShowMatch(index);
   if(!before.shown||before.shown.done||matchSyncIdentity(now)!==matchSyncIdentity(before.shown))loadScoreFromMatch(now);
 }
@@ -106,9 +106,9 @@ function syncRounds(div:string){
   const elim=(selectSingleElimNodes(getState())?.[div]||[]) as any[],team=(selectTeamBracketNodes(getState())?.[div]||[]) as any[];
   if(elim.length){
     ksmAdvanceBracket(div,'singleElimNodes',elim,cleared(elim));
-    syncIndividualSingleElim(div,matchesOf(div) as any,(selectSingleElimComps(getState())?.[div]||eligibleIndividuals(div).filter((c:any)=>c.name)) as any);
+    syncIndividualSingleElim(div,editedMatchesOf(div) as any,(selectSingleElimComps(getState())?.[div]||eligibleIndividuals(div).filter((c:any)=>c.name)) as any);
   }
-  if(team.length){ksmAdvanceBracket(div,'teamBracketNodes',team,cleared(team));syncTeamBracket(div,matchesOf(div) as any,teamBracketPlaces(div) as any)}
+  if(team.length){ksmAdvanceBracket(div,'teamBracketNodes',team,cleared(team));syncTeamBracket(div,editedMatchesOf(div) as any,teamBracketPlaces(div) as any)}
   syncChampionshipTemplate(div);
 }
 /**
@@ -116,7 +116,7 @@ function syncRounds(div:string){
  * winner, a pool that needed no tiebreak then), so a division with a corrected result is settled again.
  */
 export function ksmSettleAfterHistory(div:string){
-  const list=matchesOf(div).filter(m=>m?.done);if(!list.some(m=>KSMEngine.editedAtOf(m)))return;
+  const list=editedMatchesOf(div).filter(m=>m?.done);if(!list.some(m=>KSMEngine.editedAtOf(m)))return;
   // One match of each pool and team match: a correction can change what another one of them needed.
   const corrected=[...new Map(list.map(m=>[m.teamPair?`${m.teamNodeId||''} ${m.teamPair}`:String(m.pool),matchSyncIdentity(m)])).values()];
   const open=openMatches(div);
@@ -132,7 +132,7 @@ export function ksmSettleAfterHistory(div:string){
 /** Saves a corrected score. `seen`: the result the editor showed; another one now refuses, so nobody's correction is written over unseen. */
 export function saveResultEdit(div:string,id:string,score:EditedScore,seen?:string):CommandResult{
   if(!canReopenRole())return refuse('not-allowed');
-  const p=planFor(div,id,score,seen);
+  const p=editPlanFor(div,id,score,seen);
   if('error' in p)return refuse(p.error||'nothing-to-do');
   const old=p.before.matches,gone=old.filter(x=>x!==p.m&&!p.matches.includes(x)),made=p.matches.filter(x=>x!==p.edited&&!old.includes(x));
   holdNotifications(()=>{
