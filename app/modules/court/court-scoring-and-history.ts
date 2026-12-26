@@ -21,7 +21,7 @@ import {ksmSignalCourtActions} from '../react-bridges/court.ts';
 import {renderPublic} from '../results/live-scores.ts';
 import {showKsmToast} from '../sync/cloud-realtime-save-and-load.ts';
 import {cloudSession,updateSaveStatus} from '../sync/cloud-session-and-autosave.ts';
-import {KSM_LOCAL_VIEW_STATE_KEYS,cloneJson,courtMatchOpsWrites,historyEntryIdentity,ksmBracketPlayers,ksmBracketRedoRefusal,ksmLineupPairings,ksmLineupRedoRefusal,ksmNoteLineupsRefused,matchHasSyncIdentity,matchSyncIdentity} from '../sync/sync-state-and-rebase.ts';
+import {KSM_LOCAL_VIEW_STATE_KEYS,cloneJson,courtMatchOpsWrites,historyEntryIdentity,ksmBracketPlayers,ksmBracketRedoRefusal,ksmLineupPairings,ksmLineupRedoRefusal,ksmLineupUndoRefusal,ksmNoteLineupsRefused,matchHasSyncIdentity,matchSyncIdentity} from '../sync/sync-state-and-rebase.ts';
 import {KSM_TAB_ID} from '../sync/two-tabs.ts';
 import {claimHeldByOther,claimNeedsWrite,claimsApply,isScoringLabel,newClaim} from './match-claim.ts';
 import {lineupAvailable,lineupFusenOffer} from './team-lineup.ts';
@@ -293,8 +293,8 @@ function courtUndoLogEntry(court?,kind?,action?,matchesBefore?,matchesAfter?){
   const entry:any={format:'history-op-v1',kind,court,when:new Date().toISOString(),clientId:cloudSession?.clientId||'',tabId:KSM_TAB_ID,revision:cloudSession?.revision||0,
     target:historyEntryIdentity(action),label:action.label||'Action',patches:cloneJson(action.patches||[])};
   const matchOps=courtUndoMatchOps(matchesBefore,matchesAfter);if(matchOps)entry.matchOps=matchOps;
-  // #285: the pairing's lineup as this Undo leaves it, so a later Redo can tell whether another device has changed it since.
-  if(kind==='UNDO'){const lineup=ksmLineupPairings(action,{allMatches:matchesAfter});if(lineup.length)entry.lineup=lineup}
+  // #285, #299: the pairing's lineup as this Undo or Redo leaves it, so the next one can tell whether another device has changed it since.
+  const lineup=ksmLineupPairings(action,{allMatches:matchesAfter});if(lineup.length)entry.lineup=lineup;
   return entry;
 }
 /**
@@ -320,6 +320,7 @@ function withCourtHistoryIdentity(entry?,before?,after?){
   });
   entry.identityStamps=1;
   const bracketPlayers=ksmBracketPlayers(entry,before);if(bracketPlayers.length)entry.bracketPlayers=bracketPlayers;
+  const lineup=ksmLineupPairings(entry,after);if(lineup.length)entry.lineup=lineup; // #299: for ksmLineupUndoRefusal()
   return compactCourtActionEntry(withCourtMatchOps(entry,before?.allMatches,after?.allMatches),before,after);
 }
 /**
@@ -517,6 +518,9 @@ export function undo(){return holdNotifications(()=>{
   if(!action){updateSaveStatus('Nothing to undo');updateUndoButton();return false}
   if(refuseWhenHeldByOther())return false;
   if(undoStopsAtFinishedMatch(action,selectCourtRedoHistory(getState())[court]||[])){updateSaveStatus('Undo stops at the last finished match');updateUndoButton();return false}
+  // #299: a lineup another device has set since stays. The entry stays on the Undo list, as a refused Redo does.
+  const refused=ksmLineupUndoRefusal(action,selectTournamentField(getState(),'courtUndoLog')?.[court],{allMatches:selectAllMatches(getState())});
+  if(refused){ksmNoteLineupsRefused([refused]);updateUndoButton();return false}
   moveCourtHistory('undo',court,action);
   updateUndoButton();updateSaveStatus('Undid '+action.label+courtHistorySkippedNote('Undo'));criticalAutoSave('Undo: '+action.label);return true;
 })}

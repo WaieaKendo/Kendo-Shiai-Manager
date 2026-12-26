@@ -342,27 +342,29 @@ function replayPendingCourtHistory(actions?,undoLog?,localState?,rebasedState?,s
     else applyPatchToStateObject(rebasedState,resolved)};
   const steps=[...actions.map(entry=>({entry,op:null})),...undoLog.map(entry=>({entry,op:entry.kind}))]
     .map((step,i)=>({...step,i})).sort((a,b)=>String(a.entry.when||'').localeCompare(String(b.entry.when||''))||a.i-b.i);
-  const lineups={ids:[],why:[]};
+  const lineups={ids:[],why:[],left:new Map<string,any>()};
   // #216 review: the names this device's pending Lineups (and their Undo/Redo) write, so its own lineup on the server copy is not read as another device's.
   const written=ksmLineupWrittenValues(steps.map(s=>s.entry),localState);
   steps.forEach(({entry,op})=>{
     const patches=entry.patches||[];
     if(ksmScoresRefused(entry,refused,localState))return;
+    // The names a replayed Lineup (or its Undo/Redo) leaves on the server copy, which can hold a roster edit this device did not know (#299).
+    const leaves=()=>{if(entry.lineup)lineups.left.set(op==='UNDO'?undoLogEntryIdentity(entry):op?entry.target:historyEntryIdentity(entry),ksmLineupPairings(entry,rebasedState))};
     // #216 PR B: a Lineup (or its Undo/Redo) on a pairing that moved on without this device on the server copy is dropped whole.
     if(!op||(op==='UNDO'&&applied.has(entry.target))||(op==='REDO'&&undone.has(entry.target))){const why=ksmLineupReplayRefusal(entry,localState,rebasedState,written);if(why){lineups.why.push(why);lineups.ids.push(op?entry.target:historyEntryIdentity(entry));return}
       const div=ksmRedrawnBracketOf(entry,localState,rebasedState);if(div){redrawn.push({div,court,id:op?entry.target:historyEntryIdentity(entry)});return}}
     // A division whose matches the action or the Undo/Redo inserted or removed is replayed by identity (entry.matchOps), not by its index patches.
     const matchOps=entry.matchOps&&typeof entry.matchOps==='object'?entry.matchOps:null;
     const byIndex=patch=>!(matchOps&&patch?.path?.[0]==='allMatches'&&Object.prototype.hasOwnProperty.call(matchOps,patch.path[1]));
-    if(!op){patches.filter(byIndex).forEach(apply);if(matchOps)replayCourtMatchOps(rebasedState,matchOps);const id=historyEntryIdentity(entry);applied.add(id);undone.delete(id);return}
+    if(!op){patches.filter(byIndex).forEach(apply);if(matchOps)replayCourtMatchOps(rebasedState,matchOps);const id=historyEntryIdentity(entry);applied.add(id);undone.delete(id);leaves();return}
     if(op==='UNDO'&&applied.has(entry.target)){
       [...patches].reverse().filter(byIndex).forEach(patch=>apply({...patch,before:patch.after,after:patch.before}));
       if(matchOps)replayCourtMatchOps(rebasedState,matchOps);
-      applied.delete(entry.target);undone.add(entry.target);
+      applied.delete(entry.target);undone.add(entry.target);leaves();
     }else if(op==='REDO'&&undone.has(entry.target)){
       patches.filter(byIndex).forEach(apply);
       if(matchOps)replayCourtMatchOps(rebasedState,matchOps);
-      undone.delete(entry.target);applied.add(entry.target);
+      undone.delete(entry.target);applied.add(entry.target);leaves();
     }
   });
   return lineups;
@@ -411,12 +413,12 @@ function ksmLineupPatchBouts(entry?,localState?){
   }
   return out;
 }
-// identity + field -> every value (before and after) this device's pending Lineup entries write there.
+// identity + field (+ place, for one place of a kachinuki list) -> every value (before and after) this device's pending Lineup entries write there.
 function ksmLineupWrittenValues(entries?,localState?){
   const written=new Map();
   for(const entry of entries||[])if(ksmIsLineupEntry(entry))for(const {patch,path,identity} of ksmLineupPatchBouts(entry,localState)){
-    if(!identity||path.length!==4)continue;
-    const key=`${identity}\u0000${path[3]}`;
+    if(!identity||path.length<4)continue;
+    const key=[identity,...path.slice(3)].join('\u0000');
     written.set(key,[...(written.get(key)||[]),patch.before,patch.after]);
   }
   return written;
@@ -428,18 +430,22 @@ function ksmLineupReplayRefusal(entry?,localState?,rebasedState?,written=ksmLine
   const same=(a,b)=>JSON.stringify(a??null)===JSON.stringify(b??null);
   for(const {div,pair} of pairings.values()){
     const bouts=(rebasedState?.allMatches?.[div]||[]).filter(m=>m?.teamPair===pair),localArr=localState?.allMatches?.[div]||[];
-    const teams=String(pair).split('|').join(' vs ');
+    // By the teams' names: a round robin's pairing id is two row numbers (#332).
+    const named=[...bouts,...localArr.filter(m=>m?.teamPair===pair)].find(m=>m.teamWhite&&m.teamRed),teams=named?`${named.teamWhite} vs ${named.teamRed}`:String(pair).split('|').join(' vs ');
     if(bouts.some(ksmLineupBoutStarted))return `Lineup not applied: ${teams} has started on another device.`;
     // A lineup on the server copy is this device's own when each name is the one here or one this entry writes.
     const ours=m=>{const id=matchSyncIdentity(m),local=id&&localArr.find(l=>matchHasSyncIdentity(l,id));
-      return KSM_LINEUP_FIELDS.every(f=>(local&&same(m[f],local[f]))||(written.get(`${id}\u0000${f}`)||[]).some(v=>same(m[f],v)))};
+      const wrote=(key,value)=>(written.get(`${id}\u0000${key}`)||[]).some(v=>same(value,v));
+      // A kachinuki list place by place: a Lineup writes only the places it changes (#333).
+      return KSM_LINEUP_FIELDS.every(f=>(local&&same(m[f],local[f]))||wrote(f,m[f])
+        ||(Array.isArray(m[f])&&m[f].length===local?.[f]?.length&&m[f].every((v,i)=>same(v,local[f][i])||wrote(`${f}\u0000${i}`,v))))};
     if(bouts.some(m=>m.lineupSet&&!ours(m)))return `Lineup not applied: another device changed the ${teams} lineup first.`;
     const holder=bouts.map(m=>claimHeldByOther(m)).find(Boolean);
     if(holder)return `Lineup not applied: ${teams} is being scored on ${holder.name||'another device'}.`;
   }
   return null;
 }
-/** The lineup of each pairing a Lineup entry changes, as `targetState` has it: kept on its Undo's log entry (`lineup`), for ksmLineupRedoRefusal(). */
+/** The lineup of each pairing a Lineup entry changes, as `targetState` has it: kept on the entry and on its Undo's and Redo's log entries (`lineup`), for the two refusals below. */
 export function ksmLineupPairings(entry?,targetState?){
   if(!ksmIsLineupEntry(entry))return [];
   const pairs=new Set(ksmLineupPatchBouts(entry,targetState).filter(({local})=>local?.teamPair).map(({div,local})=>JSON.stringify([div,local.teamPair])));
@@ -472,15 +478,24 @@ export function ksmBracketRedoRefusal(entry?,targetState?){
  * bouts the Lineup writes are compared with the names it replaced.
  */
 export function ksmLineupRedoRefusal(entry?,undoLog?,targetState?){
-  if(!ksmIsLineupEntry(entry))return null;
-  const target=historyEntryIdentity(entry);
-  const kept=[...(undoLog||[])].reverse().find(e=>e?.kind==='UNDO'&&e.target===target)?.lineup;
+  return ksmIsLineupEntry(entry)?ksmLineupMovedOn(entry,ksmLineupLeftBy('UNDO',entry,undoLog),'before',targetState):null;
+}
+/** The names the latest Undo or Redo of `entry` left, from the Undo log. */
+function ksmLineupLeftBy(kind:'UNDO'|'REDO',entry,undoLog?){const target=historyEntryIdentity(entry);return [...(undoLog||[])].reverse().find(e=>e?.kind===kind&&e.target===target)?.lineup}
+/**
+ * #299: why Undo of a Lineup is refused, or null. Its pairing can go on elsewhere while the Lineup is still on this court's Undo
+ * list (moved to another court, #13): Redo's rule, with the names its latest Redo or else the Lineup itself left (`lineup`; an older
+ * version's entry has only the names it wrote).
+ */
+export function ksmLineupUndoRefusal(entry?,undoLog?,targetState?){return ksmIsLineupEntry(entry)?ksmLineupMovedOn(entry,ksmLineupLeftBy('REDO',entry,undoLog)||entry.lineup,'after',targetState):null}
+/** ksmLineupReplayRefusal() on the live matches: `kept` (or else the names on the `side` of the entry's patches) are this device's own. */
+function ksmLineupMovedOn(entry,kept,side:'before'|'after',targetState){
   const left=new Map<string,any>((kept||[]).map(b=>[b.id,b]));
   if(!kept)for(const {patch,path,identity,local} of ksmLineupPatchBouts(entry,targetState)){
     if(!identity||!KSM_LINEUP_FIELDS.includes(path[3]))continue;
     const was={...left.get(identity)},slot=path[4]; // a kachinuki lineup's patch is one slot of its list
-    if(slot===undefined)was[path[3]]=patch.before;
-    else{was[path[3]]=[...(was[path[3]]||local?.[path[3]]||[])];was[path[3]][slot]=patch.before}
+    if(slot===undefined)was[path[3]]=patch[side];
+    else{was[path[3]]=[...(was[path[3]]||local?.[path[3]]||[])];was[path[3]][slot]=patch[side]}
     left.set(identity,was);
   }
   // The divisions' bouts as this device left them (copies, only to compare with).
@@ -884,7 +899,7 @@ export function rebaseLocalPayloadOnRecord(localPayload?,serverRecord?,originalB
   // #305: the replay starts over on the server copy without the actions whose match other players got to, until every score left
   // has its players: a refused result can take the later rounds with it.
   const pending=ksmPendingScores(courts,localState,serverState,basePayload?.state),refused=ksmRefusedByServer(pending,serverState,basePayload?.state);
-  let carried,redrawn:RedrawnScore[],lineups:{court:string,ids:string[],why:string[]}[],dropped:Set<string>;
+  let carried,redrawn:RedrawnScore[],lineups:{court:string,ids:string[],why:string[],left:Map<string,any>}[],dropped:Set<string>;
   for(let first=true;;first=false){
     if(!first)rebased.state=cloneJson(serverState||{});
     redrawn=[];dropped=new Set();
@@ -913,6 +928,8 @@ export function rebaseLocalPayloadOnRecord(localPayload?,serverRecord?,originalB
   mergeCourtHistoryStacks(rebased.state,localState,court);
   otherCourts.forEach(c=>{rebased.state.courtActionHistory[c]=rebased.state.courtActionHistory[c]||[];rebased.state.courtRedoHistory[c]=rebased.state.courtRedoHistory[c]||[];mergeCourtHistoryStacks(rebased.state,localState,c,true)});
   ksmForgetMovedPlayers(rebased.state,localState);
+  lineups.forEach(({court:c,left})=>{if(left.size)for(const key of ['courtActionHistory','courtRedoHistory','courtUndoLog'])if(rebased.state[key]?.[c])
+    rebased.state[key][c]=rebased.state[key][c].map(e=>{const lineup=left.get(key!=='courtUndoLog'?historyEntryIdentity(e):e.kind==='REDO'?e.target:undoLogEntryIdentity(e));return lineup?{...e,lineup}:e})});
   // #216 review: a dropped Lineup leaves the Undo/Redo stacks (a local Undo/Redo must not write its names, and a retry must not replay it).
   lineups.forEach(({court:c,ids})=>{if(!ids.length)return;const drop=new Set(ids),keep=e=>!drop.has(historyEntryIdentity(e));
     for(const key of ['courtActionHistory','courtRedoHistory'])if(rebased.state[key]?.[c])rebased.state[key][c]=rebased.state[key][c].filter(keep)});

@@ -13,8 +13,9 @@ Release 4.1.0 before the spring tournament.
 
 ## Next, in order
 
-1. #91 Rename the production Worker. Needs a backup first.
-2. #184 Replay a real tournament day
+1. Open bugs, one at a time: #318, #319, #320, #313, #322, #331, #334
+2. #91 Rename the production Worker. Needs a backup first.
+3. #184 Replay a real tournament day
 
 ## 4.1.0, not yet ordered
 
@@ -31,6 +32,7 @@ Release 4.1.0 before the spring tournament.
 
 ## Done
 
+- [x] #299 Undo of a lineup change keeps the lineup another court has set since (also #332 and #333)
 - [x] #218 Bracket tree view: the whole tree on computers, one sliding round at a time on phones (the TV and court screens keep their lists)
 - [x] #317 Keep the pools: every kept pool has its place in the championship
 - [x] #119 An optional third court, and all Finals on it

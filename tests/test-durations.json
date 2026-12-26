@@ -70,6 +70,7 @@
  "layout-screens-test.py": 15,
  "layout-setup-standardization-test.py": 2,
  "library-setup-actions-test.py": 30,
+ "lineup-undo-guard-test.py": 45,
  "live-scores-courts-test.py": 29,
  "load-file-conflict-test.py": 12,
  "match-object-origin-invariant-test.py": 1,
