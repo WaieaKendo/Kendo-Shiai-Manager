@@ -2,7 +2,7 @@
 // divisions on two devices, is tests/name-correction-test.py.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { correctedState, correctionError, earlierIdentities, rebaseNameCorrections } from '../../app/engine/name-corrections.ts';
+import { correctedState, correctionError, drawnPersonRow, earlierIdentities, rebaseNameCorrections } from '../../app/engine/name-corrections.ts';
 import { grandChampionSignature } from '../../app/engine/grand-champion.ts';
 import { matchSyncIdentity } from '../../app/engine/integrity.ts';
 
@@ -105,4 +105,19 @@ test('a grand champion with two winners of one name: only the one of this dojo a
   const st = tournament(), gc = { ...bout('Al', 'Al', 'gc:1'), rdojo: 'Other' };
   const now = made({ ...st, allMatches: { ...st.allMatches, 'gc:1': [gc] } }, fix('1', 'Al', 'Alan')).allMatches['gc:1'][0];
   assert.deepEqual([now.white, now.red], ['Alan', 'Al']);
+});
+
+test('a correction whose saved answer was lost is known: the next one of the same player goes on it', () => {
+  const base = tournament(), saved = made(base, fix('1', 'Al', 'Alann')), mine = made(saved, fix('2', 'Alann', 'Alan'));
+  const r = rebaseNameCorrections(saved, mine, base);
+  for (const st of [r.server, r.local, r.base]) assert.deepEqual(names(st), ['Alan', 'Bo']);
+  assert.deepEqual(r.refused, []);
+  const again = rebaseNameCorrections(saved, saved, base);
+  assert.deepEqual([names(again.base), again.refused], [['Alan' + 'n', 'Bo'], []]);
+});
+
+test('rows that are not in the draw: a name one has is in use, and one above the drawn player is not that player', () => {
+  const base = tournament(), late = { ...base, competitors: [{ name: 'New', dojo: '', division: 'Op' }, ...base.competitors] };
+  assert.equal(rebaseNameCorrections(late, made(base, fix('1', 'Al', 'New')), base).refused.length, 1);
+  assert.equal(drawnPersonRow({ ...base, competitors: [{ name: 'Al', dojo: '', division: 'Op' }, ...base.competitors] }, 'Op', { name: 'Al', dojo: '' }), 1);
 });
