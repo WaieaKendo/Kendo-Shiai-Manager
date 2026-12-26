@@ -95,7 +95,7 @@ export type { DivisionRename, DivisionCourtsState, DivisionListsState, RunningOr
 
 export { isValidSlug, suggestSlug, RESERVED_SLUGS } from './routes.ts';
 
-export { correctedState, correctionError, earlierIdentities, rebaseNameCorrections } from './name-corrections.ts';
+export { correctedState, correctionError, drawnPersonRow, earlierIdentities, rebaseNameCorrections } from './name-corrections.ts';
 export type { NameCorrection, PersonName } from './name-corrections.ts';
 export { migrateTeamDivisions, mergeTeamDivisionRecords, reconcileTeamAssignments, teamDivisionName, LEGACY_TEAM_DIVISION_ID } from './team-divisions.ts';
 export type { TeamDivision } from './team-divisions.ts';

@@ -4,7 +4,7 @@
    the one that had the right name from the start.
 2. Save conflict: both devices play on from the same copy and one of them, or both, correct a name. The merged copy is the
    one the same plays give without a correction, with the name corrected.
-3. A name another player of the division has, or an empty one, changes no match. Both devices correcting the same player: the
+3. A name another player of the division has, or an empty one, is refused. Both devices correcting the same player: the
    first saved stands and the other is told.
 4. The match clock of a corrected player's match goes on.
 Random divisions of every individual format, and a grand champion between two of them.
@@ -88,13 +88,28 @@ def special_cases(browser, problems):
     check(names(state()) == {'Kay One', 'K2', 'K3', 'K4'}, f'typed: {names(state())}')
     check('Kay One' in toast() and 'K1' in toast(), f'typed: not told: {toast()!r}')
     before = json.dumps(state()['allMatches'])
-    fix(1, 'name', 'k3')
-    check(json.dumps(state()['allMatches']) == before and 'already has a player' in toast(), f'a taken name changed a match, or is not told: {toast()!r}')
-    fix(1, 'name', 'K2')
-    fix(1, 'name', '')
-    check(json.dumps(state()['allMatches']) == before, 'an empty name changed a match')
+    # Refused, the row stays as it was: a name another player has, an empty one. A space more is no correction.
+    logged = lambda: len(state().get('nameCorrections') or [])
+    count = logged()
+    for value, why in (('k3', 'already has a player'), ('', 'cannot be empty')):
+        fix(1, 'name', value)
+        page.wait_for_timeout(200)
+        check(json.dumps(state()['allMatches']) == before and state()['competitors'][1]['name'] == 'K2', f'{value!r} changed something')
+        check(why in toast(), f'{value!r} is not told: {toast()!r}')
+        check(page.locator(sel('reg-name')).nth(1).input_value() == 'K2', f'{value!r} stays on the screen')
+    fix(1, 'name', 'K2 ')
+    check(logged() == count and state()['competitors'][1]['name'] == 'K2', 'a space counts as a correction')
+    fix(1, 'name', 'Kay Two ')
+    check(names(state()) == {'Kay One', 'Kay Two', 'K3', 'K4'}, f'after refused names: {names(state())}')
     fix(1, 'name', 'K2')
     check(json.dumps(state()['allMatches']) == before, f'given back: {names(state())}')
+    # A row typed after the draw is another person, also with a drawn player's name.
+    page.evaluate("()=>addRow()")
+    new = len(state()['competitors']) - 1
+    fix(new, 'division', 'Op')
+    fix(new, 'name', 'K3')
+    fix(new, 'name', 'Newcomer')
+    check(json.dumps(state()['allMatches']) == before and state()['competitors'][2]['name'] == 'K3', f'a new row changed the draw: {names(state())}')
 
     # Both devices correct the same player: the first saved stands on every copy, the other one is told.
     base = app.payload()
