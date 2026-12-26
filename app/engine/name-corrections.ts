@@ -114,13 +114,26 @@ function drawnNames(st: NamedState, division: string): Set<string> {
   return out;
 }
 
+/** The dojo next to the player's name in a part of the draw. */
+function dojoOf(v: unknown, name: string): string | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  if (isDict(v)) for (const [who, dojo] of PAIRS) if (v[who] === name && typeof v[dojo] === 'string') return v[dojo] as string;
+  for (const x of Object.values(v)) { const d = dojoOf(x, name); if (d !== undefined) return d; }
+  return undefined;
+}
+
 /**
  * The Registration row of the player drawn in `division` as `who`: the first with that name (one typed later is another
  * person, not in the draw), or the one another device moved to a division since. -1 when there is none.
  */
 export function drawnPersonRow(st: NamedState, division: string, who: PersonName): number {
   const rows = (st.competitors || []) as readonly Dict[], here = rows.findIndex(r => r.division === division && r.name === who.name);
-  if (here >= 0) return here;
+  if (here >= 0) {
+    // Two rows with the name: the drawn one has the dojo of the draw.
+    const dojo = DIVISION_STRUCTURE_KEYS.map(k => (isDict(st[k]) ? dojoOf((st[k] as Dict)[division], who.name) : undefined)).find(d => d !== undefined);
+    const same = rows.findIndex(r => r.division === division && r.name === who.name && (r.dojo || '') === dojo);
+    return same >= 0 ? same : here;
+  }
   const moved = rows.flatMap((r, i) => (r.name === who.name && (r.dojo || '') === who.dojo && !drawnNames(st, String(r.division)).has(who.name) ? [i] : []));
   return moved.length === 1 ? moved[0]! : -1;
 }
@@ -220,11 +233,14 @@ export interface CorrectionRebase<S extends NamedState> {
  */
 export function rebaseNameCorrections<S extends NamedState>(serverState: S, localState: S, baseState: S | null | undefined): CorrectionRebase<S> | null {
   const list = (st: NamedState | null | undefined): readonly NameCorrection[] => (Array.isArray(st?.nameCorrections) ? st!.nameCorrections : []);
-  const lists = [list(serverState), list(localState), ...(baseState ? [list(baseState)] : [])];
+  const [onS, onL] = [list(serverState), list(localState)];
   let known = 0;
-  while (lists.every(l => l[known] && l[known]!.id === lists[0]![known]!.id)) known++;
-  if (lists.every(l => l.length === known)) return null;
-  const [theirs, mine, old] = lists.map(l => traced(l.slice(known)));
+  while (onS[known] && onS[known]!.id === onL[known]?.id) known++;
+  // What both know the base may lack (it was saved, but the answer was lost): made on it first.
+  const had = list(baseState).length;
+  if (baseState && had < known) baseState = { ...onS.slice(had, known).reduce(apply, baseState), nameCorrections: onS.slice(0, known) };
+  else if (onS.length === known && onL.length === known && (!baseState || had === known)) return null;
+  const [theirs, mine, old] = [onS, onL, list(baseState)].map(l => traced(l.slice(known)));
   const keys: Traced[] = [];
   for (const t of [...theirs!, ...mine!, ...(old || [])]) if (!keys.some(k => k.division === t.division && k.orig.name === t.orig.name)) keys.push(t);
   const people = keys.map(({ division, orig, id }) => {
@@ -234,7 +250,7 @@ export function rebaseNameCorrections<S extends NamedState>(serverState: S, loca
     return { division, id: m?.id || id, server, local, base, now: { name: own('name') ? local.name : server.name, dojo: own('dojo') ? local.dojo : server.dojo } };
   });
   // Two players cannot end with one name: this device's correction gives way, and then one that took the name it goes back to.
-  const inUse = (p: typeof people[number]) => [...drawnNames(serverState, p.division)].some(n => fold(n) === fold(p.now.name) && !people.some(o => o.division === p.division && o.server.name === n))
+  const inUse = (p: typeof people[number]) => [...drawnNames(serverState, p.division), ...(serverState.competitors || []).flatMap(c => ((c as Dict).division === p.division ? [String((c as Dict).name || '')] : []))].some(n => fold(n) === fold(p.now.name) && !people.some(o => o.division === p.division && o.server.name === n))
     || people.some(o => o !== p && o.division === p.division && fold(o.now.name) === fold(p.now.name));
   for (let clash; (clash = people.find(p => p.now.name !== p.server.name && inUse(p)));) clash.now = { ...clash.now, name: clash.server.name };
   const changes = (of: 'server' | 'local' | 'base') => inOrder(people.map(p => ({ id: p.id, division: p.division, from: p[of], to: p.now })));
