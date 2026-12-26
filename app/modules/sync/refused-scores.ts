@@ -133,9 +133,9 @@ export function ksmReplayLacks(rebasedState,pending:PendingScore[],refused:Refus
   late.forEach(b=>{b.lacks=true});
   return late.length>0;
 }
-/** The scores of the matches a Reopen here emptied (`emptied`) leave the merged copy's Undo and Redo lists, as they left this device's. */
-export function ksmForgetEmptiedScores(state,pending:PendingScore[],refused:RefusedScores){
-  pending.filter(b=>b.emptied&&b.lacks&&!refused.has(ksmScoreKey(b))).forEach(b=>{
+/** The scores of the matches a Reopen here emptied (`emptied`), or whose result was corrected here (`edited`), leave the merged copy's Undo and Redo lists, as they left this device's. */
+export function ksmForgetEmptiedScores(state,pending:PendingScore[],refused:RefusedScores,edited:(b:PendingScore)=>boolean){
+  pending.filter(b=>(b.emptied||edited(b))&&b.lacks&&!refused.has(ksmScoreKey(b))).forEach(b=>{
     const index=(state.allMatches?.[b.div]||[]).findIndex(m=>matchHasSyncIdentity(m,b.id));
     KSM_HISTORY_LISTS.forEach(k=>KSMEngine.COURTS.forEach(c=>{if(state[k]?.[c])state[k][c]=KSMEngine.forgetReopenedHistory(state[k][c],b.div,[b.id],[index],true)}));
   });
@@ -146,7 +146,7 @@ export function ksmForgetEmptiedScores(state,pending:PendingScore[],refused:Refu
  */
 export function ksmLostReopenTexts(rebasedState,serverState,localState,baseState,refused:RefusedScores):string[]{
   if(!baseState||(localState?.managementRevision||0)!==(baseState.managementRevision||0))return [];
-  return Object.keys(localState?.allMatches||{}).filter(div=>![...refused.values()].some(b=>b.div===div)).flatMap(div=>localState.allMatches[div].flatMap(here=>{
+  return Object.keys(localState?.allMatches||{}).filter(div=>![...refused.values()].some(b=>b.div===div)).flatMap(div=>(Array.isArray(localState.allMatches[div])?localState.allMatches[div]:[]).flatMap(here=>{
     const id=matchSyncIdentity(here);if(!id||!KSMEngine.isBracketBout(here)||KSMEngine.matchStarted(here))return [];
     // As a save of this device that landed unseen left it, or as it was loaded; `after` is the merged copy.
     const [was,there,after]=[baseState,serverState,rebasedState].map(st=>ksmMatchIn(st,{div,id}));
@@ -229,7 +229,8 @@ export function ksmWithTakeOvers(payload,courts:{actions:any[]}[],localState,bas
   taken.forEach(b=>{ksmMatchIn(out.state,b).scoredBy=newClaim()});
   return out;
 }
-function ksmBracketCopy(st,div:string){
+/** `div`'s bracket and bouts in a tournament copy, as the engine's bracket rules read them. */
+export function ksmBracketCopy(st,div:string){
   return {matches:st?.allMatches?.[div]||[],teamFormat:(st?.teamDivisions||[]).find(d=>d.id===div)?.teamFormat,
     ...Object.fromEntries(['singleElimNodes','singleElimComps','championshipNodes','brackets','pools','teamBracketNodes','teamElimTeams'].map(k=>[k,st?.[k]?.[div]]))} as import('../../engine/index.ts').BracketCopy;
 }

@@ -447,7 +447,7 @@ M.11 itself:
 | 1.2 | Preset per-court division running order in Setup | `feat/court-running-order` | ⏳ | Feeds 1.1 |
 | 1.3 | One-click PDF download of print sheets (today: browser Print → Save as PDF) | `feat/pdf-export` | ⏳ | e.g. to email sheets to dojos before the event |
 | 1.4 | Livestream overlay page | `feat/react-overlay` | ✅ | The first React page (M.6). See below; a real live-stream test is still to do |
-| 1.8 | Edit a match result directly (correct mistakes), separate from Undo | `feat/edit-match` | ⏳ | Undo only unwinds a court's history in order, so fixing a match three bouts back means undoing everything after it. Plan below |
+| 1.8 | Edit a match result directly (correct mistakes), separate from Undo | `feat/edit-match` | ✅ | Undo only unwinds a court's history in order, so fixing a match three bouts back means undoing everything after it. See below |
 | 1.9 | Match timer, match-end confirmation and sound on the court screen | `feat/match-timer` | ⏳ | Needs 1.5 (match lengths per stage). Moved here from Phase 3; the timer rules (auto-pause on a point, hikiwake/encho) still go to the meeting. Plan below |
 
 ### 1.4 Livestream overlay page
@@ -466,15 +466,14 @@ Built in `feat/react-overlay` as `/overlay?tournament=<id>&court=A|B`, since M.9
 
 Still needed: a full live-stream test (a real stream, a whole match, both courts) on the real domain.
 
-### 1.8 Edit a match: plan
+### 1.8 Edit a finished result (done, #13)
 
-Staff open any played match (from the court queue/history, the pool or bracket view, Results) and correct it without touching the court's current match or its Undo history.
+Results → open a division → "Edit a result" (staff and scorekeepers): choose a finished match, correct its points and hansoku, see what else changes, save. The code: `app/engine/edit-result.ts` (rules), `app/modules/commands/edit-result.ts` (`KSMCommands.editableResults`, `previewResultEdit`, `saveResultEdit`), `app/modules/sync/edited-results.ts` (save conflicts), `app/react/features/results/EditResult.tsx`.
 
-- **What can be edited**: points and their order, hansoku, fusen-gachi / fusen, hikiwake, winner (hantei), encho, and for team playoffs the representatives. With match timing (1.5) / a timer: the recorded duration and whether encho was needed.
-- **Sync**: the edit is a court action like any other (patch-v1), so it syncs, rebases on conflicts and can be undone, but it goes into its own history entry with who, when and a reason (audit trail), not into the court's Undo stack.
-- **Consequences from the engine, shown before saving**: recompute standings; list what else changes (pool order, a tiebreak created or no longer needed, championship seeds, bracket winners, placements). If later matches were already played on seeds or winners the edit changes, warn and require confirmation, or block and point to guarded bracket edits (control desk, Phase 3). Reuse the integrity/repair plans in `app/engine/integrity.ts`; no rules in the UI.
-- **Timing**: an edit must not restart or change the court's running match timer; corrected durations feed the court time estimates (running late).
-- **Tests**: edit a pool bout that flips standings (and seeds), an edit after the next round started, conflicting edits from two devices, undo of an edit.
+- What follows from the result is settled by the same rules as after Next Match: standings, tiebreaks, the next kachinuki bout or playoff, the players of later matches that have not started. `tests/edit-result-rules-test.py` checks that a corrected division is the one that results when it is played that way.
+- Refused, naming the match, when a match that has started depends on it (in a bracket, "Reopen this match" plays both again).
+- Not on any Undo list. The mark is `completedResult.editedAt`; a save conflict keeps the correction with what follows from it, or says that it was not saved (`tests/edit-result-conflict-test.py`).
+- Not in it: changing players, a history of who corrected what, a match's recorded time.
 
 ### fix/pre-event: plan
 

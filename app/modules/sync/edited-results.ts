@@ -1,0 +1,63 @@
+// Corrected results (app/modules/commands/edit-result.ts) and a save conflict. A correction is on no Undo list, so the merge
+// brings it along like a result whose actions have aged out (ksmPendingScores()); what follows from it is settled here by the
+// same rules, on the merged copy. One that cannot be kept is told.
+import {claimHeldByOther} from '../court/match-claim.ts';
+import {ksmSetDivisionMatches} from '../court/match-writes.ts';
+import {eligibleTeams,poolCourtFor} from '../engine/engine-pools.ts';
+import {ksmDivisionName,ksmTeamSettings} from '../registration/team-divisions.ts';
+import {matchHasSyncIdentity,matchSyncIdentity} from './sync-state-and-rebase.ts';
+import {ksmBracketCopy} from './refused-scores.ts';
+import * as KSMEngine from '../../engine/index.ts';
+import type {EditCopy,EditRules} from '../../engine/index.ts';
+
+/** `div` in a tournament copy, as the edit rules read it. */
+export function ksmEditCopy(st,div:string):EditCopy{
+  const settings=ksmTeamSettings(div);
+  return {...ksmBracketCopy(st,div),teamFormat:settings.teamFormat as any,teams:(eligibleTeams(div)||[]) as any,countedPlaces:KSMEngine.teamRoundRobinCountedPlaces(settings.teamAwardMode)};
+}
+export function ksmEditRules(div:string):EditRules{
+  return {started:m=>KSMEngine.matchStarted(m)||!!claimHeldByOther(m),poolCourt:pool=>poolCourtFor(div,pool)};
+}
+type Bout={div:string;id:string;here:any};
+const inCopy=(st,{div,id}:{div:string;id:string})=>(st?.allMatches?.[div]||[]).find(m=>matchHasSyncIdentity(m,id));
+/** Whether `here` was corrected on this device since the copy it last loaded. */
+export const ksmEditedHere=(b:Bout,baseState)=>!!KSMEngine.editedAtOf(b.here)&&KSMEngine.editedAtOf(b.here)!==KSMEngine.editedAtOf(inCopy(baseState,b));
+const samePoints=(a,b)=>JSON.stringify([a?.wp,a?.rp])===JSON.stringify([b?.wp,b?.rp]);
+/** The matches whose result was corrected since the copy this device last loaded: here (`edits`), or on another device. */
+function corrected(serverState,baseState,edits:Bout[]):Bout[]{
+  const there=Object.keys(baseState?.allMatches||{}).flatMap(div=>(Array.isArray(serverState?.allMatches?.[div])?serverState.allMatches[div]:[]).filter(m=>KSMEngine.editedAtOf(m)).map(here=>({div,id:matchSyncIdentity(here),here})))
+    .filter(b=>ksmEditedHere(b,baseState)&&!edits.some(e=>e.div===b.div&&e.id===b.id));
+  return [...edits,...there];
+}
+/**
+ * Settles the merged copy after each correction since the copy this device last loaded: the ones made here (`edits`, `refused`
+ * or not) and the ones another device saved. What cannot stay is returned, to be left out when the merge starts over: a score made
+ * here (`mine`) that no longer follows, or the correction itself when a match started on another device depends on it.
+ */
+export function ksmSettleEdits(rebasedState,serverState,baseState,edits:Bout[],refused:(b:{div:string;id:string})=>boolean,mine:(b:{div:string;id:string})=>Bout|undefined):any|null{
+  for(const edit of corrected(serverState,baseState,edits)){
+    const {div}=edit,m=inCopy(rebasedState,edit),there=inCopy(serverState,edit),was=inCopy(baseState,edit);
+    if(!m||!there||!m.done)continue;
+    const other=samePoints(m,there)?was||there:there;// its result without the correction
+    const now=ksmEditCopy(rebasedState,div),before={...now,matches:now.matches.map(x=>x===m?{...x,...other}:x)};
+    const rules=ksmEditRules(div),settle=(started:EditRules['started'])=>KSMEngine.settleEditedResult(div,before,now,m,{...rules,started});
+    const at=x=>({div,id:matchSyncIdentity(x)}),startedThere=x=>KSMEngine.matchStarted(inCopy(serverState,at(x))||{} as any)||!!claimHeldByOther(x);
+    if(edits.includes(edit)&&!refused(edit)){const theirs=settle(startedThere);if(theirs.ok===false)return {...edit,why:'started',later:theirs.later}}
+    const ours=settle(x=>rules.started(x)&&!startedThere(x)&&!!mine(at(x))&&!refused(at(x)));
+    if(ours.ok===false)return {...mine(at(ours.later)),why:'changed'};
+    const settled=settle(rules.started);if(settled.ok===false)continue;
+    ksmSetDivisionMatches(div,settled.matches as any,rebasedState);
+    // The winners are found again from the matches (ksmSettleBrackets()).
+    for(const key of ['singleElimNodes','teamBracketNodes'])if(rebasedState[key]?.[div])rebasedState[key][div]=rebasedState[key][div].map(n=>({...n,winner:null}));
+  }
+  return null;
+}
+/** The corrections made here that the merged copy does not have, and no other sentence names. */
+export function ksmLostEditTexts(rebasedState,localState,baseState,told:(div:string,id:string)=>boolean):string[]{
+  if(!baseState||(localState?.managementRevision||0)!==(baseState.managementRevision||0))return [];
+  return Object.keys(localState?.allMatches||{}).flatMap(div=>(Array.isArray(localState.allMatches[div])?localState.allMatches[div]:[]).flatMap(here=>{
+    const b={div,id:matchSyncIdentity(here),here};if(!b.id||!here.done||!ksmEditedHere(b,baseState)||told(div,b.id))return [];
+    const after=inCopy(rebasedState,b),points=m=>JSON.stringify([!!m.done,m.wp||[],m.rp||[],m.wt||0,m.rt||0]);
+    return after&&points(after)===points(here)?[]:[`${ksmDivisionName(div)}: your change to the result of ${here.white||'TBD'} vs ${here.red||'TBD'} was not saved: another device changed it meanwhile. Look at it again.`];
+  }));
+}

@@ -108,6 +108,8 @@ export interface LegacyGlobals {
   ksmBracket: (div: string, options?: { courts?: boolean }) => BracketInput;
   /** #218: react-bridges/bracket-tree.ts: the division's bracket as a tree, or null. */
   ksmBracketTree: (div: string) => TreeInput | null;
+  /** #13: whether this session may correct a finished match of the division (staff and scorekeepers), and there is one. */
+  ksmCanEditResults: (div: string) => boolean;
   ksmTeamResults: (div: string, options?: { courts?: boolean }) => BracketInput;
   ksmPoolStandingRows: (div: string, poolLabel: string) => { note: string; rows: ResultPoolInput['standings'] };
   /** 11-court-queue-and-views.js: the court's current match (moving the court on, as before) and the next one on it. */

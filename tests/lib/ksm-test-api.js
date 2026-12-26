@@ -361,7 +361,7 @@ window.KSMTest = {
     generatePools: (...a) => generatePools(...a),
     getSetupSnapshot: (...a) => getSetupSnapshot(...a),
     individualLogicalMatchKey: (...a) => individualLogicalMatchKey(...a),
-    individualMatchReady: (...a) => individualMatchReady(...a),
+    individualMatchReady: (...a) => individualMatchReady(...a), applyCourtState: (...a) => applyCourtState(...a),
     initCourtStates: (...a) => initCourtStates(...a),
     get initialPoolStandings() { return initialPoolStandings; }, set initialPoolStandings(v) { initialPoolStandings = v; },
     initializeCloudRoleFromUrl: (...a) => initializeCloudRoleFromUrl(...a),

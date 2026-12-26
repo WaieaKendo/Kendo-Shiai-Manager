@@ -18,6 +18,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { BracketTree } from '../../shared/ui/BracketTree.tsx';
 import { type TreeInput } from '../../shared/ui/bracket-tree-model.ts';
 import { Bracket } from '../../shared/ui/CourtContext.tsx';
+import { EditResult } from './EditResult.tsx';
 import {
   EMPTY_RESULTS, EMPTY_RESULTS_BRACKET, NO_AWARDS_TEXT, NO_DIVISIONS_TEXT, RESULTS_BRACKET_EVENT, RESULTS_EVENT,
   resultsBracketView, resultsView, tournamentNameText,
@@ -254,5 +255,18 @@ export function ResultsBracketTitle() {
 export function ResultsBracketBody() {
   const view = resultsBracketView(useResultsBracket());
   if (view.kind === 'empty') return null;
+  return <OpenedDivision key={view.edit ? `${view.edit.division}:${view.edit.opened}` : view.title} view={view} />;
+}
+
+/** The opened division: its bracket or results, or (#13, staff) the editor of a finished match in its place. */
+function OpenedDivision({ view }: { view: Extract<ReturnType<typeof resultsBracketView>, { kind: 'bracket' }> }) {
+  const [editing, setEditing] = useState(false);
+  if (editing && view.edit) return <EditResult division={view.edit.division} onClose={() => setEditing(false)} />;
+  return <>
+    {view.edit && <button type="button" className="edit-result-open" data-testid="edit-result-open" onClick={() => setEditing(true)}>Edit a result</button>}
+    <OpenedResults view={view} />
+  </>;
+}
+function OpenedResults({ view }: { view: Extract<ReturnType<typeof resultsBracketView>, { kind: 'bracket' }> }) {
   return view.tree ? <ResultTree key={view.title} tree={view.tree} detail={view.detail} /> : <ResultDetail detail={view.detail} />;
 }

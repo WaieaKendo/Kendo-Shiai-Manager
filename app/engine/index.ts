@@ -127,3 +127,5 @@ export {
   keepOpenMatch, matchesAfter, courtStillUsedBy, finalsOf, guestOnCenterCourt,
 } from './match-courts.ts';
 export type { MatchCourt, MatchCourts, BracketKind } from './match-courts.ts';
+export { changedSides, editedAtOf, editedScoreError, planResultEdit, settleEditedResult } from './edit-result.ts';
+export type { EditCopy, EditedScore, EditRules, SettledEdit, SideChange } from './edit-result.ts';
