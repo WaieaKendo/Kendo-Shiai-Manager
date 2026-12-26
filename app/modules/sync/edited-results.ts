@@ -26,11 +26,11 @@ function inCopy(st,{div,id}:{div:string;id:string}){return (st?.allMatches?.[div
 export function ksmEditedHere(b:Bout,baseState){return !!KSMEngine.editedAtOf(b.here)&&KSMEngine.editedAtOf(b.here)!==KSMEngine.editedAtOf(inCopy(baseState,b))}
 function samePoints(a,b){return JSON.stringify([a?.wp,a?.rp])===JSON.stringify([b?.wp,b?.rp])}
 /** A championship match that has started though the pool one of its places comes from is not decided (any more). */
-function nobodySent(copy:EditCopy,among:(m)=>boolean){
+function nobodySent(copy:EditCopy,among:(m)=>boolean,lost=(seed:string)=>true){
   const seeded=KSMEngine.seedsOf(copy);
   return copy.matches.find(m=>{
     const node:any=(copy.championshipNodes||[]).find((n:any)=>n.id===m.champNodeId);
-    return !!node&&KSMEngine.matchStarted(m)&&among(m)&&[node.left?.seed,node.right?.seed].some(seed=>!!seed&&!seeded(seed));
+    return !!node&&KSMEngine.matchStarted(m)&&among(m)&&[node.left?.seed,node.right?.seed].some(seed=>!!seed&&!seeded(seed)&&lost(seed));
   });
 }
 /** The matches whose result was corrected since the copy this device last loaded: here (`edits`), or on another device. */
@@ -88,7 +88,7 @@ export function ksmSettleEdits(rebasedState,serverState,baseState,edits:Bout[],r
  * scored here is left out itself. The rest follows the results: bouts they do not ask for go, new ones come. Corrections
  * (`isEdit`) have their own rule (ksmSettleEdits()).
  */
-export function ksmSettleTiebreaks(rebasedState,serverState,localState,left:Bout[],isEdit:(b:Bout)=>boolean):any[]{
+export function ksmSettleTiebreaks(rebasedState,serverState,localState,baseState,left:Bout[],isEdit:(b:Bout)=>boolean):any[]{
   const at=(div:string,m)=>({div,id:matchSyncIdentity(m)}),bouts=(st,div:string):any[]=>(Array.isArray(st?.allMatches?.[div])?st.allMatches[div]:[]).filter(m=>m&&!KSMEngine.isBracketBout(m));
   // One pool, or one team match with the tiebreaks between teams.
   const samePool=(a,b)=>!a.teamPair&&!b.teamPair&&a.type==='individual'&&b.type===a.type&&a.pool===b.pool,isTie=m=>m.teamPair?!!m.roundRobinTiebreak:!!m.tiebreak;
@@ -97,11 +97,17 @@ export function ksmSettleTiebreaks(rebasedState,serverState,localState,left:Bout
     // A tiebreak whose copy has other results than the ones it is there for now.
     const stale=bouts(rebasedState,div).filter(m=>{const from=[serverState,localState].find(st=>inCopy(st,at(div,m)));return isTie(m)&&from&&results(from,div,m)!==results(rebasedState,div,m)});
     const pairs=left.filter(b=>b.div===div&&b.here.teamPair&&!b.here.roundRobinTiebreak&&!KSMEngine.isBracketBout(b.here)).map(b=>b.here);
-    const groups=new Map([...stale,...pairs].map(m=>[isTie(m)?(m.teamPair?'teams':`pool ${m.pool}`):`pair ${m.teamPair}`,m]));
+    // A pool whose last matches were finished on two devices: neither could make the tiebreak it needs.
+    const whole=left.filter(b=>b.div===div&&b.here.type==='individual'&&!isTie(b.here)&&!KSMEngine.isBracketBout(b.here)&&bouts(rebasedState,div).every(m=>!samePool(m,b.here)||isTie(m)||m.done)).map(b=>({...b.here,tiebreak:true}));
+    const groups=new Map([...stale,...pairs,...whole].map(m=>[isTie(m)?(m.teamPair?'teams':`pool ${m.pool}`):`pair ${m.teamPair}`,m]));
     for(const m of groups.values()){
       const any=bouts(rebasedState,div).find(x=>!isTie(x)&&(!m.teamPair?samePool(x,m):isTie(m)||x.teamPair===m.teamPair));if(!any)continue;
       const copy=ksmEditCopy(rebasedState,div),rules=ksmEditRules(div),settle=(started:EditRules['started'])=>KSMEngine.settleEditedResult(div,copy,copy,any,{...rules,started});
-      const mine=x=>left.find(b=>b.div===div&&b.id===matchSyncIdentity(x)),startedThere=x=>{const there=inCopy(serverState,at(div,x));return (!!there&&KSMEngine.matchStarted(there))||!!claimHeldByOther(x)};
+      const mine=x=>left.find(b=>b.div===div&&b.id===matchSyncIdentity(x)),startedThere=x=>{
+        const [there,was]=[serverState,baseState].map(st=>inCopy(st,at(div,x)));if(claimHeldByOther(x))return true;
+        // Not when this device took back the points it knew there.
+        return !!there&&KSMEngine.matchStarted(there)&&!(mine(x)&&!KSMEngine.matchStarted(x)&&(!baseState||(samePoints(there,was)&&!!there.done===!!was?.done)));
+      };
       const theirs=settle(startedThere);
       if(theirs.ok===false){
         const later:any=theirs.later,on=left.filter(b=>{
@@ -116,8 +122,9 @@ export function ksmSettleTiebreaks(rebasedState,serverState,localState,left:Bout
       const settled=settle(rules.started);
       if(settled.ok)ksmSetDivisionMatches(div,settled.matches as any,rebasedState);
     }
-    // A championship match scored here, after a pool match another device undid: its place has nobody yet.
-    const mine=x=>left.find(b=>b.div===div&&b.id===matchSyncIdentity(x)),open=nobodySent(ksmEditCopy(rebasedState,div),x=>!!mine(x)&&!KSMEngine.matchStarted(inCopy(serverState,at(div,x))||{}));
+    // A championship match scored here, though another device undid a match of the pool one of its places comes from: nobody is sent yet.
+    const mine=x=>left.find(b=>b.div===div&&b.id===matchSyncIdentity(x)),undone=(seed:string)=>bouts(baseState,div).some(m=>m.done&&m.pool===seed.replace(/\d+$/,'')&&!inCopy(serverState,at(div,m))?.done);
+    const open=nobodySent(ksmEditCopy(rebasedState,div),x=>!!mine(x)&&!KSMEngine.matchStarted(inCopy(serverState,at(div,x))||{}),undone);
     if(open)return [{...mine(open),why:'changed'}];
   }
   return [];

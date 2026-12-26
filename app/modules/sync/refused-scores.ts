@@ -306,8 +306,11 @@ export function ksmUndoStartedRefusal(action,state):string{
   Object.entries(action?.matchOps||{}).forEach(([div,op]:[string,any])=>(op?.insert||[]).forEach(({match})=>{const m=match&&ksmMatchIn(state,{div,id:matchSyncIdentity(match)});if(m&&started(m))later||={div,here:m}}));
   for(const {div,here,field,was} of ksmScoresOf(action,state)){
     if(later||field!=='done'||was||!here.done)continue;
-    // Or a tiebreak of its pool that has started, made by a match finished later on another court (#340).
-    const ties=x=>x.tiebreak&&x.type==='individual'&&here.type===x.type&&!KSMEngine.isBracketBout(here)&&x.pool===here.pool&&Number(x.tiebreakSeries||1)>(here.tiebreak?Number(here.tiebreakSeries||1):0);
+    // Or a tiebreak of its pool (between teams: of the round robin) that has started, made by a match finished later on another court
+    // (#340). Not when two or more are finished: Undo there takes back one, so this one could never be reached.
+    const series=x=>Number(x.tiebreakSeries||1),isTie=x=>x.teamPair?!!x.roundRobinTiebreak:!!x.tiebreak,after=isTie(here)?series(here):0;
+    const tied=KSMEngine.isBracketBout(here)?[]:(state.allMatches[div]||[]).filter(x=>x&&!KSMEngine.isBracketBout(x)&&isTie(x)&&series(x)>after&&(here.teamPair?!!x.teamPair:x.type==='individual'&&here.type===x.type&&x.pool===here.pool));
+    const ties=x=>tied.includes(x)&&tied.filter(t=>t.done).length<2;
     const copy=ksmBracketCopy(state,div),m=copy.matches.find(x=>started(x)&&(KSMEngine.isBracketBout(x)?!ksmIsWithdrawal(state,div,x)&&KSMEngine.leadsTo(copy,here,x):ties(x)));
     if(m)later={div,here:m};
   }
