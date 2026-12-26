@@ -30,7 +30,7 @@ SCORES = [[['W', 'M']], [['R', 'K']], [['W', 'M'], ['W', 'D']], [['R', 'M'], ['W
 # One second passes at each look at the clock; a device's day, so the order of two devices' plays is the same in every run.
 CLOCK = """()=>{const D=Date;window.KSM_DAY=d=>{window.KSM_NOW=D.UTC(2027,2,d)};KSM_DAY(1);
   window.Date=class extends D{constructor(...a){if(a.length)super(...a);else super(window.KSM_NOW+=1000)} static now(){return window.KSM_NOW+=1000}}}"""
-KEYS = ['competitors', 'pools', 'allMatches', 'brackets', 'championshipNodes', 'singleElimNodes', 'singleElimComps', 'byeWinners', 'matchCourts', 'courtActionHistory', 'courtRedoHistory', 'courtUndoLog']
+KEYS = ['competitors', 'teams', 'teamPools', 'teamElimTeams', 'teamBracketNodes', 'pools', 'allMatches', 'brackets', 'championshipNodes', 'singleElimNodes', 'singleElimComps', 'byeWinners', 'matchCourts', 'courtActionHistory', 'courtRedoHistory', 'courtUndoLog']
 TIMES = {'when', 'recordedAt', 'at', 'savedAt', 'updatedAt', 'label', 'target', 'revision', 'since'}
 
 
@@ -160,9 +160,71 @@ def special_cases(browser, problems):
     return fails
 
 
+def team_cases(browser, problems):
+    """#345: a team's name typed into Registration, a member changed after it, and two devices."""
+    app = KsmApp.local(browser.new_page(viewport={'width': 1280, 'height': 900}), 'D', problems=problems)
+    app.answers['Create Staff password'] = ''
+    page, fails = app.page, []
+    check = lambda ok, what: None if ok else fails.append(what)
+    state = lambda: app.payload()['state']
+    sides = lambda st: {m[k] for m in st['allMatches']['Team Tournament'] for k in ('teamWhite', 'teamRed')} - {''}
+    fix = lambda i, value, key='team': page.evaluate("([i,k,v])=>KSMTest.app.ksmSetTeamField({index:i},k,v)", [i, key, value])
+    rows = [{'id': f't{i}', 'team': f'Club {i}', 'senpo': '', 'chuken': f'C{i}', 'taisho': f'T{i}'} for i in range(1, 5)]
+    app.configure([{'team': True, 'format': '3-Person Team', 'tournament': 'Single Elimination', 'court': 'A', 'teams': rows}])
+    app.nav('registration')
+    app.click('reg-tab-team')
+    field = page.locator(sel('team-name')).first
+    field.fill('Honolulu'); field.press('Tab'); page.wait_for_timeout(200)
+    st = state()
+    check('Honolulu' in sides(st) and 'Club 1' not in json.dumps({k: st[k] for k in ('allMatches', 'teamElimTeams', 'teams')}), f'typed: {sides(st)}')
+    check('Honolulu Senpo' in json.dumps(st['allMatches']), 'typed: the member not named yet')
+    check(any('Honolulu' in t for t in page.evaluate('()=>KSMTest.toasts()')), 'typed: not told')
+    for value, why in (('club 2', 'already has a team'), ('', 'cannot be empty')):
+        before = json.dumps(state()['allMatches'])
+        fix(0, value); page.wait_for_timeout(200)
+        check(json.dumps(state()['allMatches']) == before and state()['teams'][0]['team'] == 'Honolulu', f'{value!r} changed something')
+        check(any(why in t for t in page.evaluate('()=>KSMTest.toasts()')), f'{value!r} is not told')
+    # A Lineup in a bout whose other member is not named yet, made before a correction, can still be undone.
+    app.open_court('A')
+    app.click('court-lineup')
+    page.wait_for_selector(sel('lineup-dialog'), state='visible')
+    page.fill(sel('lineup-input-W-senpo'), 'Sub')
+    app.click('lineup-save')
+    page.wait_for_selector(sel('lineup-dialog'), state='hidden')
+    shown = lambda: next(m for m in state()['allMatches']['Team Tournament'] if m['teamWhite'] and m['teamRed'])
+    names = [shown()['teamWhite'], shown()['teamRed']]
+    check('Sub' in json.dumps(state()['allMatches']), 'no Lineup made')
+    at = lambda name: next(i for i, t in enumerate(state()['teams']) if t['team'] == name)
+    for name in names:
+        fix(at(name), name + ' X')
+    app.undo(); page.wait_for_timeout(300)
+    check('Sub' not in json.dumps(state()['allMatches']), 'Undo of a Lineup is refused after a correction')
+    for name in names:
+        fix(at(name + ' X'), name)
+    # A member named after the correction reaches the bout under the new team name.
+    fix(0, 'Aki', 'senpo')
+    check('Aki' in json.dumps(state()['allMatches']) and 'Honolulu Senpo' not in json.dumps(state()['allMatches']), 'a member named after it')
+    # A team typed after the draw is not in it.
+    late = app.payload()
+    late['state']['teams'].append({**late['state']['teams'][1], 'id': 'late', 'team': 'Late'})
+    page.evaluate(AS, [late, 'me'])
+    fix(4, 'Later')
+    check(state()['teams'][4]['team'] == 'Later' and 'Later' not in sides(state()), 'a team typed after the draw')
+    # Two devices give one team two names: the first saved stands, the other is told.
+    base = app.payload()
+    fix(1, 'Hilo'); mine = app.payload()
+    page.evaluate(AS, [base, 'other']); fix(1, 'Kona'); theirs = app.payload()
+    page.evaluate(AS, [base, 'me'])
+    out, told = page.evaluate(MERGE, [mine, theirs, base])
+    check('Kona' in sides(out['state']) and 'Hilo' not in json.dumps(out['state']['allMatches']) and out['state']['teams'][1]['team'] == 'Kona', f'two names: {sides(out["state"])}')
+    check('Hilo' in told, f'two names: not told: {told!r}')
+    page.close()
+    return fails
+
+
 def main():
     args = sys.argv[1:]
-    first, last = (int(args[0]), int(args[1])) if len(args) > 1 else (0, 30)
+    first, last = (int(args[0]), int(args[1])) if len(args) > 1 else (0, 0) if args == ['cases'] else (0, 20)
     problems, wrong, count = [], [], {'one copy': 0, 'conflict': 0}
     with sync_playwright() as p:
         browser = launch_chromium(p)
@@ -173,8 +235,14 @@ def main():
         load = lambda payload, who='me': page.evaluate(AS, [payload, who])
         for seed in range(first, last):
             rng = random.Random(seed)
-            fmt, n = [('Round Robin', rng.randint(3, 5)), ('Round Robin', rng.randint(6, 9)), ('Single Elimination', rng.randint(4, 9))][seed % 3]
-            tag = f'seed {seed} {fmt} {n}'
+            fmt, n = [('Round Robin', rng.randint(3, 5)), ('Round Robin', rng.randint(6, 9)), ('Single Elimination', rng.randint(4, 9)),
+                      ('Team Round Robin', rng.randint(3, 4)), ('Team Single Elimination', rng.randint(3, 6))][seed % 5]
+            # #345: a team's name; some members not named yet ("K1 Senpo").
+            team = fmt.startswith('Team ') and rng.choice(['3-Person Team', '5-Person Team', 'Kachinuki'])
+            slots = ['senpo', 'jiho', 'chuken', 'fukusho', 'taisho'] if team == '5-Person Team' else ['senpo', 'chuken', 'taisho']
+            entry = {'team': True, 'format': team, 'tournament': fmt[5:], 'court': 'A', 'teams': [
+                {'id': f'id {i}', 'team': f'K{i}', **{s: rng.choice([f'{s} of {i}', f'{s} of {i}', '']) for s in slots}} for i in range(1, n + 1)]} if team else None
+            tag = f'seed {seed} {fmt} {team or ""} {n}'
             # The right name sorts where the wrong one did: players level on everything are listed by name.
             who, court = rng.randint(1, n), 'A'
             old, new = (f'K{who}', f'KD{who}'), (f'K{who}b', f'KD{who}b')
@@ -190,11 +258,14 @@ def main():
                     correct()
 
             def correct(to=new):
+                if team:
+                    page.evaluate("([i,v])=>KSMTest.app.ksmSetTeamField({index:i},'team',v)", [who - 1, to[0]])
+                    return
                 page.evaluate(CORRECT, [who - 1, 'name', to[0]])
                 page.evaluate(CORRECT, [who - 1, 'dojo', to[1]])
 
             page.evaluate("()=>{KSMTest.app.cloudSession.tournamentId='';KSMTest.app.setDraw({generated:false,managementRevision:0})}")
-            app.configure([{'name': 'Op', 'format': fmt, 'court': 'A', 'entrants': people(n)}])
+            app.configure([entry or {'name': 'Op', 'format': fmt, 'court': 'A', 'entrants': people(n)}])
             draw = app.payload()
             for key in ('courtActionHistory', 'courtRedoHistory', 'courtUndoLog'):
                 draw['state'][key] = {'A': [], 'B': []}
@@ -239,18 +310,18 @@ def main():
                         load(base)
                         want_now = right(page.evaluate(MERGE, [sides['local'], sides['server'], None])[0])
                         if local != 'local':
-                            want_now['competitors'] = None
+                            want_now['competitors'] = want_now['teams'] = None
                     else:
                         want_now = want
                     load(base)
                     got, told = page.evaluate(MERGE, [sides[local], sides[server], known])
                     got = plain(got)
                     if want_now['competitors'] is None:
-                        got['competitors'] = None
+                        got['competitors'] = got['teams'] = None
                     count['conflict'] += 1
                     if got != want_now:
                         wrong.append(f'{tag}: {local} on {server}, base {known is not None}: {differs(got, want_now)} ({told})')
-        wrong += special_cases(browser, problems) if not args else []
+        wrong += special_cases(browser, problems) + team_cases(browser, problems) if not args or args == ['cases'] else []
         browser.close()
     for line in wrong[:14]:
         print(line[:700])

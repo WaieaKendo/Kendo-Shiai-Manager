@@ -21,7 +21,7 @@ const VALID_ROLES = new Set(['spectator', 'staff']);
 // "gc:…", offer to regenerate it and never refill it).
 // #210: 4 = a grand champion bracket is drawn before its divisions are decided (an older app would remove that draw).
 // 5 = a pool of winners too.
-const MIN_CLIENT_SCHEMA = 7;
+const MIN_CLIENT_SCHEMA = 8;
 function outdatedClient(request: Request) {
   if (Number(request.headers.get('x-ksm-client-schema') || 0) >= MIN_CLIENT_SCHEMA) return null;
   return json({ error: 'This device runs an older version of Kendo Shiai Manager. Reload the page to update it, then save again.', code: 'client-outdated' }, 426);
