@@ -162,8 +162,11 @@ def main():
         # A tournament from before this has neither.
         old = court.payload()
         old['setup'].pop('autoNextDivision'); old['state'].pop('courtDivisionOrder')
-        court.apply_live_update(old)
-        assert court.page.evaluate("()=>[KSMTest.app.getSetupSnapshot().autoNextDivision,KSMTest.app.state.courtDivisionOrder??null]") == ['Disabled', None]
+        def without():
+            # (Again when a save of this court lands right after it and brings the server's copy back.)
+            court.apply_live_update(old)
+            return court.page.evaluate("()=>[KSMTest.app.getSetupSnapshot().autoNextDivision,KSMTest.app.state.courtDivisionOrder??null]") == ['Disabled', None]
+        court.wait_for(without, message='a tournament from before this')
         assert not problems, '\n'.join(problems)
         browser.close()
     print(f'PASS a court has its own division order and goes on to the next division by itself when Setup says so ({time.time() - started:.0f}s)')
