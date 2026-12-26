@@ -30,6 +30,7 @@ Release 4.1.0 before the spring tournament.
 
 ## Done
 
+- [x] #340 A tiebreak played for a result another device undid is not left next to the open match
 - [x] #13 Pending slots ("Winner of X"), a court that belongs to a match, correcting a finished result, a division order per court and the automatic next division
 - [x] #338 A reopened match that a save conflict closes again is told
 - [x] #334 A Final goes to the third court also when its division was drawn on another device meanwhile
