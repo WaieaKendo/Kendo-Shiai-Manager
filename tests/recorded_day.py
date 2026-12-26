@@ -26,7 +26,7 @@ EDIT = """changes => {
       if (path[i] === -1 || at == null) ok = false;
       else if (i < path.length - 1) at = at[path[i]];
     }
-    // (An edit that follows from the one before it, as a corrected name in the matches, is the app's own work: there already.)
+    // (An edit that follows from the one before it, as a new name in the matches, is the app's own work: there already.)
     if (!ok && same(c.p.reduce((x, k) => x?.[k], root), c.v)) continue;
     if (!ok || at == null) { lost.push(c.p.join('/')); continue; }
     const key = path.at(-1);
@@ -37,8 +37,8 @@ EDIT = """changes => {
     edited = true;
   }
   if (edited) {
-    const { settings, ...state } = root;
-    A.applyTournamentPayload({...p, setup: settings, state}, false, {source: 'recorded day'});
+    const { settings, ...kept } = root;
+    A.applyTournamentPayload({...p, setup: settings, state: kept}, false, {source: 'recorded day'});
     KSMTest.saveNow('Recorded edit');
   }
   return lost;
