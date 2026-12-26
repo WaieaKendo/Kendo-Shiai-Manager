@@ -158,3 +158,17 @@ test('a save conflict on a team\'s name: the first saved stands, and a correctio
   for (const st of [one.server, one.local, one.base]) assert.deepEqual([st.allMatches.T[0].teamWhite, st.teams[0].team], ['Maui', 'Maui']);
   assert.equal(one.server.nameCorrections[0].from.team, true);
 });
+
+test('a team whose name begins with another\'s, and a member called like a place of another team, keep their names', () => {
+  const base = freeze({
+    teams: [{ id: '1', team: 'Hilo', teamDivisionId: 'T' }, { id: '2', team: 'Hilo Taisho', teamDivisionId: 'T' }, { id: '3', team: 'Kona', taisho: 'Hilo Taisho', teamDivisionId: 'T' }],
+    teamBracketNodes: { T: [{ id: 'SF1', team1: 'Hilo Taisho', winner: 'Hilo Taisho' }] },
+    allMatches: { T: [teamBout('Hilo Taisho', 'Kona', { white: 'Hilo Taisho Senpo', red: 'Hilo Taisho' }), teamBout('Kona', 'Hilo', { white: 'Bo', red: 'Hilo Taisho', completedResult: { winner: 'Hilo Taisho' } })] },
+    courtActionHistory: { A: [{ label: 'Next Match', patches: [{ path: ['teamBracketNodes', 'T', 0, 'winner'], before: null, after: 'Hilo Taisho' }] }] },
+  });
+  const st = made(base, teamFix('1', 'Hilo', 'Oahu'));
+  assert.equal(st.teamBracketNodes.T[0].winner, 'Hilo Taisho');
+  assert.equal(st.courtActionHistory.A[0].patches[0].after, 'Hilo Taisho');
+  assert.deepEqual([st.allMatches.T[0].white, st.allMatches.T[0].red], ['Hilo Taisho Senpo', 'Hilo Taisho']);
+  assert.deepEqual([st.allMatches.T[1].red, st.allMatches.T[1].completedResult.winner], ['Oahu Taisho', 'Oahu Taisho']);
+});

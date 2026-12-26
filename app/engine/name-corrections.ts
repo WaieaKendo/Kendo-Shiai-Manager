@@ -33,13 +33,18 @@ const HISTORY_KEYS = ['courtActionHistory', 'courtRedoHistory', 'courtUndoLog'] 
 const TEAM_KEYS = ['team', 'name', 'teamWhite', 'teamRed', 'wdojo', 'rdojo', 'winner'];
 /** The names made from a team's: a member not named yet, the player of a playoff. */
 const TEAM_PLACES = ['Senpo', 'Jiho', 'Chuken', 'Fukusho', 'Taisho', 'Representative'];
-/** The text `v` of the field `key` with the team `from` as `to`. `bout`: of a match, whose winner is a player. */
-function teamText(v: string, key: unknown, bout: boolean, from: PersonName, to: PersonName): string {
-  if (v === from.name) return TEAM_KEYS.includes(String(key)) && !(bout && key === 'winner') ? to.name : v;
-  return v.startsWith(`${from.name} `) && !TEAM_KEYS.slice(0, 6).includes(String(key)) && TEAM_PLACES.includes(v.slice(from.name.length + 1)) ? `${to.name}${v.slice(from.name.length)}` : v;
+/** The sides of a bout the team is on: only there can a name be made from the team's (another team can have a member of that name). */
+interface Sides { W: boolean; R: boolean }
+const BOTH: Sides = { W: true, R: true };
+/** The text `v` of the field `key` with the team `from` as `to`. `bout`: of a match, whose winner is a player; null elsewhere. */
+function teamText(v: string, key: unknown, bout: Sides | null, from: PersonName, to: PersonName): string {
+  const field = String(key);
+  if (v === from.name) return TEAM_KEYS.includes(field) && !(bout && field === 'winner') ? to.name : v;
+  const here = bout && (/^(white|lineupW)$/.test(field) ? bout.W : /^(red|lineupR)$/.test(field) ? bout.R : bout.W || bout.R);
+  return here && v.startsWith(`${from.name} `) && !TEAM_KEYS.slice(0, 6).includes(field) && TEAM_PLACES.includes(v.slice(from.name.length + 1)) ? `${to.name}${v.slice(from.name.length)}` : v;
 }
 /** renamed() for a team. */
-function teamRenamed(v: unknown, from: PersonName, to: PersonName, ids?: Map<string, string>, key?: unknown, bout = false): unknown {
+function teamRenamed(v: unknown, from: PersonName, to: PersonName, ids?: Map<string, string>, key?: unknown, bout: Sides | null = null): unknown {
   if (typeof v === 'string') return teamText(v, key, bout, from, to);
   if (Array.isArray(v)) {
     const out = v.map(x => teamRenamed(x, from, to, ids, key, bout));
@@ -47,7 +52,8 @@ function teamRenamed(v: unknown, from: PersonName, to: PersonName, ids?: Map<str
   }
   if (!isDict(v)) return v;
   const match = 'white' in v && 'red' in v, out: Dict = {};
-  for (const [k, x] of Object.entries(v)) out[k] = teamRenamed(x, from, to, ids, k, match);
+  const sides = match && ('teamWhite' in v || 'teamRed' in v) ? { W: v.teamWhite === from.name, R: v.teamRed === from.name } : bout;
+  for (const [k, x] of Object.entries(v)) out[k] = teamRenamed(x, from, to, ids, k, sides);
   if (!Object.keys(v).some(k => out[k] !== v[k])) return v;
   if (match) noteIds(v, out, ids);
   return out;
@@ -92,7 +98,7 @@ function renamedPatch(patch: unknown, from: PersonName, to: PersonName, ids: Map
   for (const side of ['before', 'after'] as const) {
     if (!(side in patch)) continue;
     const v = patch[side];
-    if (from.team) out[side] = teamRenamed(v, from, to, ids, last, path[0] === 'allMatches' || path[0] === 'matches');
+    if (from.team) out[side] = teamRenamed(v, from, to, ids, last, path[0] === 'allMatches' || path[0] === 'matches' ? BOTH : null);
     else if (typeof v !== 'string') out[side] = renamed(v, from, to, ids, exact);
     else if (v === from.name && (last === 'winner' || PAIRS.some(p => p[0] === last))) out[side] = to.name;
     else if (beside && beside[side] === from.name && v === from.dojo) out[side] = to.dojo;
@@ -129,6 +135,9 @@ function renamedEntry(entry: unknown, divisions: readonly string[], from: Person
       // A court's pointer names the match it is on.
       : isDict(p) && p.indexRefs ? { ...p, indexRefs: renamedIds(p.indexRefs, ids) } : p));
   }
+  // The pairing's lineup as a Lineup, or its Undo or Redo, left it (ksmLineupPairings()).
+  if (from.team && Array.isArray(entry.lineup) && Array.isArray(entry.patches) && entry.patches.some(p => isDict(p) && Array.isArray(p.path) && p.path[0] === 'allMatches' && mine(p.path[1])))
+    out.lineup = entry.lineup.map(b => (isDict(b) ? { ...teamRenamed(b, from, to, undefined, undefined, BOTH) as Dict, id: ids.get(String(b.id)) ?? b.id } : b));
   if (Array.isArray(entry.bracketPlayers)) out.bracketPlayers = entry.bracketPlayers.map(p => (isDict(p) && mine(p.div) ? renamed(p, from, to, undefined, p.div !== divisions[0]) : p));
   return JSON.stringify(out) === JSON.stringify(entry) ? entry : out;
 }
