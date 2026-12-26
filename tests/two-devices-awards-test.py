@@ -42,6 +42,23 @@ def main():
         shown = y.page.evaluate("[...document.querySelectorAll('.award-edit-row')].map(r=>[...r.querySelectorAll('input')].slice(1).map(i=>i.value))")
         assert shown == [['Aya', ''], ['Ben', 'Aiea']], shown
 
+        # The cursor in an empty name, nothing typed yet, when Dan's award comes above it: the name stays empty.
+        x.wait_for(lambda: names(x) == ['Aya', 'Ben'], message='both on X'); x.wait_idle()
+        y.page.context.set_offline(True)
+        x.page.get_by_role('button', name='+ Add Award').click()
+        x.page.get_by_label('Recipient name').nth(2).fill('Dan'); x.page.get_by_label('Recipient name').nth(2).blur()
+        x.save_now(); x.wait_idle()
+        y.page.get_by_role('button', name='+ Add Award').click()
+        y.page.get_by_label('Recipient name').nth(2).click()
+        y.page.context.set_offline(False)
+        y.page.evaluate("()=>{KSMTest.app.saveTournamentToCloudWithReason('test',true)}")
+        y.wait_for(lambda: y.page.evaluate(FOCUS) == [3, 1, ''], message='the cursor went along, with nothing typed')
+        y.page.keyboard.type('Eri'); y.page.keyboard.press('Tab'); y.save_now(); y.wait_idle()
+        assert names(y) == ['Aya', 'Ben', 'Dan', 'Eri'], names(y)
+        for _ in range(2):
+            y.page.get_by_role('button', name='Remove award').nth(2).click()
+        y.save_now(); y.wait_idle()
+
         # Ben is typed over here while it is removed there and Cy's comes in its place: Cy's row is not written over.
         x.wait_for(lambda: names(x) == ['Aya', 'Ben'], message='both on X'); x.wait_idle()
         y.page.context.set_offline(True)
