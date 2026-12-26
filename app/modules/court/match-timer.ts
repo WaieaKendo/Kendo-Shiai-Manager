@@ -1,6 +1,6 @@
 import * as KSMEngine from '../../engine/index.ts';
 import {getState} from '../../store/index.ts';
-import {selectCurrentCourt,selectCurrentIndex,selectMatches,selectNameCorrections,selectScore,selectTeamBracketNodes} from '../selectors.ts';
+import {selectCurrentCourt,selectCurrentIndex,selectGrandChampions,selectMatches,selectNameCorrections,selectScore,selectTeamBracketNodes} from '../selectors.ts';
 import {renderAll} from './court-context-and-pool-editing.ts';
 import {matchRequiresWinner} from './court-scoring-and-history.ts';
 import {isTeamMatch} from './court-match-order.ts';
@@ -57,7 +57,7 @@ export function ksmClockStarted(input:{tournamentId:string,court:string,matchKey
 }
 /** A match whose player's name was corrected (#15) has another key: its clock, running or not, goes with it. */
 function ksmKeepClock(m,court:string){
-  const was=KSMEngine.earlierIdentities(m,selectNameCorrections(getState()),m.division);if(!was.length)return;
+  const was=KSMEngine.earlierIdentities(m,selectNameCorrections(getState()),[m.division,...((selectGrandChampions(getState())||[]).find(g=>g.id===m.division)?.sources||[])]);if(!was.length)return;
   const matchKey=matchSyncIdentity(m),at=(key:string)=>`ksm:match-timer:${JSON.stringify([cloudSession.tournamentId||'local',court,key])}`;
   try{
     const from=localStorage.getItem(at(matchKey))?undefined:was.find(key=>key!==matchKey&&localStorage.getItem(at(key)));if(!from)return;

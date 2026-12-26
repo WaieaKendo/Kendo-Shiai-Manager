@@ -985,7 +985,7 @@ export function rebaseLocalPayloadOnRecord(localPayload?,serverRecord?,originalB
     // A division this device's own copy replaced has its scores with it.
     if(Array.isArray(replayed))refused.forEach((b,key)=>{if(replayed.includes(b.div))refused.delete(key)});
     ksmForgetRefusedScores(rebased.state,refused,localState);
-    const lost=[...(names?.refused||[]).map(c=>`${c.from.name} was not changed to ${c.to.name}: another device changed that player at the same time.`),...ksmSettleRedrawnScores(rebased.state,redrawn,replayed),...ksmRefusedScoreTexts(refused),
+    const lost=[...(names?.refused||[]).map(c=>`${c.from}${c.field==='dojo'?"'s dojo":''} was not changed to ${c.to||'(none)'}: another device changed Registration first.`),...ksmSettleRedrawnScores(rebased.state,redrawn,replayed),...ksmRefusedScoreTexts(refused),
       ...[...dropped].map(id=>`${ksmDivisionName(id)}: the players changed on another device, so this court's score for the old players was not saved.`),...new Set(lineups.flatMap(l=>l.why))];
     const stayed=ksmMergeMatchCourts(rebased,renames.local,renames.base,renames.server,replayed,court,conflicts);ksmKeepStartedGrandChampions(rebased.state,localState,serverRecord.payload?.state);
     lost.push(...ksmLostEditTexts(rebased.state,localState,basePayload?.state,(div,id)=>refused.has(ksmScoreKey({div,id}))));
