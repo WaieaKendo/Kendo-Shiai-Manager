@@ -15,7 +15,7 @@ import {writeCloudDiagnosticsState} from './cloud-diagnostics.ts';
 import {applyRemoteCloudRecord,isTvSession,ksmCloudSaveInFlight,ksmCloudSavePending,ksmCloudTimer,ksmConfirmedMutationVersion,ksmLocalMutationVersion,ksmSaveTimer,setKsmLocalMutationVersion,showKsmToast} from './cloud-realtime-save-and-load.ts';
 import {cloudSession,persistCloudSession,readOutbox,updateSaveStatus} from './cloud-session-and-autosave.ts';
 import {ksmLocalTvChange} from './local-tv.ts';
-import {ksmEditedHere,ksmLostEditTexts,ksmSettleEdits} from './edited-results.ts';
+import {ksmCorrectedDivisions,ksmEditedHere,ksmLostEditTexts,ksmSettleEdits} from './edited-results.ts';
 import {ksmBringAgedScores,ksmHistoryIds,ksmLostReopenTexts,ksmForgetEmptiedScores,ksmForgetRefusedScores,ksmForgetRefusedTakeOvers,ksmPendingScores,ksmRefusedByServer,ksmRefusedScoreTexts,ksmReplayLacks,ksmScoreKey,ksmScoresRefused,ksmSettleBrackets,ksmStrayScores,ksmUpsets,ksmWithTakeOvers} from './refused-scores.ts';
 import type {RefusedScores,TakenOut} from './refused-scores.ts';
 import {ksmOtherRebaseCourts,ksmOwnHistoryEntry} from './two-tabs.ts';
@@ -947,7 +947,7 @@ export function rebaseLocalPayloadOnRecord(localPayload?,serverRecord?,originalB
     if(!stray.length)break;
     stray.forEach(b=>refused.set(ksmScoreKey(b),b));
   }
-  ksmSettleBrackets(rebased.state,serverState,pending,refused);
+  ksmSettleBrackets(rebased.state,serverState,pending,refused,[...new Set([...ksmCorrectedDivisions(rebased.state),...pending.filter(isEdit).map(b=>b.div)])]);
   ksmSettleCarriedPlaces(rebased.state,carried);
   ksmKeepDecidedPlaces(rebased.state,localState);
   sanitizeLoadedTournamentState(rebased.state,'concurrent rebase');

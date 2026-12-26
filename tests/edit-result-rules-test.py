@@ -14,12 +14,18 @@ from playwright.sync_api import sync_playwright
 from ksm_app import KsmApp
 from ksm_browser import launch_chromium
 
+def team_format(n):
+    return ('3-Person Team', 'Kachinuki')[n(0, 1)]
+
+
+# team2: one team match, so the corrected bout is often its last one.
 KINDS = {
     'elim': lambda n: {'name': 'Op', 'format': 'Single Elimination', 'court': 'A', 'entrants': people(n(4, 9))},
     'pool': lambda n: {'name': 'Op', 'format': 'Round Robin', 'court': 'A', 'entrants': people(n(3, 5))},
     'champ': lambda n: {'name': 'Op', 'format': 'Round Robin', 'court': 'A', 'entrants': people(n(6, 9))},
     'team3': lambda n: {'team': True, 'format': '3-Person Team', 'tournament': 'Single Elimination', 'teams': n(3, 5), 'court': 'A'},
     'kachi': lambda n: {'team': True, 'format': 'Kachinuki', 'tournament': 'Single Elimination', 'teams': n(3, 5), 'court': 'A'},
+    'team2': lambda n: {'team': True, 'format': team_format(n), 'tournament': 'Single Elimination', 'teams': 2, 'court': 'A'},
     'teamrr': lambda n: {'team': True, 'format': '3-Person Team', 'tournament': 'Round Robin', 'teams': n(3, 4), 'court': 'A'},
     'kachirr': lambda n: {'team': True, 'format': 'Kachinuki', 'tournament': 'Round Robin', 'teams': 3, 'court': 'A'},
 }
@@ -62,7 +68,7 @@ def people(n):
 
 def main():
     args = sys.argv[1:]
-    first, last = (int(args[0]), int(args[1])) if len(args) > 1 else (0, 70)
+    first, last = (int(args[0]), int(args[1])) if len(args) > 1 else (0, 88)
     kinds = args[2].split(',') if len(args) > 2 else list(KINDS)
     problems, wrong, count = [], [], {'saved': 0, 'refused': 0}
     with sync_playwright() as p:

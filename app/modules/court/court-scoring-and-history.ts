@@ -516,7 +516,7 @@ function moveCourtHistory(kind?,court?,action?){
 }
 /** The divisions an Undo or Redo touched are settled again where a result was corrected (#13). */
 function settleCorrected(action){
-  const divs=new Set<string>([...Object.keys(action.matchOps||{}),...(action.patches||[]).filter(p=>p?.path?.[0]==='allMatches').map(p=>p.path[1])]);
+  const divs=new Set<string>([...Object.keys(action.matchOps||{}),...(action.patches||[]).filter(p=>['allMatches','singleElimNodes','teamBracketNodes','championshipNodes'].includes(p?.path?.[0])).map(p=>p.path[1])]);
   divs.forEach(div=>ksmSettleAfterHistory(div));
 }
 export function undo(){return holdNotifications(()=>{

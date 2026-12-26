@@ -90,7 +90,7 @@ export function forgetReopenedHistory(stack: any[], div: string, ids: readonly s
   const touches = (op: any) => [...(op?.remove || []), ...(op?.insert || []).map((i: any) => matchSyncIdentity(i?.match))].some(gone);
   const scored = (a: any, op: any) => [...a.patches, ...(op?.patches || [])].some((p: any) => mine(p) && corrected.includes(p.matchIdentity));
   const emptyOp = (op: any) => !op || !((op.insert || []).length || (op.remove || []).length || (op.patches || []).length);
-  const follows = (p: any) => FOLLOWS_A_SCORE.has(p?.path?.[0]) || (p?.path?.[0] === 'allMatches' && ADVANCED_FIELDS.has(p.path[3]));
+  const follows = (p: any) => FOLLOWS_A_SCORE.has(p?.path?.[0]) || (corrected.length > 0 && p?.path?.[0] === 'teamBracketNodes') || (p?.path?.[0] === 'allMatches' && ADVANCED_FIELDS.has(p.path[3]));
   const next = stack.map((a: any) => {
     if (!a || !Array.isArray(a.patches)) return a;
     const op = a.matchOps?.[div];

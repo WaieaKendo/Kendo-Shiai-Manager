@@ -26,18 +26,23 @@ const inCopy=(st,{div,id}:{div:string;id:string})=>(st?.allMatches?.[div]||[]).f
 export const ksmEditedHere=(b:Bout,baseState)=>!!KSMEngine.editedAtOf(b.here)&&KSMEngine.editedAtOf(b.here)!==KSMEngine.editedAtOf(inCopy(baseState,b));
 const samePoints=(a,b)=>JSON.stringify([a?.wp,a?.rp])===JSON.stringify([b?.wp,b?.rp]);
 /** The matches whose result was corrected since the copy this device last loaded: here (`edits`), or on another device. */
-function corrected(serverState,baseState,edits:Bout[]):Bout[]{
+function corrected(rebasedState,serverState,baseState,edits:Bout[]):Bout[]{
   const there=Object.keys(baseState?.allMatches||{}).flatMap(div=>(Array.isArray(serverState?.allMatches?.[div])?serverState.allMatches[div]:[]).filter(m=>KSMEngine.editedAtOf(m)).map(here=>({div,id:matchSyncIdentity(here),here})))
     .filter(b=>ksmEditedHere(b,baseState)&&!edits.some(e=>e.div===b.div&&e.id===b.id));
-  return [...edits,...there];
+  // Then one match of each pool and team match of a division with a corrected result, also an older one: an Undo or Redo replayed
+  // here has what followed before the correction (on the device ksmSettleAfterHistory() has settled it).
+  const groups=ksmCorrectedDivisions(rebasedState).flatMap(div=>[...new Map(rebasedState.allMatches[div].filter(m=>m?.done).map(m=>[m.teamPair?`${m.teamNodeId||''} ${m.teamPair}`:String(m.pool),{div,id:matchSyncIdentity(m),here:m}])).values()] as Bout[]);
+  return [...edits,...there,...groups.filter(g=>![...edits,...there].some(e=>e.div===g.div&&e.id===g.id))];
 }
+/** The divisions of a tournament copy with a corrected result. */
+export const ksmCorrectedDivisions=(st):string[]=>Object.keys(st?.allMatches||{}).filter(div=>Array.isArray(st.allMatches[div])&&st.allMatches[div].some(m=>KSMEngine.editedAtOf(m)));
 /**
  * Settles the merged copy after each correction since the copy this device last loaded: the ones made here (`edits`, `refused`
  * or not) and the ones another device saved. What cannot stay is returned, to be left out when the merge starts over: a score made
  * here (`mine`) that no longer follows, or the correction itself when a match started on another device depends on it.
  */
 export function ksmSettleEdits(rebasedState,serverState,baseState,edits:Bout[],refused:(b:{div:string;id:string})=>boolean,mine:(b:{div:string;id:string})=>Bout|undefined):any|null{
-  for(const edit of corrected(serverState,baseState,edits)){
+  for(const edit of corrected(rebasedState,serverState,baseState,edits)){
     const {div}=edit,m=inCopy(rebasedState,edit),there=inCopy(serverState,edit),was=inCopy(baseState,edit);
     if(!m?.done)continue;
     const other=samePoints(m,there)?was||there:there;// its result without the correction
@@ -55,12 +60,12 @@ export function ksmSettleEdits(rebasedState,serverState,baseState,edits:Bout[],r
     if(open)return {...mine(at(open)),why:'changed'};
     const settled=settle(rules.started);if(settled.ok===false)continue;
     ksmSetDivisionMatches(div,settled.matches as any,rebasedState);
-    // The winners are found again from the matches (ksmSettleBrackets()).
-    for(const key of ['singleElimNodes','teamBracketNodes'])if(rebasedState[key]?.[div])rebasedState[key][div]=rebasedState[key][div].map(n=>({...n,winner:null}));
   }
   // A bracket match another device started keeps the players it was scored for: a finish replayed here can have put in the one its
   // pool or round sent on before the correction.
-  new Set(corrected(serverState,baseState,edits).map(e=>e.div)).forEach(div=>{
+  new Set([...edits.map(e=>e.div),...ksmCorrectedDivisions(rebasedState)]).forEach(div=>{
+    // The winners are found again from the matches (ksmSettleBrackets(), for every one of these divisions).
+    for(const key of ['singleElimNodes','teamBracketNodes'])if(rebasedState[key]?.[div])rebasedState[key][div]=rebasedState[key][div].map(n=>({...n,winner:null}));
     const updates=(rebasedState.allMatches?.[div]||[]).flatMap((m,index)=>{
       const at={div,id:matchSyncIdentity(m)},there=KSMEngine.isBracketBout(m)&&inCopy(serverState,at);
       if(!there||!KSMEngine.matchStarted(there)||!samePoints(m,there)||(mine(at)&&!refused(at)))return [];

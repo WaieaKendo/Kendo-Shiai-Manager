@@ -316,15 +316,15 @@ export function ksmUndoStartedRefusal(action,state):string{
 /**
  * The merged copy's brackets once the refused scores are left out: filled again in every division this device scored, as a kept
  * score can have been made next to a refused one (the match it feeds was "ready", or got its teams, only on this device; also
- * at the next conflict, when only the kept one is replayed). A kept match both players did reach, though the server copy had not written them on it yet, gets their names.
+ * at the next conflict, when only the kept one is replayed), and in the divisions with a corrected result (`corrected`). A kept match both players did reach, though the server copy had not written them on it yet, gets their names.
  */
-export function ksmSettleBrackets(rebasedState,serverState,pending:PendingScore[],refused:RefusedScores){
+export function ksmSettleBrackets(rebasedState,serverState,pending:PendingScore[],refused:RefusedScores,corrected:string[]){
   pending.filter(b=>b.live&&!refused.has(ksmScoreKey(b))&&KSMEngine.isBracketBout(b.here)&&!b.here.teamNodeId).forEach(b=>{
     const m=ksmMatchIn(rebasedState,b);if(!m||(m.white&&m.red))return;
     const set={...(m.white?{}:{white:b.here.white,wdojo:b.here.wdojo}),...(m.red?{}:{red:b.here.red,rdojo:b.here.rdojo})};
     ksmUpdateMatches(b.div,[{index:rebasedState.allMatches[b.div].indexOf(m),set}] as MatchUpdate[],rebasedState);
   });
-  new Set([...pending.filter(b=>b.live&&(b.lacks||KSMEngine.isBracketBout(b.here))),...refused.values()].map(b=>b.div)).forEach(div=>{
+  new Set([...pending.filter(b=>b.live&&(b.lacks||KSMEngine.isBracketBout(b.here))),...refused.values()].map(b=>b.div).concat(corrected)).forEach(div=>{
     const copy=ksmBracketCopy(rebasedState,div);
     if(copy.singleElimNodes?.length&&copy.singleElimComps?.length)ksmPutPlaces(rebasedState,div,[]);
     if(copy.championshipNodes?.length)ksmUpdateMatches(div,KSMEngine.championshipSides(div,copy) as MatchUpdate[],rebasedState);
