@@ -3,7 +3,7 @@
 // device's actions, asks strayBouts() (app/engine/stray-bouts.ts) whose players did not get there, and replays again
 // without every action that scored those matches, so an action is saved whole or not at all. A pool's matches are not judged
 // here, but a change to one that would take the players of a match started on another device is refused too (ksmUpsets()).
-import {claimHeldByOther} from '../court/match-claim.ts';
+import {claimHeldByOther,newClaim} from '../court/match-claim.ts';
 import {ksmInsertMatches,ksmSetDivisionMatches,ksmUpdateMatches} from '../court/match-writes.ts';
 import type {MatchUpdate} from '../court/match-writes.ts';
 import {ksmPutPlaces} from '../registration/grand-champion.ts';
@@ -182,6 +182,23 @@ export function ksmRefusedByServer(pending:PendingScore[],serverState,baseState)
     const points=[...(there.wp||[]),...(there.rp||[])],withdrawn=KSMEngine.isGrandChampionId(b.div)&&points.length>0&&points.every(p=>p==='F');
     out.set(ksmScoreKey(b),{...b,why:withdrawn||!same?'changed':'finished'});
   });
+  return out;
+}
+/**
+ * The server copy `payload` with this device as the scorer of each match it took over (confirmed on this device, not saved yet) from
+ * the device whose claim is still there (#320); `payload` itself when there is none. Only while that device has not scored on it
+ * since the copy this one last loaded: this device's points were made on what it saw, so a newer score there stands, and is told.
+ */
+export function ksmWithTakeOvers(payload,courts:{actions:any[]}[],localState,baseState){
+  const taken=courts.flatMap(c=>c.actions).filter(e=>/^Take over/.test(String(e?.label||''))).flatMap(e=>e.patches||[]).flatMap(p=>{
+    const [top,div,index,field,key]=p?.path||[];if(top!=='allMatches'||field!=='scoredBy'||key!=='clientId'||typeof index!=='number')return [];
+    const id=p.matchIdentity||matchSyncIdentity(localState?.allMatches?.[div]?.[index]),b={div,id},there=id&&ksmMatchIn(payload?.state,b),was=id&&ksmMatchIn(baseState,b);
+    const same=there&&was&&ksmResultOf(there)===ksmResultOf(was)&&JSON.stringify(KSMEngine.boutSides(there))===JSON.stringify(KSMEngine.boutSides(was));
+    return same&&claimHeldByOther(there)?.clientId===p.before?[b]:[];
+  });
+  if(!taken.length)return payload;
+  const out=cloneJson(payload);
+  taken.forEach(b=>{ksmMatchIn(out.state,b).scoredBy=newClaim()});
   return out;
 }
 function ksmBracketCopy(st,div:string){

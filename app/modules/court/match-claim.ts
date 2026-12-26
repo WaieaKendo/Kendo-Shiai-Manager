@@ -3,7 +3,8 @@
 // other field. Another device sees who holds it, cannot score or finish it, and may take it over on purpose
 // (takeOverMatch()). A claim lapses after CLAIM_LAPSE_MS without an action by its holder, ends with Next Match, and a device
 // that reloads (same clientId, new tab) is still the holder. Nothing here is a lock the server enforces: a device that scores
-// offline or at the same moment still gets through, and the rebase then keeps the earlier claim (resolveRebasePatch()).
+// offline or at the same moment still gets through, and the rebase then keeps the earlier claim (resolveRebasePatch()), unless this
+// one was taken over on purpose (ksmWithTakeOvers()).
 import {cloudSession} from '../sync/cloud-session-and-autosave.ts';
 import * as KSMEngine from '../../engine/index.ts';
 import {KSM_TAB_ID} from '../sync/two-tabs.ts';

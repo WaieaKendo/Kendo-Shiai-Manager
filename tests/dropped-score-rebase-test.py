@@ -6,6 +6,7 @@ lets the other device change it (the server's copy), goes back to the base, scor
     rounds, championship after pools, team bracket, grand champion with and without "Winner of" places);
   - a semifinal of a grand champion emptied there, and a No Show saved there (#316);
   - a semifinal reopened here while the Final was scored, or not, there (#319);
+  - a match taken over here from the device that holds it there (#320);
   - the controls: both players did get there, so nothing may be dropped.
 A dropped action leaves Undo and Redo, and merging the result again changes nothing and says nothing.
 
@@ -736,6 +737,38 @@ def reopened(how, there):
     return run
 
 
+def taken_over(scored_on, finish):
+    """#320: this device took the match over from the other one (confirmed) and scored on. The other device's save on the other
+    court makes the conflict; with `scored_on` it also scored once more on the match, unknown here."""
+    def run(browser, problems):
+        c = Case(browser, bracket(4), problems)
+        c.page.evaluate("()=>{KSMTest.app.cloudSession.tournamentId='t';window.confirm=()=>true}")
+        first = c.play('R', finish=0)
+        base = c.app.payload()
+
+        def change():
+            if scored_on:
+                c.page.evaluate("()=>{KSMTest.prepareCourt('A');KSMTest.app.point('R','K')}")
+            c.play('W', finish=0, court='B')
+        server = c.server(base, change)
+        c.page.evaluate("()=>{KSMTest.prepareCourt('A');window.takeOverMatch();for(const l of ['M','K'])KSMTest.app.point('W',l)}")
+        if finish:
+            c.page.evaluate('KSMTest.app.nextMatch()')
+        mine = c.state()
+        state, toast = c.run(server, base)
+        got = node(state, DIV, first['node'])
+        if scored_on:
+            c.as_server(state, server)
+            c.told(toast, held_text(DIV, first))
+            return c
+        c.check(rows(state, DIV) == rows(mine, DIV), f'the score after the take over is lost: {row(got)}')
+        c.check(finish or got['scoredBy']['clientId'] == 'me', f"the match is held by {got.get('scoredBy')}")
+        c.check(any(m['wp'] for m in rows(state, 'Kid')), "the other court's point is lost")
+        c.quiet(toast)
+        return c
+    return run
+
+
 def later_started_championship(browser, problems):
     """The last pool match is undone and won by the other player here, after the championship was started there."""
     c = pools(browser, problems)
@@ -792,6 +825,9 @@ CASES = {
     'control: the later match was known, result edited': later_started('edit', known=True),
     **{f'reopened here{", then Undo" if how == "undo" else ""}, the Final {there} there': reopened(how, there)
        for how in ('only', 'undo') for there in ('started', 'untouched', 'undone', 'more')},
+    'taken over here, a point': taken_over(False, False),
+    'taken over here, finished': taken_over(False, True),
+    'taken over here, scored on there': taken_over(True, True),
     'bracket 305, first match held': issue_case('held', 'left'),
     'bracket 305, first match finished with another winner': issue_case('finished', 'left'),
     'bracket 305, Final point undone, first match held': issue_case('held', 'undone'),

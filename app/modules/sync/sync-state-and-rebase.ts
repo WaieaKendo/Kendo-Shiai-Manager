@@ -15,7 +15,7 @@ import {writeCloudDiagnosticsState} from './cloud-diagnostics.ts';
 import {applyRemoteCloudRecord,isTvSession,ksmCloudSaveInFlight,ksmCloudSavePending,ksmCloudTimer,ksmConfirmedMutationVersion,ksmLocalMutationVersion,ksmSaveTimer,setKsmLocalMutationVersion,showKsmToast} from './cloud-realtime-save-and-load.ts';
 import {cloudSession,persistCloudSession,readOutbox,updateSaveStatus} from './cloud-session-and-autosave.ts';
 import {ksmLocalTvChange} from './local-tv.ts';
-import {ksmBringAgedScores,ksmHistoryIds,ksmForgetEmptiedScores,ksmForgetRefusedScores,ksmPendingScores,ksmRefusedByServer,ksmRefusedScoreTexts,ksmReplayLacks,ksmScoreKey,ksmScoresRefused,ksmSettleBrackets,ksmStrayScores,ksmUpsets} from './refused-scores.ts';
+import {ksmBringAgedScores,ksmHistoryIds,ksmForgetEmptiedScores,ksmForgetRefusedScores,ksmPendingScores,ksmRefusedByServer,ksmRefusedScoreTexts,ksmReplayLacks,ksmScoreKey,ksmScoresRefused,ksmSettleBrackets,ksmStrayScores,ksmUpsets,ksmWithTakeOvers} from './refused-scores.ts';
 import type {RefusedScores,TakenOut} from './refused-scores.ts';
 import {ksmOtherRebaseCourts,ksmOwnHistoryEntry} from './two-tabs.ts';
 import {replaceable} from '../replaceable.ts';
@@ -903,13 +903,14 @@ function replayStructuralEdit(rebased?,localPayload?,basePayload?,serverPayload?
 export function rebaseLocalPayloadOnRecord(localPayload?,serverRecord?,originalBaseRevision?,basePayload=null){
   localPayload=ksmTeamDivisionPayload(localPayload);basePayload=ksmTeamDivisionPayload(basePayload);
   serverRecord={...serverRecord,payload:ksmTeamDivisionPayload(serverRecord.payload)};
-  const rebased=cloneJson(serverRecord.payload),court=pinnedCourt()||normalizeCourt(cloudSession.court||selectCurrentCourt(getState()));
-  rebased.state=rebased.state||{};
+  const court=pinnedCourt()||normalizeCourt(cloudSession.court||selectCurrentCourt(getState()));
   const localState=localPayload?.state||{};
-  const serverState=serverRecord.payload?.state;
   // F36: this tab's actions on the other court too (a closed tab's work it took over, or a director scoring both courts).
   const otherCourts=((ksmOtherRebaseCourts(localPayload,serverRecord,originalBaseRevision,court)) as any[]);
   const courts=[court,...otherCourts].map(c=>({court:c,actions:pendingLocalCourtActionsForRebase(localPayload,serverRecord,originalBaseRevision,c),undoLog:pendingLocalUndoLogForRebase(localPayload,serverRecord,originalBaseRevision,c)}));
+  serverRecord={...serverRecord,payload:ksmWithTakeOvers(serverRecord.payload,courts,localState,basePayload?.state)};
+  const rebased=cloneJson(serverRecord.payload),serverState=serverRecord.payload?.state;
+  rebased.state=rebased.state||{};
   // #305: the replay starts over on the server copy without the actions whose match other players got to, until every score left
   // has its players: a refused result can take the later rounds with it.
   const pending=ksmPendingScores(courts,localState,serverState,basePayload?.state),refused=ksmRefusedByServer(pending,serverState,basePayload?.state);

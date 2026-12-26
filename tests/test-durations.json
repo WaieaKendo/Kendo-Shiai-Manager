@@ -175,6 +175,7 @@
  "typecheck-test.mjs": 1,
  "undo-division-complete-test.py": 5,
  "undo-later-bout-test.py": 10,
+ "undo-started-later-test.py": 10,
  "undo-per-match-test.py": 5,
  "undo-rebase-test.mjs": 1,
  "update-bracket-preview-test.py": 8,
