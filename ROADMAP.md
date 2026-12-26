@@ -18,7 +18,9 @@ Release 4.1.0 before the spring tournament.
 ## 4.1.0, not yet ordered
 
 - #9 Login and security
-- #15 Store, commands and stable IDs
+- #15 Store, commands and stable IDs. Left: the server files in TypeScript
+- #344 Duplicate matches after a regenerate while another tablet scores the old draw
+- #345 A team's name changed after the draw does not reach its matches
 
 ## Not yet scheduled
 
