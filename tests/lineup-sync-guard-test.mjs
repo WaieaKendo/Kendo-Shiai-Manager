@@ -296,7 +296,7 @@ const slotLineup = (n, slot, before, after, revision = 10) => ({ format: 'patch-
 // 16 (#299). Undo pressed on this device: refused when the pairing has moved on elsewhere since the Lineup.
 {
   const entry = { ...LINEUP, lineup: clone(context.ksmLineupPairings(LINEUP, { allMatches: { [DIV]: withLineup() } })) };
-  const refusal = (now, e = entry) => context.ksmLineupUndoRefusal(e, { allMatches: { [DIV]: now } });
+  const refusal = (now, e = entry, log = []) => context.ksmLineupUndoRefusal(e, log, { allMatches: { [DIV]: now } });
   const change = (i, set) => { const list = withLineup(); list[i] = { ...list[i], ...set }; return list; };
   for (const [e, name] of [[entry, ''], [LINEUP, ' (an entry of an older version)']]) {
     check(refusal(withLineup(), e) === null, `16: nothing changed since: Undo allowed${name}`);
@@ -308,9 +308,34 @@ const slotLineup = (n, slot, before, after, revision = 10) => ({ format: 'patch-
   check(/another device changed/.test(refusal(change(2, { red: 'Their R' }))), '16: the other side of the bout: refused (Undo would take its lineup mark away)');
   check(refusal(change(0, { white: 'Roster S' })) === null, '16: only a roster rename: Undo allowed');
   const slot = slotLineup(1, 1, 'B1', 'One'), on = (w) => ({ allMatches: { [DIV]: [rrBout(w, { lineupSet: true })] } });
-  check(context.ksmLineupUndoRefusal(slot, on(['A1', 'One', 'C1'])) === null, '16: kachinuki untouched: Undo allowed');
-  check(/another device changed/.test(context.ksmLineupUndoRefusal(slot, on(['A1', 'Their B', 'C1']))), '16: the same kachinuki place changed: refused');
-  check(context.ksmLineupUndoRefusal({ ...entry, label: 'White M' }, { allMatches: { [DIV]: change(0, { wp: ['M'] }) } }) === null, '16: another action: never refused');
+  check(context.ksmLineupUndoRefusal(slot, [], on(['A1', 'One', 'C1'])) === null, '16: kachinuki untouched: Undo allowed');
+  check(/another device changed/.test(context.ksmLineupUndoRefusal(slot, [], on(['A1', 'Their B', 'C1']))), '16: the same kachinuki place changed: refused');
+  check(context.ksmLineupUndoRefusal({ ...entry, label: 'White M' }, [], { allMatches: { [DIV]: change(0, { wp: ['M'] }) } }) === null, '16: another action: never refused');
+}
+
+// 17 (#299 review). A roster edit that reached the bout while the Lineup was undone, or that a save conflict brings, is no lineup of another device.
+{
+  const entry = { ...LINEUP, lineup: clone(context.ksmLineupPairings(LINEUP, { allMatches: { [DIV]: withLineup() } })) };
+  const edited = () => { const list = matches(); list[2].red = 'Roster C'; return list; };
+  const undo = (e, log, list) => context.ksmLineupUndoRefusal(e, log, { allMatches: { [DIV]: list } });
+  const redone = { ...logEntry('REDO', LINEUP, t(3)), lineup: clone(context.ksmLineupPairings(LINEUP, { allMatches: { [DIV]: withLineup(edited()) } })) };
+  check(undo(entry, [redone], withLineup(edited())) === null, '17: Undo after a Redo compares the names the Redo left');
+  const theirs = withLineup(edited()); theirs[2] = { ...theirs[2], white: 'Their C' };
+  check(/another device changed/.test(undo(entry, [redone], theirs)), '17: ... and still finds another device\'s lineup');
+  // The Lineup through a save conflict, then its Redo.
+  const r = rebase(st({ list: withLineup(), done: [entry] }), st({ list: edited() }));
+  check(whites(r) === LINED && r.allMatches[DIV][2].red === 'Roster C' && !told(), `17: the Lineup is replayed next to the roster edit (${whites(r)})`);
+  check(undo(r.courtActionHistory.A[0], r.courtUndoLog.A, r.allMatches[DIV]) === null, '17: and can be undone');
+  const undone = { ...logEntry('UNDO', LINEUP, t(2)), lineup: clone(context.ksmLineupPairings(LINEUP, { allMatches: { [DIV]: matches() } })) };
+  const again = { ...redone, lineup: entry.lineup };
+  const r2 = rebase(st({ list: withLineup(), done: [entry], log: [undone, again] }), st({ list: edited(), undone: [entry], log: [undone] }));
+  check(whites(r2) === LINED && undo(r2.courtActionHistory.A[0], r2.courtUndoLog.A, r2.allMatches[DIV]) === null, `17: a Redo replayed next to it can be undone (${whites(r2)})`);
+  // Kachinuki: the roster edit is another place of the list.
+  const slot = { ...slotLineup(1, 1, 'B1', 'One') }, mark = { path: ['allMatches', DIV, 0, 'lineupSet'], before: MISSING, after: true, matchIdentity: idOf(rrBout()) };
+  slot.patches.push(mark);
+  const list = [rrBout(['A1', 'One', 'C1'], { lineupSet: true })]; slot.lineup = clone(context.ksmLineupPairings(slot, { allMatches: { [DIV]: list } }));
+  const k = rebase(st({ list, done: [slot] }), st({ list: [rrBout(['A1', 'B1', 'Roster C'])] }));
+  check(JSON.stringify(k.allMatches[DIV][0].lineupW) === '["A1","One","Roster C"]' && undo(k.courtActionHistory.A[0], [], k.allMatches[DIV]) === null, `17: the same for kachinuki (${k.allMatches[DIV][0].lineupW})`);
 }
 
 if (failed) process.exit(1);

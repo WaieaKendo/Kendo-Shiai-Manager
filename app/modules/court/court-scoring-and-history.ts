@@ -293,8 +293,8 @@ function courtUndoLogEntry(court?,kind?,action?,matchesBefore?,matchesAfter?){
   const entry:any={format:'history-op-v1',kind,court,when:new Date().toISOString(),clientId:cloudSession?.clientId||'',tabId:KSM_TAB_ID,revision:cloudSession?.revision||0,
     target:historyEntryIdentity(action),label:action.label||'Action',patches:cloneJson(action.patches||[])};
   const matchOps=courtUndoMatchOps(matchesBefore,matchesAfter);if(matchOps)entry.matchOps=matchOps;
-  // #285: the pairing's lineup as this Undo leaves it, so a later Redo can tell whether another device has changed it since.
-  if(kind==='UNDO'){const lineup=ksmLineupPairings(action,{allMatches:matchesAfter});if(lineup.length)entry.lineup=lineup}
+  // #285, #299: the pairing's lineup as this Undo or Redo leaves it, so the next one can tell whether another device has changed it since.
+  const lineup=ksmLineupPairings(action,{allMatches:matchesAfter});if(lineup.length)entry.lineup=lineup;
   return entry;
 }
 /**
@@ -519,7 +519,7 @@ export function undo(){return holdNotifications(()=>{
   if(refuseWhenHeldByOther())return false;
   if(undoStopsAtFinishedMatch(action,selectCourtRedoHistory(getState())[court]||[])){updateSaveStatus('Undo stops at the last finished match');updateUndoButton();return false}
   // #299: a lineup another device has set since stays. The entry stays on the Undo list, as a refused Redo does.
-  const refused=ksmLineupUndoRefusal(action,{allMatches:selectAllMatches(getState())});
+  const refused=ksmLineupUndoRefusal(action,selectTournamentField(getState(),'courtUndoLog')?.[court],{allMatches:selectAllMatches(getState())});
   if(refused){ksmNoteLineupsRefused([refused]);updateUndoButton();return false}
   moveCourtHistory('undo',court,action);
   updateUndoButton();updateSaveStatus('Undid '+action.label+courtHistorySkippedNote('Undo'));criticalAutoSave('Undo: '+action.label);return true;

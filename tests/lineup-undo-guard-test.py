@@ -5,6 +5,7 @@ Undo list. Team matches and kachinuki:
   1. Nothing else happened: Undo on Court A works.
   2. Court B then set its own lineup: Undo on Court A is refused with "Lineup not applied: ..." (the teams named), no name changes,
      also after a reload.
+  1b. A roster edit of the opponent's player reaches the bout between Undo and Redo: the next Undo still works.
   3. Court A was offline when it pressed Undo, and Court B's lineup was saved first: Court B's stays.
   4. Court B started the pairing: Undo is refused.
 A Lineup holds its match for a few minutes, so the director's and Court B's clocks are put four minutes ahead: for them Court A's
@@ -92,6 +93,23 @@ def case(browser, base, problems, fmt):
     everywhere(roster, 'Undo with nothing else changed')
     a.redo()
     everywhere(['A One', *roster[1:]], 'and its Redo')
+
+    # 1b. a roster edit between Undo and Redo is no lineup of another device
+    if fmt != 'Kachinuki':  # (its lists: lineup-sync-guard-test.mjs)
+        a.undo()
+        everywhere(roster, 'Undo before the roster edit')
+        reds = lambda: [m['red'] for m in a.all_matches()[div] if m['teamPair'] == pair]
+        director.nav('registration'); director.click('reg-tab-team')
+        field = director.page.locator(sel('team-card')).nth(int(first['teamRed'][1:]) - 1).locator(sel('team-member-senpo'))
+        field.fill('Roster New'); field.press('Tab')
+        director.nav('overview')  # an open field holds updates back
+        a.wait_for(lambda: reds()[0] == 'Roster New', message='the roster edit reaches Court A'); a.wait_idle()
+        a.redo()
+        everywhere(['A One', *roster[1:]], 'Redo after the roster edit')
+        a.undo()
+        everywhere(roster, 'Undo after the roster edit')
+        a.redo()
+        everywhere(['A One', *roster[1:]], 'Redo again')
 
     # 2. Court B sets its own
     lineup(b, senpo='B One', chuken='B Two')
