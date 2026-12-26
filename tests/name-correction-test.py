@@ -184,6 +184,23 @@ def team_cases(browser, problems):
         fix(0, value); page.wait_for_timeout(200)
         check(json.dumps(state()['allMatches']) == before and state()['teams'][0]['team'] == 'Honolulu', f'{value!r} changed something')
         check(any(why in t for t in page.evaluate('()=>KSMTest.toasts()')), f'{value!r} is not told')
+    # A Lineup in a bout whose other member is not named yet, made before a correction, can still be undone.
+    app.open_court('A')
+    app.click('court-lineup')
+    page.wait_for_selector(sel('lineup-dialog'), state='visible')
+    page.fill(sel('lineup-input-W-senpo'), 'Sub')
+    app.click('lineup-save')
+    page.wait_for_selector(sel('lineup-dialog'), state='hidden')
+    shown = lambda: next(m for m in state()['allMatches']['Team Tournament'] if m['teamWhite'] and m['teamRed'])
+    names = [shown()['teamWhite'], shown()['teamRed']]
+    check('Sub' in json.dumps(state()['allMatches']), 'no Lineup made')
+    at = lambda name: next(i for i, t in enumerate(state()['teams']) if t['team'] == name)
+    for name in names:
+        fix(at(name), name + ' X')
+    app.undo(); page.wait_for_timeout(300)
+    check('Sub' not in json.dumps(state()['allMatches']), 'Undo of a Lineup is refused after a correction')
+    for name in names:
+        fix(at(name + ' X'), name)
     # A member named after the correction reaches the bout under the new team name.
     fix(0, 'Aki', 'senpo')
     check('Aki' in json.dumps(state()['allMatches']) and 'Honolulu Senpo' not in json.dumps(state()['allMatches']), 'a member named after it')
