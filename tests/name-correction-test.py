@@ -98,6 +98,7 @@ def special_cases(browser, problems):
 
     # Both devices correct the same player: the first saved stands on every copy, the other one is told.
     base = app.payload()
+    page.evaluate(AS, [base, 'me'])
     fix(2, 'name', 'Mine')
     page.evaluate(PLAY, ['A', [[['W', 'M']]] * 2])
     local = app.payload()

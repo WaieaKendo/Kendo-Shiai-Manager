@@ -102,6 +102,14 @@ For a cloud tournament the server keeps the tournament as it was just before the
 
 For a cloud tournament a director (the same sessions that see Undo regenerate) also sees **Restore points** in the Danger zone (#261): the server's automatic points (Before Generate, a division started, a division finished, Before a restore), newest first, each with its time and finished-match count. Restore asks first (with the finished-match count of the point and of the tournament now); the tournament it replaces is kept as a "Before a restore" point (also when the point is the live Undo regenerate one), and if the server cannot keep that copy nothing is restored and the director is asked to try again. The restore replaces the tournament the director saw when pressing Restore: this device's own unsaved change is saved first, and if another device's save reaches the server before the restore (before or during that save), nothing is restored, the app says the tournament changed and the list reloads. Other devices that had unsaved work say "A restore on another device" replaced it (kept in the recovery file), as after Undo regenerate.
 
+## Correcting a player's name or dojo after the draw
+
+Correct it in Registration. The new name follows into the division's pools, bracket, matches, results and Undo lists, and into a grand champion the division feeds, finished matches included (#15). A short notice says so.
+
+- A name another player of the division already has changes only the Registration row; the notice says the matches keep the old name. Clearing the name, or moving the player to another division, does not change the draw.
+- Two devices correcting the same player: the first saved name stands and the other device is told. Scores made under either name are kept.
+- Corrections are saved in `state.nameCorrections` and replayed on the other copies at a save conflict (`app/engine/name-corrections.ts`). No person ids are saved: within a division the name is the key.
+
 ## Clear Registration, Clear Teams, Clear Exhibitions
 
 Each asks first and states how many entries it removes ("Clear all 42 individual competitors? This cannot be undone."). After the draw the question adds that drawn divisions keep their matches and results: matches, pools and Results keep the names they were drawn with, so nothing already drawn changes. To redraw a division afterwards its entries must be registered again.

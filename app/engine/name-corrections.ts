@@ -188,7 +188,8 @@ export function rebaseNameCorrections<S extends NamedState>(serverState: S, loca
   theirs.forEach(c => { local = apply(local, c, false); });
   if (base) list(serverState).filter(c => !has(baseState, c)).forEach(c => { base = apply(base!, c, false); });
   const kept: NameCorrection[] = [], refused: NameCorrection[] = [];
-  for (const c of mine) {
+  // One the base has and the server does not was taken back there (Undo Regenerate, an earlier copy loaded): it stays so.
+  for (const c of mine.filter(x => !has(baseState, x))) {
     // (A player only this device's draw has: the correction is in that draw, which is merged by its own rules.)
     const drawn = drawnNames(server, c.division);
     if (c.from.name !== c.to.name && !drawn.has(c.from.name) && drawn.has(c.to.name)) continue; // the other device made the same one
@@ -197,7 +198,7 @@ export function rebaseNameCorrections<S extends NamedState>(serverState: S, loca
     kept.push(c); server = apply(server, c, false); local = apply(local, c, false); if (base) base = apply(base, c, false);
   }
   const nameCorrections = [...list(serverState), ...kept];
-  const named = <T extends NamedState>(st: T): T => (nameCorrections.length ? { ...st, nameCorrections } : st);
+  const named = <T extends NamedState>(st: T): T => (nameCorrections.length || st.nameCorrections ? { ...st, nameCorrections } : st);
   return { server: named(server), local: named(local), base: base && named(base), refused };
 }
 
