@@ -4,6 +4,7 @@ Finishing some bouts makes the next one: a kachinuki's next bout, a team match's
 again. While this device was offline, another one scored that next bout. After the save conflict:
   - Undo and Redo, or the same winner again: the other device's score is still there, and nobody is told of a loss;
   - Undo alone, or another winner: the first saved result stands, and the scorekeeper is told;
+  - two bouts taken back: both are refused, also the one that is gone on this device;
   - nobody scored the next bout: the Undo is saved as before.
 Uses the merge on the built app, as dropped-score-rebase-test.py does.
 
@@ -40,6 +41,8 @@ def finish(c, side):
 
 def case(browser, name, how, problems):
     entries, div, sides = KINDS[name]
+    if how == 'two back' and sides == ['W']:
+        sides = ['W', 'W']
     c = d.Case(browser, entries, problems)
     c.div = div
     c.as_device('me')
@@ -57,7 +60,10 @@ def case(browser, name, how, problems):
 
     c.page.evaluate("()=>{KSMTest.prepareCourt('A');KSMTest.app.undo()}")
     assert len(c.state()['allMatches'][div]) == before, f'{name}: Undo takes the next bout out'
-    if how == 'redo':
+    if how == 'two back':
+        # The point of the match before it is scored again and taken back, then that match's own finish: the match in between is gone here.
+        c.page.evaluate("()=>{const a=KSMTest.app;a.undo();a.point('R','M');a.undo();a.undo()}")
+    elif how == 'redo':
         c.page.evaluate('KSMTest.app.redo()')
     elif how == 'same':
         c.page.evaluate('KSMTest.app.nextMatch()')
@@ -83,7 +89,7 @@ def main():
         browser = launch_chromium(p)
         for name in KINDS:
             # (Another winner of a tied last bout, or of a pool match, makes no next bout: the plain Undo covers it.)
-            for how in ('redo', 'same', 'undo', 'control', *(['other'] if name.startswith('kachinuki') else [])):
+            for how in ('redo', 'same', 'undo', 'control', *(['other'] if name.startswith('kachinuki') else []), *(['two back'] if name != 'team playoff' else [])):
                 problems = []
                 try:
                     c = case(browser, name, how, problems)

@@ -706,7 +706,8 @@ def later_started(how, finished=False, known=False):
 
 def reopened(how, there):
     """#319: both semifinals (and, unless `there` is 'started', a Final with one point) were loaded here. This device reopens a
-    semifinal (Reopen is on no Undo list). `there`: 'started' the Final there; 'untouched'; 'undone' that point; 'more' points on it."""
+    semifinal (Reopen is on no Undo list). `there`: 'started' the Final there; 'untouched'; 'undone' that point; 'more' points on it;
+    'taken': another device took it over, without a point."""
     def run(browser, problems):
         c = Case(browser, bracket(4), problems)
         c.as_device('me')
@@ -718,8 +719,10 @@ def reopened(how, there):
         base = c.app.payload()
         change = {'started': lambda: final.update(c.play('W', finish=0)), 'untouched': None,
                   'undone': lambda: c.page.evaluate("()=>{KSMTest.prepareCourt('A');KSMTest.app.undo()}"),
-                  'more': lambda: c.page.evaluate("()=>{KSMTest.prepareCourt('A');KSMTest.app.point('W','K')}")}[there]
+                  'more': lambda: c.page.evaluate("()=>{KSMTest.prepareCourt('A');KSMTest.app.point('W','K')}"), 'taken': None}[there]
         server = c.server(base, change)
+        if there == 'taken':
+            claim(node(server['state'], DIV, 'F'))
         assert c.page.evaluate(REOPEN, [DIV, second['node']]) == {'ok': True}
         labels = own(c.state())
         c.check(len(labels) == 3, f'the reopened matches are still on the Undo list: {labels}')
@@ -737,6 +740,21 @@ def reopened(how, there):
     return run
 
 
+def redraw_cancelled(browser, problems):
+    """A division drawn again here empties its matches, as a Reopen does. "Re-apply your change?" is answered no: every result there
+    stays, also the ones whose actions are no longer on the Undo list."""
+    c = Case(browser, long_entries(), problems)
+    for _ in range(29):  # four actions each: the first matches are off the list of 100
+        c.page.evaluate("()=>{KSMTest.prepareCourt('A');KSMTest.play([['R','M'],['W','M'],['W','K']])}")
+    base = c.app.payload()
+    server = c.server(base, lambda: c.play('W'))
+    c.page.evaluate("()=>{window.confirm=()=>true;KSMTest.app.generatePools({validated:true});window.confirm=()=>false}")
+    assert not any(r['done'] for r in rows(c.state(), DIV)), 'the draw was not made again'
+    state, _toast = c.merge(c.app.payload(), server, slim(base))
+    c.as_server(state, server)
+    return c
+
+
 def taken_over(scored_on, finish):
     """#320: this device took the match over from the other one (confirmed) and scored on. The other device's save on the other
     court makes the conflict; with `scored_on` it also scored once more on the match, unknown here."""
@@ -751,7 +769,7 @@ def taken_over(scored_on, finish):
                 c.page.evaluate("()=>{KSMTest.prepareCourt('A');KSMTest.app.point('R','K')}")
             c.play('W', finish=0, court='B')
         server = c.server(base, change)
-        c.page.evaluate("()=>{KSMTest.prepareCourt('A');window.takeOverMatch();for(const l of ['M','K'])KSMTest.app.point('W',l)}")
+        c.page.evaluate("()=>{KSMTest.prepareCourt('A');KSMTest.app.takeOverMatch();for(const l of ['M','K'])KSMTest.app.point('W',l)}")
         if finish:
             c.page.evaluate('KSMTest.app.nextMatch()')
         mine = c.state()
@@ -824,7 +842,8 @@ CASES = {
     'later match started there, team bout undone here': later_started_team,
     'control: the later match was known, result edited': later_started('edit', known=True),
     **{f'reopened here{", then Undo" if how == "undo" else ""}, the Final {there} there': reopened(how, there)
-       for how in ('only', 'undo') for there in ('started', 'untouched', 'undone', 'more')},
+       for how in ('only', 'undo') for there in ('started', 'untouched', 'undone', 'more', 'taken')},
+    'drawn again here, then their version kept': redraw_cancelled,
     'taken over here, a point': taken_over(False, False),
     'taken over here, finished': taken_over(False, True),
     'taken over here, scored on there': taken_over(True, True),
