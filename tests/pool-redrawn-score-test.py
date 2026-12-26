@@ -6,6 +6,9 @@ the division twice. As for a bracket (bracket-redrawn-score-test.py), such a sco
   1. Another device added a player who sorts first and drew the division again: each pair is there once, for a round
      robin, pools and teams, with matches finished, half scored or only opened here.
   2. Drawn again here and then scored here: the draw, the scores and the Undo list are kept.
+  4. The other draw has other teams in the same places: a team's score never lands on them.
+  5. A last bout whose Next Match made tiebreaks, or the next kachinuki bout, is dropped whole and told too.
+  6. Daihyosen between level teams are no part of the draw: kept, also once they are off the Undo list.
   3. Not drawn again there: every score is kept, also when the other device scored another match.
 
     .venv/bin/python tests/pool-redrawn-score-test.py
@@ -49,6 +52,10 @@ def main():
               const like=k==='teams'?s.teams[0]:s.competitors.find(c=>c.division===div);
               s[k].unshift(k==='teams'?{...like,id:undefined,team:add,senpo:'A1',chuken:'A2',taisho:'A3'}:{...like,id:undefined,name:add,dojo:'New Dojo'});
               KSMTest.app.applyTournamentPayload(p,false,{source:'test'});KSMTest.app.regenerateSingleDivision(div)}""", [app.division, add])
+
+        def first_team_out(app):
+            app.page.evaluate("""()=>{const p=KSMTest.app.tournamentPayload();p.state.teams.shift();
+              KSMTest.app.applyTournamentPayload(p,false,{source:'test'});KSMTest.app.regenerateSingleDivision('Team Tournament')}""")
 
         def server_copy(app, base, change):
             change(app)
@@ -107,6 +114,52 @@ def main():
         state, toast = merge(app, other, base)
         assert sum(m['done'] for m in state['allMatches'][DIV]) == 2 and LOST not in toast, toast
         assert sum(m['done'] for m in state['allMatches']['Kid']) == 1
+        app.page.close()
+
+        # 4. Other teams in the same places
+        for fmt in ('3-Person Team', 'Kachinuki'):
+            app, base = device({**team, 'format': fmt, 'teams': 4})
+            app.division = 'Team Tournament'
+            other = server_copy(app, base, first_team_out)
+            assert not any('Team A' in (m['teamWhite'], m['teamRed']) for m in other['state']['allMatches'][app.division])
+            play(app, 'done')
+            assert any(m['done'] and 'Team A' in (m['teamWhite'], m['teamRed']) for m in app.payload()['state']['allMatches'][app.division])
+            state, toast = merge(app, other, base)
+            got = state['allMatches'][app.division]
+            assert not any(m['done'] or m['wp'] or m['rp'] for m in got), f'{fmt}: a score is on other teams: {got}'
+            assert LOST in toast and not state['courtActionHistory']['A'], (fmt, toast)
+            app.page.close()
+
+        # 5. The last bout makes other bouts
+        for division, scores in (({**rr, 'entrants': people('P', [1, 2, 3])}, [[], [], []]), ({**team, 'format': 'Kachinuki', 'teams': 4}, [[['W', 'M']]])):
+            app, base = device(division)
+            app.division = next(d for d in base['state']['allMatches'] if d != 'Kid')
+            drawn = server_copy(app, base, first_team_out if division.get('team') else lambda a: draw_again(a, 'A new one'))
+            app.page.evaluate("s=>{for(const x of s){KSMTest.prepareCourt('A');KSMTest.play(x)}}", scores)
+            here = app.payload()['state']
+            assert any(app.division in (e.get('matchOps') or {}) for e in here['courtActionHistory']['A']), 'no bout was made, so this test shows nothing'
+            state, toast = merge(app, drawn, base)
+            want, got = pairs(drawn['state']['allMatches'][app.division]), state['allMatches'][app.division]
+            assert pairs(got) == want and LOST in toast, f'{app.division}: {pairs(got) - want}, {toast!r}'
+            assert any(m['done'] for m in got) or not state['courtActionHistory']['A'], [e['label'] for e in state['courtActionHistory']['A']]
+            app.page.close()
+
+        # 6. Daihyosen
+        for aged in (False, True):
+            app, base = device(team)
+            app.division = 'Team Tournament'
+            app.page.evaluate("""()=>{const beats={'Team A':'Team B','Team B':'Team C','Team C':'Team A'};for(let i=0;i<9;i++){const m=KSMTest.prepareCourt('A');KSMTest.play([[beats[m.teamWhite]===m.teamRed?'W':'R','M']])}}""")
+            base = app.payload()
+            made = [m for m in base['state']['allMatches'][app.division] if m.get('roundRobinTiebreak')]
+            assert made, 'no daihyosen, so this test shows nothing'
+            other = server_copy(app, base, lambda a: a.page.evaluate("()=>{KSMTest.prepareCourt('B');KSMTest.play([['W','M']])}"))
+            other['state']['allMatches'][app.division] = [m for m in other['state']['allMatches'][app.division] if not m.get('roundRobinTiebreak')]
+            play(app, 'done')
+            if aged:
+                app.page.evaluate("()=>{const p=KSMTest.app.tournamentPayload();p.state.courtActionHistory.A=[];KSMTest.app.applyTournamentPayload(p,false,{source:'test'})}")
+            state, toast = merge(app, other, base)
+            assert 'the draw was changed' not in toast, f'aged {aged}: {toast}'
+            app.page.close()
         assert not problems, '\n'.join(problems)
         browser.close()
     print('PASS after a new draw on another device each pool pair is there once, and a score that is not kept is told (#344)')

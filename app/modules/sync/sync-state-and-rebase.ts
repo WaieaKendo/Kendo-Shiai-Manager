@@ -389,7 +389,9 @@ function replayPendingCourtHistory(actions?,undoLog?,localState?,rebasedState?,s
 // #344: a pool match has no such identity: drawn again, it can be missing there (another place in the order, the colours changed), and
 // the action would add the old match next to the new one. It is dropped the same way.
 export function ksmRedrawnBracketOf(entry?,localState?,rebasedState?):string|null{
-  const hit=ksmLineupPatchBouts(entry,localState).find(({path,div,local})=>{
+  // Also what it scored in a division replayed by identity: a last bout whose Next Match made a tiebreak or the next bout.
+  const byIdentity=Object.values(entry?.matchOps||{}).flatMap((op:any)=>op?.patches||[]);
+  const hit=[...ksmLineupPatchBouts(entry,localState),...ksmLineupPatchBouts({patches:byIdentity},localState)].find(({path,div,local})=>{
     if(path[3]!=='scoredBy'&&!MATCH_RESULT_FIELDS.has(path[3]))return false;
     if(local&&ksmPoolMatchGone(local,rebasedState?.allMatches?.[div]))return true;
     const mine=localState?.singleElimComps?.[div],now=rebasedState?.singleElimComps?.[div];
@@ -399,9 +401,10 @@ export function ksmRedrawnBracketOf(entry?,localState?,rebasedState?):string|nul
 }
 /** A drawn pool match (or a bout of a drawn pool team match) that is not in `list`, the matches of its division in another copy. */
 function ksmPoolMatchGone(m,list):boolean{
-  if(!Array.isArray(list)||!list.length||m.teamNodeId||KSMEngine.isGrandChampionId(m.division))return false;
-  // (A kachinuki pairing's later bouts and its playoff are made while it is played: the pairing counts.)
-  if(m.teamPair)return !list.some(x=>x?.teamPair===m.teamPair);
+  if(!Array.isArray(list)||!list.length||m.teamNodeId||m.roundRobinTiebreak||KSMEngine.isGrandChampionId(m.division))return false;
+  // (A kachinuki pairing's later bouts and its playoff are made while it is played: the pairing counts. Its id is the two teams' places in
+  // the draw, which other teams can have there. A daihyosen between level teams is made here, not drawn.)
+  if(m.teamPair)return !list.some(x=>x?.teamPair===m.teamPair&&x.teamWhite===m.teamWhite&&x.teamRed===m.teamRed);
   return m.type==='individual'&&!m.tiebreak&&!KSMEngine.isBracketBout(m)&&!list.some(x=>matchHasSyncIdentity(x,matchSyncIdentity(m)));
 }
 /** A court action (`id`) of `court` that scored a match of `div` whose bracket or pools the server copy has drawn differently. */
