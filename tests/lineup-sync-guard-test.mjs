@@ -338,5 +338,21 @@ const slotLineup = (n, slot, before, after, revision = 10) => ({ format: 'patch-
   check(JSON.stringify(k.allMatches[DIV][0].lineupW) === '["A1","One","Roster C"]' && undo(k.courtActionHistory.A[0], [], k.allMatches[DIV]) === null, `17: the same for kachinuki (${k.allMatches[DIV][0].lineupW})`);
 }
 
+// 18 (#336). Two Lineups of the same place made offline, while a roster edit changed the other side of the bout: both are saved.
+{
+  const cid = idOf(bout(PAIR, 'Chuken'));
+  const one = { ...LINEUP, patches: LINEUP.patches.slice(0, 2) };
+  const two = { ...LINEUP, when: t(2), patches: [{ path: ['allMatches', DIV, 2, 'white'], before: 'New C', after: 'Two C', matchIdentity: cid }] };
+  const list = name => { const l = matches(); l[2] = { ...l[2], white: name, lineupSet: true }; return l; };
+  const left = (e, l) => { e.lineup = clone(context.ksmLineupPairings(e, { allMatches: { [DIV]: l } })); };
+  left(one, list('New C')); left(two, list('Two C'));
+  const server = matches(); server[2].red = 'Roster C';
+  const r = rebase(st({ list: list('Two C'), done: [one, two] }), st({ list: server }));
+  check(r.allMatches[DIV][2].white === 'Two C' && r.allMatches[DIV][2].red === 'Roster C', `18: both Lineups are replayed (${r.allMatches[DIV][2].white})`);
+  check(!told(), `18: no notice (${notices.join(' | ')})`);
+  const theirs = matches(); theirs[2] = { ...theirs[2], white: 'Their C', lineupSet: true };
+  check(rebase(st({ list: list('Two C'), done: [one, two] }), st({ list: theirs })).allMatches[DIV][2].white === 'Their C' && told(), "18: another device's lineup stays");
+}
+
 if (failed) process.exit(1);
 console.log(`PASS #216 Lineup sync guard: ${count} checks`);

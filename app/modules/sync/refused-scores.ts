@@ -22,6 +22,8 @@ import * as KSMEngine from '../../engine/index.ts';
 type PendingScore={div:string;id:string;here:any;live:boolean;wasDone?:boolean;wasWinner?:string;bring?:boolean;lacks?:boolean;gone?:boolean};
 /** Why it is not kept: another device scores the match, finished it with another result, other players are in it now, or it feeds a match (`later`) started there. */
 type RefusedScore=PendingScore&{why:'held'|'finished'|'changed'|'started';later?:any};
+/** A match an Undo or an action of this device (`by`) took out of the merged copy, as it was there. */
+export type TakenOut={div:string;id:string;match:any;by:any};
 /** By division and match (ksmScoreKey()). */
 export type RefusedScores=Map<string,RefusedScore>;
 export function ksmScoreKey(b:{div:string;id:string}){return `${b.div}\u0000${b.id}`}
@@ -189,8 +191,9 @@ export function ksmStrayScores(rebasedState,serverState,localState,pending:Pendi
  * The other way round: a change made here (a result edited or undone) after which the bracket sends others to a match that has
  * started on another device, unknown here. The first saved stands: the changes on the way to that match are refused. A match
  * this device had seen started (its last loaded copy, or its own save) was changed on purpose.
+ * `out`: the bouts an Undo here took out (the next kachinuki bout, a playoff, a tiebreak). One that has started there is such a match too (#318).
  */
-export function ksmUpsets(rebasedState,serverState,localState,baseState,pending:PendingScore[],refused:RefusedScores):RefusedScore[]{
+export function ksmUpsets(rebasedState,serverState,localState,baseState,pending:PendingScore[],refused:RefusedScores,out:TakenOut[]=[]):RefusedScore[]{
   const left=pending.filter(b=>b.live&&!refused.has(ksmScoreKey(b)));
   const changed=b=>{
     const now=ksmMatchIn(rebasedState,b),there=ksmMatchIn(serverState,b);if(!now||!there)return !!there;
@@ -198,9 +201,14 @@ export function ksmUpsets(rebasedState,serverState,localState,baseState,pending:
     const of=m=>b.here.teamNodeId||!KSMEngine.isBracketBout(m)?JSON.stringify([!!m.done,m.wp||[],m.rp||[]]):m.done?KSMEngine.winningSide(m):'-';
     return of(now)!==of(there);
   };
+  const known=b=>{const was=ksmMatchIn(baseState||localState,b);return (was&&(KSMEngine.matchStarted(was)||(!baseState&&was.winner==='')))||ksmOwnOnServer(serverState,b)};
+  for(const {div,id,by} of out){
+    const later=ksmMatchIn(serverState,{div,id});if(!later||!KSMEngine.matchStarted(later)||known({div,id}))continue;
+    const scored=new Set(ksmScoresOf(by,localState).map(ksmScoreKey)),on=left.filter(b=>scored.has(ksmScoreKey(b)));
+    if(on.length)return on.map(b=>({...b,why:'started' as const,later}));
+  }
   for(const div of new Set(left.map(b=>b.div))){
     const there=ksmBracketCopy(serverState,div),now=ksmBracketCopy(rebasedState,div);
-    const known=b=>{const was=ksmMatchIn(baseState||localState,b);return (was&&(KSMEngine.matchStarted(was)||(!baseState&&was.winner==='')))||ksmOwnOnServer(serverState,b)};
     const ids=there.matches.filter(m=>KSMEngine.isBracketBout(m)&&KSMEngine.matchStarted(m)).map(matchSyncIdentity).filter(id=>!known({div,id}));
     if(!ids.length)continue;
     const before=KSMEngine.strayBouts(div,there,there,there,ids),upset=[...ids.filter(id=>!ksmMatchIn(rebasedState,{div,id})),...KSMEngine.strayBouts(div,now,there,there,ids)].filter(id=>!before.includes(id));
