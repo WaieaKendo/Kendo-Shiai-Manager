@@ -1,0 +1,6 @@
+{
+  // Type checking of the service worker, which has no page (the webworker types cannot be mixed with the browser's).
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "module": "esnext", "moduleResolution": "bundler", "allowJs": false, "lib": ["es2023", "webworker"] },
+  "include": ["app/service-worker.ts"]
+}

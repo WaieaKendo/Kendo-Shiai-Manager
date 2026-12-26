@@ -1,4 +1,4 @@
-// scripts/replay-fixture.mjs and scripts/backup-to-fixture.mjs (issue #182): a finished tournament record
+// scripts/replay-fixture.ts and scripts/backup-to-fixture.ts (issue #182): a finished tournament record
 // becomes an anonymized replay fixture (the draw, every match's real outcome in play order per court,
 // the expected results) that tests/e2e-replay-fixture-test.py plays again.
 //   - the draw: drawState() of a played record equals the state the app wrote right after Generate
@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { anonymize, buildFixture, drawState, matchKey, playsByCourt, FIXTURE_FORMAT } from '../scripts/replay-fixture.mjs';
+import { anonymize, buildFixture, drawState, matchKey, playsByCourt, FIXTURE_FORMAT } from '../scripts/replay-fixture.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dir = path.join(root, 'tests', 'fixtures', 'replay');
@@ -138,7 +138,7 @@ function drawnOnly() {
 {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ksm-fixture-'));
   try {
-    const script = path.join(root, 'scripts', 'backup-to-fixture.mjs');
+    const script = path.join(root, 'scripts', 'backup-to-fixture.ts');
     const input = path.join(dir, 'synthetic-source-record.json');
     const out = path.join(tmp, 'out.json');
     execFileSync(process.execPath, [script, input, '--out', out, '--name', 'synthetic-two-courts']);

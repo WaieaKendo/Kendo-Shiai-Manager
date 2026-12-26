@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // After a deploy: waits until <base URL>/api/health answers ok with the expected version.
 //
-//   node scripts/health-check.mjs <base URL> [--version <v>] [--attempts <n>] [--delay <ms>]
+//   node scripts/health-check.ts <base URL> [--version <v>] [--attempts <n>] [--delay <ms>]
 //
 // The expected version defaults to package.json "version" (the one the deploy just built).
 // A Worker deploy can take a few seconds to reach every location, so it retries (default 12
@@ -13,7 +13,7 @@ const flag = name => { const i = args.indexOf(name); return i >= 0 ? args.splice
 const expected = flag('--version') || JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 const attempts = Number(flag('--attempts') || 12), delay = Number(flag('--delay') || 10000);
 const base = args.find(a => !a.startsWith('-'))?.replace(/\/+$/, '');
-if (!base) { console.error('usage: node scripts/health-check.mjs <base URL> [--version <v>] [--attempts <n>] [--delay <ms>]'); process.exit(1); }
+if (!base) { console.error('usage: node scripts/health-check.ts <base URL> [--version <v>] [--attempts <n>] [--delay <ms>]'); process.exit(1); }
 
 for (let attempt = 1; attempt <= attempts; attempt++) {
   let seen;

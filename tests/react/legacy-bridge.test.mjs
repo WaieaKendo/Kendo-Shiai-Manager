@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { moduleSource } from '../../scripts/app-sources.mjs';
+import { moduleSource } from '../../scripts/app-sources.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');

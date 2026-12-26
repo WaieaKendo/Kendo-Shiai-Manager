@@ -1,11 +1,11 @@
 // The release version is written in ONE place: package.json "version" (and package-lock.json,
 // which `npm version` keeps in step). The sources hold the placeholder __KSM_VERSION__ and the
-// build fills it in (scripts/app-sources.mjs withVersion()); src-worker.ts imports package.json.
+// build fills it in (scripts/app-sources.ts withVersion()); src-worker.ts imports package.json.
 // So this test checks what ships: the BUILT app in dist/ (run-all.mjs builds it first) and the
 // worker's /api/health, against package.json. See docs/DEPLOYMENT.md, "Versions and releases".
 import fs from 'node:fs';
 import path from 'node:path';
-import { DIST_DIR, VERSION_PLACEHOLDER } from '../scripts/app-sources.mjs';
+import { DIST_DIR, VERSION_PLACEHOLDER } from '../scripts/app-sources.ts';
 import { html, worker, pkg, readRepoFile } from './lib/ksm-source.mjs';
 
 const v = pkg.version;
@@ -20,7 +20,7 @@ const health = await (await workerEntry.fetch(new Request('https://ksm.test/api/
 // A release version written anywhere else in the sources (the placeholder is the only form allowed).
 const hardCoded = [
   ['app/index.html', readRepoFile('app/index.html')],
-  ['app/service-worker.js', readRepoFile('app/service-worker.js')],
+  ['app/service-worker.ts', readRepoFile('app/service-worker.ts')],
   ['app/modules/sync/cloud-diagnostics.ts', readRepoFile('app/modules/sync/cloud-diagnostics.ts')],
   ['src-worker.ts', worker],
 ].filter(([, text]) => text.includes(v) || /version: '\d|appVersion:'\d|ksm-shell-v\d|Kendo Shiai Manager v\d|version-badge">v\d/.test(text)).map(([f]) => f);

@@ -17,7 +17,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseAst } from 'rolldown/parseAst';
-import { ROOT, ENTRY_FILE, appScript, indexHtml, moduleSource } from '../scripts/app-sources.mjs';
+import { ROOT, ENTRY_FILE, appScript, indexHtml, moduleSource } from '../scripts/app-sources.ts';
 
 const rel = f => path.relative(ROOT, f);
 const read = f => f.startsWith('app/modules/') || f === 'app/main.ts' ? moduleSource(path.join(ROOT, f)) : fs.readFileSync(path.join(ROOT, f), 'utf8'); // a .ts module: its types blanked

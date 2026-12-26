@@ -173,8 +173,8 @@ test('src-worker.ts serves the overlay page exactly for servesOverlay() paths un
   for (const p of PATHS) assert.equal(isOverlayPath(p), p.startsWith('/t') && servesOverlay(p), p);
 });
 
-test('app/service-worker.js serves the offline app exactly for servesAppShell() paths', () => {
-  const { servesAppShell: sw } = rule('app/service-worker.js', 'const OVERLAY_PATH', "self.addEventListener('install'");
+test('app/service-worker.ts serves the offline app exactly for servesAppShell() paths', () => {
+  const { servesAppShell: sw } = rule('app/service-worker.ts', 'const OVERLAY_PATH', "self.addEventListener('install'");
   for (const p of PATHS) assert.equal(sw(p), servesAppShell(p), p);
 });
 
@@ -210,7 +210,7 @@ test('slug suggestions preserve a named year, normalize names and avoid reserved
   assert.equal(suggestSlug('Hawaiʻi Kendō Cup','2027'),'hawai-i-kendo-cup-2027');
   assert.equal(suggestSlug('LOKT','2027'),'lokt-2027');
   for (const name of RESERVED_SLUGS) assert.equal(isValidSlug(name),false,name);
-  const {servesAppShell:sw}=rule('app/service-worker.js','const OVERLAY_PATH',"self.addEventListener('install'");
+  const {servesAppShell:sw}=rule('app/service-worker.ts','const OVERLAY_PATH',"self.addEventListener('install'");
   for (const name of RESERVED_SLUGS) assert.equal(sw('/'+name),servesAppShell('/'+name),name);
 });
 

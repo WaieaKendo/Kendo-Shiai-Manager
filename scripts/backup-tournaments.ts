@@ -74,7 +74,7 @@ for (const row of library) {
   }
 }
 // The accounts/access list: admin sign-in only, so it needs the token (and a server with sign-in on).
-let accounts = { included: false, reason: 'no KSM_BACKUP_TOKEN was given (an admin sign-in token is needed)' };
+let accounts: { included: boolean; reason?: string; file?: string; users?: number; invites?: number } = { included: false, reason: 'no KSM_BACKUP_TOKEN was given (an admin sign-in token is needed)' };
 let accountsFailed = false;
 if (token) {
   try {

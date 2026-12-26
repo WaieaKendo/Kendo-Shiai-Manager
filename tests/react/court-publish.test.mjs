@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { moduleSource } from '../../scripts/app-sources.mjs';
+import { moduleSource } from '../../scripts/app-sources.ts';
 import vm from 'node:vm';
 import {
   ksmCompleteInput, ksmContextPanelInput, ksmCourtHeaderInput, ksmOwnQueuePanelInput, ksmQueuePanelInput, ksmScoreboardInput,

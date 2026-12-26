@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Prepares a release: the version is written only in package.json (the build and the worker read
-// it from there; see scripts/app-sources.mjs), so a release is
+// it from there; see scripts/app-sources.ts), so a release is
 //
 //   npm run release -- <version>        e.g. npm run release -- 4.1.0-rc.1   (starts an rc phase)
 //   npm run release -- rc               X.Y.Z-rc.N -> X.Y.Z-rc.(N+1)   (every PR into develop in its rc phase)
 //   npm run release -- final            X.Y.Z-rc.N -> X.Y.Z            (the approved release, before develop -> main)
 //
-// The rules these follow are in scripts/version-rules.mjs, which CI also checks on every PR.
+// The rules these follow are in scripts/version-rules.ts, which CI also checks on every PR.
 // 1. `npm version <version> --no-git-tag-version`: package.json and package-lock.json.
 // 2. Drafts a CHANGELOG.md section at the top from the commit subjects (merges left out) since the
 //    later of the last release tag (v*) and the last commit that changed the version.
@@ -18,7 +18,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { finalOf, nextRc } from './version-rules.mjs';
+import { finalOf, nextRc } from './version-rules.ts';
 
 const args = process.argv.slice(2);
 const skipTests = args.includes('--skip-tests');

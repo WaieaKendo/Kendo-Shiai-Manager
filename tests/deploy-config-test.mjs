@@ -66,7 +66,7 @@ for (const [job, branch, command, url] of [['dev', 'develop', 'npm run deploy:de
   const list = steps(jobs[job]);
   const fresh = list.findIndex(s => /id: fresh/.test(s));
   const deployAt = list.findIndex(s => s.includes(command));
-  const healthAt = list.findIndex(s => s.includes(`health-check.mjs "$${url}"`));
+  const healthAt = list.findIndex(s => s.includes(`health-check.ts "$${url}"`));
   // The custom-domain pass-through is deployed with the Worker, so an older run skips it too.
   const proxyAt = list.findIndex(s => s.includes(`npm run proxy:${job}`));
   const gate = s => /\n\s+if: steps\.fresh\.outputs\.fresh == 'true'\n/.test(s);
@@ -95,10 +95,10 @@ check(devProxy.name !== productionProxy.name && ![dev?.name, wrangler.name].incl
 check(devProxy.pages_build_output_dir === './public' && productionProxy.pages_build_output_dir === './public' && !devProxy.durable_objects && !productionProxy.durable_objects,
   'pages-proxy: no Durable Objects or assets of its own (it only forwards)');
 check(/return env\.KSM\.fetch\(request\);/.test(readRepoFile('pages-proxy/_worker.js')), 'pages-proxy/_worker.js forwards the request unchanged');
-check(/npm run proxy:dev/.test(jobs.dev) && jobs.dev.indexOf('npm run proxy:dev') > jobs.dev.indexOf('health-check.mjs')
-  && /npm run proxy:production/.test(jobs.production) && jobs.production.indexOf('npm run proxy:production') > jobs.production.indexOf('health-check.mjs'),
+check(/npm run proxy:dev/.test(jobs.dev) && jobs.dev.indexOf('npm run proxy:dev') > jobs.dev.indexOf('health-check.ts')
+  && /npm run proxy:production/.test(jobs.production) && jobs.production.indexOf('npm run proxy:production') > jobs.production.indexOf('health-check.ts'),
   'deploy.yml: each site\'s pass-through deploys after its Worker passed the health check');
-check(pkg.scripts['proxy:dev'] === 'node scripts/pages-proxy.mjs dev' && pkg.scripts['proxy:production'] === 'node scripts/pages-proxy.mjs production', 'npm scripts proxy:dev / proxy:production');
+check(pkg.scripts['proxy:dev'] === 'node scripts/pages-proxy.ts dev' && pkg.scripts['proxy:production'] === 'node scripts/pages-proxy.ts production', 'npm scripts proxy:dev / proxy:production');
 
 check(/^\s+DEV_URL: \$\{\{ vars\.DEV_URL \}\}$/m.test(deploy) && /^\s+PRODUCTION_URL: \$\{\{ vars\.PRODUCTION_URL \}\}$/m.test(deploy) && !/workers\.dev\b(?! address)/.test(deploy.replace(/#[^\n]*/g, '')),
   'deploy.yml: the workers.dev addresses come from repository variables, not the file');

@@ -1,6 +1,6 @@
 // Shared helpers for tests that inspect or execute pieces of the app's source.
 //
-// `html` is the app's source as ONE plain text (appSourceText() in scripts/app-sources.mjs): app/index.html,
+// `html` is the app's source as ONE plain text (appSourceText() in scripts/app-sources.ts): app/index.html,
 // app/styles/*.css, app/modules/**/*.js and app/main.ts exactly as they are on disk, no transform. The
 // name is historic (it was index.html with everything inlined). Grep-style checks read it directly;
 // extractFunction cuts one function declaration out of it (names are unique, see
@@ -11,7 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { rolldown } from 'rolldown';
-import { appSourceText, serviceWorker, ENGINE_DIR } from '../../scripts/app-sources.mjs';
+import { appSourceText, serviceWorker, ENGINE_DIR } from '../../scripts/app-sources.ts';
 
 export const readRepoFile = rel => fs.readFileSync(new URL(`../../${rel}`, import.meta.url), 'utf8');
 export const html = appSourceText();

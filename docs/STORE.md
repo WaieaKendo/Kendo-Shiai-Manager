@@ -1407,7 +1407,7 @@ call commands instead of window functions.
 ## 5. Bundle size and re-renders (old TVs and tablets)
 
 - app.js bundles the store **on its own, tree-shaken and minified** (decided in PR 2): `storeBundle()` in
-  `scripts/app-sources.mjs` bundles `app/store/index.ts` and its packages (their default ESM builds) with
+  `scripts/app-sources.ts` bundles `app/store/index.ts` and its packages (their default ESM builds) with
   tree-shaking, minify and `process.env.NODE_ENV` defined as `"production"`, as one self-contained script
   (`var __ksmStoreModule = …`, no imports). `appBundle()` keeps `app/store/index.ts` external and, after bundling,
   puts that script into app.js as it is and turns the imports into `const {…} = __ksmStoreModule` (app.js itself

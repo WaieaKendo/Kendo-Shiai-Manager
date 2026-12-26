@@ -24,7 +24,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Release version rules (scripts/version-rules.mjs, docs/DEPLOYMENT.md): a PR into main must carry
+  # Release version rules (scripts/version-rules.ts, docs/DEPLOYMENT.md): a PR into main must carry
   # a new, non-rc version; a PR into develop in its rc phase must move rc.N to rc.N+1 (or to the
   # final version). Other bases are not checked. Only on pull requests.
   version:
@@ -42,7 +42,7 @@ jobs:
           if ! git cat-file -e FETCH_HEAD:package.json 2>/dev/null; then echo "$BASE_REF has no package.json: no version rule to check"; exit 0; fi
           base_version=$(git show FETCH_HEAD:package.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).version||""))')
           head_version=$(node -p 'require("./package.json").version')
-          node scripts/version-rules.mjs "$BASE_REF" "$base_version" "$head_version"
+          node scripts/version-rules.ts "$BASE_REF" "$base_version" "$head_version"
 
   shard:
     name: shard ${{ matrix.shard }}/4

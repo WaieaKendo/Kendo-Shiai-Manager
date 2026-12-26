@@ -4,7 +4,7 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { APP_DIR, ROOT, ENTRY_FILE, moduleFiles } from '../scripts/app-sources.mjs';
+import { APP_DIR, ROOT, ENTRY_FILE, moduleFiles } from '../scripts/app-sources.ts';
 
 const checked = [ENTRY_FILE, ...moduleFiles()].filter(f => f.endsWith('.ts') || fs.readFileSync(f, 'utf8').startsWith('// @ts-check'));
 for (const project of [ROOT, path.join(APP_DIR, 'react')]) {

@@ -1,16 +1,16 @@
-// The Vite build must ship the app exactly as written in app/ (see scripts/app-sources.mjs):
+// The Vite build must ship the app exactly as written in app/ (see scripts/app-sources.ts):
 // same markup, stylesheet and classic script, only moved into hashed files, and every
 // static file at its old URL. The one addition is the module script of the React screens
-// (app/react/main.tsx: the court screen and Live Scores, see vite.config.js), whose files join
+// (app/react/main.tsx: the court screen and Live Scores, see vite.config.ts), whose files join
 // the offline APP_SHELL.
 // The one transform: package.json "version" fills in the __KSM_VERSION__ placeholders (withVersion).
 // run-all.mjs builds dist/ before the tests run.
 import fs from 'node:fs';
-import { printTheme } from '../scripts/print-theme.mjs';
+import { printTheme } from '../scripts/print-theme.ts';
 import { printDocuments } from '../app/print-documents.ts';
 import vm from 'node:vm';
 import path from 'node:path';
-import { APP_DIR, DIST_DIR, STYLE_TAG, SCRIPT_TAG, VERSION_PLACEHOLDER, withVersion, indexHtml, appStyles, appBundle, serviceWorker, extraPages } from '../scripts/app-sources.mjs';
+import { APP_DIR, DIST_DIR, STYLE_TAG, SCRIPT_TAG, VERSION_PLACEHOLDER, withVersion, indexHtml, appStyles, appBundle, serviceWorker, extraPages } from '../scripts/app-sources.ts';
 
 const checks = [];
 const check = (ok, name) => checks.push([ok, name]);
@@ -53,7 +53,7 @@ const printShellText = sw.match(/'\/print\/theme\.css', ([^\n]+),\n/)?.[1];
 const printShell = printShellText ? JSON.parse('[' + printShellText + ']') : [];
 check(Object.values(printDocuments).every(p => printShell.includes('/' + p.replace(/\.html$/, ''))), 'every registered print page is precached');
 check(sw === withVersion(serviceWorker()).replace('/* PRINT_SHELL */', printShellText).replace("'/app.css', '/app.js'", [css, js, ...courtFiles].map(f => `'/${f}'`).join(', ')),
-  'service worker = app/service-worker.js with the version and the bundle URLs (screens module included) in APP_SHELL');
+  'service worker = app/service-worker.ts with the version and the bundle URLs (screens module included) in APP_SHELL');
 const shell = [...sw.match(/const APP_SHELL = \[([\s\S]*?)\];/)[1].matchAll(/['\"]([^'\"]+)['\"]/g)].map(m => m[1]);
 const missing = shell.filter(url => url !== '/' && !fs.existsSync(path.join(DIST_DIR, url)) && !fs.existsSync(path.join(DIST_DIR, url + '.html')));
 check(!missing.length, `every APP_SHELL file exists in dist/ (${shell.length} entries)${missing.length ? ': missing ' + missing.join(', ') : ''}`);

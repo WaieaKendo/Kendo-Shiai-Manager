@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parseAst } from 'rolldown/parseAst';
-import { ENTRY_FILE, moduleFiles, moduleSource, ROOT } from '../scripts/app-sources.mjs';
+import { ENTRY_FILE, moduleFiles, moduleSource, ROOT } from '../scripts/app-sources.ts';
 
 // Every top-level function declaration, as { name, file }, found in the concatenation (the same
 // text the build ships) and mapped back to its file by offset.

@@ -127,13 +127,13 @@ app/                 Front-end source (built by Vite into dist/, which is not co
                       offline app for /, /index.html and the path URLs /t/... (not the overlay)
 src-worker.ts        Cloudflare Worker backend (API + Durable Object); answers /t/<id>/overlay/...
                       with overlay.html (wrangler.jsonc run_worker_first: /api/*, /t/*)
-scripts/             Build helpers (app-sources.mjs), reset-cloud-data.mjs, pages-proxy.mjs
+scripts/             Build helpers (app-sources.ts), reset-cloud-data.ts, pages-proxy.ts
 tests/               Maintained regression tests (golden/engine, golden/court, golden/live-scores, golden/tv, golden/results, golden/overview, golden/library, golden/pools, golden/setup, golden/registration, golden/registration-teams, golden/shell: approved snapshots)
 docs/                Maintained documentation (docs/archive/: 3.15–3.17 release notes, history only)
 README.md             Project overview
 CHANGELOG.md          Consolidated release history
 package.json          Scripts and development dependency metadata
-vite.config.js        Front-end build (Vite)
+vite.config.ts        Front-end build (Vite)
 tsconfig.json         Type checking (`npm run typecheck`; also app/react, app/engine)
 wrangler.jsonc        Cloudflare deployment configuration (serves dist/)
 pages-proxy/          Custom-domain pass-through: a Pages project per site forwarding to its Worker (docs/DEPLOYMENT.md)

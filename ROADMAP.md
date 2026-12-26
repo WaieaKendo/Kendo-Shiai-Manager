@@ -18,7 +18,6 @@ Release 4.1.0 before the spring tournament.
 ## 4.1.0, not yet ordered
 
 - #9 Login and security
-- #15 Store, commands and stable IDs. Left: TypeScript for the service worker, build config and scripts
 - #344 Duplicate matches after a regenerate while another tablet scores the old draw
 - #345 A team's name changed after the draw does not reach its matches
 
@@ -32,6 +31,7 @@ Release 4.1.0 before the spring tournament.
 
 ## Done
 
+- [x] #15 Store, commands, names corrected after the draw, TypeScript outside the tests
 - [x] #340 A tiebreak played for a result another device undid is not left next to the open match
 - [x] #13 Pending slots ("Winner of X"), a court that belongs to a match, correcting a finished result, a division order per court and the automatic next division
 - [x] #338 A reopened match that a save conflict closes again is told

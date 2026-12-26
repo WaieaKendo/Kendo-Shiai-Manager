@@ -32,6 +32,6 @@ interface WorkerEnv {
 declare const WebSocketPair: { new(): { 0: WebSocket; 1: WorkerSocket } };
 interface ResponseInit { webSocket?: WebSocket }
 
-/** vite.config.js puts the version in the printed pages. */
+/** vite.config.ts puts the version in the printed pages. */
 declare const __PRINT_VERSION__: string;
 declare module '*.css';

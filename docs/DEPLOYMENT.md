@@ -10,7 +10,7 @@ KSM runs as a Cloudflare Worker (`src-worker.ts`) that serves the built app (`di
 | `wrangler.jsonc` | `env.dev` | the top level |
 | Deployed by | **Deploy dev**: every push to `develop` | **Deploy production**: a release merged into `main` (new version), or by hand from `main` |
 
-Both go through `.github/workflows/deploy.yml`: the full test suite (`test.yml`, the same as on every push) → build → `wrangler deploy` with the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` → a health check that waits until `/api/health` reports the version in `package.json` (`scripts/health-check.mjs`, retries for about two minutes). Nothing is ever deployed from a pull request.
+Both go through `.github/workflows/deploy.yml`: the full test suite (`test.yml`, the same as on every push) → build → `wrangler deploy` with the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` → a health check that waits until `/api/health` reports the version in `package.json` (`scripts/health-check.ts`, retries for about two minutes). Nothing is ever deployed from a pull request.
 
 ## Dev: every push to `develop`
 
@@ -105,14 +105,14 @@ npm test                         # do not skip
 npx wrangler login               # an account with access to the Worker
 npm run deploy:production -- --dry-run
 npm run deploy:production        # vite build, then wrangler deploy --env=""
-node scripts/health-check.mjs <production URL>
+node scripts/health-check.ts <production URL>
 ```
 
 `npm run deploy:production` and `npm run deploy:dev` always build first and always name their target; there is no bare `npm run deploy`. Never run `wrangler deploy` without `--env` (wrangler would pick the top level, production) and never without building (it would publish whatever is in `dist/`). Tell the team, and push the same commit to `main` afterwards so the next workflow run does not undo it.
 
 ## Backups
 
-`npm run backup -- <base URL> [--out <dir>]` (`scripts/backup-tournaments.mjs`) is a read-only export: it sends only GET requests (`/api/health`, `/api/people` with a token, `/api/tournaments`, then `/api/tournaments/<id>` for each tournament in the library) and writes `backups/<host>-<UTC time>/` (git-ignored) with `library.json`, one `<id>.json` per tournament (the record exactly as the server returns it: revision, timestamps, the whole tournament payload) and `manifest.json` (URL, time, server version, revision and file per tournament). It exits with an error if any tournament could not be read.
+`npm run backup -- <base URL> [--out <dir>]` (`scripts/backup-tournaments.ts`) is a read-only export: it sends only GET requests (`/api/health`, `/api/people` with a token, `/api/tournaments`, then `/api/tournaments/<id>` for each tournament in the library) and writes `backups/<host>-<UTC time>/` (git-ignored) with `library.json`, one `<id>.json` per tournament (the record exactly as the server returns it: revision, timestamps, the whole tournament payload) and `manifest.json` (URL, time, server version, revision and file per tournament). It exits with an error if any tournament could not be read.
 
 - Run it before every risky production step: a release that changes data handling, any Durable Object configuration change, the rename. Keep the folder somewhere safe (not in git; it contains participant names).
 - With `KSM_BACKUP_TOKEN` (an admin sign-in token, in the environment only) it also saves `people.json`, the accounts/access list from `GET /api/people`. Staff password hashes are never included (no endpoint hands them out), and the manifest's `included` section records what was and was not saved. The folder is written owner-only (0700/0600) and never printed from.
@@ -124,7 +124,7 @@ node scripts/health-check.mjs <production URL>
 
 `package.json` `"version"` is the only place the version is written. Everything else gets it at build time:
 
-- `app/index.html` (page title / About text, version badge), `app/modules/sync/cloud-diagnostics.ts` (`appVersion` in the diagnostics downloads) and `app/service-worker.js` (`CACHE_NAME`) contain the placeholder `__KSM_VERSION__`; Vite fills it in from `package.json` in the build and in `npm run dev:vite` (`withVersion()` in `scripts/app-sources.mjs`). A new version renames the service worker cache, which makes installed devices drop the old offline copy.
+- `app/index.html` (page title / About text, version badge), `app/modules/sync/cloud-diagnostics.ts` (`appVersion` in the diagnostics downloads) and `app/service-worker.ts` (`CACHE_NAME`) contain the placeholder `__KSM_VERSION__`; Vite fills it in from `package.json` in the build and in `npm run dev:vite` (`withVersion()` in `scripts/app-sources.ts`). A new version renames the service worker cache, which makes installed devices drop the old offline copy.
 - `src-worker.ts` imports `package.json`; wrangler bundles it in, so `/api/health` reports the deployed version.
 - `tests/version-consistency-test.mjs` checks the built `dist/` and `/api/health` against `package.json`, that no source hard-codes a version, and that `CHANGELOG.md` starts with this version.
 
@@ -136,7 +136,7 @@ npm run release -- 4.0.0
 
 runs `npm version 4.0.0 --no-git-tag-version` (`package.json` and `package-lock.json`), puts a draft `## v4.0.0` section at the top of `CHANGELOG.md` listing the commit subjects since the last `v*` tag (before the first tag: since the last version change), and runs `npm test`. It commits, tags and deploys nothing. Then: give the section a title and user-facing wording, commit, merge to `main`, `git tag v4.0.0 && git push origin v4.0.0`, run **Deploy production**.
 
-Shortcuts, so nobody types a version by hand (rules in `scripts/version-rules.mjs`, also in `AGENTS.md` for agents):
+Shortcuts, so nobody types a version by hand (rules in `scripts/version-rules.ts`, also in `AGENTS.md` for agents):
 
 - `npm run release -- X.Y.Z-rc.1` starts the rc phase of `develop` before a tournament; new work goes to `next/<version>` from then on.
 - `npm run release -- rc` (X.Y.Z-rc.N → X.Y.Z-rc.(N+1)): every PR into `develop` during its rc phase, one bump per PR.
@@ -174,13 +174,13 @@ The sites are meant to live at **tournament.hawaiikendofederation.org** (product
 | Address | `dev.tournament.hawaiikendofederation.org` | `tournament.hawaiikendofederation.org` |
 
 - `pages-proxy/_worker.js` is the whole pass-through: `env.KSM.fetch(request)`. The Worker sees the request unchanged; nothing in it depends on the host name.
-- Deployed by the deploy workflow right after each Worker passes its health check (`npm run proxy:dev` / `npm run proxy:production`, `scripts/pages-proxy.mjs`), which creates the Pages project the first time. The script runs wrangler from a temporary folder: inside the repository, `wrangler pages` reads the Worker's own config instead (Durable Object binding, no service binding).
+- Deployed by the deploy workflow right after each Worker passes its health check (`npm run proxy:dev` / `npm run proxy:production`, `scripts/pages-proxy.ts`), which creates the Pages project the first time. The script runs wrangler from a temporary folder: inside the repository, `wrangler pages` reads the Worker's own config instead (Durable Object binding, no service binding).
 - The API token needs **Cloudflare Pages: Edit** besides the Workers permissions.
 - Workers.dev addresses keep working; the custom domains are an extra way in, and removing them changes nothing for the Workers.
 
 **Connecting a domain (once per site, after its Pages project exists):** Cloudflare dashboard → Workers & Pages → the Pages project → Custom domains → Set up a custom domain → enter the address. Cloudflare shows the CNAME to add (`tournament` → `ksm-tournament.pages.dev`, `dev.tournament` → `ksm-tournament-dev.pages.dev`; the exact `.pages.dev` names are on the projects' pages). The HKF domain contact adds those records at GoDaddy (DNS → Add New Record → CNAME); Cloudflare then verifies the address and issues its certificate, usually within minutes to a few hours. Add the domain in the dashboard **before** the CNAME exists, or Cloudflare can refuse the address.
 
-**Local check:** `npm run build`, `npx wrangler dev --env dev --port 8787`, then in another terminal `node scripts/pages-proxy.mjs dev --local --port 8788` and use http://127.0.0.1:8788. Measured 2026-10-06 against the local dev Worker: health, index.html, SPA paths, tournament create/list/delete, staff and spectator WebSockets (a wrong staff key refused), 20 saves broadcast in order without duplicates, a stale save's 409 all identical through the pass-through; +0.9 ms per request locally (two processes; in Cloudflare a service binding usually runs on the same machine). Still to measure on the dev site: real latency, an hour-long live connection, request counts.
+**Local check:** `npm run build`, `npx wrangler dev --env dev --port 8787`, then in another terminal `node scripts/pages-proxy.ts dev --local --port 8788` and use http://127.0.0.1:8788. Measured 2026-10-06 against the local dev Worker: health, index.html, SPA paths, tournament create/list/delete, staff and spectator WebSockets (a wrong staff key refused), 20 saves broadcast in order without duplicates, a stale save's 409 all identical through the pass-through; +0.9 ms per request locally (two processes; in Cloudflare a service binding usually runs on the same machine). Still to measure on the dev site: real latency, an hour-long live connection, request counts.
 
 ## Notes
 

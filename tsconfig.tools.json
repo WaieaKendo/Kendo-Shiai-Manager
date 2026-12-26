@@ -1,0 +1,6 @@
+{
+  // Type checking of the build config and the scripts (Node runs them as they are).
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "module": "esnext", "moduleResolution": "bundler", "allowJs": false, "types": ["node"], "resolveJsonModule": true },
+  "include": ["vite.config.ts", "scripts/*.ts"]
+}
