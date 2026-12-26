@@ -67,7 +67,20 @@ class Device:
 
 def shown(app):
     s = app.court_screen()
-    return {'division': s['division'], 'white': s['white'], 'red': s['red']}
+    # A representative bout has a list of the team's members in place of a name.
+    picked = app.page.evaluate("""() => Object.fromEntries(['white', 'red'].flatMap(side => {
+      const list = document.querySelector(`#score [data-testid="court-${side}-name"] select`);
+      return list ? [[side, list.selectedOptions[0]?.textContent.trim() || '']] : []; }))""")
+    return {'division': s['division'], 'white': s['white'], 'red': s['red'], **picked}
+
+
+def open_court(d, court):
+    """Courts menu -> `court` (the third court has a name of its own)."""
+    d.court = court
+    d.app.click('nav-courts')
+    d.app.click(f'nav-court-{court.lower()}')
+    d.app.page.wait_for_function('court => KSMTest.app.state.currentCourt === court', arg=court)
+    d.app.page.wait_for_selector(f'#score {sel("court-title")}')
 
 
 def fits(screen, want):
@@ -83,13 +96,17 @@ def press(d, op, notes):
         return
     if kind == 'reload':
         app.reload()
-        app.open_court(d.court)
+        open_court(d, d.court)
         return
     if kind == 'open':
-        d.court = op['court']
-        app.open_court(d.court)
+        open_court(d, op['court'])
         kind = 'division'
     if kind == 'division':
+        if not app.page.is_visible(f'#score {sel("court-title")}'):
+            open_court(d, op['court'])
+        # (Not to be chosen yet, before the draw: the court's first press says which division it is on.)
+        if not app.page.is_visible(f'#score {sel("court-division-select")}'):
+            return
         if op.get('division') and op['division'] in app.division_options() and app.court_screen()['division'] != op['division']:
             app.switch_division(op['division'])
         return
@@ -115,8 +132,7 @@ def press(d, op, notes):
         return
     # A button of the court screen.
     if op.get('court') and (op['court'] != d.court or not app.page.is_visible(sel('court-title'))):
-        d.court = op['court']
-        app.open_court(d.court)
+        open_court(d, op['court'])
     if op.get('shown'):
         end = time.time() + 6
         while not fits(shown(app), op['shown']) and time.time() < end:
@@ -219,7 +235,7 @@ def differences(got, want):
 
 
 # What a replay cannot have as on the day: who scores, when, and the app's own counters and ids. (Matches: see results().)
-OWN = re.compile(r'claim|scoredBy|At$|^when$|^id$|Revision$|^rev$|^court(State|ActiveDivision|ActionHistory|RedoHistory|UndoLog)$|^currentByDivision$|^(history|contextMode|teamBracketState|sliceVersion|legacyKeys)$', re.I)
+OWN = re.compile(r'[cC]laim|scoredBy|At$|^when$|^id$|Revision$|^rev$|^court(State|ActiveDivision|ActionHistory|RedoHistory|UndoLog)$|^currentByDivision$|^(history|contextMode|teamBracketState|sliceVersion|legacyKeys)$')
 
 # This device's own screen in its saved copy (the recording has none).
 SCREEN = {'current', 'currentCourt', 'currentDivision', 'localCourtDivision', 'currentMatchIndex', 'matches', 'score',

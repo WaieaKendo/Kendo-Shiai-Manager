@@ -106,3 +106,14 @@ test('Undo regenerate is in the day: the copy it brings back', () => {
     [2, 3, { remote: true, actions: ['tournament/loaded'], changes: [{ p: ['allMatches', 'Youth'], v: [] }] }]])], { anonymize: false });
   assert.deepEqual(day.ops.slice(1).map(op => [op.do, op.label, op.changes.length]), [['edit', 'Undo regenerate', 1]]);
 });
+
+test('a player with a one-word name like a word of the app, or in a division\'s name: the day is still made, the app\'s words stay', () => {
+  for (const name of ['White', 'Red', 'Ken', 'Lee', 'Pool', 'Youth']) {
+    const input = file('a', 0, [[0, 1, {}], press(1, 1, 'White M')]), t = input.sessions[0].entries[0].tournament;
+    t.settings.court1RedSide = 'red'; t.divisions.push('Lee Memorial'); t.allMatches['Lee Memorial'] = [];
+    t.competitors[0].name = name; t.allMatches.Open[0].white = name; t.allMatches.Open[0].side = 'white';
+    const { payload: { setup, state }, ops } = mergeRecordings([input]);
+    assert.match(state.allMatches.Open[0].white, name === 'Youth' ? /^Youth$/ : /^Player \d+$/);
+    assert.deepEqual([setup.court1RedSide, state.allMatches.Open[0].side, state.divisions.at(-1), ops[1].shown.white], ['red', 'white', 'Lee Memorial', state.allMatches.Open[0].white]);
+  }
+});

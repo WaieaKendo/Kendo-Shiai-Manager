@@ -43,6 +43,23 @@ def win(app, side='W', letters='MK'):
     app.next_match(settle=True)
 
 
+def merged(base, tid, apps, folder, problems):
+    """The devices' files as one day (scripts/recording-to-fixture.ts), and its text."""
+    files = [recording(app, folder) for app in apps]
+    record = fetch_record(base, tid)['payload']
+    for app in apps:
+        app.close()
+    assert not problems, '\n'.join(problems)
+    out = Path(folder) / 'day.json'
+    made = subprocess.run(['node', str(ROOT / 'scripts' / 'recording-to-fixture.ts'), *files, '--out', str(out)], capture_output=True, text=True, cwd=ROOT)
+    assert made.returncode == 0, made.stderr
+    print(made.stdout.strip().split(': ', 1)[-1])
+    text = out.read_text()
+    day, count = json.loads(text), lambda payload: sum(1 for matches in payload['state']['allMatches'].values() for m in matches if m.get('done'))
+    assert count(day['expected']) == count(record) > 0, 'the day does not end as the tournament did'
+    return day, text
+
+
 def made_up_day(browser, base, folder):
     problems = []
     a = KsmApp.open_device(browser, base, 'Court A', problems, tournament_name='Made-up day')
@@ -128,25 +145,47 @@ def made_up_day(browser, base, folder):
     for side in 'WRWWRW':
         win(b, side)
     settle(a, b, d)
-    files = [recording(app, folder) for app in (a, b, d)]
-    record = fetch_record(base, tid)['payload']
-    for app in (a, b, d):
-        app.close()
-    assert not problems, '\n'.join(problems)
-    out = Path(folder) / 'day.json'
-    made = subprocess.run(['node', str(ROOT / 'scripts' / 'recording-to-fixture.ts'), *files, '--out', str(out)], capture_output=True, text=True, cwd=ROOT)
-    assert made.returncode == 0, made.stderr
-    print(made.stdout.strip().split(': ', 1)[-1])
-    text = out.read_text()
+    day, text = merged(base, tid, (a, b, d), folder, problems)
     for name in ('Aki', 'Beni', 'Hilo', 'Substitute', 'Kendo Club', 'Made-up'):
         assert name not in text, f'{name!r} is still in the anonymized day'
-    day = json.loads(text)
     kinds = {op['do'] for op in day['ops']}
     assert any(op.get('label') == 'Undo regenerate' for op in day['ops']), 'Undo regenerate is not in the day'
     assert kinds >= {'point', 'hansoku', 'fusen', 'next', 'undo', 'redo', 'lineup', 'player', 'edit', 'offline', 'online', 'reload'}, sorted(kinds)
-    count = lambda payload: sum(1 for matches in payload['state']['allMatches'].values() for m in matches if m.get('done'))
-    assert count(day['expected']) == count(record) > 10, 'the day does not end as the tournament did'
     return day
+
+
+def level_team_day(browser, base, folder):
+    """On the third court: a team match ends level, two representatives are named, one by one; a player is called White."""
+    problems = []
+    app = KsmApp.open_device(browser, base, 'Center', problems, tournament_name='Level day')
+    tid = app.create_tournament()
+    app.nav('setup')
+    app.page.locator('#centerCourt').select_option('Enabled')
+    teams = [{'team': f'Club {t}', 'senpo': one, 'chuken': f'{t} Two', 'taisho': f'{t} Three', 'status': 'Checked'} for t, one in (('Hilo', 'White'), ('Kona', 'Ken'))]
+    app.configure([{'team': True, 'format': '3-Person Team', 'tournament': 'Single Elimination', 'court': 'C', 'teams': teams}])
+    app.save_now()
+    app.wait_idle()
+    app.click('nav-courts')
+    app.click('nav-court-c')
+    app.page.wait_for_function("KSMTest.app.state.currentCourt === 'C'")
+    win(app, 'W')
+    win(app, 'R')
+    app.score_point('W', 'M')
+    app.score_point('R', 'M')
+    app.next_match()
+    app.page.wait_for_function(f"document.querySelectorAll('{sel('representative-select')}').length === 2")
+    for side in ('white', 'red'):
+        choice = app.page.locator(f'#score {sel(f"court-{side}-name")} {sel("representative-select")}')
+        choice.select_option(index=2)
+        app.page.wait_for_timeout(200)
+    app.score_point('R', 'K')
+    app.next_match()
+    app.wait_idle()
+    day, text = merged(base, tid, (app,), folder, problems)
+    assert {'representative'} <= {op['do'] for op in day['ops']} and any(op.get('court') == 'C' for op in day['ops'])
+    for name in ('Hilo', 'Kona', 'Ken', '"White"'):
+        assert name not in text, f'{name} is still in the anonymized day'
+    return {**day, 'name': 'level day'}
 
 
 def placements(browser, payload):
@@ -178,7 +217,7 @@ def main():
     with local_worker() as base, sync_playwright() as p, tempfile.TemporaryDirectory() as folder:
         browser = launch_chromium(p)
         days = [(json.loads(f.read_text()), [one]) for f in files] or [
-            (made_up_day(browser, base, folder), RUNS), *((json.loads(f.read_text()), RUNS) for f in sorted(DAYS.glob('*.json')))]
+            (made_up_day(browser, base, folder), RUNS), (level_team_day(browser, base, folder), RUNS[1:]), *((json.loads(f.read_text()), RUNS) for f in sorted(DAYS.glob('*.json')))]
         for day, runs in days:
             for run in runs:
                 check_day(browser, base, day, *run)

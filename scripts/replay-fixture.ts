@@ -114,14 +114,15 @@ export function anonymize(input, others: any[] = []) {
   const isComposite = text => /[|:[]/.test(text);
   const replaceInside = text => (insidePattern ? text.replace(insidePattern, (whole, lead, name) => {
     const alias = aliases.get(forms.get(normalize(name)));
-    if (!alias || (name.length < 4 && !typed.has(name) && !isComposite(text))) return whole;
+    if (!alias || (!name.includes(' ') && !typed.has(name) && !isComposite(text))) return whole;
     return lead + (name === name.toLowerCase() && !typed.has(name) && !typed.has(name.replace(/\\(.)/g, '$1')) ? alias.toLowerCase() : alias);
   }) : text);
   // A team of an old save has an id made of its name (app/engine/team-divisions.ts).
   const inId = text => text.replace(/legacy-team:([^:]*):/g, (whole, name) => { const alias = aliases.get(normalize(decodeURIComponent(name))); return alias ? `legacy-team:${encodeURIComponent(alias)}:` : whole; });
   const replace = plain => {
+    // (One word as the app writes it, 'red' or 'white', is not the player Red or White.)
     const exact = aliases.get(normalize(plain));
-    if (exact) return exact;
+    if (exact && (typed.has(plain.trim()) || normalize(plain).includes(' '))) return exact;
     const text = plain.includes('legacy-team:') ? inId(plain) : plain;
     return replaceInside(text);
   };
@@ -137,20 +138,26 @@ export function anonymize(input, others: any[] = []) {
     }
   };
   walk(payload);
-  assertNoNamesLeft(payload, aliases, typed);
+  assertNoNamesLeft(payload, aliases, typed, protectedNames as Set<string>);
   return { value, aliases };
 }
 
 /** Throws when an original name (whole, any case) is still in the anonymized data. */
-export function assertNoNamesLeft(anonymized, aliases, typed = new Set()) {
-  // Every text and key as it is (in JSON a quote in a name is written differently).
-  const texts = [];
-  const walk = node => { if (typeof node === 'string') texts.push(node); else if (node && typeof node === 'object') for (const [key, x] of Object.entries(node)) { if (!Array.isArray(node)) texts.push(key); walk(x); } };
+export function assertNoNamesLeft(anonymized, aliases, typed = new Set(), kept = new Set<string>()) {
+  // Every text as it is (in JSON a quote in a name is written differently), and every key made of names; without the names
+  // that stay (divisions) and the aliases.
+  const texts = new Set<string>(), pattern = k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), word = (k, flags) => new RegExp(`(^|\\\\u0000|[^\\p{L}\\p{N}])${pattern(k)}(?![\\p{L}\\p{N}])`, flags);
+  const walk = node => { if (typeof node === 'string') texts.add(node); else if (node && typeof node === 'object') for (const [key, x] of Object.entries(node)) { if (!Array.isArray(node) && /[|:[ ]/.test(key)) texts.add(key); walk(x); } };
   walk(anonymized);
-  const written = [...new Set(texts)].join('\n'), text = written.toLowerCase();
+  const stays = [...kept, ...aliases.values()].map(x => String(x).toLowerCase()).filter(Boolean).sort((a, b) => b.length - a.length);
+  const strip = stays.length ? new RegExp(`(^|[^\\p{L}\\p{N}])(${stays.map(pattern).join('|')})(?![\\p{L}\\p{N}])`, 'giu') : null;
+  const written = [...texts].map(x => (strip ? x.replace(strip, '$1') : x)).join('\n'), text = written.toLowerCase();
   const aliasText = new Set([...aliases.values()].map(a => a.toLowerCase()));
-  const short = k => [...typed as Set<string>].some(t => normalize(t) === k && new RegExp(`(^|[^\\p{L}\\p{N}])${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'u').test(written));
-  const left = [...aliases.keys()].filter(k => !aliasText.has(k) && (k.length >= 3 ? [k, JSON.stringify(k).slice(1, -1), encodeURIComponent(k).toLowerCase()].some(form => text.includes(form)) : k.length === 2 && short(k)));
+  // A full name anywhere; one word (Ken, Lee, White) as a word of its own, written as it was typed.
+  const words = new Map(); for (const t of typed as Set<string>) words.set(normalize(t), [...(words.get(normalize(t)) || []), t]);
+  const left = [...aliases.keys()].filter(k => !aliasText.has(k) && k.length >= 2 && (k.includes(' ')
+    ? [k, JSON.stringify(k).slice(1, -1), encodeURIComponent(k).toLowerCase()].some(form => text.includes(form))
+    : (words.get(k) || [k]).some(t => word(t, 'u').test(written))));
   if (left.length) throw new Error(`anonymize: ${left.length} original name(s) are still in the data (first: ${process.env.KSM_FIXTURE_DEBUG ? left[0] : "index " + [...aliases.keys()].indexOf(left[0])}); refusing to continue`);
 }
 
