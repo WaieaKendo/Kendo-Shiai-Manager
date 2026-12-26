@@ -17,7 +17,7 @@ export function ksmNewTeamRows(rows?){const division=ksmDefaultTeamDivisionId();
 // The saved format this app understands (team divisions = 2, grand champion #86 = 3, drawn early #210 = 4, its pool too = 5), sent with every
 // save (cloudHeaders(), 33). The server refuses saves from apps below its MIN_CLIENT_SCHEMA
 // (src-worker.js): raise both together.
-export const KSM_CLIENT_SCHEMA=6;
+export const KSM_CLIENT_SCHEMA=7;
 export function ksmNewTeamIdentity(){return 'team:'+Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')}
 export function ksmTeamDivisionPayload(payload?){return payload?.state?{...payload,state:KSMEngine.migrateGrandChampions(KSMEngine.migrateTeamDivisions(payload.state,payload.setup||{}))}:payload}
 // #95 review: a loaded copy whose teams name a team division it does not have (an older client, a

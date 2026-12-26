@@ -80,6 +80,8 @@ export interface TournamentSliceState {
   courtDivisionOrder?: Record<string, string[]> | undefined;
   /** The rename log the save-conflict replay uses (#25, #36); absent until a rename. */
   divisionRenames?: DivisionRename[] | undefined;
+  /** #15: names corrected after the draw; absent until the first (app/engine/name-corrections.ts). */
+  nameCorrections?: import('../../engine/name-corrections.ts').NameCorrection[] | undefined;
   /** Registration's players, in the order they were added (`state.competitors`): `{name, dojo, division, seed, status}`. */
   competitors: PersonRow[];
   /** Registration's teams (`state.teams`): `{team, id, teamDivisionId, type, senpo, …, status}`; merged by id on save conflicts (#95). */

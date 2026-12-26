@@ -601,7 +601,7 @@ function cloudBaseSubset(payload?){
   // structural edit changed and whether the server copy changed them too. Issue #25: and the
   // division renames, to tell which renames are new on either side. #13: and the moved matches (ksmMergeMatchCourts()). #210: and the courts' pointers (courtPointerUnmoved()).
   // #305: and which court actions it listed (ksmSaveLanded()); in this browser only, never in a save.
-  return {setup:cloneJson(payload.setup||{}),state:Object.fromEntries(KSM_MERGED_STATE_KEYS.concat(KSM_STRUCTURAL_DIVISION_KEYS,['divisionRenames','matchCourts','courtState']).filter(k=>st[k]!==undefined).map(k=>[k,cloneJson(st[k])]).concat([['managementRevision',st.managementRevision||0],['courtHistoryIds',ksmHistoryIds(st)]]))};
+  return {setup:cloneJson(payload.setup||{}),state:Object.fromEntries(KSM_MERGED_STATE_KEYS.concat(KSM_STRUCTURAL_DIVISION_KEYS,['divisionRenames','nameCorrections','matchCourts','courtState']).filter(k=>st[k]!==undefined).map(k=>[k,cloneJson(st[k])]).concat([['managementRevision',st.managementRevision||0],['courtHistoryIds',ksmHistoryIds(st)]]))};
 }
 export function rememberCloudBase(record?){if(!record?.payload)return;KSM_CLOUD_BASE.revision=Number(record.revision||0);KSM_CLOUD_BASE.payload=cloudBaseSubset(record.payload);ksmKnownRestore={tournamentId:String(record.tournamentId||''),revision:Number(record.restored?.revision||0)}}
 // #129: the last Undo regenerate named by the newest server record this tab has (every later record carries it).
@@ -921,6 +921,12 @@ function replayStructuralEdit(rebased?,localPayload?,basePayload?,serverPayload?
 export function rebaseLocalPayloadOnRecord(localPayload?,serverRecord?,originalBaseRevision?,basePayload=null){
   localPayload=ksmTeamDivisionPayload(localPayload);basePayload=ksmTeamDivisionPayload(basePayload);
   serverRecord={...serverRecord,payload:ksmTeamDivisionPayload(serverRecord.payload)};
+  // #15: a name corrected after the draw is corrected on every copy first, so all three name each player the same.
+  const names=KSMEngine.rebaseNameCorrections(serverRecord.payload?.state||{},localPayload?.state||{},basePayload?.state);
+  if(names){
+    serverRecord={...serverRecord,payload:{...serverRecord.payload,state:names.server}};localPayload={...localPayload,state:names.local};
+    if(basePayload)basePayload={...basePayload,state:names.base};
+  }
   const court=pinnedCourt()||normalizeCourt(cloudSession.court||selectCurrentCourt(getState()));
   const localState=localPayload?.state||{};
   // F36: this tab's actions on the other court too (a closed tab's work it took over, or a director scoring both courts).
@@ -979,7 +985,7 @@ export function rebaseLocalPayloadOnRecord(localPayload?,serverRecord?,originalB
     // A division this device's own copy replaced has its scores with it.
     if(Array.isArray(replayed))refused.forEach((b,key)=>{if(replayed.includes(b.div))refused.delete(key)});
     ksmForgetRefusedScores(rebased.state,refused,localState);
-    const lost=[...ksmSettleRedrawnScores(rebased.state,redrawn,replayed),...ksmRefusedScoreTexts(refused),
+    const lost=[...(names?.refused||[]).map(c=>`${c.from}${c.field==='dojo'?"'s dojo":''} was not changed to ${c.to||'(none)'}: another device changed Registration first.`),...ksmSettleRedrawnScores(rebased.state,redrawn,replayed),...ksmRefusedScoreTexts(refused),
       ...[...dropped].map(id=>`${ksmDivisionName(id)}: the players changed on another device, so this court's score for the old players was not saved.`),...new Set(lineups.flatMap(l=>l.why))];
     const stayed=ksmMergeMatchCourts(rebased,renames.local,renames.base,renames.server,replayed,court,conflicts);ksmKeepStartedGrandChampions(rebased.state,localState,serverRecord.payload?.state);
     lost.push(...ksmLostEditTexts(rebased.state,localState,basePayload?.state,(div,id)=>refused.has(ksmScoreKey({div,id}))));

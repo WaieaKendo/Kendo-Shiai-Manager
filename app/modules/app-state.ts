@@ -105,6 +105,7 @@ wire('hiddenPresets',['tournament','hiddenPresets']);
 wire('divisionOrder',['tournament','divisionOrder']);// #200: absent until set
 wire('courtDivisionOrder',['tournament','courtDivisionOrder']);// #13: absent until set
 wire('divisionRenames',['tournament','divisionRenames']);
+wire('nameCorrections',['tournament','nameCorrections']);// #15: absent until a name is corrected after the draw
 // The people (PR 10, docs/STORE.md section 3 item 10): the `tournament` slice holds Registration's players, teams and
 // exhibition matches and the team divisions, written only through app/modules/registration/people-store.js (one
 // tournament/… action each) or a load's tournament/loaded. Rows are store data: a row is never edited in place.

@@ -89,6 +89,7 @@
  "mobile-landscape-final-refinement-test.py": 0,
  "mobile-landscape-results-live-test.py": 0,
  "mobile-nested-menu-test.py": 2,
+ "name-correction-test.py": 55,
  "network-clock-skew-test.py": 13,
  "network-failed-saves-401-test.py": 9,
  "network-failed-saves-403-test.py": 10,
