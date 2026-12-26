@@ -16,7 +16,7 @@ from ksm_server import local_worker
 
 PLAY = """division => { let n = 0;
   while (KSMTest.app.state.currentDivision === division && KSMTest.app.state.allMatches[division].some(m => !m.done) && n++ < 20) {
-    KSMCommands.scorePoint('W', 'M'); KSMCommands.finishMatch(); }
+    KSMTest.app.KSMCommands.scorePoint('W', 'M'); KSMTest.app.KSMCommands.finishMatch(); }
   return KSMTest.app.state.allMatches[division].every(m => m.done); }"""
 
 
