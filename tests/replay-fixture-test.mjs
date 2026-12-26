@@ -99,7 +99,7 @@ const small = {
   check(s.courtActionHistory.A.length === 0, 'the undo history (its labels name people) is dropped');
   check(!/zed|zane|amy|abe|bo bell|north dojo|south dojo|real (cup|host|hall)|ref one/i.test(text), 'no original name is left in the result');
   check(JSON.stringify(anonymize(small).value) === JSON.stringify(value), 'a second run gives the same result');
-  check(aliases.size === 5, 'one alias per person (3), team and dojo (2)');
+  check(aliases.size === 6, 'one alias per person (3), team and dojo (2), award (1)');
 }
 {
   // A name missed by the collection must stop the conversion, not slip into a commit.
