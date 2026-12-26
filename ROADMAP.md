@@ -13,7 +13,7 @@ Release 4.1.0 before the spring tournament.
 ## Next, in order
 
 2. #91 Rename the production Worker. Needs a backup first.
-3. #184 Replay a real tournament day
+3. #184 Replay a real tournament day: recording and replay are built; left is a real day, recorded on the courts' devices, as a fixture
 
 ## 4.1.0, not yet ordered
 

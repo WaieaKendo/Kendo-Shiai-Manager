@@ -1,5 +1,5 @@
 // scripts/merge-recordings.ts (#184): the court devices' recordings become one day: the order across devices, the gaps,
-// what each action is, and no real name left. The day is played in tests/e2e-recorded-day-test.py.
+// what each action is, and no real name left. The day is played in tests/e2e-replay-recorded-day-test.py.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mergeRecordings, LONGEST_GAP_MS } from '../scripts/merge-recordings.ts';

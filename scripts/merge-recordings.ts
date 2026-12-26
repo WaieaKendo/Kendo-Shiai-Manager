@@ -1,7 +1,7 @@
 // The logic behind scripts/recording-to-fixture.ts (kept apart so tests can import it).
 //
 // The court devices' recordings of one tournament day (Setup, Advanced, Download Recording: app/modules/recorder) become one
-// "recorded day" that tests/e2e-recorded-day-test.py plays again through the app's own controls, without the idle time:
+// "recorded day" that tests/e2e-replay-recorded-day-test.py plays again through the app's own controls, without the idle time:
 //   start     the tournament as it was when the first device began to record
 //   ops       what the users did, of every device, in one order (see mergeRecordings())
 //   expected  the tournament as it was at the end of the day

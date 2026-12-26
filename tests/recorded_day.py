@@ -149,7 +149,7 @@ def play_day(browser, base, day, problems, speed=1.0, delay=0, seed=1):
     """Plays the day. `speed`: 2 halves the gaps; `delay`: the longest random delay of a request (ms).
     Returns (the server's tournament at the end, notes: what to look at)."""
     rng, notes = random.Random(seed), []
-    director = KsmApp.open_device(browser, base, 'Setup', problems, tournament_name='Recorded day')
+    director = KsmApp.open_device(browser, base, 'Setup', problems, tournament_name=f'Recorded day {random.randrange(10**6)}')  # (its address must be free)
     tid = director.create_tournament()
     director.wait_idle()
     director.close()

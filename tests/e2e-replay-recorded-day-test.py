@@ -5,8 +5,8 @@ hansoku, fusen, Undo and Redo, a lineup, a corrected name, a player added and th
 load. The devices' files are merged into one day and played again at two speeds with random network delays: the same
 results and placements must come out, and the server and every device must agree at the end.
 
-    .venv/bin/python tests/e2e-recorded-day-test.py                     the made-up day, and every day in tests/fixtures/recorded-days/
-    .venv/bin/python tests/e2e-recorded-day-test.py path/to/day.json [--speed 1] [--delay 300] [--seed 1]
+    .venv/bin/python tests/e2e-replay-recorded-day-test.py                     the made-up day, and every day in tests/fixtures/recorded-days/
+    .venv/bin/python tests/e2e-replay-recorded-day-test.py path/to/day.json [--speed 1] [--delay 300] [--seed 1]
 A difference from a real day is something to look at, not always a mistake: a bug may have hit the day itself.
 """
 import json

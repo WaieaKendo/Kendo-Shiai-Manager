@@ -4,7 +4,7 @@
 //   npm run recorded-day -- <recording.json>... --out tests/fixtures/recorded-days/<name>.json [--name <label>]
 //
 // <recording.json>: Setup, Advanced, Download Recording, one file from every device that scored or directed. Names, dojos
-// and teams become stable aliases, so the day can be committed. Then: .venv/bin/python tests/e2e-recorded-day-test.py <file>.
+// and teams become stable aliases, so the day can be committed. Then: .venv/bin/python tests/e2e-replay-recorded-day-test.py <file>.
 // See docs/TESTING.md. The raw recordings hold real names: keep them in backups/ (git-ignored). Nothing here is sent anywhere.
 //
 //   --keep-names   skip anonymizing (refuses to write outside backups/ and .tmp/)
