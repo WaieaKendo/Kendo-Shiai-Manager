@@ -108,9 +108,10 @@ Correct it in Registration. The new name follows into the division's pools, brac
 
 - An empty name, or one another player of the division has, is refused with a notice and the row stays as it was. To swap two players' names, go over a third name.
 - Moving a player to another division does not change the draw. A new row typed after the draw is another person, also when it has a drawn player's name.
+- A team's name corrected in Teams follows in the same way (#345), also for a member not named yet ("<team> Senpo").
 - Awards and exhibitions are typed separately and keep the name they have.
 - Two devices correcting the same player: the first saved name stands and the other device is told. A name from one device and a dojo from the other are both kept. Scores made under either name are kept.
-- The server refuses saves from app versions that do not know corrections (saved format 7): such a tablet must reload.
+- The server refuses saves from app versions that do not know corrections (saved format 8): such a tablet must reload.
 - Corrections are saved in `state.nameCorrections` and replayed on the other copies at a save conflict (`app/engine/name-corrections.ts`). No person ids are saved: within a division the name is the key.
 
 ## Clear Registration, Clear Teams, Clear Exhibitions
@@ -385,7 +386,7 @@ Saved as `court: 'split'` and `finalCourt` on the row; the draw's Final node car
 When two devices change the row at once, a draw that has not started is made again on the merged
 row's courts.
 
-Saved format 7 (`KSM_CLIENT_SCHEMA`): the server refuses saves from apps older than this.
+Saved format 8 (`KSM_CLIENT_SCHEMA`): the server refuses saves from apps older than this.
 
 ## Recording a tournament day (#184)
 

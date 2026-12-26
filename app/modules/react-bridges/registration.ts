@@ -1,3 +1,4 @@
+import {ksmTeamNameCorrection} from '../registration/name-correction.ts';
 import {getState} from '../../store/index.ts';
 import {selectAllMatches,selectCompetitors,selectDivisions,selectExhibitions,selectGenerated,selectPools,selectRegMode,selectTeams} from '../selectors.ts';
 import {ksmIndividualDivisions} from '../setup/divisions-store.ts';
@@ -320,6 +321,10 @@ export function ksmSetTeamField(card?,key?,value?){
   if(index<0){ksmEditDropped(ksmCurrentPerson(ksmRegistrationEntries.get(card)).team||'a team','team list');return}
   if(selectTeams(getState())[index]!==ksmCurrentPerson(ksmRegistrationEntries?.get(card)))ksmTeamsStale=true;
   if(key==='teamDivisionId'){ksmAssignTeamDivision(selectTeams(getState())[index],value);return}
+  if(key==='team'){// a drawn team's new name follows into its matches (#345)
+    const follow=ksmTeamNameCorrection(index,value);if(!follow){renderTeams();return}
+    ksmUpdatePerson('team',index,{team:follow.value});follow.after?.();return;
+  }
   const row=selectTeams(getState())[index],before=String(row?.[key]??'');
   ksmUpdatePerson('team',index,{[key]:value});
   // A member change also reaches this team's bouts that have not started (#216).

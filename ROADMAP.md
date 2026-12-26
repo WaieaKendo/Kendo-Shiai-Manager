@@ -18,7 +18,6 @@ Release 4.1.0 before the spring tournament.
 ## 4.1.0, not yet ordered
 
 - #9 Login and security
-- #345 A team's name changed after the draw does not reach its matches
 
 ## Not yet scheduled
 
@@ -30,6 +29,7 @@ Release 4.1.0 before the spring tournament.
 
 ## Done
 
+- [x] #345 A team's name corrected after the draw reaches its matches and results
 - [x] #344 No duplicate matches when a division is drawn again while another tablet scores the old draw
 - [x] #15 Store, commands, names corrected after the draw, TypeScript outside the tests
 - [x] #340 A tiebreak played for a result another device undid is not left next to the open match
