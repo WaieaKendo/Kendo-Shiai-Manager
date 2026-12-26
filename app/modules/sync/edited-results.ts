@@ -14,8 +14,9 @@ import type {EditCopy,EditRules} from '../../engine/index.ts';
 
 /** `div` in a tournament copy, as the edit rules read it. */
 export function ksmEditCopy(st,div:string):EditCopy{
+  const copy=ksmBracketCopy(st,div);if(!copy.matches.some(m=>m.teamPair))return copy;
   const settings=ksmTeamSettings(div);
-  return {...ksmBracketCopy(st,div),teamFormat:settings.teamFormat as any,teams:(eligibleTeams(div)||[]) as any,countedPlaces:KSMEngine.teamRoundRobinCountedPlaces(settings.teamAwardMode)};
+  return {...copy,teamFormat:settings.teamFormat as any,teams:(eligibleTeams(div)||[]) as any,countedPlaces:KSMEngine.teamRoundRobinCountedPlaces(settings.teamAwardMode)};
 }
 export function ksmEditRules(div:string):EditRules{
   return {started:m=>(KSMEngine.matchStarted(m)&&!ksmIsWithdrawal(state,div,m))||!!claimHeldByOther(m),poolCourt:pool=>poolCourtFor(div,pool)};
@@ -26,7 +27,7 @@ function inCopy(st,{div,id}:{div:string;id:string}){return (st?.allMatches?.[div
 export function ksmEditedHere(b:Bout,baseState){return !!KSMEngine.editedAtOf(b.here)&&KSMEngine.editedAtOf(b.here)!==KSMEngine.editedAtOf(inCopy(baseState,b))}
 function samePoints(a,b){return JSON.stringify([a?.wp,a?.rp])===JSON.stringify([b?.wp,b?.rp])}
 /** A championship match that has started though the pool one of its places comes from is not decided (any more). */
-function nobodySent(copy:EditCopy,among:(m)=>boolean,lost=(seed:string)=>true){
+function nobodySent(copy:Pick<EditCopy,'matches'|'championshipNodes'|'pools'|'brackets'>,among:(m)=>boolean,lost=(seed:string)=>true){
   const seeded=KSMEngine.seedsOf(copy);
   return copy.matches.find(m=>{
     const node:any=(copy.championshipNodes||[]).find((n:any)=>n.id===m.champNodeId);
@@ -98,11 +99,13 @@ export function ksmSettleTiebreaks(rebasedState,serverState,localState,baseState
     const stale=bouts(rebasedState,div).filter(m=>{const from=[serverState,localState].find(st=>inCopy(st,at(div,m)));return isTie(m)&&from&&results(from,div,m)!==results(rebasedState,div,m)});
     const pairs=left.filter(b=>b.div===div&&b.here.teamPair&&!b.here.roundRobinTiebreak&&!KSMEngine.isBracketBout(b.here)).map(b=>b.here);
     // A pool whose last matches were finished on two devices: neither could make the tiebreak it needs.
-    const whole=left.filter(b=>b.div===div&&b.here.type==='individual'&&!isTie(b.here)&&!KSMEngine.isBracketBout(b.here)&&bouts(rebasedState,div).every(m=>!samePool(m,b.here)||isTie(m)||m.done)).map(b=>({...b.here,tiebreak:true}));
+    const whole=left.filter(b=>b.div===div&&b.here.type==='individual'&&!isTie(b.here)&&!KSMEngine.isBracketBout(b.here)&&bouts(rebasedState,div).every(m=>!samePool(m,b.here)||(!isTie(m)&&m.done))).map(b=>({...b.here,tiebreak:true}));
     const groups=new Map([...stale,...pairs,...whole].map(m=>[isTie(m)?(m.teamPair?'teams':`pool ${m.pool}`):`pair ${m.teamPair}`,m]));
     for(const m of groups.values()){
       const any=bouts(rebasedState,div).find(x=>!isTie(x)&&(!m.teamPair?samePool(x,m):isTie(m)||x.teamPair===m.teamPair));if(!any)continue;
-      const copy=ksmEditCopy(rebasedState,div),rules=ksmEditRules(div),settle=(started:EditRules['started'])=>KSMEngine.settleEditedResult(div,copy,copy,any,{...rules,started});
+      const copy=ksmEditCopy(rebasedState,div),rules=ksmEditRules(div);
+      if(!m.teamPair&&!(copy.pools||[]).some((p:any)=>p.label===m.pool&&p.players?.length))continue;// its standings cannot be told
+      const settle=(started:EditRules['started'])=>KSMEngine.settleEditedResult(div,copy,copy,any,{...rules,started});
       const mine=x=>left.find(b=>b.div===div&&b.id===matchSyncIdentity(x)),startedThere=x=>{
         const [there,was]=[serverState,baseState].map(st=>inCopy(st,at(div,x)));if(claimHeldByOther(x))return true;
         // Not when this device took back the points it knew there.
@@ -124,7 +127,7 @@ export function ksmSettleTiebreaks(rebasedState,serverState,localState,baseState
     }
     // A championship match scored here, though another device undid a match of the pool one of its places comes from: nobody is sent yet.
     const mine=x=>left.find(b=>b.div===div&&b.id===matchSyncIdentity(x)),undone=(seed:string)=>bouts(baseState,div).some(m=>m.done&&m.pool===seed.replace(/\d+$/,'')&&!inCopy(serverState,at(div,m))?.done);
-    const open=nobodySent(ksmEditCopy(rebasedState,div),x=>!!mine(x)&&!KSMEngine.matchStarted(inCopy(serverState,at(div,x))||{}),undone);
+    const open=nobodySent(ksmBracketCopy(rebasedState,div),x=>!!mine(x)&&!KSMEngine.matchStarted(inCopy(serverState,at(div,x))||{}),undone);
     if(open)return [{...mine(open),why:'changed'}];
   }
   return [];
