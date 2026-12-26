@@ -289,6 +289,12 @@ export function ksmUpsets(rebasedState,serverState,localState,baseState,pending:
   }
   return [];
 }
+/** Whether a grand champion match has its result from a player who withdrew (Setup), so nobody scored it: it is settled again when its players change (#307). */
+export function ksmIsWithdrawal(state,div:string,m):boolean{
+  if(!KSMEngine.isGrandChampionId(div)||!m?.done)return false;
+  const points=[...(m.wp||[]),...(m.rp||[])],gone=KSMEngine.grandChampionWithdrawn((state?.grandChampions||[]).find(g=>g.id===div)||{standIns:{}} as any);
+  return points.length>0&&points.every(p=>p==='F')&&gone.includes((m.wp||[]).length?m.red:m.white);
+}
 /**
  * Why Undo of `action` is refused, '' when it is not (#337): it takes back a result whose winner is in a later match that has
  * started, on the other court or by another device, or it takes out a bout that has started (the next kachinuki bout, a
@@ -300,7 +306,7 @@ export function ksmUndoStartedRefusal(action,state):string{
   Object.entries(action?.matchOps||{}).forEach(([div,op]:[string,any])=>(op?.insert||[]).forEach(({match})=>{const m=match&&ksmMatchIn(state,{div,id:matchSyncIdentity(match)});if(m&&started(m))later||={div,here:m}}));
   for(const {div,here,field,was} of ksmScoresOf(action,state)){
     if(later||field!=='done'||was||!here.done)continue;
-    const copy=ksmBracketCopy(state,div),m=copy.matches.find(x=>KSMEngine.isBracketBout(x)&&started(x)&&KSMEngine.leadsTo(copy,here,x));
+    const copy=ksmBracketCopy(state,div),m=copy.matches.find(x=>KSMEngine.isBracketBout(x)&&started(x)&&!ksmIsWithdrawal(state,div,x)&&KSMEngine.leadsTo(copy,here,x));
     if(m)later={div,here:m};
   }
   if(!later)return '';
