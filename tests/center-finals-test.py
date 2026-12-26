@@ -184,6 +184,30 @@ def conflict_case(browser, base):
     print('PASS a Final started offline meanwhile stays on its court with its points')
 
 
+def drawn_offline_case(browser, base, draws_offline):
+    """One device draws while the other switches the setting on (#334): every Final is on the third court, whoever saves first."""
+    problems = []
+    desk = KsmApp.open_device(browser, base, 'Desk', problems, tournament_name=f"Finals drawn {'offline' if draws_offline else 'online'}")
+    tid = desk.create_tournament(); desk.wait_idle()
+    desk.page.evaluate('entries=>KSMTest.configure(entries)', [OPEN, WOMEN])
+    desk.save_now(); desk.wait_idle()
+    a = KsmApp.open_device(browser, base, 'Tablet', problems, f'?tournament={tid}')
+    a.staff_login(); a.wait_idle()
+    offline, online = a, desk
+    drawer, chooser = (offline, online) if draws_offline else (online, offline)
+    offline.page.context.set_offline(True)
+    drawer.page.evaluate(GENERATE)
+    switch(chooser); finals(chooser)
+    online.save_now(); online.wait_idle()
+    offline.page.context.set_offline(False); offline.save_now()
+    state = settle(base, tid, desk, a)
+    want = {'Open': {'Semifinal': {'A'}, 'Final': {'C'}}, 'Women': {'Semifinal': {'B'}, 'Final': {'C'}}}
+    assert courts(state) == want, (draws_offline, courts(state))
+    assert {d: m.get('elim:F') for d, m in state['matchCourts'].items()} == {'Open': 'C', 'Women': 'C'}, state['matchCourts']
+    desk.close(); a.close(); assert not problems, problems
+    print(f"PASS drawn {'offline' if draws_offline else 'online'} while the other device chose the third court: the Finals go there")
+
+
 if __name__ == '__main__':
     with sync_playwright() as p, local_worker() as base:
         browser = launch_chromium(p)
@@ -192,4 +216,6 @@ if __name__ == '__main__':
         changed_during_case(browser)
         live_case(browser, base)
         conflict_case(browser, base)
+        for draws_offline in (True, False):
+            drawn_offline_case(browser, base, draws_offline)
         browser.close()

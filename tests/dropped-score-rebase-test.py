@@ -139,6 +139,8 @@ class Case:
             self.check(rows(again, div) == rows(state, div),
                        f'a second merge changes {div}: {[(r["white"], r["red"], r["wp"]) for r in rows(state, div)]} -> '
                        f'{[(r["white"], r["red"], r["wp"]) for r in rows(again, div)]}')
+        held = lambda s: {(d, i): (m.get('scoredBy') or {}).get('clientId') for d, ms in s['allMatches'].items() for i, m in enumerate(ms)}
+        self.check(held(again) == held(state), f'a second merge gives a match to another device: {held(state)} -> {held(again)}')
         self.check(own(again) == own(state), f'a second merge changes Undo/Redo: {own(state)} -> {own(again)}')
         self.check('not saved' not in toast, f'a second merge says again: {toast!r}')
 

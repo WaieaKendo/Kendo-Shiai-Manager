@@ -13,7 +13,7 @@ Release 4.1.0 before the spring tournament.
 
 ## Next, in order
 
-1. Open bugs, one at a time: #331, #334
+1. Open bugs, one at a time: #338
 2. #91 Rename the production Worker. Needs a backup first.
 3. #184 Replay a real tournament day
 
@@ -32,6 +32,8 @@ Release 4.1.0 before the spring tournament.
 
 ## Done
 
+- [x] #334 A Final goes to the third court also when its division was drawn on another device meanwhile
+- [x] #331 Exhibitions and awards added on two devices at once are all kept
 - [x] #322 The unsteady draft test waits for the Library (the draft itself was always saved)
 - [x] #313 Two notices at the same moment are both shown
 - [x] #337 Undo stops at a result whose winner is in a match that has started

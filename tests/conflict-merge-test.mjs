@@ -159,6 +159,18 @@ const base = payload();
   check(both.toasts.length === 0, `#287: and no notice: ${JSON.stringify(both.toasts)}`);
 }
 
+// #331: exhibitions and awards added on two devices at once are merged row by row too.
+{
+  const show = (white, red) => ({ white, red, division: 'Exhibition Matches', status: 'Registered' }), award = (what, name) => ({ award: what, name, dojo: '' });
+  const lists = r => [r.saved.state.exhibitions.map(e => `${e.white}/${e.red}`).join(), r.saved.state.awards.map(a => `${a.award}/${a.name}`).join()].join(' ');
+  const here = payload({}, { exhibitions: [show('Aya', 'Ben')], awards: [award('Spirit', 'Aya')] });
+  const got = await run({ base, local: here, conflicts: [payload({}, { exhibitions: [show('Cy', 'Dee')], awards: [award('Form', 'Aya')] })] });
+  check(lists(got) === 'Cy/Dee,Aya/Ben Form/Aya,Spirit/Aya' && got.toasts.length === 0, `#331: both devices' entries are kept, no notice: ${lists(got)} ${JSON.stringify(got.toasts)}`);
+  // Our own save landed and its reply was lost; the names were typed on since.
+  const typed = await run({ base, local: here, conflicts: [payload({}, { exhibitions: [show('Ay', '')], awards: [award('Spirit', 'Ay')] })], writers: ['own'] });
+  check(lists(typed) === 'Aya/Ben Spirit/Aya' && typed.toasts.length === 0, `#331: lost reply, then typed on: one row each: ${lists(typed)} ${JSON.stringify(typed.toasts)}`);
+}
+
 // #287: competitors added or edited on two devices at once are merged row by row.
 {
   const player = (name, over = {}) => ({ name, division: 'Open', status: 'Checked', ...over });

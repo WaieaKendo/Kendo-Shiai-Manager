@@ -402,29 +402,34 @@ export async function retryQueuedCloudSave(){if(!readOutbox()){showKsmToast('No 
 export function scheduleCloudSave(reason='Autosave',delay=1200){if(ksmApplyingRemoteSnapshot||isReadOnlySession())return;clearTimeout(ksmCloudTimer);ksmCloudTimer=setTimeout(()=>{ksmCloudTimer=null;saveTournamentToCloudWithReason(reason)},delay)}
 async function promptLoadTournamentFromCloud(){const id=prompt('Enter Tournament ID',cloudSession.tournamentId||'');if(!id)return;try{await loadTournamentFromCloud(id,{spectator:true});updateSaveStatus('Loaded cloud tournament')}catch(err){alert('Unable to load that cloud tournament.');console.error(err);setConnectionStatus('Cloud load failed','offline')}}
 export async function copyTournamentId(){if(!cloudSession.tournamentId)await saveTournamentToCloud();if(!cloudSession.tournamentId){alert('A Tournament ID could not be created while offline.');return}await copyTextValue(cloudSession.tournamentId,'Tournament ID copied')}
-/** The lines the toast shows, each until its own time (`until`). */
-let ksmToastLines:{line:HTMLElement;text:string;isError:boolean;until:number}[]=[],ksmToastTimer:any;
+/** The lines the toast shows, each until its own time (`until`); `button` follows its text. */
+let ksmToastLines:{text:string;button?:HTMLElement;isError:boolean;until:number}[]=[],ksmToastTimer:any;
 /** At most this many errors at once: the oldest goes. */
 const KSM_TOAST_LINES=4;
 /**
  * One notice at the bottom of the screen for `duration` ms (0: until the next one). A new one replaces it, but an error that is
  * still showing stays when another error comes: both are read (#313). The same text again only starts its time over.
  */
-export function showKsmToast(message?,duration=2000,isError=false){
+export function showKsmToast(message?,duration=2000,isError=false,button?:HTMLElement){
   let toast=document.getElementById('ksmToast');
   if(!toast){toast=document.createElement('div');toast.id='ksmToast';toast.className='ksm-toast';toast.dataset.testid='toast';document.body.appendChild(toast)}
-  const text=String(message??''),line=document.createElement('div');line.textContent=text;
-  const kept=isError?ksmToastLines.filter(x=>x.isError&&x.text!==text&&x.line.isConnected&&x.until>Date.now()).slice(1-KSM_TOAST_LINES):[];
-  ksmToastLines=[...kept,{line,text,isError:Boolean(isError),until:duration>0?Date.now()+duration:Infinity}];
-  toast.replaceChildren(...ksmToastLines.map(x=>x.line));toast.classList.toggle('error',Boolean(isError));
+  const text=String(message??'');
+  const kept=isError?ksmToastLines.filter(x=>x.isError&&x.text!==text&&x.until>Date.now()).slice(1-KSM_TOAST_LINES):[];
+  ksmToastLines=[...kept,{text,button,isError:Boolean(isError),until:duration>0?Date.now()+duration:Infinity}];
+  ksmFillToast(toast);toast.classList.toggle('error',Boolean(isError));
   requestAnimationFrame(()=>toast.classList.add('show'));ksmExpireToast();
-  return line;
+}
+/** One notice is the toast's own text; more are a line each. */
+function ksmFillToast(toast:HTMLElement){
+  const parts=ksmToastLines.map(x=>x.button?[x.text,' ',x.button]:[x.text]);
+  toast.replaceChildren(...(parts.length===1?parts[0]!:parts.map(p=>{const line=document.createElement('div');line.append(...p);return line})));
 }
 /** Takes out the lines whose time is over; the last one stays in the hidden toast, so its text does not vanish before it has faded. */
 function ksmExpireToast(){
   clearTimeout(ksmToastTimer);const now=Date.now(),left=ksmToastLines.filter(x=>x.until>now);
-  if(!left.length){document.getElementById('ksmToast')?.classList.remove('show');return}
-  ksmToastLines.filter(x=>!left.includes(x)).forEach(x=>x.line.remove());ksmToastLines=left;
+  const toast=document.getElementById('ksmToast');
+  if(!left.length||!toast){toast?.classList.remove('show');return}
+  if(left.length<ksmToastLines.length){ksmToastLines=left;ksmFillToast(toast)}
   const next=Math.min(...left.map(x=>x.until));if(Number.isFinite(next))ksmToastTimer=setTimeout(ksmExpireToast,next-now);
 }
 export async function copyTextValue(value?,success?,closeAfter=false){try{await navigator.clipboard.writeText(value);showKsmToast('✓ '+success,1200);if(closeAfter)setTimeout(closeCloudModal,850);return true}catch(_){prompt(success.replace(/ copied$/,'')+' (copy it from here):',value);return false}}

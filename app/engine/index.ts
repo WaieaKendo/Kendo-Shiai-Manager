@@ -120,7 +120,7 @@ export type { ReopenPlan, ReopenStep } from './bracket-reopen.ts';
 export { COURTS, MAIN_COURTS, CENTER_COURT, CENTER_COURT_NAME, activeCourts, finalsOnCenterCourt, isCourt, otherCourts, courtName, byCourt, courtSettingKey } from './courts.ts';
 export type { CourtId, CourtSetting, CourtSettings } from './courts.ts';
 export { reconcileRosterFollow } from './team-substitution.ts';
-export { mergeCompetitorRows } from './competitor-merge.ts';
+export { mergeAwardRows, mergeCompetitorRows, mergeExhibitionRows } from './competitor-merge.ts';
 export {
   matchCourtKey, matchCourtKeyForNode, tiebreakSeriesKey, movedCourt, divisionMovedTo, applyMatchCourts, splitByMoves, bracketNodeCourt,
   tiebreakMarkerKey, tiebreakMarkerPool, tiebreakPoolOf, movedCourtFor, openNodes, restOfDivisionKeys, sanitizedMatchCourts, matchStarted, mergeMatchCourts,

@@ -186,17 +186,29 @@ export function ksmRefusedByServer(pending:PendingScore[],serverState,baseState)
   });
   return out;
 }
+/** The take overs among the pending actions: the entry, the match and the device it was taken from. */
+function ksmTakeOversIn(courts:{actions:any[]}[],localState){
+  return courts.flatMap(c=>c.actions).filter(e=>/^Take over/.test(String(e?.label||''))).flatMap(entry=>(entry.patches||[]).flatMap(p=>{
+    const [top,div,index,field,key]=p?.path||[];if(top!=='allMatches'||field!=='scoredBy'||key!=='clientId'||typeof index!=='number')return [];
+    const id=p.matchIdentity||matchSyncIdentity(localState?.allMatches?.[div]?.[index]);return id?[{entry,from:p.before,b:{div,id}}]:[];
+  }));
+}
+/** A take over that was not honoured leaves the lists: pending, it would take the match at the next save conflict, unasked. */
+export function ksmForgetRefusedTakeOvers(rebasedState,courts:{actions:any[]}[],localState){
+  const gone=new Set(ksmTakeOversIn(courts,localState).filter(({b})=>claimHeldByOther(ksmMatchIn(rebasedState,b)||{})).map(({entry})=>historyEntryIdentity(entry)));
+  if(gone.size)for(const key of ['courtActionHistory','courtRedoHistory','courtUndoLog'])for(const c of KSMEngine.COURTS)if(Array.isArray(rebasedState[key]?.[c]))
+    rebasedState[key][c]=rebasedState[key][c].filter(e=>!gone.has(e.target||historyEntryIdentity(e)));
+}
 /**
  * The server copy `payload` with this device as the scorer of each match it took over (confirmed on this device, not saved yet) from
  * the device whose claim is still there (#320); `payload` itself when there is none. Only while that device has not scored on it
  * since the copy this one last loaded: this device's points were made on what it saw, so a newer score there stands, and is told.
  */
 export function ksmWithTakeOvers(payload,courts:{actions:any[]}[],localState,baseState){
-  const taken=courts.flatMap(c=>c.actions).filter(e=>/^Take over/.test(String(e?.label||''))).flatMap(e=>e.patches||[]).flatMap(p=>{
-    const [top,div,index,field,key]=p?.path||[];if(top!=='allMatches'||field!=='scoredBy'||key!=='clientId'||typeof index!=='number')return [];
-    const id=p.matchIdentity||matchSyncIdentity(localState?.allMatches?.[div]?.[index]),b={div,id},there=id&&ksmMatchIn(payload?.state,b),was=id&&ksmMatchIn(baseState,b);
+  const taken=ksmTakeOversIn(courts,localState).flatMap(({b,from})=>{
+    const there=ksmMatchIn(payload?.state,b),was=ksmMatchIn(baseState,b);
     const same=there&&was&&ksmResultOf(there)===ksmResultOf(was)&&JSON.stringify(KSMEngine.boutSides(there))===JSON.stringify(KSMEngine.boutSides(was));
-    return same&&claimHeldByOther(there)?.clientId===p.before?[b]:[];
+    return same&&claimHeldByOther(there)?.clientId===from?[b]:[];
   });
   if(!taken.length)return payload;
   const out=cloneJson(payload);

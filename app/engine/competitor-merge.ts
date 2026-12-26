@@ -149,3 +149,18 @@ export function mergeCompetitorRows<C extends CompetitorRow>(
   });
   return [...merged.filter(row => row !== null), ...last];
 }
+
+type Row = Record<string, unknown>;
+/** Rows of another list merged as competitors are: `to` renames a row's fields to a competitor's, `back` undoes it. */
+function mergeRowsAs(to: Record<string, string>, server: Row[], local: Row[], base: Row[], label: string, conflicts: string[]): Row[] {
+  const back = Object.fromEntries(Object.entries(to).map(([from, as]) => [as, from]));
+  const renamed = (names: Record<string, string>) => (row: Row): Row => Object.fromEntries(Object.entries(row).map(([k, v]) => [names[k] || k, v]));
+  const [s, l, b] = [server, local, base].map(list => list.map(renamed(to)) as unknown as CompetitorRow[]);
+  return mergeCompetitorRows(s!, l!, b!, label, conflicts).map(row => renamed(back)(row as unknown as Row));
+}
+/** Exhibition matches (#331): White stands for the name, Red for the dojo, so the same White against another Red is another match. */
+export const mergeExhibitionRows = (server: Row[], local: Row[], base: Row[], label: string, conflicts: string[]) =>
+  mergeRowsAs({ white: 'name', red: 'dojo' }, server, local, base, label, conflicts);
+/** Awards (#331): the award stands for the division, so one person can have two awards. An award without a name yet is a blank row. */
+export const mergeAwardRows = (server: Row[], local: Row[], base: Row[], label: string, conflicts: string[]) =>
+  mergeRowsAs({ award: 'division' }, server, local, base, label, conflicts);

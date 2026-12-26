@@ -2,6 +2,7 @@
 
   - an error next to an error that still shows: both; the same one again: once;
   - an ordinary notice still replaces what is there, and an error replaces an ordinary notice;
+  - one notice alone is plain text in the toast, as before;
   - each error goes when its own time is over; never more than four at once.
 
     .venv/bin/python tests/two-notices-test.py
@@ -10,7 +11,8 @@ from playwright.sync_api import sync_playwright
 from ksm_app import KsmApp
 from ksm_browser import launch_chromium
 
-LINES = "()=>[...document.querySelectorAll('#ksmToast > div')].map(x=>x.innerText)"
+# One notice is the toast's own text, more are a line each.
+LINES = "()=>{const t=document.getElementById('ksmToast'),l=[...t.children];return l.length?l.map(x=>x.innerText):[t.innerText]}"
 
 
 def main():
@@ -25,7 +27,7 @@ def main():
         assert page.evaluate(LINES) == ['format not applied', 'a source division changed'], page.evaluate(LINES)
         show(['a source division changed', 700, True])
         assert page.evaluate(LINES) == ['format not applied', 'a source division changed'], page.evaluate(LINES)
-        page.wait_for_function("()=>document.querySelectorAll('#ksmToast.show > div').length===1", timeout=5000)
+        page.wait_for_function("()=>document.querySelector('#ksmToast.show')&&!document.querySelector('#ksmToast > div')", timeout=5000)
         assert page.evaluate(LINES) == ['format not applied'], page.evaluate(LINES)
 
         show(['Copied', 9000, False])

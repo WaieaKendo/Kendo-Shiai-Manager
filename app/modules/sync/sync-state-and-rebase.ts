@@ -15,7 +15,7 @@ import {writeCloudDiagnosticsState} from './cloud-diagnostics.ts';
 import {applyRemoteCloudRecord,isTvSession,ksmCloudSaveInFlight,ksmCloudSavePending,ksmCloudTimer,ksmConfirmedMutationVersion,ksmLocalMutationVersion,ksmSaveTimer,setKsmLocalMutationVersion,showKsmToast} from './cloud-realtime-save-and-load.ts';
 import {cloudSession,persistCloudSession,readOutbox,updateSaveStatus} from './cloud-session-and-autosave.ts';
 import {ksmLocalTvChange} from './local-tv.ts';
-import {ksmBringAgedScores,ksmHistoryIds,ksmForgetEmptiedScores,ksmForgetRefusedScores,ksmPendingScores,ksmRefusedByServer,ksmRefusedScoreTexts,ksmReplayLacks,ksmScoreKey,ksmScoresRefused,ksmSettleBrackets,ksmStrayScores,ksmUpsets,ksmWithTakeOvers} from './refused-scores.ts';
+import {ksmBringAgedScores,ksmHistoryIds,ksmForgetEmptiedScores,ksmForgetRefusedScores,ksmForgetRefusedTakeOvers,ksmPendingScores,ksmRefusedByServer,ksmRefusedScoreTexts,ksmReplayLacks,ksmScoreKey,ksmScoresRefused,ksmSettleBrackets,ksmStrayScores,ksmUpsets,ksmWithTakeOvers} from './refused-scores.ts';
 import type {RefusedScores,TakenOut} from './refused-scores.ts';
 import {ksmOtherRebaseCourts,ksmOwnHistoryEntry} from './two-tabs.ts';
 import {replaceable} from '../replaceable.ts';
@@ -647,6 +647,8 @@ export function mergeLocalEditsThreeWay(rebased?,localPayload?,basePayload?,stru
       }else if(split)value=mergeRegistrationListSplit(server,local,base,structuralReplayed,label,conflicts,k);
       // #287: competitors merge row by row, so two devices adding players at once keep them all.
       else if(k==='competitors'&&[server,local,base].every(Array.isArray))value=KSMEngine.mergeCompetitorRows(server,local,base,label,conflicts);
+      // #331: exhibitions and awards too.
+      else if((k==='exhibitions'||k==='awards')&&[server,local,base].every(Array.isArray))value=(k==='awards'?KSMEngine.mergeAwardRows:KSMEngine.mergeExhibitionRows)(server,local,base,label,conflicts);
       else value=mergeValueThreeWay(server,local,base,label,conflicts);
       if(value===undefined)delete rebased.state[k];else rebased.state[k]=value;
     });
@@ -731,13 +733,22 @@ function ksmKeepDrawnTeamAssignments(st?,serverTeams?,replayed?,conflicts?){
 /** Returns the courts on which a match being played here stayed, though the server had moved it (noteMergeConflicts()). */
 function ksmMergeMatchCourts(rebased?,localPayload?,basePayload?,serverPayload?,replayed?,court?,conflicts?){
   const local=localPayload?.state,base=basePayload?.state,server=serverPayload?.state||{},st=rebased.state;
-  if(!local||!base||!(local.matchCourts||base.matchCourts||server.matchCourts))return [];
+  if(!local||!base)return [];
+  // #334: "All on the third court" chosen on one device while the other drew: a Final from a copy that did not have the setting.
+  const sent=(own:string[])=>{if(!KSMEngine.finalsOnCenterCourt(rebased.setup))return [];
+    return Object.keys(st.allMatches||{}).filter(d=>!KSMEngine.finalsOnCenterCourt((own.includes(d)?localPayload:serverPayload)?.setup)).flatMap(d=>KSMEngine.finalsOf(st,d)
+      .filter(f=>f.drawn!==KSMEngine.CENTER_COURT&&!KSMEngine.movedCourt(st.matchCourts,d,f.key)&&!st.allMatches[d].some(m=>KSMEngine.matchCourtKey(m)===f.key&&(KSMEngine.matchStarted(m)||claimIsFresh(m.scoredBy)))).map(f=>({division:d,key:f.key})))};
+  if(!(local.matchCourts||base.matchCourts||server.matchCourts||KSMEngine.finalsOnCenterCourt(rebased.setup)))return [];
   // This device's draw: replayed, or a grand champion's the server did not have (ksmCarryGrandChampionDraws()). The server's
   // moves of an undrawn grand champion wait for its draw: those are merged like any other.
   const own=Object.keys(st.allMatches||{}).filter(d=>(Array.isArray(replayed)&&replayed.includes(d))||(!server.allMatches?.[d]?.length&&st.allMatches[d]?.length&&!server.matchCourts?.[d]));
   const merged=KSMEngine.mergeMatchCourts({server,local,base,rebased:st,own,held:m=>!!claimHeldByOther(m),mine:m=>claimIsMine(m.scoredBy)&&claimIsFresh(m.scoredBy)});
   if(merged.matchCourts)st.matchCourts=merged.matchCourts;else delete st.matchCourts;
   if(merged.conflict&&!conflicts.includes(KSM_MERGE_LABELS.matchCourts))conflicts.push(KSM_MERGE_LABELS.matchCourts);
+  sent(own).forEach(({division,key})=>{
+    st.matchCourts={...st.matchCourts,[division]:{...st.matchCourts?.[division],[key]:KSMEngine.CENTER_COURT}};
+    st.allMatches[division].forEach((m,index)=>{if(KSMEngine.matchCourtKey(m)===key)merged.courts.push({division,index,court:KSMEngine.CENTER_COURT})});
+  });
   const touched=[...new Set(merged.courts.map(c=>c.division))];
   touched.forEach(d=>ksmUpdateMatches(d,merged.courts.filter(c=>c.division===d).map(c=>({index:c.index,set:{court:c.court as Court}})),st));
   KSMEngine.COURTS.forEach(c=>{
@@ -944,6 +955,7 @@ export function rebaseLocalPayloadOnRecord(localPayload?,serverRecord?,originalB
   otherCourts.forEach(c=>{rebased.state.courtActionHistory[c]=rebased.state.courtActionHistory[c]||[];rebased.state.courtRedoHistory[c]=rebased.state.courtRedoHistory[c]||[];mergeCourtHistoryStacks(rebased.state,localState,c,true)});
   ksmForgetMovedPlayers(rebased.state,localState);
   ksmForgetEmptiedScores(rebased.state,pending,refused);
+  ksmForgetRefusedTakeOvers(rebased.state,courts,localState);
   lineups.forEach(({court:c,left})=>{if(left.size)for(const key of ['courtActionHistory','courtRedoHistory','courtUndoLog'])if(rebased.state[key]?.[c])
     rebased.state[key][c]=rebased.state[key][c].map(e=>{const lineup=left.get(key!=='courtUndoLog'?historyEntryIdentity(e):e.kind==='REDO'?e.target:undoLogEntryIdentity(e));return lineup?{...e,lineup}:e})});
   // #216 review: a dropped Lineup leaves the Undo/Redo stacks (a local Undo/Redo must not write its names, and a retry must not replay it).
