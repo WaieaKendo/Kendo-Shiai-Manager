@@ -8,7 +8,7 @@ const html=appSource;
 const courtDirs=[new URL('../app/react/features/court/',import.meta.url),new URL('../app/react/shared/ui/',import.meta.url)];
 const react=courtDirs.flatMap(dir=>fs.readdirSync(dir).filter(f=>/\.tsx?$/.test(f)).sort().map(f=>fs.readFileSync(new URL(f,dir),'utf8'))).join('');
 const sw=appServiceWorker;
-const worker=fs.readFileSync(new URL('../src-worker.js',import.meta.url),'utf8');
+const worker=fs.readFileSync(new URL('../src-worker.ts',import.meta.url),'utf8');
 const pkg=JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8'));
 
 const authoritativeRule=/\.all-pools-context-grid\s*\{[^}]*display\s*:\s*grid\s*;[^}]*grid-template-columns\s*:\s*minmax\(0\s*,\s*1fr\)\s*;[^}]*gap\s*:\s*12px\s*;[^}]*\}/s;

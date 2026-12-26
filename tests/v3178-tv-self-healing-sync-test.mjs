@@ -2,7 +2,7 @@ import { html as appSource, sw as appServiceWorker } from './lib/ksm-source.mjs'
 import fs from 'node:fs';
 const html=appSource;
 const sw=appServiceWorker;
-const worker=fs.readFileSync(new URL('../src-worker.js',import.meta.url),'utf8');
+const worker=fs.readFileSync(new URL('../src-worker.ts',import.meta.url),'utf8');
 const pkg=JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8'));
 const checks=[
   [html.includes("refreshTvFromCloud('Connection handshake')"),'connection handshake refresh'],

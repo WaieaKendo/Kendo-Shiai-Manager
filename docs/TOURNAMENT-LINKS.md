@@ -45,7 +45,7 @@ can change it in **Setup → Short URL**. It accepts lowercase
 letters, digits and single dashes (1–80 characters), with no leading/trailing dash.
 App screen names (`overview`, `results`, `brackets`, `setup`, `registration`, `pools`), API
 and static-resource roots are reserved; the shared list is in
-`app/slug-rules.mjs`. Clients without a short name still use `/t/<id>`; existing
+`app/slug-rules.ts`. Clients without a short name still use `/t/<id>`; existing
 tournaments gain a name through the staff editor. Older clients creating without
 a slug get a server suggestion with a numeric suffix if needed.
 

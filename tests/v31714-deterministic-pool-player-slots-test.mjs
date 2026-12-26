@@ -5,7 +5,7 @@ import { extractFunction, engine, html as appSource, sw as appServiceWorker } fr
 const html=appSource;
 const pkg=JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8'));
 const sw=appServiceWorker;
-const worker=fs.readFileSync(new URL('../src-worker.js',import.meta.url),'utf8');
+const worker=fs.readFileSync(new URL('../src-worker.ts',import.meta.url),'utf8');
 // Pool building/slots/match generation moved to app/engine/pools.ts (roadmap 2.2).
 const enginePools=fs.readFileSync(new URL('../app/engine/pools.ts',import.meta.url),'utf8');
 // Since M.13 the Pools view and the Edit Pool editor are drawn by React (app/react/features/pools/); the

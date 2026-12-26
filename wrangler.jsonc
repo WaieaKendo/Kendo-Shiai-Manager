@@ -5,7 +5,7 @@
   // Durable Objects and is a separate, supervised step (docs/DEPLOYMENT.md, "Renaming production").
   // Deployed only by the "Deploy production" workflow (.github/workflows/deploy.yml).
   "name": "kendoshiaimanager-cloud-staging",
-  "main": "src-worker.js",
+  "main": "src-worker.ts",
   "compatibility_date": "2026-07-11",
   "assets": {
     "directory": "./dist",

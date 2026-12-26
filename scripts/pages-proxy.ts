@@ -3,9 +3,9 @@
 // project whose _worker.js hands every request to that site's KSM Worker (pages-proxy/,
 // docs/DEPLOYMENT.md "Custom domains").
 //
-//   node scripts/pages-proxy.mjs dev|production            create the Pages project if it is
+//   node scripts/pages-proxy.ts dev|production            create the Pages project if it is
 //                                                           missing, then deploy it (CI only)
-//   node scripts/pages-proxy.mjs dev --local [--port 8788]  run it locally; start the Worker
+//   node scripts/pages-proxy.ts dev --local [--port 8788]  run it locally; start the Worker
 //                                                           first: npm run build && npx wrangler dev --env dev
 //
 // Wrangler runs from a temporary folder outside the repository: inside it, `wrangler pages`
@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const [site, ...args] = process.argv.slice(2);
 if (!['dev', 'production'].includes(site)) {
-  console.error('usage: node scripts/pages-proxy.mjs dev|production [--local [--port N]]');
+  console.error('usage: node scripts/pages-proxy.ts dev|production [--local [--port N]]');
   process.exit(2);
 }
 const local = args.includes('--local');

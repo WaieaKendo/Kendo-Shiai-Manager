@@ -16,7 +16,7 @@ import * as KSMEngine from '../../engine/index.ts';
 export function ksmNewTeamRows(rows?){const division=ksmDefaultTeamDivisionId();return rows.map(t=>({...t,id:ksmNewTeamIdentity(),teamDivisionId:division}))}
 // The saved format this app understands (team divisions = 2, grand champion #86 = 3, drawn early #210 = 4, its pool too = 5), sent with every
 // save (cloudHeaders(), 33). The server refuses saves from apps below its MIN_CLIENT_SCHEMA
-// (src-worker.js): raise both together.
+// (src-worker.ts): raise both together.
 export const KSM_CLIENT_SCHEMA=7;
 export function ksmNewTeamIdentity(){return 'team:'+Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('')}
 export function ksmTeamDivisionPayload(payload?){return payload?.state?{...payload,state:KSMEngine.migrateGrandChampions(KSMEngine.migrateTeamDivisions(payload.state,payload.setup||{}))}:payload}

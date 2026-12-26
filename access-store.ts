@@ -1,9 +1,12 @@
-import { normalizeEmail, isAdmin } from './auth0-worker.mjs';
+import { normalizeEmail, isAdmin } from './auth0-worker.ts';
 
 // Central access persistence. follows (#44) and participant_links (#132) will be
 // added here later. Keep SQL and identity linking here so storage can move to D1.
 export class AccessStore {
-  constructor(storage, env = {}) {
+  declare env: WorkerEnv;
+  declare storage: WorkerStorage;
+  declare sql: WorkerSqlStorage;
+  constructor(storage: WorkerStorage, env: WorkerEnv = {}) {
     this.env = env;
     this.storage = storage;
     this.sql = storage.sql;
@@ -179,7 +182,7 @@ export class AccessStore {
       roles:[...new Set([...data.globalRoles.filter(row=>row.user_id===user.id).map(row=>row.role),...(isAdmin(this.env,user.email)?['admin']:[])])],
       soleOwnerTournaments:data.tournamentAccess.filter(row=>row.user_id===user.id && row.role==='owner' && data.tournamentAccess.filter(other=>other.tournament_id===row.tournament_id && other.role==='owner').length===1).map(row=>({id:row.tournament_id,name:names.get(row.tournament_id)||'Tournament'})),
       tournamentAccess:data.tournamentAccess.filter(row=>row.user_id===user.id).map(row=>({tournamentId:row.tournament_id,name:names.get(row.tournament_id)||'Tournament',role:row.role})),
-      fromServer:isAdmin(this.env,user.email)}));
+      fromServer:isAdmin(this.env,user.email)})) as Record<string, any>[];
     for (const email of String(this.env.ADMIN_EMAILS || '').split(',').map(normalizeEmail).filter(Boolean)) {
       if (!users.some(user=>user.email === email)) users.push({userId:null,email,providers:[],roles:['admin'],tournamentAccess:[],soleOwnerTournaments:[],fromServer:true});
     }

@@ -1,6 +1,6 @@
 // The React screens of the app page (index.html): the build adds this module after app.js and
 // lists its files in the service worker's APP_SHELL, so an offline device has them (see
-// vite.config.js). Each screen, and the shell (navigation, header, dialogs), mounts its islands
+// vite.config.ts). Each screen, and the shell (navigation, header, dialogs), mounts its islands
 // into the legacy page's markup.
 import './features/court/main.tsx';
 import './features/live-scores/main.tsx';

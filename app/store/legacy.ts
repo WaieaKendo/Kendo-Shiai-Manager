@@ -5,7 +5,7 @@
 import { createAction } from '@reduxjs/toolkit';
 import { freeze, setAutoFreeze } from 'immer';
 
-// Node defines `process`; app.js's build replaces `process.env.NODE_ENV` with "production" (scripts/app-sources.mjs).
+// Node defines `process`; app.js's build replaces `process.env.NODE_ENV` with "production" (scripts/app-sources.ts).
 declare const process: { env: { NODE_ENV?: string } };
 
 /** True in app.js (the production build); false in the Node tests. */

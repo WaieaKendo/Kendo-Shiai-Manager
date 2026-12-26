@@ -1,4 +1,4 @@
-// scripts/backup-tournaments.mjs and scripts/health-check.mjs against a stand-in KSM server on
+// scripts/backup-tournaments.ts and scripts/health-check.ts against a stand-in KSM server on
 // localhost (never a real one): the backup only sends GETs, writes a dated folder with the
 // library, one file per tournament and a manifest, and fails (exit 1) when a tournament cannot
 // be read; the health check passes on the expected version and fails, after its retries, on
@@ -59,7 +59,7 @@ const run = (script, ...args) => new Promise(resolve => {
 
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'ksm-backup-'));
 try {
-  const ok = await run('backup-tournaments.mjs', base + '/', '--out', out);
+  const ok = await run('backup-tournaments.ts', base + '/', '--out', out);
   const getsOnly = requests.length;
   const dirs = fs.readdirSync(out);
   const dir = path.join(out, dirs[0] || 'none');
@@ -74,12 +74,12 @@ try {
   'library.json and manifest.json (server version, revision and file per tournament)');
 
   library = [...library, { id: GONE, name: 'Deleted meanwhile' }];
-  const partial = await run('backup-tournaments.mjs', base, '--out', out);
+  const partial = await run('backup-tournaments.ts', base, '--out', out);
   const second = fs.readdirSync(out).find(d => d !== dirs[0]);
   const manifest2 = second ? JSON.parse(fs.readFileSync(path.join(out, second, 'manifest.json'), 'utf8')) : {};
   check(partial.code === 1 && manifest2.failed === 1 && manifest2.tournaments?.find(t => t.id === GONE)?.error?.includes('404'),
     'a tournament that cannot be read fails the run (exit 1) and is named in the manifest; the others are still saved');
-  const usage = await run('backup-tournaments.mjs', 'not-a-url');
+  const usage = await run('backup-tournaments.ts', 'not-a-url');
   check(usage.code === 1 && /usage/.test(usage.out), 'a missing or bad base URL is refused');
   check(getsOnly > 0 && requests.slice(0, getsOnly).every(r => r.startsWith('GET ')), `read-only: the first backup sends only GET requests (${getsOnly})`);
 
@@ -91,57 +91,57 @@ try {
   const modeOf = p => fs.statSync(p).mode & 0o777;
   check(modeOf(dir) === 0o700 && fs.readdirSync(dir).every(f => modeOf(path.join(dir, f)) === 0o600), 'backup folder is 0700 and every file 0600');
 
-  const withToken = await run('backup-tournaments.mjs', base, '--out', out, '--token-from-env', { KSM_BACKUP_TOKEN: FAKE_TOKEN });
+  const withToken = await run('backup-tournaments.ts', base, '--out', out, '--token-from-env', { KSM_BACKUP_TOKEN: FAKE_TOKEN });
   const tokenDir = fs.readdirSync(out).filter(d => d !== dirs[0] && d !== second).map(d => path.join(out, d))[0];
   const tokenManifest = tokenDir ? JSON.parse(fs.readFileSync(path.join(tokenDir, 'manifest.json'), 'utf8')) : {};
   check(withToken.code === 1 && tokenManifest.failed === 1, 'the earlier GONE tournament still fails the run (exit 1) with a token');
   library = library.filter(row => row.id !== GONE);
-  const full = await run('backup-tournaments.mjs', base, '--out', out, '--token-from-env', { KSM_BACKUP_TOKEN: FAKE_TOKEN });
+  const full = await run('backup-tournaments.ts', base, '--out', out, '--token-from-env', { KSM_BACKUP_TOKEN: FAKE_TOKEN });
   const fullDir = fs.readdirSync(out).map(d => path.join(out, d)).filter(d => d !== tokenDir && d !== dir && !d.endsWith(second || '!')).sort().pop();
   const fullManifest = JSON.parse(fs.readFileSync(path.join(fullDir, 'manifest.json'), 'utf8'));
   check(full.code === 0 && fullManifest.included.accounts.included && fullManifest.included.accounts.users === 1 && fullManifest.included.accounts.invites === 1
     && JSON.stringify(JSON.parse(fs.readFileSync(path.join(fullDir, 'people.json'), 'utf8'))) === JSON.stringify(people), 'with a token: people.json saved and listed in the manifest');
   check((fs.statSync(path.join(fullDir, 'people.json')).mode & 0o777) === 0o600, 'people.json is 0600');
   check(!full.out.includes(FAKE_TOKEN) && !full.out.includes('example.test'), 'neither the token nor anything from people.json is printed');
-  const wrong = await run('backup-tournaments.mjs', base, '--out', out, '--token-from-env', { KSM_BACKUP_TOKEN: 'wrong-fake-token' });
+  const wrong = await run('backup-tournaments.ts', base, '--out', out, '--token-from-env', { KSM_BACKUP_TOKEN: 'wrong-fake-token' });
   check(wrong.code === 1 && /accounts list: GET \/api\/people: HTTP 401/.test(wrong.out) && !wrong.out.includes('wrong-fake-token') && !wrong.out.includes('Sign in again'),
     'a rejected token fails the run, naming only the status');
-  const off = await run('backup-tournaments.mjs', base, '--out', out, '--token-from-env', { KSM_BACKUP_TOKEN: 'fake-signin-off' });
+  const off = await run('backup-tournaments.ts', base, '--out', out, '--token-from-env', { KSM_BACKUP_TOKEN: 'fake-signin-off' });
   check(off.code === 0 && /sign-in \(Auth0\) is off/.test(off.out), 'a server with sign-in off (404 on /api/people) is not a failure: it has no accounts list');
-  const plain = await run('backup-tournaments.mjs', 'http://example.invalid', '--out', out, '--token-from-env', { KSM_BACKUP_TOKEN: FAKE_TOKEN });
+  const plain = await run('backup-tournaments.ts', 'http://example.invalid', '--out', out, '--token-from-env', { KSM_BACKUP_TOKEN: FAKE_TOKEN });
   check(plain.code === 1 && /plain http/.test(plain.out), 'a token is never sent over plain http to a non-local server');
 
   // Verify + restore check.
-  const verified = await run('verify-backup.mjs', fullDir);
+  const verified = await run('verify-backup.ts', fullDir);
   check(verified.code === 0 && /backup check passed/.test(verified.out) && /included \(1 accounts, 1 invites\)/.test(verified.out) && !verified.out.includes('example.test'), 'verify: a good backup passes without printing any account detail');
-  const restored = await run('verify-backup.mjs', fullDir, '--restore', base, '--id', A, '--token-from-env', {});
+  const restored = await run('verify-backup.ts', fullDir, '--restore', base, '--id', A, '--token-from-env', {});
   check(restored.code === 0 && /restored one tournament/.test(restored.out) && /payload identical/.test(restored.out)
     && posted.length === 1 && JSON.stringify(posted[0].payload) === JSON.stringify(records[A].payload) && posted[0].staffPassword.length >= 8 && !restored.out.includes(posted[0].staffPassword),
   'restore check: one tournament restored to a local server from its payload, read back identical, throwaway password never printed');
-  const prod = await run('verify-backup.mjs', fullDir, '--restore', 'https://tournament.hawaiikendofederation.org', '--allow-remote');
-  const prod2 = await run('verify-backup.mjs', fullDir, '--restore', 'https://kendoshiaimanager-cloud-staging.example.workers.dev', '--allow-remote');
-  const remote = await run('verify-backup.mjs', fullDir, '--restore', 'https://dev.example.test');
-  const devNoFlag = await run('verify-backup.mjs', fullDir, '--restore', 'https://dev.tournament.hawaiikendofederation.org');
+  const prod = await run('verify-backup.ts', fullDir, '--restore', 'https://tournament.hawaiikendofederation.org', '--allow-remote');
+  const prod2 = await run('verify-backup.ts', fullDir, '--restore', 'https://kendoshiaimanager-cloud-staging.example.workers.dev', '--allow-remote');
+  const remote = await run('verify-backup.ts', fullDir, '--restore', 'https://dev.example.test');
+  const devNoFlag = await run('verify-backup.ts', fullDir, '--restore', 'https://dev.tournament.hawaiikendofederation.org');
   check(devNoFlag.code === 1 && /--allow-remote/.test(devNoFlag.out), 'the dev site is allowed only with --allow-remote');
   check(prod.code === 1 && /never production/.test(prod.out) && prod2.code === 1 && /never production/.test(prod2.out) && remote.code === 1 && /never production/.test(remote.out), 'restore refuses production hosts, and any non-local target without --allow-remote');
-  const edge = await Promise.all(['https://tournament.hawaiikendofederation.org.', 'https://TOURNAMENT.hawaiikendofederation.org', 'https://kendoshiaimanager-cloud.example.workers.dev', 'http://localhost@evil.example.test'].map(u => run('verify-backup.mjs', fullDir, '--restore', u, '--allow-remote')));
+  const edge = await Promise.all(['https://tournament.hawaiikendofederation.org.', 'https://TOURNAMENT.hawaiikendofederation.org', 'https://kendoshiaimanager-cloud.example.workers.dev', 'http://localhost@evil.example.test'].map(u => run('verify-backup.ts', fullDir, '--restore', u, '--allow-remote')));
   check(edge.every(r => r.code === 1 && /refusing/.test(r.out)), 'restore: trailing dot, uppercase, an unlisted Worker and userinfo hosts are all refused (allowlist)');
   const broken = path.join(out, 'broken'); fs.cpSync(fullDir, broken, { recursive: true });
   fs.writeFileSync(path.join(broken, `${A}.json`), '{ not json');
   fs.writeFileSync(path.join(broken, `${B}.json`), JSON.stringify({ tournamentId: B, revision: 2 }));
-  const brokenResult = await run('verify-backup.mjs', broken);
+  const brokenResult = await run('verify-backup.ts', broken);
   check(brokenResult.code === 1 && /PROBLEM .*11111111.*does not parse/.test(brokenResult.out) && /PROBLEM .*22222222.*no payload/.test(brokenResult.out), 'verify: an unparsable file and a record without payload are named');
   fs.chmodSync(fullDir, 0o755);
-  const openDir = await run('verify-backup.mjs', fullDir);
+  const openDir = await run('verify-backup.ts', fullDir);
   fs.chmodSync(fullDir, 0o700);
   check(openDir.code === 1 && /folder is accessible/.test(openDir.out), 'verify: flags a folder open to other users');
   fs.chmodSync(path.join(fullDir, 'people.json'), 0o644);
-  const loose = await run('verify-backup.mjs', fullDir);
+  const loose = await run('verify-backup.ts', fullDir);
   check(loose.code === 1 && /readable by other users/.test(loose.out), 'verify: flags files readable by other users');
 
-  const healthy = await run('health-check.mjs', base, '--version', '9.8.7', '--attempts', '2', '--delay', '10');
+  const healthy = await run('health-check.ts', base, '--version', '9.8.7', '--attempts', '2', '--delay', '10');
   check(healthy.code === 0 && /healthy/.test(healthy.out), 'health check passes on the expected version');
-  const stale = await run('health-check.mjs', base, '--version', '9.8.8', '--attempts', '2', '--delay', '10');
+  const stale = await run('health-check.ts', base, '--version', '9.8.8', '--attempts', '2', '--delay', '10');
   check(stale.code === 1 && /attempt 2\/2/.test(stale.out), 'health check retries, then fails on another version');
 } finally {
   server.close();

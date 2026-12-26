@@ -1,6 +1,6 @@
 // Backend API contract test.
 //
-// Exercises the real src-worker.js request handling end to end: tournament
+// Exercises the real src-worker.ts request handling end to end: tournament
 // creation, staff auth, revision-checked saves (409), integrity validation (422),
 // WebSocket snapshot/presence broadcasts, the tournament library, and deletion.
 //
@@ -12,7 +12,7 @@
 // or a future non-Cloudflare backend). Live mode creates and deletes its own
 // test tournaments and skips the in-process-only admin reset check.
 import assert from 'node:assert/strict';
-import { TournamentState } from '../src-worker.js';
+import { TournamentState } from '../src-worker.ts';
 import { pkg } from './lib/ksm-source.mjs';
 import { createInProcessApi, waitFor } from './lib/worker-runtime.mjs';
 import fs from 'node:fs';
@@ -30,7 +30,7 @@ const RESET_KEY = 'test-reset-key';
 function createLiveApi() {
   return {
     call(method, path, { headers = {}, body } = {}) {
-      // As the app: every request names the saved format it understands (src-worker.js MIN_CLIENT_SCHEMA);
+      // As the app: every request names the saved format it understands (src-worker.ts MIN_CLIENT_SCHEMA);
       // a header set to undefined is left out (an app from before the version gate).
       const init = { method, headers: Object.fromEntries(Object.entries({ 'x-ksm-client-schema': CLIENT_SCHEMA, ...headers }).filter(([, v]) => v !== undefined)) };
       if (body !== undefined) { init.body = JSON.stringify(body); init.headers['content-type'] = 'application/json'; }

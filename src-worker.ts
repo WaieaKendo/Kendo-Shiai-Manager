@@ -1,10 +1,11 @@
-import { AccessStore, accessCall, resolveAccess } from './access-store.mjs';
-import { auth0Enabled, auth0Config, identityVerifier, bearerToken, isAdmin } from './auth0-worker.mjs';
-import { printDocumentPage } from './app/print-documents.mjs';
+import { AccessStore, accessCall, resolveAccess } from './access-store.ts';
+import { auth0Enabled, auth0Config, identityVerifier, bearerToken, isAdmin } from './auth0-worker.ts';
+import type { Identity } from './auth0-worker.ts';
+import { printDocumentPage } from './app/print-documents.ts';
 // The release version is written only in package.json; wrangler (esbuild) bundles it in at deploy
 // time, Node reads it directly in the tests. Only .version is used (/api/health).
 import packageJson from './package.json' with { type: 'json' };
-import { isValidSlug, suggestSlug } from './app/slug-rules.mjs';
+import { isValidSlug, suggestSlug } from './app/slug-rules.ts';
 // Wrangler (esbuild) bundles the .ts module; Node (>= 23.6, and the tests' --experimental-strip-types) strips its types.
 import { stageChanges } from './app/engine/checkpoints.ts';
 import { isCourt } from './app/engine/courts.ts';
@@ -21,14 +22,14 @@ const VALID_ROLES = new Set(['spectator', 'staff']);
 // #210: 4 = a grand champion bracket is drawn before its divisions are decided (an older app would remove that draw).
 // 5 = a pool of winners too.
 const MIN_CLIENT_SCHEMA = 7;
-function outdatedClient(request) {
+function outdatedClient(request: Request) {
   if (Number(request.headers.get('x-ksm-client-schema') || 0) >= MIN_CLIENT_SCHEMA) return null;
   return json({ error: 'This device runs an older version of Kendo Shiai Manager. Reload the page to update it, then save again.', code: 'client-outdated' }, 426);
 }
-function json(body, status = 200, extraHeaders = {}) {
+function json(body: unknown, status = 200, extraHeaders: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), { status, headers: { ...JSON_HEADERS, ...extraHeaders } });
 }
-async function sha256Hex(value) { const data = new TextEncoder().encode(String(value || '')); const digest = await crypto.subtle.digest('SHA-256', data); return [...new Uint8Array(digest)].map(v => v.toString(16).padStart(2, '0')).join(''); }
+async function sha256Hex(value: string): Promise<string> { const data = new TextEncoder().encode(String(value || '')); const digest = await crypto.subtle.digest('SHA-256', data); return [...new Uint8Array(digest)].map(v => v.toString(16).padStart(2, '0')).join(''); }
 // Staff password hash (issue #9): PBKDF2-SHA256 with a random 16-byte salt per tournament, stored
 // as "pbkdf2-sha256$<iterations>$<salt base64>$<hash base64>". 20,000 iterations (about 2 ms) keep a
 // login well inside the Workers Free plan's 10 ms CPU budget; 100,000 is the most Workers' WebCrypto
@@ -38,20 +39,20 @@ async function sha256Hex(value) { const data = new TextEncoder().encode(String(v
 const PBKDF2_PREFIX = 'pbkdf2-sha256';
 const PBKDF2_ITERATIONS = 20000;
 const PBKDF2_MAX_ITERATIONS = 100000;
-function toBase64(bytes) { let text = ''; for (const byte of bytes) text += String.fromCharCode(byte); return btoa(text); }
-function fromBase64(text) { const raw = atob(text); return Uint8Array.from(raw, c => c.charCodeAt(0)); }
-function sameBytes(a, b) { if (a.length !== b.length) return false; let diff = 0; for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i]; return diff === 0; }
-async function pbkdf2(password, salt, iterations) {
+function toBase64(bytes: Uint8Array): string { let text = ''; for (const byte of bytes) text += String.fromCharCode(byte); return btoa(text); }
+function fromBase64(text: string) { const raw = atob(text); return Uint8Array.from(raw, c => c.charCodeAt(0)); }
+function sameBytes(a: Uint8Array, b: Uint8Array): boolean { if (a.length !== b.length) return false; let diff = 0; for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i]; return diff === 0; }
+async function pbkdf2(password: string, salt: Uint8Array<ArrayBuffer>, iterations: number) {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
   return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, key, 256));
 }
-async function hashStaffPassword(password) {
+async function hashStaffPassword(password: string): Promise<string> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   return `${PBKDF2_PREFIX}$${PBKDF2_ITERATIONS}$${toBase64(salt)}$${toBase64(await pbkdf2(String(password), salt, PBKDF2_ITERATIONS))}`;
 }
 // Checks a password against the stored hash. { ok, rehash }: rehash when the stored format is the
 // old SHA-256 one (or fewer iterations than today's). A missing or malformed hash never matches.
-async function checkStaffPasswordHash(password, stored) {
+async function checkStaffPasswordHash(password: string, stored: string): Promise<{ ok: boolean; rehash?: boolean }> {
   if (!password || !stored || typeof stored !== 'string') return { ok: false };
   if (!stored.startsWith(`${PBKDF2_PREFIX}$`)) return { ok: await sha256Hex(password) === stored, rehash: true };
   const [, count, saltText, hashText, extra] = stored.split('$');
@@ -67,7 +68,7 @@ async function checkStaffPasswordHash(password, stored) {
 // (the assets' single-page fallback: index.html). wrangler.jsonc sends /t/* here first.
 // tests/engine/routes.test.mjs checks this rule against routes.ts servesOverlay().
 const OVERLAY_PATH = /^\/t\/([^/]+)\/overlay(?:\/[abc])?\/?$/i;
-function isOverlayPath(pathname) {
+function isOverlayPath(pathname: string): boolean {
   const match = OVERLAY_PATH.exec(pathname);
   if (!match) return false;
   try { return Boolean(decodeURIComponent(match[1])); } catch (_) { return false; }
@@ -79,16 +80,16 @@ function isOverlayPath(pathname) {
 const STAFF_LOCKOUT_THRESHOLD = 5;
 const STAFF_LOCKOUT_BASE_MS = 30 * 1000;
 const STAFF_LOCKOUT_MAX_MS = 15 * 60 * 1000;
-function staffLockoutMs(failures) {
+function staffLockoutMs(failures: number): number {
   if (failures < STAFF_LOCKOUT_THRESHOLD) return 0;
   return Math.min(STAFF_LOCKOUT_BASE_MS * 2 ** Math.min(failures - STAFF_LOCKOUT_THRESHOLD, 20), STAFF_LOCKOUT_MAX_MS);
 }
-function waitText(seconds) {
+function waitText(seconds: number): string {
   if (seconds < 90) return `${seconds} second${seconds === 1 ? '' : 's'}`;
   const minutes = Math.ceil(seconds / 60);
   return `${minutes} minutes`;
 }
-function lockedOut(retryAfterMs) {
+function lockedOut(retryAfterMs: number) {
   const retryAfter = Math.max(1, Math.ceil(retryAfterMs / 1000));
   return { ok: false, status: 429, headers: { 'retry-after': String(retryAfter) },
     body: { error: `Too many incorrect Staff passwords. Try again in ${waitText(retryAfter)}.`, code: 'staff-locked', retryAfter } };
@@ -107,7 +108,7 @@ function newStaffToken() {
   return STAFF_TOKEN_PREFIX + toBase64(crypto.getRandomValues(new Uint8Array(32))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 function denied(result) { return json(result.body, result.status, result.headers || {}); }
-function safeRole(value) { return VALID_ROLES.has(value) ? value : 'spectator'; }
+function safeRole(value: string): string { return VALID_ROLES.has(value) ? value : 'spectator'; }
 function sanitizePayload(payload) {
   if (!payload || typeof payload !== 'object') return payload;
   const clean = structuredClone(payload);
@@ -220,8 +221,19 @@ function publicRecord(record) {
   return safe;
 }
 
+interface StaffSession { createdAt?: number; expiresAt: number; lastUsedAt?: number }
+/** Whether a request may do what it asks, and as who; when not, the answer it gets. */
+interface Access { ok: boolean; status?: number; body?: { error: string; code?: string }; headers?: Record<string, string>; role?: string; globalRole?: string; userId?: string; identity?: Identity }
+
 export class TournamentState {
-  constructor(state, env) { this.state = state; this.env = env; this.verifyIdentity = identityVerifier(env); }
+  declare state: WorkerObjectState;
+  declare env: WorkerEnv;
+  declare verifyIdentity: ReturnType<typeof identityVerifier>;
+  declare accessStore?: AccessStore;
+  declare staffAttempts?: Promise<unknown>;
+  declare visibilityUpdates?: Promise<unknown>;
+  declare verifiedPassword?: string | null;
+  constructor(state: WorkerObjectState, env: WorkerEnv) { this.state = state; this.env = env; this.verifyIdentity = identityVerifier(env); }
 
   library() { return this.env.TOURNAMENTS.get(this.env.TOURNAMENTS.idFromName('__ksm_library__')); }
   async claimSlug(id, slug, automatic = false) {
@@ -260,7 +272,7 @@ export class TournamentState {
   // stays a before-generate stage point under its id. The copy and the caller's writes (put, and the
   // keys in remove; by default 'restorePoint') go in one transaction, with any points in alsoKeep (a
   // list restore's before-restore). Returns false when nothing was written, so the point is still where it was.
-  async retirePoint(point, { replacedBy, put, remove = ['restorePoint'], alsoKeep = [] } = {}) {
+  async retirePoint(point, { replacedBy, put, remove = ['restorePoint'], alsoKeep = [] }: { replacedBy?: any; put?: Record<string, unknown>; remove?: string[]; alsoKeep?: any[] } = {}) {
     const points = point?.record ? [{ kind: 'before-generate', id: point.id || crypto.randomUUID(), copy: point.record, takenAt: new Date(point.takenAt).toISOString(), extra: { regenerate: true, ...(replacedBy ? { replacedBy } : {}) } }] : [];
     return this.addCheckpoints([...points, ...alsoKeep], { put, remove });
   }
@@ -315,7 +327,7 @@ export class TournamentState {
     try {
       const stages = stageChanges(existing.payload, record.payload, { regenerate }).filter(s => !(regenerate && pointKept && s.kind === 'before-generate'));
       if (!stages.length) return;
-      await this.addCheckpoints(stages.map(stage => ({ kind: stage.kind, division: stage.division, copy: stage.kind === 'before-generate' ? existing : record })));
+      await this.addCheckpoints(stages.map(stage => ({ kind: stage.kind, division: (stage as { division?: string }).division, copy: stage.kind === 'before-generate' ? existing : record })));
     } catch (err) {
       console.warn('restore point not kept', String(err?.message || err).slice(0, 200));
     }
@@ -347,17 +359,17 @@ export class TournamentState {
   }
   // Sets the staff password (tournament creation; any future password change): revokes every
   // staff session token.
-  async setStaffPassword(password, storage = this.state.storage) {
+  async setStaffPassword(password: string, storage: WorkerStorageOps = this.state.storage) {
     this.verifiedPassword = null;
     await storage.put('staffPasswordHash', await hashStaffPassword(password));
     await storage.delete('staffSessions');
   }
-  async issueStaffSession(storage = this.state.storage) {
+  async issueStaffSession(storage: WorkerStorageOps = this.state.storage) {
     const token = newStaffToken();
     const id = await sha256Hex(token);
     const now = this.now();
     const sessions = (await storage.get('staffSessions')) || {};
-    const kept = Object.entries(sessions)
+    const kept = Object.entries<StaffSession>(sessions)
       .filter(([, entry]) => entry && entry.expiresAt > now)
       .sort((a, b) => b[1].lastUsedAt - a[1].lastUsedAt)
       .slice(0, STAFF_SESSION_MAX - 1);
@@ -373,7 +385,7 @@ export class TournamentState {
     const entry = sessions[id];
     if (!entry || !(entry.expiresAt > now)) {
       // An expired token is dropped, with every other expired one.
-      if (entry) await this.state.storage.put('staffSessions', Object.fromEntries(Object.entries(sessions).filter(([, other]) => other && other.expiresAt > now)));
+      if (entry) await this.state.storage.put('staffSessions', Object.fromEntries(Object.entries<StaffSession>(sessions).filter(([, other]) => other && other.expiresAt > now)));
       return false;
     }
     if (now - entry.lastUsedAt >= STAFF_SESSION_REFRESH_MS) {
@@ -406,7 +418,7 @@ export class TournamentState {
   // Staff access for a save, a delete or the staff live connection. An empty key is no attempt.
   // The key is a staff session token or, during the rollout (devices still on the previous app),
   // the password itself: that fallback is removed one release after the 4.0 release (docs/DEPLOYMENT.md).
-  async staffAccess(suppliedKey, error = 'Session authorization required') {
+  async staffAccess(suppliedKey: string, error = 'Session authorization required'): Promise<Access> {
     if (!suppliedKey) return { ok: false, status: 403, body: { error } };
     if (suppliedKey.startsWith(STAFF_TOKEN_PREFIX)) {
       if (await this.checkStaffSession(suppliedKey)) return { ok: true };
@@ -449,7 +461,8 @@ export class TournamentState {
     this.visibilityUpdates = update;
     return update;
   }
-  async accountAccess(request, { adminOnly = false, create = false, token = '' } = {}) {
+  /** Null when account sign-in is off: the staff password decides. */
+  async accountAccess(request: Request, { adminOnly = false, create = false, token = '' } = {}): Promise<Access | null> {
     if (!auth0Enabled(this.env)) return null;
     await this.ensureAccessMigrated();
     const supplied = token || bearerToken(request);
@@ -473,7 +486,7 @@ export class TournamentState {
     return access?.ok ? null : json({ error: 'Tournament not viewable', code: 'tournament-private', message: 'This tournament is private. Sign in with an account that can manage it.' }, 403);
   }
   async directors() { return (await this.state.storage.get('directors')) || []; }
-  async writeAccess(request, options = {}) {
+  async writeAccess(request: Request, options: { key?: string; adminOnly?: boolean } = {}): Promise<Access> {
     const account = await this.accountAccess(request, options);
     return account || this.staffAccess(options.key ?? request.headers.get('x-ksm-session-key') ?? '', 'Staff authorization required');
   }
@@ -555,7 +568,7 @@ export class TournamentState {
         if (!access.ok) return denied(access);
       }
       const pair = new WebSocketPair();
-      const [client, server] = Object.values(pair);
+      const client = pair[0], server = pair[1];
       const attachment = {
         clientId: url.searchParams.get('clientId') || crypto.randomUUID(),
         role,
@@ -949,7 +962,7 @@ export class TournamentState {
     }
     // The singleton __ksm_library__ Durable Object also stores card metadata.
     if (request.method === 'GET' && url.pathname === '/library') {
-      const rows = (await this.state.storage.get('library')) || {};
+      const rows: Record<string, any> = (await this.state.storage.get('library')) || {};
       const registry = await this.state.storage.get('slugRegistry');
       return json(Object.values(rows).map(row=>({...row,slug:registry?.current?.[row.id]||null})).sort((a,b) => String(b.updatedAt||'').localeCompare(String(a.updatedAt||''))));
     }
@@ -1008,7 +1021,7 @@ export class TournamentState {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request: Request, env: WorkerEnv): Promise<Response> {
     const url = new URL(request.url);
     try {
     if (url.pathname === '/api/auth/config') {
@@ -1049,7 +1062,7 @@ export default {
       if (!result.ok) return json({error:result.error},result.status);
       if (result.userId) {
         const ids = result.wasAdmin ? tournaments.map(row=>row.id) : result.tournaments || [];
-        for (const id of new Set(ids)) {
+        for (const id of new Set<string>(ids)) {
           const response = await env.TOURNAMENTS.get(env.TOURNAMENTS.idFromName(id)).fetch(new Request('https://durable-object/internal/close-user',{method:'POST',body:JSON.stringify({userId:result.userId})}));
           if (!response.ok && response.status !== 410) throw new Error('Socket revocation failed');
         }

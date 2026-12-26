@@ -9,3 +9,4 @@ const text = await response.text();
 console.log(`HTTP ${response.status}`);
 console.log(text);
 if (!response.ok) process.exit(1);
+export {}; // a module, for the top-level await

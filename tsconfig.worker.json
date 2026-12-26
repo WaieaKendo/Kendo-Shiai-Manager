@@ -1,0 +1,6 @@
+{
+  // Type checking of the Cloudflare Worker (src-worker.ts and what it imports) and the printed pages' script; Wrangler and Vite build them.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "module": "esnext", "moduleResolution": "bundler", "allowJs": false },
+  "include": ["src-worker.ts", "access-store.ts", "auth0-worker.ts", "app/slug-rules.ts", "app/print-documents.ts", "app/print/shell.ts", "app/types/worker.d.ts"]
+}

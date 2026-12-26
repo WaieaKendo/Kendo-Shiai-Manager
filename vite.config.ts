@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
-import { printTheme } from './scripts/print-theme.mjs';
-import { printDocumentPage } from './app/print-documents.mjs';
+import { printTheme } from './scripts/print-theme.ts';
+import { printDocumentPage } from './app/print-documents.ts';
 import path from 'node:path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -8,7 +8,7 @@ import {
   APP_DIR, DIST_DIR, STYLE_TAG, SCRIPT_TAG, STYLE_URL, SCRIPT_URL,
   appStyles, appBundle, serviceWorker, styleFiles, ENTRY_FILE, moduleFiles, engineFiles, storeFiles, extraPages,
   ROOT, withVersion,
-} from './scripts/app-sources.mjs';
+} from './scripts/app-sources.ts';
 import { servesOverlay, servesAppShell } from './app/engine/routes.ts';
 
 const DEV_SERVICE_WORKER = `self.addEventListener('install', () => self.skipWaiting());
@@ -16,7 +16,7 @@ self.addEventListener('activate', event => event.waitUntil(caches.keys().then(ke
 `;
 
 // The app is one script (the entry app/main.ts, plus the app/modules it imports, loaded
-// as an ES module; steps 3c and 3d of #136) plus one stylesheet (see scripts/app-sources.mjs). This plugin
+// as an ES module; steps 3c and 3d of #136) plus one stylesheet (see scripts/app-sources.ts). This plugin
 // serves them in dev and emits them as hashed files in the build; Vite handles index.html and copies
 // app/public/. app.js is bundled by rolldown (appBundle(): ONE ESM file, no code splitting, no minify,
 // no tree-shaking), per request in dev and once in buildStart; the stylesheet is emitted verbatim.
@@ -34,7 +34,7 @@ const SCREENS_MODULE = '/react/main.tsx';
 const SCREENS_TAG = `<script type="module" src="${SCREENS_MODULE}"></script>`;
 
 // A page module’s entry chunk, imported chunks and CSS, for offline precaching.
-function indexModuleFiles(bundle, page = 'index.html') {
+function indexModuleFiles(bundle: Record<string, any>, page = 'index.html') {
   const chunks = Object.values(bundle).filter(c => c.type === 'chunk');
   const entry = chunks.find(c => c.isEntry && c.facadeModuleId && c.facadeModuleId.endsWith('/' + page));
   const files = new Set();
@@ -69,7 +69,7 @@ function ksmClassicBundle() {
         // Extra pages at their clean URL (/overlay), as Cloudflare's asset server does.
         if (printDocumentPage(url)) req.url = req.url.replace(url, '/' + printDocumentPage(url));
         else if (pages.includes(`${url.slice(1)}.html`)) req.url = req.url.replace(url, `${url}.html`);
-        // Path URLs (M.9): /t/<id>/overlay/a is the overlay page, as src-worker.js answers it; other
+        // Path URLs (M.9): /t/<id>/overlay/a is the overlay page, as src-worker.ts answers it; other
         // /t/... paths get index.html from Vite's single-page fallback, as from Cloudflare's.
         else if (servesOverlay(url)) req.url = req.url.replace(url, '/overlay.html');
         else if (servesAppShell(url)) req.url = req.url.replace(url, '/index.html');
@@ -100,7 +100,7 @@ function ksmClassicBundle() {
       this.emitFile({ type: 'asset', fileName: built.cssFile, source: built.css });
       this.emitFile({ type: 'asset', fileName: built.jsFile, source: built.js });
       const sw = withVersion(serviceWorker());
-      if (!sw.includes(`'${STYLE_URL}', '${SCRIPT_URL}'`)) throw new Error('app/service-worker.js APP_SHELL must list /app.css and /app.js');
+      if (!sw.includes(`'${STYLE_URL}', '${SCRIPT_URL}'`)) throw new Error('app/service-worker.ts APP_SHELL must list /app.css and /app.js');
       const screens = indexModuleFiles(bundle);
       const printAssets = pages.filter(p => p.startsWith('print/')).flatMap(p => indexModuleFiles(bundle, p));
       const printShell = [...new Set([...pages.filter(p => p.startsWith('print/')).map(p => '/' + p.replace(/\.html$/, '')), ...printAssets.map(p => '/' + p), ...Object.keys(bundle).filter(p => /\.(png|webp)$/.test(p)).map(p => '/' + p)])].filter(p => !screens.includes(p.slice(1)));

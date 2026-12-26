@@ -1,6 +1,6 @@
 // Staff password hardening (issue #9, branch fix/staff-password-hardening).
 //
-// Runs the real src-worker.js in-process (tests/lib/worker-runtime.mjs) with a controllable clock:
+// Runs the real src-worker.ts in-process (tests/lib/worker-runtime.mjs) with a controllable clock:
 // - attempt limit: 5 wrong staff passwords (login, staff live connection, staff saves) lock the
 //   tournament's password checks with HTTP 429 + Retry-After, growing (30 s, doubling, 15 min cap);
 //   a correct password resets the count; spectators are unaffected;

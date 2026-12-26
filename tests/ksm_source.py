@@ -1,6 +1,6 @@
 """Where Python tests find the KSM app: its source and the built site.
 
-The app is written in app/ and built by Vite into dist/ (see scripts/app-sources.mjs):
+The app is written in app/ and built by Vite into dist/ (see scripts/app-sources.ts):
 
     app_source()  the source as ONE plain text, for checks that read the code: app/index.html,
                   app/styles/*.css, app/modules/**/*.js (sorted by path) and app/main.ts, each file
@@ -31,7 +31,7 @@ def _module_source(f):
 
 
 def app_source():
-    # A .ts module is read with its types blanked, as scripts/app-sources.mjs moduleSource() does.
+    # A .ts module is read with its types blanked, as scripts/app-sources.ts moduleSource() does.
     files = sorted([*(APP / 'modules').rglob('*.js'), *(APP / 'modules').rglob('*.ts')], key=lambda f: f.relative_to(APP / 'modules').as_posix())
     modules = ''.join(_module_source(f) for f in files)
     return '\n'.join([(APP / 'index.html').read_text(encoding='utf-8'), _read_all('styles', '.css'), modules, _module_source(APP / 'main.ts')])
@@ -44,7 +44,7 @@ def court_react_source():
 
 def ensure_built():
     built = DIST / 'index.html'
-    sources = [ROOT / 'vite.config.js', ROOT / 'scripts' / 'app-sources.mjs', ROOT / 'package.json', *(f for f in APP.rglob('*') if f.is_file())]
+    sources = [ROOT / 'vite.config.ts', ROOT / 'scripts' / 'app-sources.ts', ROOT / 'package.json', *(f for f in APP.rglob('*') if f.is_file())]
     if built.exists() and built.stat().st_mtime >= max(f.stat().st_mtime for f in sources):
         return
     subprocess.run(['npm', 'run', '--silent', 'build'], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)

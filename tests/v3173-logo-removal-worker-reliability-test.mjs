@@ -1,7 +1,7 @@
 import { html as appSource, sw as appServiceWorker } from './lib/ksm-source.mjs';
 import fs from 'node:fs';
 const html=appSource;
-const worker=fs.readFileSync('src-worker.js','utf8');
+const worker=fs.readFileSync('src-worker.ts','utf8');
 const sw=appServiceWorker;
 const checks=[
  ['logo UI removed',!html.includes('id="tournamentLogo"')&&!html.includes('handleTournamentLogoUpload')],

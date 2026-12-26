@@ -12,7 +12,7 @@
 //   --keep-names   skip anonymizing (only to look at a fixture; refuses to write outside backups/ and .tmp/)
 import fs from 'node:fs';
 import path from 'node:path';
-import { buildFixture } from './replay-fixture.mjs';
+import { buildFixture } from './replay-fixture.ts';
 
 const args = process.argv.slice(2);
 const flag = name => { const i = args.indexOf(name); return i >= 0 ? args.splice(i, 2)[1] : undefined; };

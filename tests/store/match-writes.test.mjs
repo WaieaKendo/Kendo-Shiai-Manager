@@ -13,7 +13,7 @@ import { ksmLoadTournamentState, state, storeFieldPath } from '../../app/modules
 import { createKsmStore, dispatch, getState, matchActions, setStoreStrict, store } from '../../app/store/index.ts';
 import { selectAllMatches, selectCurrentCourt } from '../../app/modules/selectors.ts';
 import * as KSMEngine from '../../app/engine/index.ts';
-import { moduleSource } from '../../scripts/app-sources.mjs';
+import { moduleSource } from '../../scripts/app-sources.ts';
 
 const read = file => fs.readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
 const json = v => JSON.parse(JSON.stringify(v));

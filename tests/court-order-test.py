@@ -57,6 +57,8 @@ def main():
             app.wait_generated(); app.staff_login(); app.open_court('A')
             return app
         court = device('Court A')
+        # The page's own timers have to belong to the test's clock, or run_for() only moves the time: before they start.
+        court.page.clock.install(); court.reload(); court.wait_generated(); court.open_court('A')
         court.switch_division('Kids'); court.wait_idle()
         director.wait_for(lambda: order(director) == ['Juniors', 'Women', 'Masters'], message='the coming divisions of Court A')
         assert saved_order(director) is None, 'nothing stored before a change'
@@ -117,19 +119,31 @@ def main():
         director.wait_idle()
         court.wait_for(lambda: court.page.evaluate("()=>KSMTest.app.getSetupSnapshot().autoNextDivision") == 'Enabled', message='the choice reached the court')
         second = device('Second staff device')
-        court.page.clock.install()
         court.open_court('A')
         first, then = kept[0], kept[1]
         court.wait_for(lambda: text(court, 'court-continue-countdown') is not None, message='the countdown')
         assert text(court, 'court-continue-countdown').startswith(f'Going to {first} in '), text(court, 'court-continue-countdown')
         assert text(second, 'court-continue-countdown') is None and text(second, 'court-continue'), 'only the device that finished it counts down'
+        # A device that slept through the minute (its timers stood still) starts a new one when it wakes.
+        court.page.clock.run_for(20000); court.page.clock.fast_forward(90000); court.page.clock.run_for(3000)
+        assert court.court_screen()['division'] == 'Kids', 'it moved right after the device woke up'
+        court.wait_for(lambda: '0:5' in (text(court, 'court-continue-countdown') or ''), message='a new minute after the sleep')
+        # A page nobody can see (another tab in front, a locked screen) waits too.
+        hidden = lambda value: court.page.evaluate("v=>Object.defineProperty(document,'hidden',{configurable:true,get:()=>v})", value)
+        hidden(True); court.page.clock.run_for(90000)
+        assert court.court_screen()['division'] == 'Kids', 'it moved on a hidden page'
+        hidden(False); court.page.clock.run_for(3000)
+        court.wait_for(lambda: '0:5' in (text(court, 'court-continue-countdown') or ''), message='a new minute once the page is seen')
         # Away from the court screen it waits; back again it is a new minute.
         court.page.clock.run_for(40000)
         court.nav('overview'); court.page.clock.run_for(90000)
         assert court.court_screen()['division'] == 'Kids', 'it moved while nobody saw it'
-        court.open_court('A'); court.page.clock.run_for(50000)
+        # (The test's clock also runs in real time: a slow computer needs room on both sides of the minute.)
+        court.open_court('A')
+        court.wait_for(lambda: text(court, 'court-continue-countdown') is not None, message='a new countdown')
+        court.page.clock.run_for(30000)
         assert court.court_screen()['division'] == 'Kids'
-        court.page.clock.run_for(12000)
+        court.page.clock.run_for(35000)
         court.wait_for(lambda: court.court_screen()['division'] == first and court.current_match(), message='the court went on by itself')
         court.wait_idle()
         assert second.page.evaluate("()=>KSMTest.app.state.courtState.A.division") in ('Kids', first)
@@ -162,8 +176,8 @@ def main():
         # A tournament from before this has neither.
         old = court.payload()
         old['setup'].pop('autoNextDivision'); old['state'].pop('courtDivisionOrder')
-        court.apply_live_update(old)
-        assert court.page.evaluate("()=>[KSMTest.app.getSetupSnapshot().autoNextDivision,KSMTest.app.state.courtDivisionOrder??null]") == ['Disabled', None]
+        # (Applied and read in one step: this court's own saves go on in between.)
+        assert court.page.evaluate("p=>{KSMTest.applyLiveUpdate(p);return [KSMTest.app.getSetupSnapshot().autoNextDivision,KSMTest.app.state.courtDivisionOrder??null]}", old) == ['Disabled', None]
         assert not problems, '\n'.join(problems)
         browser.close()
     print(f'PASS a court has its own division order and goes on to the next division by itself when Setup says so ({time.time() - started:.0f}s)')

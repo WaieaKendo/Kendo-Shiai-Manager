@@ -97,7 +97,7 @@ if (!record) fail(onlyId ? 'that tournament id is not in this backup' : 'no tour
 
 const password = process.env.KSM_RESTORE_STAFF_PASSWORD || crypto.randomBytes(9).toString('base64url');
 const headers = { 'content-type': 'application/json', accept: 'application/json', 'x-ksm-client-schema': '1000', ...(token ? { authorization: `Bearer ${token}` } : {}) };
-const send = async (method, pathname, body) => {
+const send = async (method: string, pathname: string, body?: unknown) => {
   const response = await fetch(restoreTo + pathname, { method, headers, redirect: 'error', ...(body ? { body: JSON.stringify(body) } : {}) });
   const text = await response.text();
   let data = null; try { data = JSON.parse(text); } catch { /* not JSON */ }

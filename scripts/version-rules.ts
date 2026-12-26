@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The version rules for releases (docs/DEPLOYMENT.md, "Versions and releases"), shared by
-// scripts/release.mjs and the "version" check in .github/workflows/test.yml:
+// scripts/release.ts and the "version" check in .github/workflows/test.yml:
 //
 //   - `develop` in its rc phase (its version is X.Y.Z-rc.N): every PR into it moves the version to
 //     X.Y.Z-rc.(N+1) (`npm run release -- rc`), or to X.Y.Z when the candidate is approved
@@ -8,7 +8,7 @@
 //   - `main` (production): never a pre-release, and always newer than what `main` has.
 //   - Other bases (`next/<version>`, feature branches) have no rule.
 //
-// As a script: node scripts/version-rules.mjs <base branch> <base version> <head version>
+// As a script: node scripts/version-rules.ts <base branch> <base version> <head version>
 // exits 1 with the reason when the PR's version breaks the rule for its base branch.
 import { fileURLToPath } from 'node:url';
 
@@ -74,7 +74,7 @@ export function prVersionProblem(baseBranch, baseVersion, headVersion) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [baseBranch, baseVersion, headVersion] = process.argv.slice(2);
-  if (!baseBranch || !headVersion) { console.error('usage: node scripts/version-rules.mjs <base branch> <base version> <head version>'); process.exit(2); }
+  if (!baseBranch || !headVersion) { console.error('usage: node scripts/version-rules.ts <base branch> <base version> <head version>'); process.exit(2); }
   const problem = prVersionProblem(baseBranch, baseVersion, headVersion);
   if (problem) { console.error(`::error::${problem}`); process.exit(1); }
   console.log(`version ${headVersion} into ${baseBranch} (at ${baseVersion || 'no version'}): OK`);

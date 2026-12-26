@@ -1,7 +1,7 @@
 import { html as appSource, readRepoFile } from './lib/ksm-source.mjs';
 import fs from 'node:fs';
 const html = appSource;
-const worker = fs.readFileSync('src-worker.js','utf8');
+const worker = fs.readFileSync('src-worker.ts','utf8');
 // Since M.13 the library's markup is drawn by React (app/react/features/library/: Library.tsx,
 // library-model.ts; tests/golden/library pins it), so checks of the cards and buttons read that code
 // as well as the static markup of app/index.html.

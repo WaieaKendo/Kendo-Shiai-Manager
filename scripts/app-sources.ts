@@ -1,4 +1,4 @@
-// The app's source layout, shared by vite.config.js and the tests.
+// The app's source layout, shared by vite.config.ts and the tests.
 //
 // app/index.html        markup; references /app.css and /app.js
 // app/styles/NN-*.css   concatenated in file-name order into /app.css
@@ -27,17 +27,17 @@
 //                       app.js (step 4b of #136) and app/main.ts sets window.KSMEngine from the import
 //                       for anything outside the bundle; app/react imports the modules. Node tests import
 //                       the .ts files directly.
-// app/service-worker.js service worker (the build rewrites /app.css and /app.js to the
+// app/service-worker.ts service worker (the build rewrites /app.css and /app.js to the
 //                       hashed bundle names in APP_SHELL)
 // app/public/           static files, copied to the site root unchanged
 //
 // The release version is written ONLY in package.json. The sources carry the placeholder
 // __KSM_VERSION__ instead (index.html title + badge, the two appVersion fields in
 // app/modules/sync/cloud-diagnostics.ts, the service worker CACHE_NAME); the build (and the dev
-// server) replace it with withVersion(). src-worker.js imports package.json itself.
+// server) replace it with withVersion(). src-worker.ts imports package.json itself.
 import fs from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
-import { printDocuments } from '../app/print-documents.mjs';
+import { printDocuments } from '../app/print-documents.ts';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rolldown } from 'rolldown';
@@ -62,7 +62,7 @@ export const styleFiles = () => ordered(path.join(APP_DIR, 'styles'), '.css');
 export const ENTRY_FILE = path.join(APP_DIR, 'main.ts');
 export const MODULES_DIR = path.join(APP_DIR, 'modules');
 /** Every app/modules/**\/*.js and *.ts file, sorted by path (the JS to TS migration converts them one by one). */
-export const moduleFiles = () => fs.readdirSync(MODULES_DIR, { recursive: true }).filter(f => f.endsWith('.js') || f.endsWith('.ts')).sort().map(f => path.join(MODULES_DIR, f));
+export const moduleFiles = () => fs.readdirSync(MODULES_DIR, { recursive: true, encoding: 'utf8' }).filter(f => f.endsWith('.js') || f.endsWith('.ts')).sort().map(f => path.join(MODULES_DIR, f));
 /**
  * A module's code as plain JavaScript: a .js file as it is on disk; a .ts file with its types blanked out by Node
  * (mode 'strip': same line and column for every remaining character, so only erasable syntax is allowed: no enums,
@@ -85,7 +85,7 @@ export const STORE_DIR = path.join(APP_DIR, 'store');
 /** The store's entry: the only file of app/store that app code imports (tests/store-bundle-test.mjs checks). */
 export const STORE_ENTRY = path.join(STORE_DIR, 'index.ts');
 /** Every app/store/**\/*.ts file, sorted by path (for the dev server's and the build's watch lists). */
-export const storeFiles = () => fs.readdirSync(STORE_DIR, { recursive: true }).filter(f => f.endsWith('.ts')).sort().map(f => path.join(STORE_DIR, f));
+export const storeFiles = () => fs.readdirSync(STORE_DIR, { recursive: true, encoding: 'utf8' }).filter(f => f.endsWith('.ts')).sort().map(f => path.join(STORE_DIR, f));
 const PRODUCTION_DEFINE = { 'process.env.NODE_ENV': '"production"' };
 
 /**
@@ -156,7 +156,7 @@ export async function appBundle() {
 export const engineFiles = () => ordered(ENGINE_DIR, '.ts');
 
 export const indexHtml = () => fs.readFileSync(path.join(APP_DIR, 'index.html'), 'utf8');
-export const serviceWorker = () => fs.readFileSync(path.join(APP_DIR, 'service-worker.js'), 'utf8');
+export const serviceWorker = () => stripTypeScriptTypes(fs.readFileSync(path.join(APP_DIR, 'service-worker.ts'), 'utf8'));
 
 /**
  * The app's source as ONE plain text, for tests that read the code (grep-style checks, extractFunction):

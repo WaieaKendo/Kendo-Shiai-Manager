@@ -1,4 +1,4 @@
-// The store in app.js (#15, docs/STORE.md section 5): storeBundle() in scripts/app-sources.mjs bundles app/store/index.ts
+// The store in app.js (#15, docs/STORE.md section 5): storeBundle() in scripts/app-sources.ts bundles app/store/index.ts
 // and its packages on their own, tree-shaken and minified with NODE_ENV "production", and appBundle() puts that script
 // into app.js as it is. A package upgrade or a new import that breaks this, brings back the development-only checks or
 // makes it much bigger must fail here, by name.
@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import zlib from 'node:zlib';
-import { ROOT, STORE_ENTRY, STORE_GLOBAL, appBundle, storeBundle } from '../scripts/app-sources.mjs';
+import { ROOT, STORE_ENTRY, STORE_GLOBAL, appBundle, storeBundle } from '../scripts/app-sources.ts';
 
 const problems = [];
 const check = (ok, what) => { if (!ok) problems.push(what); };

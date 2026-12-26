@@ -1,4 +1,4 @@
-// The logic behind scripts/backup-to-fixture.mjs (kept apart so tests can import it).
+// The logic behind scripts/backup-to-fixture.ts (kept apart so tests can import it).
 //
 // A "replay fixture" turns one finished tournament record (a file from `npm run backup`, or a
 // .ksm file) into three things, so tests/e2e-replay-fixture-test.py can play the day again through
@@ -152,7 +152,7 @@ export function playOf(m) {
 export function playsByCourt(state) {
   const plays = { A: [], B: [] };
   let order = 0;
-  for (const [division, list] of Object.entries(state.allMatches || {})) {
+  for (const [division, list] of Object.entries<any[]>(state.allMatches || {})) {
     for (const m of list || []) {
       order++;
       if (!isDone(m)) continue;
@@ -189,10 +189,10 @@ const fedByPlay = source => !!source && (source.ref != null || source.seed != nu
  */
 export function drawState(finalState, plays = playsByCourt(finalState)) {
   const state = clone(finalState);
-  const firstDivision = {};
+  const firstDivision: Record<string, string> = {};
   for (const court of ['A', 'B']) firstDivision[court] = plays[court]?.[0]?.division || null;
 
-  for (const [division, list] of Object.entries(state.allMatches || {})) {
+  for (const [division, list] of Object.entries<any[]>(state.allMatches || {})) {
     const nodesById = new Map(nodeLists(state, division).map(n => [n.id, n]));
     const nodeOf = m => nodesById.get(m.teamNodeId || m.elimNodeId || m.champNodeId);
     state.allMatches[division] = (list || []).filter(m => !isObject(m) || !isDynamic(m)).filter(m => {
@@ -217,8 +217,8 @@ export function drawState(finalState, plays = playsByCourt(finalState)) {
   for (const value of Object.values(state)) {
     if (isObject(value)) for (const key of Object.keys(value)) if (key.startsWith('gc:')) delete value[key];
   }
-  for (const nodes of Object.values(state.singleElimNodes || {})) nodes.forEach(n => { if ('winner' in n) n.winner = null; });
-  for (const nodes of Object.values(state.teamBracketNodes || {})) nodes.forEach(n => { if ('winner' in n) n.winner = null; });
+  for (const nodes of Object.values<any[]>(state.singleElimNodes || {})) nodes.forEach(n => { if ('winner' in n) n.winner = null; });
+  for (const nodes of Object.values<any[]>(state.teamBracketNodes || {})) nodes.forEach(n => { if ('winner' in n) n.winner = null; });
   for (const key of Object.keys(state.teamBracketState || {})) state.teamBracketState[key] = {};
 
   state.currentByDivision = Object.fromEntries(Object.keys(state.currentByDivision || state.allMatches || {}).map(d => [d, 0]));
@@ -254,7 +254,7 @@ export function buildFixture(record, { name = 'fixture', anonymize: doAnonymize 
   const plays = playsByCourt(payload.state);
   const played = [...plays.A, ...plays.B];
   if (!played.length) throw new Error('no match has been played: nothing to replay');
-  const unplayed = Object.values(payload.state.allMatches).flat().filter(m => isObject(m) && !m.done && (m.white || m.red));
+  const unplayed = Object.values<any[]>(payload.state.allMatches).flat().filter(m => isObject(m) && !m.done && (m.white || m.red));
   return {
     format: FIXTURE_FORMAT,
     name,

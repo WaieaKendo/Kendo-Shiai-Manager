@@ -130,7 +130,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - name: Health check (version must equal package.json)
         if: steps.fresh.outputs.fresh == 'true'
-        run: node scripts/health-check.mjs "$DEV_URL"
+        run: node scripts/health-check.ts "$DEV_URL"
       - name: Custom-domain pass-through (Pages project ksm-tournament-dev)
         # A Pages project that hands every request to the Worker above, so the site can have a
         # custom domain while the domain's DNS stays at GoDaddy (docs/DEPLOYMENT.md, "Custom domains").
@@ -197,7 +197,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - name: Health check (version must equal package.json)
         if: steps.fresh.outputs.fresh == 'true'
-        run: node scripts/health-check.mjs "$PRODUCTION_URL"
+        run: node scripts/health-check.ts "$PRODUCTION_URL"
       - name: Custom-domain pass-through (Pages project ksm-tournament)
         # A Pages project that hands every request to the Worker above, so the site can have a
         # custom domain while the domain's DNS stays at GoDaddy (docs/DEPLOYMENT.md, "Custom domains").

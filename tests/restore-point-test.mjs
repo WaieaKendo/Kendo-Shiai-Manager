@@ -1,6 +1,6 @@
-// #129 part 3: Undo regenerate, the server restore point (src-worker.js TournamentState).
+// #129 part 3: Undo regenerate, the server restore point (src-worker.ts TournamentState).
 //
-// Runs the real src-worker.js in-process (tests/lib/worker-runtime.mjs) with a controllable clock:
+// Runs the real src-worker.ts in-process (tests/lib/worker-runtime.mjs) with a controllable clock:
 // - a save marked restorePoint: 'regenerate' keeps the record it replaces (storage 'restorePoint',
 //   with the record, in one write) for 24 h and sets an alarm; an unmarked save keeps nothing; a
 //   newer regenerate replaces it; the same regenerate sent again (same restorePointId) does not;

@@ -7,7 +7,7 @@
 // about five times per save. Local workerd and the in-process runtime enforce no CPU limit and the
 // other tests use small tournaments, so nothing else catches this.
 //
-// Here the real Worker (src-worker.js default export) talks to a stand-in Durable Object that
+// Here the real Worker (src-worker.ts default export) talks to a stand-in Durable Object that
 // answers at once with prepared bytes, so the time measured is the Worker's own work. It is
 // compared with one JSON.parse of the same record in the same run, which keeps the check independent
 // of the machine's speed. The harness's own cost (Node's Request/Response) is measured with a
@@ -18,7 +18,7 @@ import { performance } from 'node:perf_hooks';
 import { installCloudflareShims } from './lib/worker-runtime.mjs';
 
 installCloudflareShims();
-const { default: worker } = await import('../src-worker.js');
+const { default: worker } = await import('../src-worker.ts');
 
 const ID = '594b286a-0000-4000-8000-000000000000';
 
@@ -133,7 +133,7 @@ for (const [name, makeRequest] of Object.entries(routes)) {
 
 if (failed) {
   console.log('The Worker costs more than one parse of a tournament record: it must stream records through,\n' +
-    'not parse them (src-worker.js libraryEntryHeader(); Workers Free plan, 10 ms CPU per request).');
+    'not parse them (src-worker.ts libraryEntryHeader(); Workers Free plan, 10 ms CPU per request).');
   process.exit(1);
 }
 console.log('PASS worker CPU budget');

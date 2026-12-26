@@ -1,6 +1,6 @@
 # Deployment
 
-KSM runs as a Cloudflare Worker (`src-worker.js`) that serves the built app (`dist/`) as static assets and keeps each tournament in a `TournamentState` Durable Object (SQLite). There are two sites, each its own Worker with its own Durable Objects, so dev never sees or touches production data:
+KSM runs as a Cloudflare Worker (`src-worker.ts`) that serves the built app (`dist/`) as static assets and keeps each tournament in a `TournamentState` Durable Object (SQLite). There are two sites, each its own Worker with its own Durable Objects, so dev never sees or touches production data:
 
 | | **Dev** | **Production** |
 |---|---|---|
@@ -10,7 +10,7 @@ KSM runs as a Cloudflare Worker (`src-worker.js`) that serves the built app (`di
 | `wrangler.jsonc` | `env.dev` | the top level |
 | Deployed by | **Deploy dev**: every push to `develop` | **Deploy production**: a release merged into `main` (new version), or by hand from `main` |
 
-Both go through `.github/workflows/deploy.yml`: the full test suite (`test.yml`, the same as on every push) → build → `wrangler deploy` with the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` → a health check that waits until `/api/health` reports the version in `package.json` (`scripts/health-check.mjs`, retries for about two minutes). Nothing is ever deployed from a pull request.
+Both go through `.github/workflows/deploy.yml`: the full test suite (`test.yml`, the same as on every push) → build → `wrangler deploy` with the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` → a health check that waits until `/api/health` reports the version in `package.json` (`scripts/health-check.ts`, retries for about two minutes). Nothing is ever deployed from a pull request.
 
 ## Dev: every push to `develop`
 
@@ -32,7 +32,7 @@ Screens have path URLs (roadmap M.9): `/t/<id>`, `/t/<id>/live`, `/t/<id>/court/
 
 ## Staff password and sessions (security notes)
 
-When Auth0 is unconfigured, each tournament has one shared staff password (issue #9 hardened it for 4.0.0). The opt-in account system is described under [Auth0 sign-in](#auth0-sign-in-not-enabled-in-production). Passwords and sessions live in the tournament's Durable Object (`src-worker.js`, `TournamentState`):
+When Auth0 is unconfigured, each tournament has one shared staff password (issue #9 hardened it for 4.0.0). The opt-in account system is described under [Auth0 sign-in](#auth0-sign-in-not-enabled-in-production). Passwords and sessions live in the tournament's Durable Object (`src-worker.ts`, `TournamentState`):
 
 - **Stored as PBKDF2-SHA256** (`staffPasswordHash`: `pbkdf2-sha256$<iterations>$<salt>$<hash>`), a random 16-byte salt per tournament, **20,000 iterations**. Measured locally (M1 Pro, `wrangler dev`/workerd): 100,000 iterations took about 9 ms per check, so 20,000 is about 2 ms, which keeps a login well inside the Workers Free plan's 10 ms CPU budget (Durable Objects on a paid plan allow 30 s). Only a password check pays it (Staff Login, tournament creation, and the rollout fallback below, where the last correct password is remembered in memory so repeated saves do not pay it again). Together with the attempt limit this is far stronger than the old unsalted SHA-256. The iteration count is stored with each hash (100,000 is the most WebCrypto accepts and is still read), and a hash with fewer than the current count is upgraded at the next correct password, so raising it later (e.g. on a paid plan) is safe; after deploying, check the dashboard for `exceededCpu` errors.
 - **Tournaments created before 4.0.0** keep their old unsalted SHA-256 hash until the next correct password (Staff Login, or a save from a device on the old app), which replaces it with the PBKDF2 hash of the same password, transparently. Nobody has to do anything; a tournament nobody logs into again keeps the old hash.
@@ -48,7 +48,7 @@ When Auth0 is unconfigured, each tournament has one shared staff password (issue
 
 ### Rollout of 4.0.0 and removing the password fallback
 
-Devices still running the previous app (an open tab, or the service worker's cached copy until it updates) send the password itself as their key. **For one release the Worker still accepts the password there** (`staffAccess()` in `src-worker.js`: a key that is not a session token is checked as a password, counted by the attempt limit). So deploying 4.0.0 during or right before an event does not log anyone out, and old devices also upgrade their tournament's hash.
+Devices still running the previous app (an open tab, or the service worker's cached copy until it updates) send the password itself as their key. **For one release the Worker still accepts the password there** (`staffAccess()` in `src-worker.ts`: a key that is not a session token is checked as a password, counted by the attempt limit). So deploying 4.0.0 during or right before an event does not log anyone out, and old devices also upgrade their tournament's hash.
 
 **Remove the fallback in a later rollout, after Auth0 adoption** (not phase 1 of #67), once every event device has reloaded the new app (any reload after the 4.0.0 deploy is enough; a device that logs in and gets a token is on the new app): in `staffAccess()` return 401 for any key that is not a session token, drop the in-memory `verifiedPassword`, and change `KsmApp.put_record(legacy_password=True)` and the compatibility checks in `staff-auth-hardening-test.mjs` / `staff-login-hardening-test.py` to expect 401. Keep the SHA-256 → PBKDF2 upgrade in Staff Login: it is what moves old tournaments over.
 
@@ -80,7 +80,7 @@ Two pushes in quick succession start two runs. Each deploy job has a concurrency
 
 ### Version gate (saved format)
 
-Every save sends `x-ksm-client-schema` (`KSM_CLIENT_SCHEMA`, app/js/01-team-divisions.js), and the Worker refuses tournament creates and saves below `MIN_CLIENT_SCHEMA` (src-worker.js) with 426. Both are 2 since team divisions (#85): an older app does not understand several team divisions and could rewrite them (for example, its Regenerate rebuilds one "Team Tournament" bracket over the other team divisions' draws). When a change makes older apps unsafe again, raise both numbers in the same release. Reading, live updates, Staff Login and deleting are not gated.
+Every save sends `x-ksm-client-schema` (`KSM_CLIENT_SCHEMA`, app/js/01-team-divisions.js), and the Worker refuses tournament creates and saves below `MIN_CLIENT_SCHEMA` (src-worker.ts) with 426. Both are 2 since team divisions (#85): an older app does not understand several team divisions and could rewrite them (for example, its Regenerate rebuilds one "Team Tournament" bracket over the other team divisions' draws). When a change makes older apps unsafe again, raise both numbers in the same release. Reading, live updates, Staff Login and deleting are not gated.
 
 ### No approval pause, and the event freeze
 
@@ -105,14 +105,14 @@ npm test                         # do not skip
 npx wrangler login               # an account with access to the Worker
 npm run deploy:production -- --dry-run
 npm run deploy:production        # vite build, then wrangler deploy --env=""
-node scripts/health-check.mjs <production URL>
+node scripts/health-check.ts <production URL>
 ```
 
 `npm run deploy:production` and `npm run deploy:dev` always build first and always name their target; there is no bare `npm run deploy`. Never run `wrangler deploy` without `--env` (wrangler would pick the top level, production) and never without building (it would publish whatever is in `dist/`). Tell the team, and push the same commit to `main` afterwards so the next workflow run does not undo it.
 
 ## Backups
 
-`npm run backup -- <base URL> [--out <dir>]` (`scripts/backup-tournaments.mjs`) is a read-only export: it sends only GET requests (`/api/health`, `/api/people` with a token, `/api/tournaments`, then `/api/tournaments/<id>` for each tournament in the library) and writes `backups/<host>-<UTC time>/` (git-ignored) with `library.json`, one `<id>.json` per tournament (the record exactly as the server returns it: revision, timestamps, the whole tournament payload) and `manifest.json` (URL, time, server version, revision and file per tournament). It exits with an error if any tournament could not be read.
+`npm run backup -- <base URL> [--out <dir>]` (`scripts/backup-tournaments.ts`) is a read-only export: it sends only GET requests (`/api/health`, `/api/people` with a token, `/api/tournaments`, then `/api/tournaments/<id>` for each tournament in the library) and writes `backups/<host>-<UTC time>/` (git-ignored) with `library.json`, one `<id>.json` per tournament (the record exactly as the server returns it: revision, timestamps, the whole tournament payload) and `manifest.json` (URL, time, server version, revision and file per tournament). It exits with an error if any tournament could not be read.
 
 - Run it before every risky production step: a release that changes data handling, any Durable Object configuration change, the rename. Keep the folder somewhere safe (not in git; it contains participant names).
 - With `KSM_BACKUP_TOKEN` (an admin sign-in token, in the environment only) it also saves `people.json`, the accounts/access list from `GET /api/people`. Staff password hashes are never included (no endpoint hands them out), and the manifest's `included` section records what was and was not saved. The folder is written owner-only (0700/0600) and never printed from.
@@ -124,8 +124,8 @@ node scripts/health-check.mjs <production URL>
 
 `package.json` `"version"` is the only place the version is written. Everything else gets it at build time:
 
-- `app/index.html` (page title / About text, version badge), `app/modules/sync/cloud-diagnostics.ts` (`appVersion` in the diagnostics downloads) and `app/service-worker.js` (`CACHE_NAME`) contain the placeholder `__KSM_VERSION__`; Vite fills it in from `package.json` in the build and in `npm run dev:vite` (`withVersion()` in `scripts/app-sources.mjs`). A new version renames the service worker cache, which makes installed devices drop the old offline copy.
-- `src-worker.js` imports `package.json`; wrangler bundles it in, so `/api/health` reports the deployed version.
+- `app/index.html` (page title / About text, version badge), `app/modules/sync/cloud-diagnostics.ts` (`appVersion` in the diagnostics downloads) and `app/service-worker.ts` (`CACHE_NAME`) contain the placeholder `__KSM_VERSION__`; Vite fills it in from `package.json` in the build and in `npm run dev:vite` (`withVersion()` in `scripts/app-sources.ts`). A new version renames the service worker cache, which makes installed devices drop the old offline copy.
+- `src-worker.ts` imports `package.json`; wrangler bundles it in, so `/api/health` reports the deployed version.
 - `tests/version-consistency-test.mjs` checks the built `dist/` and `/api/health` against `package.json`, that no source hard-codes a version, and that `CHANGELOG.md` starts with this version.
 
 A release:
@@ -136,7 +136,7 @@ npm run release -- 4.0.0
 
 runs `npm version 4.0.0 --no-git-tag-version` (`package.json` and `package-lock.json`), puts a draft `## v4.0.0` section at the top of `CHANGELOG.md` listing the commit subjects since the last `v*` tag (before the first tag: since the last version change), and runs `npm test`. It commits, tags and deploys nothing. Then: give the section a title and user-facing wording, commit, merge to `main`, `git tag v4.0.0 && git push origin v4.0.0`, run **Deploy production**.
 
-Shortcuts, so nobody types a version by hand (rules in `scripts/version-rules.mjs`, also in `AGENTS.md` for agents):
+Shortcuts, so nobody types a version by hand (rules in `scripts/version-rules.ts`, also in `AGENTS.md` for agents):
 
 - `npm run release -- X.Y.Z-rc.1` starts the rc phase of `develop` before a tournament; new work goes to `next/<version>` from then on.
 - `npm run release -- rc` (X.Y.Z-rc.N → X.Y.Z-rc.(N+1)): every PR into `develop` during its rc phase, one bump per PR.
@@ -174,13 +174,13 @@ The sites are meant to live at **tournament.hawaiikendofederation.org** (product
 | Address | `dev.tournament.hawaiikendofederation.org` | `tournament.hawaiikendofederation.org` |
 
 - `pages-proxy/_worker.js` is the whole pass-through: `env.KSM.fetch(request)`. The Worker sees the request unchanged; nothing in it depends on the host name.
-- Deployed by the deploy workflow right after each Worker passes its health check (`npm run proxy:dev` / `npm run proxy:production`, `scripts/pages-proxy.mjs`), which creates the Pages project the first time. The script runs wrangler from a temporary folder: inside the repository, `wrangler pages` reads the Worker's own config instead (Durable Object binding, no service binding).
+- Deployed by the deploy workflow right after each Worker passes its health check (`npm run proxy:dev` / `npm run proxy:production`, `scripts/pages-proxy.ts`), which creates the Pages project the first time. The script runs wrangler from a temporary folder: inside the repository, `wrangler pages` reads the Worker's own config instead (Durable Object binding, no service binding).
 - The API token needs **Cloudflare Pages: Edit** besides the Workers permissions.
 - Workers.dev addresses keep working; the custom domains are an extra way in, and removing them changes nothing for the Workers.
 
 **Connecting a domain (once per site, after its Pages project exists):** Cloudflare dashboard → Workers & Pages → the Pages project → Custom domains → Set up a custom domain → enter the address. Cloudflare shows the CNAME to add (`tournament` → `ksm-tournament.pages.dev`, `dev.tournament` → `ksm-tournament-dev.pages.dev`; the exact `.pages.dev` names are on the projects' pages). The HKF domain contact adds those records at GoDaddy (DNS → Add New Record → CNAME); Cloudflare then verifies the address and issues its certificate, usually within minutes to a few hours. Add the domain in the dashboard **before** the CNAME exists, or Cloudflare can refuse the address.
 
-**Local check:** `npm run build`, `npx wrangler dev --env dev --port 8787`, then in another terminal `node scripts/pages-proxy.mjs dev --local --port 8788` and use http://127.0.0.1:8788. Measured 2026-10-06 against the local dev Worker: health, index.html, SPA paths, tournament create/list/delete, staff and spectator WebSockets (a wrong staff key refused), 20 saves broadcast in order without duplicates, a stale save's 409 all identical through the pass-through; +0.9 ms per request locally (two processes; in Cloudflare a service binding usually runs on the same machine). Still to measure on the dev site: real latency, an hour-long live connection, request counts.
+**Local check:** `npm run build`, `npx wrangler dev --env dev --port 8787`, then in another terminal `node scripts/pages-proxy.ts dev --local --port 8788` and use http://127.0.0.1:8788. Measured 2026-10-06 against the local dev Worker: health, index.html, SPA paths, tournament create/list/delete, staff and spectator WebSockets (a wrong staff key refused), 20 saves broadcast in order without duplicates, a stale save's 409 all identical through the pass-through; +0.9 ms per request locally (two processes; in Cloudflare a service binding usually runs on the same machine). Still to measure on the dev site: real latency, an hour-long live connection, request counts.
 
 ## Notes
 
@@ -299,7 +299,7 @@ its user, canonical email and grants, and cannot consume the other user's invite
 
 ### Storage, migration and rollback
 
-`access-store.mjs` owns the schema in the SQLite-backed `TournamentState` instance named
+`access-store.ts` owns the schema in the SQLite-backed `TournamentState` instance named
 `__ksm_access__`, alongside the existing `__ksm_library__` registry pattern. No new Durable Object
 class or Wrangler migration is needed. Access is separate from tournament snapshots/files.
 Schema version 2 atomically converts step 1's subject-keyed users to KSM UUIDs, maps identities and

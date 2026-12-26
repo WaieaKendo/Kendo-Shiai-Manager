@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import { AccessStore } from '../access-store.mjs';
+import { AccessStore } from '../access-store.ts';
 import { MemoryStorage, createInProcessApi } from './lib/worker-runtime.mjs';
 import { mockAuth0 } from './lib/mock-auth0.mjs';
-import { VERIFIED_CLAIM } from '../auth0-worker.mjs';
+import { VERIFIED_CLAIM } from '../auth0-worker.ts';
 let passed = 0;
 function test(name, fn) { fn(); passed++; console.log(`PASS ${name}`); }
 const storage = new MemoryStorage(), store = new AccessStore(storage);

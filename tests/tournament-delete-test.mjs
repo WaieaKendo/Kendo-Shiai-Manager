@@ -1,6 +1,6 @@
 // Tournament delete is final (issue #26 step 1, branch feat/delete-tournament).
 //
-// Runs the real src-worker.js in-process (tests/lib/worker-runtime.mjs). A staff-authorized DELETE
+// Runs the real src-worker.ts in-process (tests/lib/worker-runtime.mjs). A staff-authorized DELETE
 // leaves a tombstone (`deletedAt`) in the tournament's Durable Object: from then on every route
 // answers 410 {error:'Tournament deleted', code:'tournament-deleted', deletedAt}, a stale device's
 // save or bootstrap cannot recreate the tournament, the library never lists it again, and no

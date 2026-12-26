@@ -26,7 +26,7 @@ const on = deploy.slice(deploy.indexOf('\non:'), deploy.indexOf('\nrun-name:'));
 check(!/pull_request/.test(on) && /push:\n\s+branches: \[develop, main\]/.test(on) && /workflow_dispatch:/.test(on),
   'deploy.yml triggers: pushes to develop and main, and workflow_dispatch (never pull requests)');
 const jobs = Object.fromEntries(deploy.slice(deploy.indexOf('\njobs:')).split(/\n  (?=[\w-]+:\n)/).slice(1).map(block => [block.match(/^([\w-]+):/)[1], block]));
-check(/name: Deploy dev/.test(jobs.dev) && /needs: test/.test(jobs.dev) && /github.event_name == 'push' && github.ref == 'refs\/heads\/develop'/.test(jobs.dev) && /npm run deploy:dev/.test(jobs.dev) && /health-check\.mjs "\$DEV_URL"/.test(jobs.dev),
+check(/name: Deploy dev/.test(jobs.dev) && /needs: test/.test(jobs.dev) && /github.event_name == 'push' && github.ref == 'refs\/heads\/develop'/.test(jobs.dev) && /npm run deploy:dev/.test(jobs.dev) && /health-check\.ts "\$DEV_URL"/.test(jobs.dev),
   'Deploy dev: after the tests, only on a push to develop, then the health check');
 // GitHub skips a job when any job before it in the needs chain was skipped, unless its condition
 // uses a status function: release-check (main only) is always skipped on develop, so without
@@ -40,7 +40,7 @@ for (const [name, job] of Object.entries(jobs)) {
 check(/name: Deploy production/.test(jobs.production) && /needs: \[release-check, test\]/.test(jobs.production)
   && /needs\.test\.result == 'success' && github\.ref == 'refs\/heads\/main' && \(/.test(jobs.production)
   && /github\.event_name == 'workflow_dispatch' \|\|/.test(jobs.production) && /\(github\.event_name == 'push' && needs\.release-check\.outputs\.deploy == 'true'\)\)/.test(jobs.production)
-  && /"\$GITHUB_REF" != "refs\/heads\/main"/.test(jobs.production) && /npm run deploy:production/.test(jobs.production) && /health-check\.mjs "\$PRODUCTION_URL"/.test(jobs.production),
+  && /"\$GITHUB_REF" != "refs\/heads\/main"/.test(jobs.production) && /npm run deploy:production/.test(jobs.production) && /health-check\.ts "\$PRODUCTION_URL"/.test(jobs.production),
   'Deploy production: only from main (job condition and a guard step), by hand or on a push carrying a new version, only after the tests passed, then the health check');
 check(/if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/.test(jobs['release-check']) && /if \[ "\$live" = "\$want" \]; then\n\s+echo "deploy=false"/.test(jobs['release-check']) && /echo "deploy=true"/.test(jobs['release-check']),
   'a push to main deploys production only when package.json has a version production does not report');
@@ -66,7 +66,7 @@ for (const [job, branch, command, url] of [['dev', 'develop', 'npm run deploy:de
   const list = steps(jobs[job]);
   const fresh = list.findIndex(s => /id: fresh/.test(s));
   const deployAt = list.findIndex(s => s.includes(command));
-  const healthAt = list.findIndex(s => s.includes(`health-check.mjs "$${url}"`));
+  const healthAt = list.findIndex(s => s.includes(`health-check.ts "$${url}"`));
   // The custom-domain pass-through is deployed with the Worker, so an older run skips it too.
   const proxyAt = list.findIndex(s => s.includes(`npm run proxy:${job}`));
   const gate = s => /\n\s+if: steps\.fresh\.outputs\.fresh == 'true'\n/.test(s);
@@ -95,10 +95,10 @@ check(devProxy.name !== productionProxy.name && ![dev?.name, wrangler.name].incl
 check(devProxy.pages_build_output_dir === './public' && productionProxy.pages_build_output_dir === './public' && !devProxy.durable_objects && !productionProxy.durable_objects,
   'pages-proxy: no Durable Objects or assets of its own (it only forwards)');
 check(/return env\.KSM\.fetch\(request\);/.test(readRepoFile('pages-proxy/_worker.js')), 'pages-proxy/_worker.js forwards the request unchanged');
-check(/npm run proxy:dev/.test(jobs.dev) && jobs.dev.indexOf('npm run proxy:dev') > jobs.dev.indexOf('health-check.mjs')
-  && /npm run proxy:production/.test(jobs.production) && jobs.production.indexOf('npm run proxy:production') > jobs.production.indexOf('health-check.mjs'),
+check(/npm run proxy:dev/.test(jobs.dev) && jobs.dev.indexOf('npm run proxy:dev') > jobs.dev.indexOf('health-check.ts')
+  && /npm run proxy:production/.test(jobs.production) && jobs.production.indexOf('npm run proxy:production') > jobs.production.indexOf('health-check.ts'),
   'deploy.yml: each site\'s pass-through deploys after its Worker passed the health check');
-check(pkg.scripts['proxy:dev'] === 'node scripts/pages-proxy.mjs dev' && pkg.scripts['proxy:production'] === 'node scripts/pages-proxy.mjs production', 'npm scripts proxy:dev / proxy:production');
+check(pkg.scripts['proxy:dev'] === 'node scripts/pages-proxy.ts dev' && pkg.scripts['proxy:production'] === 'node scripts/pages-proxy.ts production', 'npm scripts proxy:dev / proxy:production');
 
 check(/^\s+DEV_URL: \$\{\{ vars\.DEV_URL \}\}$/m.test(deploy) && /^\s+PRODUCTION_URL: \$\{\{ vars\.PRODUCTION_URL \}\}$/m.test(deploy) && !/workers\.dev\b(?! address)/.test(deploy.replace(/#[^\n]*/g, '')),
   'deploy.yml: the workers.dev addresses come from repository variables, not the file');

@@ -42,7 +42,7 @@ STEP_TIMEOUT = 30
 
 
 def match_key(m):
-    """The same identity as matchKey() in scripts/replay-fixture.mjs."""
+    """The same identity as matchKey() in scripts/replay-fixture.ts."""
     tiebreak = f'tb{m.get("tiebreakSeries", "")}.{m.get("tiebreakIndex", "")}' if m.get('tiebreak') else ''
     return '|'.join([m.get('division', ''), m.get('pool') or '', m.get('position') or '', m.get('teamPair') or '',
                      m.get('white') or '', m.get('red') or '', tiebreak])

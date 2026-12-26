@@ -1,4 +1,4 @@
-// scripts/release.mjs (`npm run release -- <version>`) on throwaway git repositories:
+// scripts/release.ts (`npm run release -- <version>`) on throwaway git repositories:
 // it bumps package.json and package-lock.json together, drafts the CHANGELOG section from the
 // commit subjects since the last tag (or since the last version change before the first tag),
 // and refuses a bad or unchanged version. --skip-tests: the real run ends with `npm test`.
@@ -7,9 +7,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compare, prVersionProblem } from '../scripts/version-rules.mjs';
+import { compare, prVersionProblem } from '../scripts/version-rules.ts';
 
-const script = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'scripts', 'release.mjs');
+const script = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'scripts', 'release.ts');
 const checks = [];
 const check = (ok, name) => checks.push([ok, name]);
 
@@ -101,7 +101,7 @@ const release = (dir, ...args) => spawnSync(process.execPath, [script, ...args, 
   fs.rmSync(r.dir, { recursive: true, force: true });
 }
 
-// The PR rules CI checks (scripts/version-rules.mjs).
+// The PR rules CI checks (scripts/version-rules.ts).
 check(compare('4.0.0', '4.0.0-rc.9') > 0 && compare('4.0.0-rc.10', '4.0.0-rc.9') > 0 && compare('4.0.0', '3.17.20-test') > 0 && compare('4.0.1', '4.0.0') > 0, 'semver order: release > rc, rc.10 > rc.9, 4.0.0 > 3.17.20-test');
 check(prVersionProblem('main', '3.17.20-test', '4.0.0') === '', 'main: 4.0.0 over 3.17.20-test is allowed');
 check(/never gets a pre-release/.test(prVersionProblem('main', '3.17.20-test', '4.0.0-rc.3')), 'main: an rc version is refused');

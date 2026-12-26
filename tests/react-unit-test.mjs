@@ -4,7 +4,7 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT } from '../scripts/app-sources.mjs';
+import { ROOT } from '../scripts/app-sources.ts';
 
 const files = ['react', 'engine', 'store'].flatMap(dir => fs.readdirSync(path.join(ROOT, 'tests', dir))
   .filter(f => f.endsWith('.test.mjs')).sort().map(f => path.join('tests', dir, f)));

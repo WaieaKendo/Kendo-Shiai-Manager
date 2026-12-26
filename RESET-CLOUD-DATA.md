@@ -10,7 +10,7 @@ This release includes a protected reset endpoint that deletes every tournament c
 
 3. Run from the repository root:
 
-   `KSM_BASE_URL=https://YOUR-KSM-DOMAIN KSM_RESET_KEY=YOUR_SECRET node scripts/reset-cloud-data.mjs`
+   `KSM_BASE_URL=https://YOUR-KSM-DOMAIN KSM_RESET_KEY=YOUR_SECRET node scripts/reset-cloud-data.ts`
 
 4. Confirm the response reports `ok: true`, then open KSM. The Tournament Library should be empty.
 

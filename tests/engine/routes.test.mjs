@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { stripTypeScriptTypes } from 'node:module';
 import {
   TOURNAMENT_HOME, DEFAULT_TOURNAMENT_SCREEN, RESERVED_SLUGS, isValidSlug, suggestSlug, routePath, routeUrl, parseRoutePath, parseLegacyLink, resolveUrl, legacyQuery, servesAppShell, servesOverlay,
 } from '../../app/engine/routes.ts';
@@ -163,17 +164,17 @@ const rule = (file, from, to) => {
   const code = source.slice(source.indexOf(from), source.indexOf(to));
   assert.ok(code.includes('function isOverlayPath'), `${file}: the overlay path rule`);
   const ctx = vm.createContext({});
-  vm.runInContext(`${code}\nthis.isOverlayPath = isOverlayPath; this.servesAppShell = typeof servesAppShell === 'function' ? servesAppShell : null;`, ctx);
+  vm.runInContext(`${stripTypeScriptTypes(code)}\nthis.isOverlayPath = isOverlayPath; this.servesAppShell = typeof servesAppShell === 'function' ? servesAppShell : null;`, ctx);
   return ctx;
 };
 
-test('src-worker.js serves the overlay page exactly for servesOverlay() paths under /t/', () => {
-  const { isOverlayPath } = rule('src-worker.js', 'const OVERLAY_PATH', 'function safeRole');
+test('src-worker.ts serves the overlay page exactly for servesOverlay() paths under /t/', () => {
+  const { isOverlayPath } = rule('src-worker.ts', 'const OVERLAY_PATH', 'function safeRole');
   for (const p of PATHS) assert.equal(isOverlayPath(p), p.startsWith('/t') && servesOverlay(p), p);
 });
 
-test('app/service-worker.js serves the offline app exactly for servesAppShell() paths', () => {
-  const { servesAppShell: sw } = rule('app/service-worker.js', 'const OVERLAY_PATH', "self.addEventListener('install'");
+test('app/service-worker.ts serves the offline app exactly for servesAppShell() paths', () => {
+  const { servesAppShell: sw } = rule('app/service-worker.ts', 'const OVERLAY_PATH', "self.addEventListener('install'");
   for (const p of PATHS) assert.equal(sw(p), servesAppShell(p), p);
 });
 
@@ -209,7 +210,7 @@ test('slug suggestions preserve a named year, normalize names and avoid reserved
   assert.equal(suggestSlug('Hawaiʻi Kendō Cup','2027'),'hawai-i-kendo-cup-2027');
   assert.equal(suggestSlug('LOKT','2027'),'lokt-2027');
   for (const name of RESERVED_SLUGS) assert.equal(isValidSlug(name),false,name);
-  const {servesAppShell:sw}=rule('app/service-worker.js','const OVERLAY_PATH',"self.addEventListener('install'");
+  const {servesAppShell:sw}=rule('app/service-worker.ts','const OVERLAY_PATH',"self.addEventListener('install'");
   for (const name of RESERVED_SLUGS) assert.equal(sw('/'+name),servesAppShell('/'+name),name);
 });
 

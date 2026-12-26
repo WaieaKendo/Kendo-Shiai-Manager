@@ -15,7 +15,7 @@ args = parser.parse_args()
 root = Path(__file__).resolve().parents[1]
 # Ask the shared registry, never interpolate an unchecked path into the browser URL.
 import subprocess
-names = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', "import {printDocuments} from './app/print-documents.mjs'; console.log(JSON.stringify(Object.keys(printDocuments)))"], cwd=root))
+names = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', "import {printDocuments} from './app/print-documents.ts'; console.log(JSON.stringify(Object.keys(printDocuments)))"], cwd=root))
 if args.document not in names:
     parser.error(f'Unknown document. Choose: {names}')
 out = args.out or root / 'docs' / f'{args.document}.pdf'
