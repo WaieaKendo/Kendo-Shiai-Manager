@@ -26,7 +26,7 @@ const on = deploy.slice(deploy.indexOf('\non:'), deploy.indexOf('\nrun-name:'));
 check(!/pull_request/.test(on) && /push:\n\s+branches: \[develop, main\]/.test(on) && /workflow_dispatch:/.test(on),
   'deploy.yml triggers: pushes to develop and main, and workflow_dispatch (never pull requests)');
 const jobs = Object.fromEntries(deploy.slice(deploy.indexOf('\njobs:')).split(/\n  (?=[\w-]+:\n)/).slice(1).map(block => [block.match(/^([\w-]+):/)[1], block]));
-check(/name: Deploy dev/.test(jobs.dev) && /needs: test/.test(jobs.dev) && /github.event_name == 'push' && github.ref == 'refs\/heads\/develop'/.test(jobs.dev) && /npm run deploy:dev/.test(jobs.dev) && /health-check\.mjs "\$DEV_URL"/.test(jobs.dev),
+check(/name: Deploy dev/.test(jobs.dev) && /needs: test/.test(jobs.dev) && /github.event_name == 'push' && github.ref == 'refs\/heads\/develop'/.test(jobs.dev) && /npm run deploy:dev/.test(jobs.dev) && /health-check\.ts "\$DEV_URL"/.test(jobs.dev),
   'Deploy dev: after the tests, only on a push to develop, then the health check');
 // GitHub skips a job when any job before it in the needs chain was skipped, unless its condition
 // uses a status function: release-check (main only) is always skipped on develop, so without
@@ -40,7 +40,7 @@ for (const [name, job] of Object.entries(jobs)) {
 check(/name: Deploy production/.test(jobs.production) && /needs: \[release-check, test\]/.test(jobs.production)
   && /needs\.test\.result == 'success' && github\.ref == 'refs\/heads\/main' && \(/.test(jobs.production)
   && /github\.event_name == 'workflow_dispatch' \|\|/.test(jobs.production) && /\(github\.event_name == 'push' && needs\.release-check\.outputs\.deploy == 'true'\)\)/.test(jobs.production)
-  && /"\$GITHUB_REF" != "refs\/heads\/main"/.test(jobs.production) && /npm run deploy:production/.test(jobs.production) && /health-check\.mjs "\$PRODUCTION_URL"/.test(jobs.production),
+  && /"\$GITHUB_REF" != "refs\/heads\/main"/.test(jobs.production) && /npm run deploy:production/.test(jobs.production) && /health-check\.ts "\$PRODUCTION_URL"/.test(jobs.production),
   'Deploy production: only from main (job condition and a guard step), by hand or on a push carrying a new version, only after the tests passed, then the health check');
 check(/if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/.test(jobs['release-check']) && /if \[ "\$live" = "\$want" \]; then\n\s+echo "deploy=false"/.test(jobs['release-check']) && /echo "deploy=true"/.test(jobs['release-check']),
   'a push to main deploys production only when package.json has a version production does not report');
