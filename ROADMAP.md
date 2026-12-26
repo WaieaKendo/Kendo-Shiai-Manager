@@ -13,7 +13,6 @@ Release 4.1.0 before the spring tournament.
 
 ## Next, in order
 
-1. Open bugs, one at a time: #338
 2. #91 Rename the production Worker. Needs a backup first.
 3. #184 Replay a real tournament day
 
@@ -32,13 +31,14 @@ Release 4.1.0 before the spring tournament.
 
 ## Done
 
+- [x] #338 A reopened match that a save conflict closes again is told
 - [x] #334 A Final goes to the third court also when its division was drawn on another device meanwhile
 - [x] #331 Exhibitions and awards added on two devices at once are all kept
 - [x] #322 The unsteady draft test waits for the Library (the draft itself was always saved)
 - [x] #313 Two notices at the same moment are both shown
 - [x] #337 Undo stops at a result whose winner is in a match that has started
 - [x] #320 A confirmed Take over wins over the older claim in a save conflict
-- [x] #319 A Reopen ("Edit result") comes through a save conflict whole, or is refused and told (rare cases left: #338)
+- [x] #319 A Reopen ("Edit result") comes through a save conflict whole, or is refused and told
 - [x] #318 Undo of a bout keeps the next one when another device has scored it (also #336)
 - [x] #299 Undo of a lineup change keeps the lineup another court has set since (also #332 and #333)
 - [x] #218 Bracket tree view: the whole tree on computers, one sliding round at a time on phones (the TV and court screens keep their lists)

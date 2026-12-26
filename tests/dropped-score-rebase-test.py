@@ -13,6 +13,7 @@ A dropped action leaves Undo and Redo, and merging the result again changes noth
     .venv/bin/python tests/dropped-score-rebase-test.py [part of a case name ...]
 """
 import copy
+import json
 import sys
 import time
 
@@ -742,6 +743,29 @@ def reopened(how, there):
     return run
 
 
+def reopen_lost(why):
+    """#338: a Reopen that cannot be brought along is told. 'landed': a save of this device landed and its reply was lost;
+    'name': a player's name was corrected there."""
+    def run(browser, problems):
+        c = Case(browser, bracket(4), problems)
+        c.as_device('me')
+        first = c.play('W')
+        base = c.app.payload()
+        if why == 'landed':
+            c.play('W')
+            server = c.app.payload()
+        else:
+            server = c.server(base, lambda: c.play('W', finish=0))
+            server = json.loads(json.dumps(server).replace(f'"{first["red"]}"', '"Corrected"'))
+        assert c.page.evaluate(REOPEN, [DIV, first['node']]) == {'ok': True}
+        state, toast = c.run(server, base)
+        c.as_server(state, server)
+        c.told(toast, 'was not reopened. Please reopen it again.')
+        c.check(first['white'] in toast, f'the match is not named: {toast!r}')
+        return c
+    return run
+
+
 def redraw_cancelled(browser, problems):
     """A division drawn again here empties its matches, as a Reopen does. "Re-apply your change?" is answered no: every result there
     stays, also the ones whose actions are no longer on the Undo list."""
@@ -845,6 +869,8 @@ CASES = {
     'control: the later match was known, result edited': later_started('edit', known=True),
     **{f'reopened here{", then Undo" if how == "undo" else ""}, the Final {there} there': reopened(how, there)
        for how in ('only', 'undo') for there in ('started', 'untouched', 'undone', 'more', 'taken')},
+    'reopened here, an own save landed unseen': reopen_lost('landed'),
+    'reopened here, a name corrected there': reopen_lost('name'),
     'drawn again here, then their version kept': redraw_cancelled,
     'taken over here, a point': taken_over(False, False),
     'taken over here, finished': taken_over(False, True),

@@ -140,6 +140,20 @@ export function ksmForgetEmptiedScores(state,pending:PendingScore[],refused:Refu
     KSM_HISTORY_LISTS.forEach(k=>KSMEngine.COURTS.forEach(c=>{if(state[k]?.[c])state[k][c]=KSMEngine.forgetReopenedHistory(state[k][c],b.div,[b.id],[index],true)}));
   });
 }
+/**
+ * A Reopen here that could not be brought along (#338: an own save landed unseen, a name corrected on another device) is told: the
+ * match has its result again. Nothing without the copy this device last loaded, or after a draw made again here.
+ */
+export function ksmLostReopenTexts(rebasedState,serverState,localState,baseState,refused:RefusedScores):string[]{
+  if(!baseState||(localState?.managementRevision||0)!==(baseState.managementRevision||0))return [];
+  return Object.keys(localState?.allMatches||{}).filter(div=>![...refused.values()].some(b=>b.div===div)).flatMap(div=>localState.allMatches[div].flatMap(here=>{
+    const id=matchSyncIdentity(here);if(!id||!KSMEngine.isBracketBout(here)||KSMEngine.matchStarted(here))return [];
+    // As a save of this device that landed unseen left it, or as it was loaded; `after` is the merged copy.
+    const [was,there,after]=[baseState,serverState,rebasedState].map(st=>ksmMatchIn(st,{div,id}));
+    return was&&there&&after&&KSMEngine.matchStarted(was)&&KSMEngine.matchStarted(after)&&ksmResultOf(was)===ksmResultOf(there)&&ksmResultOf(there)===ksmResultOf(after)
+      ?[`${ksmDivisionName(div)}: ${after.white||'TBD'} vs ${after.red||'TBD'} was not reopened. Please reopen it again.`]:[];
+  }));
+}
 /** Puts the results marked `lacks` on the merged copy, before the replay. A match made here (not one that is gone there) goes after the one it follows here. */
 export function ksmBringAgedScores(rebasedState,localState,baseState,pending:PendingScore[],refused:RefusedScores){
   pending.filter(b=>b.lacks&&!refused.has(ksmScoreKey(b))).forEach(b=>{
