@@ -39,7 +39,7 @@ export const boutSides = (m: BracketBout): Record<Side, string> => (m.teamNodeId
 export const winningSide = (m: BracketBout): Side | '' => { const w = winnerOf(m); return w === m.white ? 'white' : w === m.red ? 'red' : ''; };
 
 /** The championship's seeds ('A1') in this copy; null while the pool is not decided. */
-function seedsOf(b: BracketCopy) {
+export function seedsOf(b: BracketCopy) {
   const pools = (b.pools || []) as unknown as StandingsPool[], places = requiredSeedPlaces(null, championshipLabels(true, b.brackets as string[][] | null | undefined, pools));
   return (label: string) => seedNameForLabel(label, pool => poolSeedResolution(pools.find(p => p.label === pool), pool, b.matches, places[pool] || 2));
 }
@@ -52,7 +52,7 @@ function teamNodes(division: string, b: BracketCopy, server: BracketCopy): TeamB
 }
 
 /** Who the bracket sends to a side of `m`: '' nobody, undefined when it cannot be said (an undecided pool, a draw without its places). */
-function sender(division: string, b: BracketCopy, server: BracketCopy): (m: BracketBout, side: Side) => string | undefined {
+export function bracketSender(division: string, b: BracketCopy, server: BracketCopy): (m: BracketBout, side: Side) => string | undefined {
   const from = <S>(nodes: readonly { id: string; left: S | null; right: S | null }[], id: string | undefined, side: Side): { source: S | null } | null => {
     const node = nodes.find(n => n.id === id);
     return node ? { source: side === 'white' ? node.right : node.left } : null;
@@ -100,7 +100,7 @@ export function strayBouts(division: string, now: BracketCopy, server: BracketCo
   const depth = (id: string | null | undefined, seen = 0): number => { const n = seen < nodes.length && nodes.find(x => x.id === id); return n ? 1 + Math.max(depth(n.left?.ref, seen + 1), depth(n.right?.ref, seen + 1)) : 0; };
   const order = (m: BracketBout) => depth(nodeIdOf(m)) * 100 + (m.type === 'teamPlayoff' ? 99 : (m.wIndex || 0) + (m.rIndex || 0));
   const names = isGrandChampionId(division) ? new Map<string, string>() : correctedNames(mine, now), stray: string[] = [];
-  let copy = { ...now, matches: [...now.matches] }, sent = sender(division, copy, server);
+  let copy = { ...now, matches: [...now.matches] }, sent = bracketSender(division, copy, server);
   const bouts = scored.flatMap(id => { const index = now.matches.findIndex(m => matchSyncIdentity(m) === id), was = mine.matches.find(m => matchSyncIdentity(m) === id); return index >= 0 && was ? [{ id, index, was: boutSides(was) }] : []; });
   bouts.sort((a, b) => order(now.matches[a.index]!) - order(now.matches[b.index]!)).forEach(({ id, index, was }) => {
     const m = copy.matches[index]!, written = boutSides(m);
@@ -112,7 +112,7 @@ export function strayBouts(division: string, now: BracketCopy, server: BracketCo
     stray.push(id);
     const theirs = server.matches.find(x => matchSyncIdentity(x) === id) || { ...m, done: false, wp: [], rp: [], completedResult: null };
     copy = { ...copy, matches: copy.matches.map((x, i) => (i === index ? theirs : x)) };
-    sent = sender(division, copy, server);
+    sent = bracketSender(division, copy, server);
   });
   return stray;
 }
@@ -146,13 +146,13 @@ export function championshipSides(division: string, b: BracketCopy) {
  * match that is not (yet) between those teams, or no longer needed, taken out (never one the server has, or a started one), and
  * the bouts that are needed now put in.
  */
-export function settledTeamBracket<M extends BracketBout>(division: string, b: BracketCopy & { matches: readonly M[] }, server: BracketCopy): { nodes: TeamBracketNode[]; matches: M[] } {
+export function settledTeamBracket<M extends BracketBout>(division: string, b: BracketCopy & { matches: readonly M[] }, server: BracketCopy, started: (m: M) => boolean = matchStarted): { nodes: TeamBracketNode[]; matches: M[] } {
   const teams = b.teamElimTeams || [], theirs = new Set(server.matches.map(matchSyncIdentity));
   let matches = [...b.matches];
   for (let before = -1; before !== matches.length;) {
     before = matches.length;
-    const copy = { ...b, matches }, sent = sender(division, copy, server);
-    matches = matches.filter(m => !m.teamNodeId || matchStarted(m) || theirs.has(matchSyncIdentity(m))
+    const copy = { ...b, matches }, sent = bracketSender(division, copy, server);
+    matches = matches.filter(m => !m.teamNodeId || started(m) || theirs.has(matchSyncIdentity(m))
       || ((['white', 'red'] as const).every(side => (sent(m, side) ?? boutSides(m)[side]) === boutSides(m)[side]) && followsInMatch(m, matches)));
   }
   (b.teamBracketNodes || []).forEach(n => {

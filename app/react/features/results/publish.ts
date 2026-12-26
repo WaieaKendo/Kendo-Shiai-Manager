@@ -166,7 +166,8 @@ export function ksmResultDetail(div: string): ResultDetailInput {
 /** openResultsBracket(div) (27-): the title is the division as textContent showed it. */
 export function ksmResultsBracketInputData(div: string | null | undefined): ResultsBracketInput {
   const tree = legacy('ksmBracketTree')(div as string);
-  return { kind: 'bracket', title: div == null ? '' : legacy('ksmDivisionName')(String(div)), detail: ksmResultDetail(div as string), ...(tree ? { tree } : {}),
+  const canEdit = div != null && !!legacy('ksmCanEditResults')(String(div));
+  return { kind: 'bracket', title: div == null ? '' : legacy('ksmDivisionName')(String(div)), detail: ksmResultDetail(div as string), ...(tree ? { tree } : {}), ...(canEdit ? { edit: { division: String(div), opened } } : {}),
     ...ksmResultCourts(div as string, ksmActiveCourtDivisions()) };
 }
 
@@ -176,8 +177,10 @@ function refreshResults(): void {
   if (window.document?.getElementById('resultsBracketModal')?.classList.contains('hidden') === false) window.dispatchEvent(new CustomEvent(RESULTS_BRACKET_EVENT));
 }
 
+let opened = 0, lastRequested: unknown;
 function refreshBracket(): void {
   const requested = resultsWindow().ksmResultsBracketRequested;
+  if (requested && requested !== lastRequested) { lastRequested = requested; opened++; }
   if (requested) resultsWindow().ksmResultsBracketInput = ksmResultsBracketInputData(requested.div);
 }
 

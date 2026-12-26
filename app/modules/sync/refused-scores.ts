@@ -83,13 +83,15 @@ function ksmAgedScores(localState,serverState,baseState):PendingScore[]{
   const landed=ksmSaveLanded(localState,serverState,baseState);
   // A draw made again here empties matches too: that is an edit of Setup, with its own question.
   const redrawn=(localState?.managementRevision||0)!==(baseState.managementRevision||0);
+  const correctedHere=(div:string)=>localState.allMatches[div].some(m=>KSMEngine.editedAtOf(m)&&KSMEngine.editedAtOf(m)!==KSMEngine.editedAtOf(ksmMatchIn(baseState,{div,id:matchSyncIdentity(m)})));
   return Object.keys(localState?.allMatches||{}).filter(div=>[baseState,serverState].every(st=>Array.isArray(st?.allMatches?.[div]))&&ksmDrawOf(baseState,div)===ksmDrawOf(serverState,div)).flatMap(div=>localState.allMatches[div].flatMap((here,index)=>{
     const id=matchSyncIdentity(here),b={div,id,here,live:true},was=id&&ksmMatchIn(baseState,b),there=id&&ksmMatchIn(serverState,b);
     // A match missing in that copy was made here (the next round of teams, a tiebreak), or the division was drawn again.
     // Emptied here: a Reopen ("Edit result") cleared it, which is on no Undo list (#319). It comes along if nobody touched the match since.
     if(id&&was&&!here.teamNodeId&&KSMEngine.isBracketBout(here)&&!KSMEngine.matchStarted(here)&&KSMEngine.matchStarted(was)&&there&&!landed&&!redrawn&&ksmResultOf(was)===ksmResultOf(there)&&!claimHeldByOther(there)
       &&!ksmRedrawnBracketOf({patches:[{path:['allMatches',div,index,'done'],matchIdentity:id}]},localState,serverState))return [{...b,bring:true,emptied:true}];
-    if(!id||!KSMEngine.matchStarted(here)||(was?ksmResultOf(was)===ksmResultOf(here):!here.teamNodeId&&!here.tiebreak))return [];
+    // (In a division with a result corrected here, also the next kachinuki bout: what made it is not on the Undo list any more, #13.)
+    if(!id||!KSMEngine.matchStarted(here)||(was?ksmResultOf(was)===ksmResultOf(here):!here.teamNodeId&&!here.tiebreak&&(redrawn||!correctedHere(div))))return [];
     if(ksmRedrawnBracketOf({patches:[{path:['allMatches',div,index,'done'],matchIdentity:id}]},localState,serverState))return [];
     if(!there||ksmUntouched(was,there,here))return landed?[]:[{...b,bring:true}];
     return KSMEngine.matchStarted(there)||claimHeldByOther(there)?[{...b,gone:true}]:[];
@@ -133,11 +135,11 @@ export function ksmReplayLacks(rebasedState,pending:PendingScore[],refused:Refus
   late.forEach(b=>{b.lacks=true});
   return late.length>0;
 }
-/** The scores of the matches a Reopen here emptied (`emptied`) leave the merged copy's Undo and Redo lists, as they left this device's. */
-export function ksmForgetEmptiedScores(state,pending:PendingScore[],refused:RefusedScores){
-  pending.filter(b=>b.emptied&&b.lacks&&!refused.has(ksmScoreKey(b))).forEach(b=>{
+/** The scores of the matches a Reopen here emptied (`emptied`), or whose result was corrected here (`edited`), leave the merged copy's Undo and Redo lists, as they left this device's. */
+export function ksmForgetEmptiedScores(state,pending:PendingScore[],refused:RefusedScores,edited:(b:PendingScore)=>boolean){
+  pending.filter(b=>(b.emptied||edited(b))&&b.lacks&&!refused.has(ksmScoreKey(b))).forEach(b=>{
     const index=(state.allMatches?.[b.div]||[]).findIndex(m=>matchHasSyncIdentity(m,b.id));
-    KSM_HISTORY_LISTS.forEach(k=>KSMEngine.COURTS.forEach(c=>{if(state[k]?.[c])state[k][c]=KSMEngine.forgetReopenedHistory(state[k][c],b.div,[b.id],[index],true)}));
+    KSM_HISTORY_LISTS.forEach(k=>KSMEngine.COURTS.forEach(c=>{if(state[k]?.[c])state[k][c]=KSMEngine.forgetReopenedHistory(state[k][c],b.div,[b.id],[index],true,edited(b)?[b.id]:[])}));
   });
 }
 /**
@@ -167,8 +169,13 @@ export function ksmBringAgedScores(rebasedState,localState,baseState,pending:Pen
       ksmUpdateMatches(div,[{index:list.indexOf(m),set:result,remove:[...MATCH_RESULT_FIELDS].filter(k=>here[k]===undefined&&m[k]!==undefined)}] as MatchUpdate[],rebasedState);return;
     }
     if(was||KSMEngine.isGrandChampionId(div))return;
-    const mine=localState.allMatches[div],before=mine.slice(0,mine.indexOf(here)).map(matchSyncIdentity),{scoredBy,...bout}=cloneJson(here);
-    ksmInsertMatches(div,list.findLastIndex(x=>before.includes(matchSyncIdentity(x)))+1,[bout],rebasedState);
+    // With the other bouts of its team match: they are made together, and a team match with some of them only would end too early.
+    const mine=localState.allMatches[div],team=here.type==='teamPosition'?mine.filter(x=>x.type===here.type&&x.teamPair===here.teamPair&&x.teamNodeId===here.teamNodeId):[here];
+    team.filter(x=>x===here||!ksmMatchIn(rebasedState,{div,id:matchSyncIdentity(x)})).forEach(x=>{
+      const before=mine.slice(0,mine.indexOf(x)).map(matchSyncIdentity),{scoredBy,completedResult,winner,...rest}=cloneJson(x);
+      const bout=x===here?{...rest,...(completedResult===undefined?{}:{completedResult}),...(winner===undefined?{}:{winner})}:{...rest,done:false,wp:[],rp:[],wt:0,rt:0};
+      ksmInsertMatches(div,rebasedState.allMatches[div].findLastIndex(y=>before.includes(matchSyncIdentity(y)))+1,[bout],rebasedState);
+    });
   });
 }
 /** Whether the last action that scored match `b` on the server copy (with `finish`: that finished it) is this device's: a save that landed though its reply was lost. */
@@ -229,7 +236,8 @@ export function ksmWithTakeOvers(payload,courts:{actions:any[]}[],localState,bas
   taken.forEach(b=>{ksmMatchIn(out.state,b).scoredBy=newClaim()});
   return out;
 }
-function ksmBracketCopy(st,div:string){
+/** `div`'s bracket and bouts in a tournament copy, as the engine's bracket rules read them. */
+export function ksmBracketCopy(st,div:string){
   return {matches:st?.allMatches?.[div]||[],teamFormat:(st?.teamDivisions||[]).find(d=>d.id===div)?.teamFormat,
     ...Object.fromEntries(['singleElimNodes','singleElimComps','championshipNodes','brackets','pools','teamBracketNodes','teamElimTeams'].map(k=>[k,st?.[k]?.[div]]))} as import('../../engine/index.ts').BracketCopy;
 }
@@ -308,15 +316,15 @@ export function ksmUndoStartedRefusal(action,state):string{
 /**
  * The merged copy's brackets once the refused scores are left out: filled again in every division this device scored, as a kept
  * score can have been made next to a refused one (the match it feeds was "ready", or got its teams, only on this device; also
- * at the next conflict, when only the kept one is replayed). A kept match both players did reach, though the server copy had not written them on it yet, gets their names.
+ * at the next conflict, when only the kept one is replayed), and in the divisions with a corrected result (`corrected`). A kept match both players did reach, though the server copy had not written them on it yet, gets their names.
  */
-export function ksmSettleBrackets(rebasedState,serverState,pending:PendingScore[],refused:RefusedScores){
+export function ksmSettleBrackets(rebasedState,serverState,pending:PendingScore[],refused:RefusedScores,corrected:string[]){
   pending.filter(b=>b.live&&!refused.has(ksmScoreKey(b))&&KSMEngine.isBracketBout(b.here)&&!b.here.teamNodeId).forEach(b=>{
     const m=ksmMatchIn(rebasedState,b);if(!m||(m.white&&m.red))return;
     const set={...(m.white?{}:{white:b.here.white,wdojo:b.here.wdojo}),...(m.red?{}:{red:b.here.red,rdojo:b.here.rdojo})};
     ksmUpdateMatches(b.div,[{index:rebasedState.allMatches[b.div].indexOf(m),set}] as MatchUpdate[],rebasedState);
   });
-  new Set([...pending.filter(b=>b.live&&(b.lacks||KSMEngine.isBracketBout(b.here))),...refused.values()].map(b=>b.div)).forEach(div=>{
+  new Set([...pending.filter(b=>b.live&&(b.lacks||KSMEngine.isBracketBout(b.here))),...refused.values()].map(b=>b.div).concat(corrected)).forEach(div=>{
     const copy=ksmBracketCopy(rebasedState,div);
     if(copy.singleElimNodes?.length&&copy.singleElimComps?.length)ksmPutPlaces(rebasedState,div,[]);
     if(copy.championshipNodes?.length)ksmUpdateMatches(div,KSMEngine.championshipSides(div,copy) as MatchUpdate[],rebasedState);

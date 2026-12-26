@@ -1,0 +1,23 @@
+/* ksm:post-split-begin edit-result */
+/* #13: "Edit a result" in an opened division (app/react/features/results/EditResult.tsx). Theme tokens. */
+.edit-result-open{min-height:44px;margin:0 0 10px;padding:0 14px}
+.edit-result h3{margin:0;color:var(--ink);font-size:18px}
+.edit-result-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.edit-result button{min-height:44px;margin:0}
+.edit-result-list{list-style:none;margin:10px 0 0;padding:0}
+.edit-result-list li{margin:0 0 6px}
+.edit-result-list button{display:block;width:100%;padding:8px 14px;border:1px solid var(--ksm-line-strong);border-radius:var(--ksm-radius-small);background:var(--ksm-paper);color:var(--ink);text-align:left;box-shadow:none;white-space:normal}
+.edit-result-list .small{display:block}
+.edit-result-sides{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:10px 0}
+.edit-result-side{min-width:0;text-align:left;margin:0;padding:10px 14px 14px;border:1px solid var(--ksm-line-strong);border-radius:var(--ksm-radius-small);background:var(--ksm-paper);color:var(--ink)}
+.edit-result-side.red{border-left:5px solid var(--red)}
+.edit-result-side.white{border-left:5px solid var(--ksm-line-strong)}
+.edit-result-side legend{padding:0 6px;font-weight:850;overflow-wrap:anywhere}
+.edit-result-points,.edit-result-buttons,.edit-result-hansoku{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:44px;margin-bottom:8px}
+.edit-result-buttons button,.edit-result-hansoku button,.edit-result-points button{min-width:44px;padding:0 12px;border:1px solid var(--ksm-line-strong);border-radius:var(--ksm-radius-small);background:var(--ksm-mist);color:var(--ink);font-weight:800;box-shadow:none}
+.edit-result-points button{background:var(--ksm-navy);color:var(--ksm-paper)}
+.edit-result-why{margin:0 0 12px;padding:10px 14px;border-left:4px solid var(--ksm-navy);border-radius:8px;background:var(--ksm-mist);color:var(--ink)}
+.edit-result-why.refused{border-left-color:var(--red);background:var(--ksm-gold-soft);font-weight:700}
+.edit-result-why ul{margin:6px 0 0;padding-left:20px;font-weight:400}
+.edit-result-actions{display:flex;gap:10px}
+/* ksm:post-split-end */

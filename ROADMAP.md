@@ -9,7 +9,7 @@ Release 4.1.0 before the spring tournament.
 
 ## In progress
 
-- [ ] #13 Pending slots ("Winner of X") and a court that belongs to a match, not a division (done: the court is saved per match, staff move matches from Overview, and a bracket place can wait for a division's winner, which #210 uses; left: automatic move to the next division (1.1), a running order per court (1.2), editing a finished result (1.8))
+- [ ] #13 Pending slots ("Winner of X") and a court that belongs to a match, not a division (done: the court is saved per match, staff move matches from Overview, and a bracket place can wait for a division's winner, which #210 uses, and staff correct a finished result (1.8); left: automatic move to the next division (1.1), a running order per court (1.2))
 
 ## Next, in order
 

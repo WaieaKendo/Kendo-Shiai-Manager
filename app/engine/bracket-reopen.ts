@@ -77,25 +77,34 @@ const ADVANCED_FIELDS = new Set(['white', 'red', 'wdojo', 'rdojo', 'ready']);
  * that entry. An entry left with only what followed from that score is dropped (#319: the winner in the next round, the court's
  * place, the score pad): its Undo would take a player out of a later match that has the reopened match's old winner again, and
  * put the old points on the pad. `keepSides` (a Reopen): the players of a reset match stay with the matches before it, which can
- * still be taken back. Returns `stack` itself when nothing changes.
+ * still be taken back. `corrected`: the ones of `ids` whose result was corrected (#13). The match stays, so an entry that made it
+ * keeps doing so (or a save conflict would lose the bouts made with it), and an entry that scored it goes whole: what its finish
+ * made is made again from the corrected result. Returns `stack` itself when nothing changes.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function forgetReopenedHistory(stack: any[], div: string, ids: readonly string[], indexes: readonly number[], keepSides = false): any[] {
+export function forgetReopenedHistory(stack: any[], div: string, ids: readonly string[], indexes: readonly number[], keepSides = false, corrected: readonly string[] = []): any[] {
   /* eslint-disable @typescript-eslint/no-explicit-any */
   const mine = (p: any) => p?.path?.[0] === 'allMatches' && p.path[1] === div && (p.matchIdentity ? ids.includes(p.matchIdentity) : indexes.includes(Number(p.path[2])))
     && !(keepSides && ADVANCED_FIELDS.has(p.path[3]));
-  const touches = (op: any) => [...(op?.remove || []), ...(op?.insert || []).map((i: any) => matchSyncIdentity(i?.match))].some((id: string) => ids.includes(id));
+  const gone = (id: string) => ids.includes(id) && !corrected.includes(id);
+  const touches = (op: any) => [...(op?.remove || []), ...(op?.insert || []).map((i: any) => matchSyncIdentity(i?.match))].some(gone);
+  const scored = (a: any, op: any) => [...a.patches, ...(op?.patches || [])].some((p: any) => mine(p) && corrected.includes(p.matchIdentity));
   const emptyOp = (op: any) => !op || !((op.insert || []).length || (op.remove || []).length || (op.patches || []).length);
-  const follows = (p: any) => FOLLOWS_A_SCORE.has(p?.path?.[0]) || (p?.path?.[0] === 'allMatches' && ADVANCED_FIELDS.has(p.path[3]));
+  const follows = (p: any) => FOLLOWS_A_SCORE.has(p?.path?.[0]) || (corrected.length > 0 && p?.path?.[0] === 'teamBracketNodes') || (p?.path?.[0] === 'allMatches' && ADVANCED_FIELDS.has(p.path[3]));
   const next = stack.map((a: any) => {
     if (!a || !Array.isArray(a.patches)) return a;
     const op = a.matchOps?.[div];
     if (!a.patches.some(mine) && !(op && (touches(op) || (op.patches || []).some(mine)))) return a;
     const { [div]: _gone, ...otherOps } = a.matchOps || {};
-    const kept = op && !touches(op) ? { ...op, patches: (op.patches || []).filter((p: any) => !mine(p)) } : null;
+    const kept = op && (corrected.length || !touches(op)) ? { ...op, patches: (op.patches || []).filter((p: any) => !mine(p)) } : null;
+    // A bout that a correction made needless goes from the entry that made it; what else that entry did can still be taken back.
+    if (kept && touches(op)) {
+      const stays = (i: any) => !gone(matchSyncIdentity(i?.match));
+      Object.assign(kept, { insert: (op.insert || []).filter(stays), remove: (op.remove || []).filter((id: string) => !gone(id)), ...(op.restore ? { restore: op.restore.filter(stays) } : {}) });
+    }
     const ops = kept && !emptyOp(kept) ? { ...otherOps, [div]: kept } : otherOps;
     const { matchOps: _old, ...rest } = a, patches = a.patches.filter((p: any) => !mine(p));
-    if (patches.every(follows) && Object.values(ops).every((o: any) => !o?.insert?.length && !o?.remove?.length && (o?.patches || []).every(follows))) return { patches: [] };
+    if (patches.every(follows) && Object.values(ops).every((o: any) => (scored(a, op) || !o?.insert?.length && !o?.remove?.length) && (o?.patches || []).every(follows))) return { patches: [] };
     return { ...rest, patches, ...(Object.keys(ops).length ? { matchOps: ops } : {}) };
   }).filter((a: any) => !a || !Array.isArray(a.patches) || a.patches.length || Object.keys(a.matchOps || {}).length);
   return next.length !== stack.length || next.some((a: any, i: number) => a !== stack[i]) ? next : stack;

@@ -97,11 +97,13 @@ export type ResultDetailInput =
   /** The bracket alone (single elimination) or a team division's results (bracket or standings). */
   | { kind: 'bracket'; bracket: BracketInput };
 
+/** The division's id, and which time the bracket was opened: opened again, it shows the bracket, not the editor. */
+export interface ResultsEdit { division: string; opened: number }
 export type ResultsBracketInput =
   /** Never opened: the static markup. */
   | { kind: 'empty' }
   /** courts, nowOn and places as the division's card has them (#217). */
-  | ({ kind: 'bracket'; title: string; detail: ResultDetailInput; /** #218: the bracket as a tree, when it has one. */ tree?: TreeInput } & Pick<ResultCardInput, 'courts' | 'nowOn' | 'places'>);
+  | ({ kind: 'bracket'; title: string; detail: ResultDetailInput; /** #218: the bracket as a tree, when it has one. */ tree?: TreeInput; /** #13: when this session may edit a finished match of it. */ edit?: ResultsEdit } & Pick<ResultCardInput, 'courts' | 'nowOn' | 'places'>);
 
 // ------------------------------------------------------------------------------- view
 
@@ -228,7 +230,7 @@ export type ResultDetailView =
   | { kind: 'pools'; pools: ResultPoolView[]; bracket: BracketView }
   | { kind: 'bracket'; bracket: BracketView };
 
-export type ResultsBracketView = { kind: 'empty'; title: string } | { kind: 'bracket'; title: string; court?: CourtTagView; detail: ResultDetailView; tree?: TreeInput };
+export type ResultsBracketView = { kind: 'empty'; title: string } | { kind: 'bracket'; title: string; court?: CourtTagView; detail: ResultDetailView; tree?: TreeInput; edit?: ResultsEdit };
 
 export function resultDetailView(detail: ResultDetailInput): ResultDetailView {
   if (detail.kind === 'bracket') return { kind: 'bracket', bracket: bracketView(detail.bracket) };
@@ -246,5 +248,5 @@ export function resultDetailView(detail: ResultDetailInput): ResultDetailView {
 export function resultsBracketView(input: ResultsBracketInput): ResultsBracketView {
   if (input.kind === 'empty') return { kind: 'empty', title: DEFAULT_BRACKET_TITLE };
   const court = courtTag(input);
-  return { kind: 'bracket', title: input.title, ...(court ? { court } : {}), detail: resultDetailView(input.detail), ...(input.tree ? { tree: input.tree } : {}) };
+  return { kind: 'bracket', title: input.title, ...(court ? { court } : {}), detail: resultDetailView(input.detail), ...(input.tree ? { tree: input.tree } : {}), ...(input.edit ? { edit: input.edit } : {}) };
 }

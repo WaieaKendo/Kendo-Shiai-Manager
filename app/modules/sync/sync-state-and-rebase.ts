@@ -15,6 +15,7 @@ import {writeCloudDiagnosticsState} from './cloud-diagnostics.ts';
 import {applyRemoteCloudRecord,isTvSession,ksmCloudSaveInFlight,ksmCloudSavePending,ksmCloudTimer,ksmConfirmedMutationVersion,ksmLocalMutationVersion,ksmSaveTimer,setKsmLocalMutationVersion,showKsmToast} from './cloud-realtime-save-and-load.ts';
 import {cloudSession,persistCloudSession,readOutbox,updateSaveStatus} from './cloud-session-and-autosave.ts';
 import {ksmLocalTvChange} from './local-tv.ts';
+import {ksmCorrectedDivisions,ksmEditedHere,ksmLostEditTexts,ksmSettleEdits} from './edited-results.ts';
 import {ksmBringAgedScores,ksmHistoryIds,ksmLostReopenTexts,ksmForgetEmptiedScores,ksmForgetRefusedScores,ksmForgetRefusedTakeOvers,ksmPendingScores,ksmRefusedByServer,ksmRefusedScoreTexts,ksmReplayLacks,ksmScoreKey,ksmScoresRefused,ksmSettleBrackets,ksmStrayScores,ksmUpsets,ksmWithTakeOvers} from './refused-scores.ts';
 import type {RefusedScores,TakenOut} from './refused-scores.ts';
 import {ksmOtherRebaseCourts,ksmOwnHistoryEntry} from './two-tabs.ts';
@@ -929,6 +930,7 @@ export function rebaseLocalPayloadOnRecord(localPayload?,serverRecord?,originalB
   // #305: the replay starts over on the server copy without the actions whose match other players got to, until every score left
   // has its players: a refused result can take the later rounds with it.
   const pending=ksmPendingScores(courts,localState,serverState,basePayload?.state),refused=ksmRefusedByServer(pending,serverState,basePayload?.state);
+  const isEdit=b=>ksmEditedHere(b,basePayload?.state);
   let carried,redrawn:RedrawnScore[],lineups:{court:string,ids:string[],why:string[],left:Map<string,any>,out:TakenOut[]}[],dropped:Set<string>;
   for(let first=true;;first=false){
     if(!first)rebased.state=cloneJson(serverState||{});
@@ -940,10 +942,14 @@ export function rebaseLocalPayloadOnRecord(localPayload?,serverRecord?,originalB
     if(ksmReplayLacks(rebased.state,pending,refused))continue;
     let stray=ksmStrayScores(rebased.state,serverState,localState,pending,refused);
     if(!stray.length)stray=ksmUpsets(rebased.state,serverState,localState,basePayload?.state,pending,refused,lineups.flatMap(l=>l.out));
+    // A corrected result (here or on another device) settles what follows from it, unless that has started.
+    // (On the final points: a match both devices scored has them from its result only now.)
+    if(!stray.length&&(ksmCorrectedDivisions(rebased.state).length||pending.some(isEdit)))repairCompletedMatchResults(rebased.state,'concurrent rebase');
+    if(!stray.length){const at=ksmSettleEdits(rebased.state,serverState,basePayload?.state,pending.filter(isEdit),b=>refused.has(ksmScoreKey(b as any)),b=>pending.find(x=>x.div===b.div&&x.id===b.id));if(at)stray=[at]}
     if(!stray.length)break;
     stray.forEach(b=>refused.set(ksmScoreKey(b),b));
   }
-  ksmSettleBrackets(rebased.state,serverState,pending,refused);
+  ksmSettleBrackets(rebased.state,serverState,pending,refused,[...new Set([...ksmCorrectedDivisions(rebased.state),...pending.filter(isEdit).map(b=>b.div)])]);
   ksmSettleCarriedPlaces(rebased.state,carried);
   ksmKeepDecidedPlaces(rebased.state,localState);
   sanitizeLoadedTournamentState(rebased.state,'concurrent rebase');
@@ -958,7 +964,7 @@ export function rebaseLocalPayloadOnRecord(localPayload?,serverRecord?,originalB
   mergeCourtHistoryStacks(rebased.state,localState,court);
   otherCourts.forEach(c=>{rebased.state.courtActionHistory[c]=rebased.state.courtActionHistory[c]||[];rebased.state.courtRedoHistory[c]=rebased.state.courtRedoHistory[c]||[];mergeCourtHistoryStacks(rebased.state,localState,c,true)});
   ksmForgetMovedPlayers(rebased.state,localState);
-  ksmForgetEmptiedScores(rebased.state,pending,refused);
+  ksmForgetEmptiedScores(rebased.state,pending,refused,isEdit);
   ksmForgetRefusedTakeOvers(rebased.state,courts,localState,refused,serverRecord.payload?.state);
   lineups.forEach(({court:c,left})=>{if(left.size)for(const key of ['courtActionHistory','courtRedoHistory','courtUndoLog'])if(rebased.state[key]?.[c])
     rebased.state[key][c]=rebased.state[key][c].map(e=>{const lineup=left.get(key!=='courtUndoLog'?historyEntryIdentity(e):e.kind==='REDO'?e.target:undoLogEntryIdentity(e));return lineup?{...e,lineup}:e})});
@@ -973,6 +979,7 @@ export function rebaseLocalPayloadOnRecord(localPayload?,serverRecord?,originalB
     const lost=[...ksmSettleRedrawnScores(rebased.state,redrawn,replayed),...ksmRefusedScoreTexts(refused),
       ...[...dropped].map(id=>`${ksmDivisionName(id)}: the players changed on another device, so this court's score for the old players was not saved.`),...new Set(lineups.flatMap(l=>l.why))];
     const stayed=ksmMergeMatchCourts(rebased,renames.local,renames.base,renames.server,replayed,court,conflicts);ksmKeepStartedGrandChampions(rebased.state,localState,serverRecord.payload?.state);
+    lost.push(...ksmLostEditTexts(rebased.state,localState,basePayload?.state,(div,id)=>refused.has(ksmScoreKey({div,id}))));
     lost.push(...ksmLostReopenTexts(rebased.state,serverRecord.payload?.state,localState,basePayload?.state,refused));
     // #119: switched off on one device while another put matches on it: it stays on, or no screen would show them.
     if(rebased.setup&&rebased.setup.centerCourt!=='Enabled'&&KSMEngine.courtStillUsedBy(rebased.state,KSMEngine.CENTER_COURT)){rebased.setup.centerCourt='Enabled';lost.push(`${KSMEngine.courtName(KSMEngine.CENTER_COURT,rebased.setup)} stays on: there are still matches on it.`)}

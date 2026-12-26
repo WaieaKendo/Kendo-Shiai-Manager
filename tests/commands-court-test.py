@@ -68,7 +68,8 @@ def main():
         check(page.evaluate("() => KSMTest.app.state.publicCourt") == 'A', 'live court followed')
         # Moving matches (#13): the two commands and their refusals (tests/ksm_move.py names them).
         check(page.evaluate("() => Object.keys(KSMTest.app.KSMCommands).sort().join()") ==
-              'chooseScoringCourt,finishMatch,followLiveCourt,giveHansoku,goToMovedMatch,moveMatches,redoAction,reopenBracketMatch,scorePoint,undoAction', 'registry names')
+              'chooseScoringCourt,editableResults,finishMatch,followLiveCourt,giveHansoku,goToMovedMatch,moveMatches,'
+              'previewResultEdit,redoAction,reopenBracketMatch,saveResultEdit,scorePoint,undoAction', 'registry names')
         move = "([keys, court]) => KSMTest.app.KSMCommands.moveMatches('Open SE', keys, court)"
         state = "() => JSON.stringify([KSMTest.app.state.matchCourts, KSMTest.app.state.allMatches])"
         unchanged = page.evaluate(state)

@@ -341,6 +341,22 @@ def undo_and_redo(plain):
     return run
 
 
+def corrected(browser, base, problems, fails):
+    """The semifinal's result is corrected (#13) after the Final was settled by the withdrawal: the Final follows."""
+    app, gc = local_gc(browser, problems)
+    director_withdraws(app)
+    to_court(app)
+    white, red = dev.win(app, 'W')[:2]
+    champion_named(app, state_of(app), gc, white, fails)
+    got = app.page.evaluate("""([gc,w])=>{const c=KSMTest.app.KSMCommands,m=c.editableResults(gc).find(m=>m.white===w);
+      return c.saveResultEdit(gc,m.id,{wp:[],rp:['K'],wt:0,rt:0},m.seen)}""", [gc, white])
+    if not got['ok']:
+        fails.append(f'the correction was refused: {got}')
+    app.page.wait_for_timeout(300)
+    champion_named(app, state_of(app), gc, red, fails)
+    app.page.close()
+
+
 def broken_copy(payload, gc, semifinal):
     """The state the app saved before #307 was fixed: the Final F F and finished, with the semifinal's side empty.
     `payload`: the semifinal won by White and the Final decided. `semifinal`: 'open' (undone, one point) or 'won by the
@@ -475,6 +491,7 @@ DEVICE_CASES = {
     '307 old copy, semifinal open': old_copy('open', False),
     '307 old copy, semifinal won by the other, no "Winner of" places': old_copy('other', True),
     '307 Undo and Redo of the semifinal': undo_and_redo(False),
+    '13 semifinal corrected': corrected,
     '307 Undo and Redo, no "Winner of" places': undo_and_redo(True),
     'control: ordinary withdrawal': ordinary_withdrawal,
     'control: a Final with real points': real_points,
