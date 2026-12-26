@@ -4,7 +4,7 @@ Uses the existing real Worker/browser harness, routed requests and clock control
 """
 import os
 from datetime import datetime, timezone, timedelta
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 from ksm_app import KsmApp, fetch_record, put_record, sel, app_path
 from ksm_browser import launch_chromium
 from ksm_server import local_worker
@@ -14,7 +14,8 @@ def draft_device(browser, base, problems):
     a=KsmApp.open_device(browser,base,'Draft device',problems,tournament_name='New beside draft')
     a.page.evaluate("KSMTest.app.ksmSetSetting('tName','Keep this draft');KSMTest.app.markLocalSave('Draft fixture')")
     a.reload()
-    assert 'Keep this draft' in a.page.get_by_test_id('local-draft').inner_text()
+    # The draft is saved at once, but the Library shows it a moment after the reload: wait for it (#322).
+    expect(a.page.get_by_test_id('local-draft')).to_contain_text('Keep this draft',use_inner_text=True)
     return a
 
 
@@ -22,7 +23,7 @@ def draft_new(browser,base,problems):
     a=draft_device(browser,base,problems)
     a.create_tournament();a.wait_idle();a.go_to_library();a.reload()
     draft=a.page.get_by_test_id('local-draft')
-    assert 'Keep this draft' in draft.inner_text()
+    expect(draft).to_contain_text('Keep this draft',use_inner_text=True)
     before=a.page.evaluate('localStorage.getItem(KSMTest.app.KSM_SAVE_KEY)')
     draft.get_by_role('button',name='Discard',exact=True).click()
     assert 'Keep this draft' in draft.inner_text() # confirmation before removal
@@ -44,7 +45,7 @@ def draft_open(browser,base,problems):
     # A spectator returns through the existing Library operation, preserving its detached draft.
     a.page.evaluate('KSMTest.app.ksmShowLibrary()')
     draft=a.page.get_by_test_id('local-draft')
-    assert 'Keep this draft' in draft.inner_text()
+    expect(draft).to_contain_text('Keep this draft',use_inner_text=True)
     draft.get_by_role('button',name='Open',exact=True).click()
     a.wait_for(lambda:a.visible_view()==['setup'],message='Open preserved draft')
     assert a.page.get_by_test_id('setup-tournament-name').input_value()=='Keep this draft'
