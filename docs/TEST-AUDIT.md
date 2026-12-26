@@ -89,7 +89,7 @@ Test names drop `-test.py`/`-test.mjs`; `vm` tests run extracted app code in Nod
 | Y4 | Staff Login merges queued work (F6) | `21:mergeQueuedStaffWork()` | ✅ reload-restore | ✅ | ✅ | ✅ | ✅ |
 | Y5 | Applied live update (held while editing; stale, duplicate and own-echo records ignored) | `21:applyRemoteCloudRecord()`, `18:deferRemoteRecord()` | ✅ sync-remote-updates | — | ✅ every e2e | ✅ | ✅ network-socket-order (held save and stale/duplicate delivery) |
 | Y6 | 409 rebase: this device's court actions replayed | `18:pendingLocalCourtActionsForRebase()/resolveRebasePatch()` | ✅ e2e-two-court-sync, vm v31712 | ✅ | ✅ | ✅ edit-conflicts | ✅ (Undo/Redo replayed too: F30, fixed) |
-| Y7 | 409 rebase: other edits merged three-way (F4) | `18:mergeLocalEditsThreeWay()` | ✅ conflict-merge, sync-remote-updates, edit-conflicts | ✅ | ✅ | ✅ | ✅ (F29: competitors merge row by row, #287; exhibitions open) |
+| Y7 | 409 rebase: other edits merged three-way (F4) | `18:mergeLocalEditsThreeWay()` | ✅ conflict-merge, sync-remote-updates, edit-conflicts | ✅ | ✅ | ✅ | ✅ (F29: competitors merge row by row, #287; exhibitions and awards too, #331) |
 | Y8 | 409 rebase: structural edit replayed per division (F10) | `18:replayStructuralEdit()` | ✅ structural-edit-conflict, conflict-merge, edit-conflicts | ✅ | ✅ | ◐ edit-conflicts | ✅ |
 | Y9 | Repairs on load (results, elimination winners, duplicate matches) | `21:repairLoadedEliminationAdvancement()`, `12:repairCompletedMatchResults()`, `18:sanitizeLoadedTournamentState()` | ✅ sync-remote-updates, vm v31715/v31716, engine/integrity | — | ✅ sync-remote-updates | ✅ sync-remote-updates (fresh link) | — |
 

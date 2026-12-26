@@ -5,12 +5,15 @@ lets the other device change it (the server's copy), goes back to the base, scor
   - the first match held or finished with another winner there: the later rounds scored here go (bracket, two later
     rounds, championship after pools, team bracket, grand champion with and without "Winner of" places);
   - a semifinal of a grand champion emptied there, and a No Show saved there (#316);
+  - a semifinal reopened here while the Final was scored, or not, there (#319);
+  - a match taken over here from the device that holds it there (#320);
   - the controls: both players did get there, so nothing may be dropped.
 A dropped action leaves Undo and Redo, and merging the result again changes nothing and says nothing.
 
     .venv/bin/python tests/dropped-score-rebase-test.py [part of a case name ...]
 """
 import copy
+import json
 import sys
 import time
 
@@ -137,6 +140,8 @@ class Case:
             self.check(rows(again, div) == rows(state, div),
                        f'a second merge changes {div}: {[(r["white"], r["red"], r["wp"]) for r in rows(state, div)]} -> '
                        f'{[(r["white"], r["red"], r["wp"]) for r in rows(again, div)]}')
+        held = lambda s: {(d, i): (m.get('scoredBy') or {}).get('clientId') for d, ms in s['allMatches'].items() for i, m in enumerate(ms)}
+        self.check(held(again) == held(state), f'a second merge gives a match to another device: {held(state)} -> {held(again)}')
         self.check(own(again) == own(state), f'a second merge changes Undo/Redo: {own(state)} -> {own(again)}')
         self.check('not saved' not in toast, f'a second merge says again: {toast!r}')
 
@@ -702,6 +707,112 @@ def later_started(how, finished=False, known=False):
     return run
 
 
+def reopened(how, there):
+    """#319: both semifinals (and, unless `there` is 'started', a Final with one point) were loaded here. This device reopens a
+    semifinal (Reopen is on no Undo list). `there`: 'started' the Final there; 'untouched'; 'undone' that point; 'more' points on it;
+    'taken': another device took it over, without a point."""
+    def run(browser, problems):
+        c = Case(browser, bracket(4), problems)
+        c.as_device('me')
+        c.play('W')
+        second = c.play('W')
+        final = {}
+        if there != 'started':
+            final = c.play('W', finish=0)
+        base = c.app.payload()
+        change = {'started': lambda: final.update(c.play('W', finish=0)), 'untouched': None,
+                  'undone': lambda: c.page.evaluate("()=>{KSMTest.prepareCourt('A');KSMTest.app.undo()}"),
+                  'more': lambda: c.page.evaluate("()=>{KSMTest.prepareCourt('A');KSMTest.app.point('W','K')}"), 'taken': None}[there]
+        server = c.server(base, change)
+        if there == 'taken':
+            claim(node(server['state'], DIV, 'F'))
+        assert c.page.evaluate(REOPEN, [DIV, second['node']]) == {'ok': True}
+        labels = own(c.state())
+        c.check(len(labels) == 3, f'the reopened matches are still on the Undo list: {labels}')
+        if how == 'undo':
+            c.page.evaluate("()=>KSMTest.app.undo()")
+        mine = c.state()
+        state, toast = c.run(server, base)
+        if there in ('untouched', 'undone'):
+            c.check(rows(state, DIV) == rows(mine, DIV), f'not as here: {[(a, b) for a, b in zip(rows(state, DIV), rows(mine, DIV)) if a != b]}')
+            c.quiet(toast)
+        else:
+            c.as_server(state, server)
+            c.told(toast, started_text(DIV, final))
+        return c
+    return run
+
+
+def reopen_lost(why):
+    """#338: a Reopen that cannot be brought along is told. 'landed': a save of this device landed and its reply was lost;
+    'name': a player's name was corrected there."""
+    def run(browser, problems):
+        c = Case(browser, bracket(4), problems)
+        c.as_device('me')
+        first = c.play('W')
+        base = c.app.payload()
+        if why == 'landed':
+            c.play('W')
+            server = c.app.payload()
+        else:
+            server = c.server(base, lambda: c.play('W', finish=0))
+            server = json.loads(json.dumps(server).replace(f'"{first["red"]}"', '"Corrected"'))
+        assert c.page.evaluate(REOPEN, [DIV, first['node']]) == {'ok': True}
+        state, toast = c.run(server, base)
+        c.as_server(state, server)
+        c.told(toast, 'was not reopened. Please reopen it again.')
+        c.check(first['white'] in toast, f'the match is not named: {toast!r}')
+        return c
+    return run
+
+
+def redraw_cancelled(browser, problems):
+    """A division drawn again here empties its matches, as a Reopen does. "Re-apply your change?" is answered no: every result there
+    stays, also the ones whose actions are no longer on the Undo list."""
+    c = Case(browser, long_entries(), problems)
+    for _ in range(29):  # four actions each: the first matches are off the list of 100
+        c.page.evaluate("()=>{KSMTest.prepareCourt('A');KSMTest.play([['R','M'],['W','M'],['W','K']])}")
+    base = c.app.payload()
+    server = c.server(base, lambda: c.play('W'))
+    c.page.evaluate("()=>{window.confirm=()=>true;KSMTest.app.generatePools({validated:true});window.confirm=()=>false}")
+    assert not any(r['done'] for r in rows(c.state(), DIV)), 'the draw was not made again'
+    state, _toast = c.merge(c.app.payload(), server, slim(base))
+    c.as_server(state, server)
+    return c
+
+
+def taken_over(scored_on, finish):
+    """#320: this device took the match over from the other one (confirmed) and scored on. The other device's save on the other
+    court makes the conflict; with `scored_on` it also scored once more on the match, unknown here."""
+    def run(browser, problems):
+        c = Case(browser, bracket(4), problems)
+        c.page.evaluate("()=>{KSMTest.app.cloudSession.tournamentId='t';window.confirm=()=>true}")
+        first = c.play('R', finish=0)
+        base = c.app.payload()
+
+        def change():
+            if scored_on:
+                c.page.evaluate("()=>{KSMTest.prepareCourt('A');KSMTest.app.point('R','K')}")
+            c.play('W', finish=0, court='B')
+        server = c.server(base, change)
+        c.page.evaluate("()=>{KSMTest.prepareCourt('A');KSMTest.app.takeOverMatch();for(const l of ['M','K'])KSMTest.app.point('W',l)}")
+        if finish:
+            c.page.evaluate('KSMTest.app.nextMatch()')
+        mine = c.state()
+        state, toast = c.run(server, base)
+        got = node(state, DIV, first['node'])
+        if scored_on:
+            c.as_server(state, server)
+            c.told(toast, held_text(DIV, first))
+            return c
+        c.check(rows(state, DIV) == rows(mine, DIV), f'the score after the take over is lost: {row(got)}')
+        c.check(finish or got['scoredBy']['clientId'] == 'me', f"the match is held by {got.get('scoredBy')}")
+        c.check(any(m['wp'] for m in rows(state, 'Kid')), "the other court's point is lost")
+        c.quiet(toast)
+        return c
+    return run
+
+
 def later_started_championship(browser, problems):
     """The last pool match is undone and won by the other player here, after the championship was started there."""
     c = pools(browser, problems)
@@ -756,6 +867,14 @@ CASES = {
     'later match started there, the pools changed here': later_started_championship,
     'later match started there, team bout undone here': later_started_team,
     'control: the later match was known, result edited': later_started('edit', known=True),
+    **{f'reopened here{", then Undo" if how == "undo" else ""}, the Final {there} there': reopened(how, there)
+       for how in ('only', 'undo') for there in ('started', 'untouched', 'undone', 'more', 'taken')},
+    'reopened here, an own save landed unseen': reopen_lost('landed'),
+    'reopened here, a name corrected there': reopen_lost('name'),
+    'drawn again here, then their version kept': redraw_cancelled,
+    'taken over here, a point': taken_over(False, False),
+    'taken over here, finished': taken_over(False, True),
+    'taken over here, scored on there': taken_over(True, True),
     'bracket 305, first match held': issue_case('held', 'left'),
     'bracket 305, first match finished with another winner': issue_case('finished', 'left'),
     'bracket 305, Final point undone, first match held': issue_case('held', 'undone'),

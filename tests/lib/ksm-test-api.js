@@ -207,6 +207,8 @@ window.KSMTest = {
   app: {
     get KSMCommands() { return KSMCommands; },
     flushCloudOutbox: (...a) => flushCloudOutbox(...a),
+    takeOverMatch: () => takeOverMatch(),
+    showKsmToast: (...a) => { showKsmToast(...a); },
     ksmFetchTournament: (...a) => ksmFetchTournament(...a),
     ksmRenameTournamentSlug: (...a) => ksmRenameTournamentSlug(...a),
     mergeLocalEditsThreeWay: (...a) => mergeLocalEditsThreeWay(...a),

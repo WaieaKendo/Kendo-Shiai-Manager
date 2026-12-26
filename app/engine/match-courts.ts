@@ -359,7 +359,9 @@ export function mergeMatchCourts({ server, local, base, rebased, own, held, mine
         && !onServer.some(m => is(m) && theirsOnIt(m)) && !drawnElsewhere(local, rebased, division, key);
       if (playedHere && matches.some(m => is(m) && m.court !== courtHere)) { ours = true; stayed.add(String(courtHere)); entry = l[key]; }
       else if (l[key] !== b[key] && l[key] !== s[key]) {
-        if (!l[key]) ours = cleared || (s[key] === b[key] && here.some(m => { const series = tiebreakSeriesKey(m); return !!series && key.startsWith(series); }));
+        if (!l[key]) ours = cleared || (s[key] === b[key] && here.some(m => { const series = tiebreakSeriesKey(m); return !!series && key.startsWith(series); })
+          // It stayed here in an earlier save conflict, for it was being played: also in the next one.
+          || (here.some(played) && matches.some(played) && !onServer.some(m => is(m) && (theirsOnIt(m) || matchStarted(m)))));
         else if (s[key] !== b[key] || onServer.some(m => is(m) && (m.done ? theirsOnIt(m) : matchStarted(m) || held(m))) || drawnElsewhere(local, rebased, division, key)) conflict = true;
         else ours = true;
         if (ours) entry = l[key];

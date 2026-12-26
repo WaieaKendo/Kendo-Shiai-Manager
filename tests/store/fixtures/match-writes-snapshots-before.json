@@ -4820,7 +4820,7 @@
    "contextMode": "sha256:3db423566d658b31a6ed140e2d084caedc855a423f45adb9e68081e7c7f53806",
    "courtActionHistory": "sha256:295ee209fbe688eec10e91267ec764d21198f979dff398282d4923f70d5b4492",
    "courtActiveDivision": "{\"A\":\"gc #0\",\"B\":\"GC B\"}",
-   "courtRedoHistory": "sha256:d03f3cfeadf721627917ca419e7f42ec76375627d9ce66f5c9808767de6084e0",
+   "courtRedoHistory": "sha256:c72279d3f07d530dc9eabf93f24425ad7171844f13722a7779517c03acf772bc",
    "courtState": "{\"A\":{\"division\":\"gc #0\",\"index\":1},\"B\":{\"division\":\"GC B\",\"index\":1}}",
    "courtUndoLog": "sha256:bd7454e59c0b9605b0fe9cc3a61f36169debf746ba39f39728c390da096641b3",
    "current": "1",

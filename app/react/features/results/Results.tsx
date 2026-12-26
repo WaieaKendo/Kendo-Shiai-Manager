@@ -35,6 +35,8 @@ interface ResultsWindow {
   openResultsBracket?: (division: string) => void;
   addResultAward?: () => void;
   removeResultAward?: (index: number) => void;
+  ksmResultAwardFocused?: (index: number) => void;
+  ksmResultAwardTyped?: (text: string) => void;
   ksmSetResultAward?: (index: number, field: AwardField, value: string) => void;
 }
 
@@ -105,8 +107,12 @@ function AwardField({ index, field, label, value }: { index: number; field: Awar
     const el = ref.current;
     if (!el) return;
     const change = () => resultsWindow().ksmSetResultAward?.(at.current, field, el.value);
+    const focus = () => resultsWindow().ksmResultAwardFocused?.(at.current);
     el.addEventListener('change', change);
-    return () => el.removeEventListener('change', change);
+    el.addEventListener('focus', focus);
+    const typed = () => resultsWindow().ksmResultAwardTyped?.(el.value);
+    el.addEventListener('input', typed);
+    return () => { el.removeEventListener('change', change); el.removeEventListener('focus', focus); el.removeEventListener('input', typed); };
   }, [field]);
   return <input ref={ref} aria-label={label} defaultValue={value} />;
 }

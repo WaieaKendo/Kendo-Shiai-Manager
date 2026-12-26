@@ -133,10 +133,8 @@ export function ksmDropWorkBeforeRestore(record?,payload=tournamentPayload()){
 }
 // A download needs the director's tap (iPad Safari blocks one started by the app): a button in the toast.
 function ksmOfferRecoveryDownload(message?){
-  showKsmToast(message,20000,true);
-  const toast=document.getElementById('ksmToast');if(!toast)return;
   const button=document.createElement('button');button.type='button';button.className='secondary';button.dataset.testid='toast-download-recovery';button.textContent='Download Recovery File';
-  button.addEventListener('click',()=>downloadRecoveryFile());toast.append(' ',button);
+  button.addEventListener('click',()=>downloadRecoveryFile());showKsmToast(message,20000,true,button);
 }
 // The dropped work's own copy (one per drop, see ksmKeepRestoreRecovery): a later offline queue, which
 // writes the single recovery slot, does not overwrite it.

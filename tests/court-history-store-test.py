@@ -35,7 +35,8 @@ from ksm_browser import launch_chromium, load_app
 DUMP = '--dump' in sys.argv
 # An entry's `bracketPlayers` (#118) is newer than the recording and left out; bracket-redrawn-score-test.py checks it.
 # The steps with a grand champion were recorded again with #210: its bracket is drawn before its sources finish, each place
-# keeps `winnerOf`, and a reopened source empties its place (it cleared the draw).
+# keeps `winnerOf`, and a reopened source empties its place (it cleared the draw). With #319 the Redo of a point on such a
+# place goes too (only its points on the pad were left of it): courtRedoHistory from that step on.
 EXPECTED_FILE = Path(__file__).parent / 'store/fixtures/court-history-snapshots-before.json'
 checks = 0
 

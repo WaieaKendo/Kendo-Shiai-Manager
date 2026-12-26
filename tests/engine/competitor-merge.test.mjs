@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mergeCompetitorRows } from '../../app/engine/competitor-merge.ts';
+import { mergeAwardRows, mergeCompetitorRows, mergeExhibitionRows } from '../../app/engine/competitor-merge.ts';
 
 // #287: competitors added or edited on two devices at once are merged row by row.
 const row = (name, over = {}) => ({ name, dojo: 'Aiea', division: 'Open', seed: '', status: 'Registered', ...over });
@@ -165,4 +165,40 @@ test('the three lists passed in are not changed', () => {
   const copies = structuredClone([server, local, base]);
   mergeCompetitorRows(server, local, base, 'Registration', []);
   assert.deepEqual([server, local, base], copies);
+});
+
+// #331: exhibitions and awards are merged the same way.
+const mergeWith = (fn, server, local, base) => {
+  const conflicts = [];
+  const rows = fn(structuredClone(server), structuredClone(local), structuredClone(base), 'List', conflicts);
+  return { rows, conflicts };
+};
+const show = (white, red, over = {}) => ({ white, red, division: 'Exhibition Matches', status: 'Registered', ...over });
+const award = (what, name, dojo = 'Aiea') => ({ award: what, name, dojo });
+
+test('exhibitions added on two devices are all kept', () => {
+  const [a, b, c] = [show('Aya', 'Ben'), show('Cy', 'Dee'), show('Cy', 'Eve')];
+  assert.deepEqual(mergeWith(mergeExhibitionRows, [a, b], [a, c], [a]), { rows: [a, b, c], conflicts: [] });
+  assert.deepEqual(mergeWith(mergeExhibitionRows, [a, b], [a, b], [a]), { rows: [a, b], conflicts: [] }, 'the same one on both is one row');
+  assert.deepEqual(mergeWith(mergeExhibitionRows, [show('Aya', 'Ben')], [show('', ''), show('', 'Red only')], []).rows, [show('Aya', 'Ben'), show('', ''), show('', 'Red only')]);
+});
+
+test('an exhibition removed or edited on one device only stays so', () => {
+  const [a, b, c] = [show('Aya', 'Ben'), show('Cy', 'Dee'), show('Eve', 'Fay')], red = show('Aya', 'Gil');
+  assert.deepEqual(mergeWith(mergeExhibitionRows, [a, b, c], [b], [a, b]), { rows: [b, c], conflicts: [] });
+  assert.deepEqual(mergeWith(mergeExhibitionRows, [{ ...a, status: 'Checked' }, b], [red, b], [a, b]), { rows: [{ ...red, status: 'Checked' }, b], conflicts: [] });
+  assert.deepEqual(mergeWith(mergeExhibitionRows, [show('Aya', 'Hal')], [red], [a]), { rows: [show('Aya', 'Hal')], conflicts: ['List'] }, 'one Red changed two ways');
+});
+
+test('awards added on two devices are all kept, also two for one person', () => {
+  const [a, b, c] = [award('Fighting Spirit', 'Aya'), award('Best Technique', 'Aya'), award('Sportsmanship', 'Ben')];
+  assert.deepEqual(mergeWith(mergeAwardRows, [a, b], [a, c], [a]), { rows: [a, b, c], conflicts: [] });
+  assert.deepEqual(mergeWith(mergeAwardRows, [b, a], [a], [a]), { rows: [b, a], conflicts: [] });
+  const open = award('Fighting Spirit', '', '');
+  assert.deepEqual(mergeWith(mergeAwardRows, [open, c], [a], [open]), { rows: [a, c], conflicts: [] }, 'the name typed in here, another award there');
+});
+
+test('one award given to two different people at once keeps the first with the notice', () => {
+  const before = award('Fighting Spirit', 'Aya');
+  assert.deepEqual(mergeWith(mergeAwardRows, [award('Fighting Spirit', 'Ben')], [award('Fighting Spirit', 'Cy')], [before]), { rows: [award('Fighting Spirit', 'Ben')], conflicts: ['List'] });
 });

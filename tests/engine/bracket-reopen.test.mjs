@@ -86,6 +86,22 @@ test('history: only the reopened matches\' patches go; other matches, other divi
   assert.deepEqual(out[3].patches.map(p => p.path[2]), [5]);
 });
 
+test('history (#319): an entry left with only what followed from the reopened score is dropped', () => {
+  const at = (field, i, id) => ({ path: ['allMatches', 'Sword', i, field], matchIdentity: id });
+  const after = [{ path: ['matches', 0, 'done'] }, { path: ['score', 'W', 0] }, { path: ['current'] }, { path: ['currentByDivision', 'Sword'] },
+    { path: ['courtState', 'A', 'index'] }, { path: ['singleElimNodes', 'Sword', 0, 'winner'] }, at('white', 2, 'elim:Sword:F'), at('ready', 2, 'elim:Sword:F')];
+  const finish = { label: 'Next Match', patches: [at('done', 0, 'elim:Sword:SF1'), ...after] };
+  const other = { label: 'Next Match', patches: [at('done', 1, 'elim:Sword:SF2'), ...after] };
+  const both = { label: 'Both', patches: [at('done', 0, 'elim:Sword:SF1'), at('done', 1, 'elim:Sword:SF2'), ...after] };
+  const out = forgetReopenedHistory([finish, other, both], 'Sword', ['elim:Sword:SF1'], [0]);
+  assert.deepEqual(out.map(a => a.label), ['Next Match', 'Both']);
+  assert.equal(out[0], other);
+  // The Final is reset with it: the other semifinal's finish keeps the player it sent there, so its Undo takes that one out again.
+  const kept = forgetReopenedHistory([other, both], 'Sword', ['elim:Sword:SF1', 'elim:Sword:F'], [0, 2], true);
+  assert.equal(kept[0], other);
+  assert.ok(kept[1].patches.some(p => p.path[3] === 'white') && !kept[1].patches.some(p => p.matchIdentity === 'elim:Sword:SF1'));
+});
+
 test('history: nothing to forget returns the same list', () => {
   const stack = [{ label: 'x', patches: [{ path: ['allMatches', 'Sword', 1, 'rp'], matchIdentity: 'elim:Sword:SF2' }] }];
   assert.equal(forgetReopenedHistory(stack, 'Sword', ['elim:Sword:SF1'], [0]), stack);

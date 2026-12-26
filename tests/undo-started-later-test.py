@@ -1,0 +1,99 @@
+"""Undo of a finished match never takes its winner out of a later match that has started on the other court (#337).
+
+Court A plays a division up to its last match before the Final, the Final is moved to Court B. Then:
+  - Court B has scored a point: Undo on Court A is refused and says why, nothing changes, the entry stays;
+  - Court B takes the point back: the same Undo works;
+  - the Final has not started: Undo works as before.
+Single elimination, a championship after a pool, a team bracket, and a pool's tiebreak, which that Undo would take out.
+
+    .venv/bin/python tests/undo-started-later-test.py
+"""
+import importlib.util
+import json
+import os
+
+from playwright.sync_api import sync_playwright
+from ksm_browser import launch_chromium
+
+_spec = importlib.util.spec_from_file_location('dropped', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'dropped-score-rebase-test.py'))
+d = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(d)
+
+MOVE = "([div,keys])=>KSMTest.app.KSMCommands.moveMatches(div,keys,'B')"
+ENTRIES = {
+    'bracket': (d.bracket(4)[:1], d.DIV, 2),
+    'team bracket': ([{'team': True, 'format': '3-Person Team', 'tournament': 'Single Elimination', 'teams': 4, 'court': 'A'}], d.TEAM, 6),
+    'championship after pools': ([{'name': d.DIV, 'format': 'Round Robin', 'court': 'A', 'entrants': d.people(6)}], d.DIV, None),
+    'pool tiebreak': ([{'name': d.DIV, 'format': 'Round Robin', 'court': 'A', 'entrants': d.people(3)}], d.DIV, None),
+}
+# Every pool match won by the player the circle P1 > P2 > P3 > P1 names, so the last one makes the tiebreak.
+CIRCLE = "()=>{const m=KSMTest.prepareCourt('A');const n=x=>Number(x.slice(1));KSMTest.play([[n(m.red)===n(m.white)%3+1?'W':'R','M']])}"
+
+
+def case(browser, name, problems):
+    entries, div, count = ENTRIES[name]
+    c = d.Case(browser, entries, problems)
+    c.div = div
+    c.as_device('me')
+    page = c.page
+    if name == 'pool tiebreak':
+        for _ in range(3):
+            page.evaluate(CIRCLE)
+        final = next(m for m in c.state()['allMatches'][div] if m.get('tiebreak'))
+    elif count is None:
+        d.play_pools(c)
+        final = next(m for m in c.state()['allMatches'][div] if m.get('champNodeId') and m['white'] and m['red'])
+    else:
+        for _ in range(count):
+            c.play('W', finish=1)
+        final = [m for m in c.state()['allMatches'][div] if 'F' in (m.get('elimNodeId'), m.get('teamNodeId'))][0]
+    node = final.get('champNodeId') or final.get('elimNodeId') or final.get('teamNodeId')
+    keys = [f"{'champ' if final.get('champNodeId') else 'elim' if final.get('elimNodeId') else 'team'}:{node}"]
+    if name == 'pool tiebreak':
+        sides = sorted([f"{final['white']}|{final['wdojo']}", f"{final['red']}|{final['rdojo']}"])  # matchCourtKey()
+        keys = [f"tiebreak:{final['pool']}:{final.get('tiebreakSeries') or 1}:{json.dumps(sides, separators=(',', ':'))}"]
+    moved = page.evaluate(MOVE, [div, keys])
+    assert moved == {'ok': True}, (keys, moved)
+    later = lambda: final if not node else [m for m in c.state()['allMatches'][div] if node in (m.get('champNodeId'), m.get('elimNodeId'), m.get('teamNodeId'))][0]
+    before = d.rows(c.state(), div)
+    undo = lambda court: page.evaluate("court=>{KSMTest.prepareCourt(court);return KSMTest.app.undo()}", court)
+
+    c.play('W', finish=0, court='B')
+    scored = d.rows(c.state(), div)
+    c.check(undo('A') is False, 'Undo is not refused')
+    c.check(d.rows(c.state(), div) == scored, 'the refused Undo changed a match')
+    m = later()
+    names = (m['teamWhite'], m['teamRed']) if m.get('teamNodeId') else (m['white'], m['red'])
+    c.check(f'Undo stops here: {names[0]} vs {names[1]}' in c.app.toast() and 'has started' in c.app.toast(), f'not told why: {c.app.toast()!r}')
+    c.check(len(c.state()['courtActionHistory']['A']) > 0 and not c.state()['courtRedoHistory'].get('A'), 'the entry left the Undo list')
+
+    assert undo('B') is True
+    c.check(d.rows(c.state(), div) == before, 'the point on Court B is not taken back')
+    c.check(undo('A') is True, 'Undo is still refused though the Final is empty again')
+    c.check(sum(r['done'] for r in d.rows(c.state(), div)) == sum(r['done'] for r in before) - 1, 'the match is not open again')
+    return c
+
+
+def main():
+    failed = []
+    with sync_playwright() as p:
+        browser = launch_chromium(p)
+        for name in ENTRIES:
+            problems = []
+            try:
+                c = case(browser, name, problems)
+                fails = c.fails + problems
+                c.page.close()
+            except Exception as e:
+                fails = [f'ERROR {type(e).__name__}: {e}']
+            print(f"{'FAIL' if fails else 'ok  '} {name}")
+            for f in fails:
+                print(f'       {f}')
+            failed += [name] if fails else []
+        browser.close()
+    assert not failed, f'{len(failed)} cases failed: {failed}'
+    print('PASS Undo stops at a result whose winner is in a started match (#337)')
+
+
+if __name__ == '__main__':
+    main()

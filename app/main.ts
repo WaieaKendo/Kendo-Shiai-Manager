@@ -46,7 +46,7 @@ import {ksmBetweenMatches,ksmRenderLiveScores,ksmUpNext} from './modules/react-b
 import {ksmRenderOverview} from './modules/react-bridges/overview.ts';
 import {ksmBracketEditPlaces,ksmCancelBracketEdit,ksmOpenBracketEditor,ksmPoolEditPools,ksmPoolEditToSave,ksmPoolEditorClick,ksmRenderPoolEditor,ksmSaveBracketEdit,ksmSwapBracketPlaces} from './modules/react-bridges/pools.ts';
 import {ksmBindRegistrationEntry,ksmBindRegistrationRow,ksmBlurRedrawn,ksmConfirmNoShow,ksmCycleExhibitionStatus,ksmExhibitionsEnabled,ksmExhibitionsStale,ksmHtmlText,ksmImportCSV,ksmImportCSVFile,ksmPasteHelp,ksmRegistrationRowsStale,ksmRemoveCompetitor,ksmRemoveExhibition,ksmRemoveTeam,ksmRenderExhibitions,ksmRenderRegistration,ksmRenderTeams,ksmRenderTournamentStatus,ksmSetExhibitionField,ksmSetTeamField,ksmTeamsStale,ksmTournamentGenerated,ksmUpdateCompetitor,setKsmExhibitionsStale,setKsmRegistrationRowsStale,setKsmTeamsStale} from './modules/react-bridges/registration.ts';
-import {ksmRenderResults,ksmRenderResultsBracket,ksmSetResultAward} from './modules/react-bridges/results.ts';
+import {ksmRenderResults,ksmRenderResultsBracket,ksmResultAwardFocused,ksmResultAwardTyped,ksmSetResultAward} from './modules/react-bridges/results.ts';
 import {ksmDivisionPresetNames,ksmDivisionRemoveBlocked,ksmDivisionRenameBlocked,ksmMoveSetupDivision,ksmPublishSetup,ksmRemoveSetupDivision,ksmRenameSetupDivision,ksmRenderSetupDivisions,ksmRenderSetupHeader,ksmRestoreStandardDivisions} from './modules/react-bridges/setup.ts';
 import {ksmCanDeleteTournament,ksmCloseCloudModal,ksmCloseShellDialog,ksmCloudModalOpen,ksmConfirmDeleteTournament,ksmConfirmValidation,ksmContinueRegenerateDivision,ksmNavActive,ksmNavMenuStyle,ksmNavOpenMenu,ksmOpenCloudModal,ksmOpenDeleteTournament,ksmOpenDiagnostics,ksmOpenFileLoadModal,ksmOpenRegenerateDialog,ksmOpenTournamentAccess,ksmPersistentSaveStatusText,ksmPublishHeader,ksmRegeneratePoolDivision,ksmRenderConnectionStatus,ksmRenderPresence,ksmRenderSaveStatus,ksmRenderSessionRole,ksmSetActiveNav,ksmSetFusenOpen,ksmSetTestTools,ksmShellDialogs,ksmShellDialogsState,ksmShellHeaderState,ksmShowValidationDialog,ksmToggleRecording,ksmToggleTestTools,setKsmForgotTournament} from './modules/react-bridges/shell.ts';
 import {ksmLegacyCloudSession,ksmLegacyState} from './modules/react-bridges/state-bridge.ts';
@@ -356,7 +356,7 @@ Object.assign(window, {
   // app/modules/react-bridges/live-scores.js
   ksmBetweenMatches, ksmRenderLiveScores, ksmUpNext,
   // app/modules/react-bridges/results.js
-  ksmRenderResults, ksmRenderResultsBracket, ksmSetResultAward,
+  ksmRenderResults, ksmRenderResultsBracket, ksmResultAwardFocused, ksmResultAwardTyped, ksmSetResultAward,
   // app/modules/react-bridges/library.js
   ksmAuthorizeLibraryTournament, ksmDecorateLibraryInput, ksmDeleteLibraryTournament, ksmDiscardLocalDraft, ksmDownloadDeleteBackup, ksmExportLibraryTournament, ksmLibraryAuthorizedIds,
   ksmOpenLocalDraft, ksmReadLocalDraft, ksmRenderLibrary, ksmReturnFromLibrary,
