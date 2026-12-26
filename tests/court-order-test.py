@@ -66,6 +66,9 @@ def main():
         # Masters first: the court's Continue follows, Court B and Setup's order do not change.
         move(director, 'Masters', 'earlier'); move(director, 'Masters', 'earlier')
         assert order(director) == ['Masters', 'Juniors', 'Women'], order(director)
+        # A division not drawn yet is not named, so that it does not come first once it is drawn.
+        named = saved_order(director)['A']
+        assert named == ['Kids', 'Masters', 'Juniors', 'Women'], named
         assert order(director, 'b') == before_b and list(saved_order(director)) == ['A']
         assert director.page.get_by_role('button', name='Masters: earlier').is_disabled()
         director.wait_idle()
@@ -130,6 +133,20 @@ def main():
         court.wait_for(lambda: court.court_screen()['division'] == first and court.current_match(), message='the court went on by itself')
         court.wait_idle()
         assert second.page.evaluate("()=>KSMTest.app.state.courtState.A.division") in ('Kids', first)
+
+        # The finished division opened again to look at stays, also after a reload.
+        court.switch_division('Kids'); court.page.clock.run_for(70000)
+        assert court.court_screen()['division'] == 'Kids' and text(court, 'court-continue') and text(court, 'court-continue-countdown') is None
+        court.wait_idle(); court.reload(); court.wait_generated(); court.open_court('A'); court.page.clock.run_for(70000)
+        assert court.court_screen()['division'] == 'Kids', 'after a reload'
+        court.switch_division(first)
+
+        # Undo during the countdown takes the box away; Redo starts it again.
+        assert court.page.evaluate(PLAY, first)
+        court.page.clock.run_for(20000); court.undo(); court.page.clock.run_for(70000)
+        assert court.court_screen()['division'] == first and text(court, 'court-continue') is None
+        court.redo(); court.page.clock.run_for(1500)
+        court.wait_for(lambda: '0:5' in (text(court, 'court-continue-countdown') or '') or '1:00' in (text(court, 'court-continue-countdown') or ''), message='a new minute after Redo')
 
         # Keep showing results: it stays.
         assert court.page.evaluate(PLAY, first)

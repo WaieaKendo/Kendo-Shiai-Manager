@@ -192,3 +192,9 @@ test('#13: a rename renames the division in each court\'s order', () => {
   assert.deepEqual(renamedDivisionState(s, 'Kids', 'Under 12').courtDivisionOrder, { A: ['Juniors', 'Under 12'], B: ['Juniors'] });
   assert.ok(!('courtDivisionOrder' in renamedDivisionState({ divisions: ['Kids'] }, 'Kids', 'Under 12')));
 });
+
+test('#13: a removed division leaves each court\'s order', () => {
+  const s = { divisions: ['Kids', 'Juniors'], courtDivisionOrder: { A: ['Juniors', 'Kids'], B: ['Juniors'] } };
+  for (const keepSettings of [false, true]) assert.deepEqual(removedDivision(s, 'Kids', { keepSettings }).courtDivisionOrder, { A: ['Juniors'], B: ['Juniors'] });
+  assert.ok(!('courtDivisionOrder' in removedDivision({ divisions: ['Kids'] }, 'Kids')));
+});

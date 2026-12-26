@@ -73,6 +73,8 @@ function useAutoNext(division: string, next: string | null, card: Element, go: (
     const timer = setInterval(tick, 1000);
     return () => { clearInterval(timer); setLeft(null); };
   }, [division, offered, card]);
+  // Gone to another division, by itself or by hand: opened again, this one stays. (After an Undo the finish is another one.)
+  useEffect(() => () => legacy('ksmSettleAutoNext')(division), [division]);
   return left;
 }
 
@@ -109,6 +111,6 @@ export function CourtComplete({ card }: { card: Element }) {
     card.classList.toggle(DIVISION_COMPLETE_CLASS, view.complete);
   }, [card, view.complete]);
   return view.complete
-    ? createPortal(<DivisionCompletePanel view={view}>{box && <ContinueBox key={keptKey(input)} box={box} division={input.divisionId ?? input.division ?? ''} card={card} onKeep={() => setKept(keptKey(input))} />}</DivisionCompletePanel>, card)
+    ? createPortal(<DivisionCompletePanel view={view}>{box && <ContinueBox key={keptKey(input)} box={box} division={input.divisionId ?? input.division ?? ''} card={card} onKeep={() => { legacy('ksmSettleAutoNext')(input.divisionId ?? input.division ?? ''); setKept(keptKey(input)); }} />}</DivisionCompletePanel>, card)
     : null;
 }

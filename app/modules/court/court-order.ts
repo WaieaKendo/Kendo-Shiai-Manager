@@ -25,14 +25,29 @@ export function ksmCourtOrderOptions(court:string):CourtOrderOptions|undefined{
   const coming=ksmComingDivisions(court),own=!!selectCourtDivisionOrder(getState())?.[court]?.length;
   return coming.length>1||(own&&coming.length)?{divisions:coming.map(d=>({division:d,name:ksmDivisionName(d),ready:ksmDivisionReadyOnCourt(d,court)})),own}:undefined;
 }
+// The finish whose results this device kept or went on from (`<court>|<division>|<when>`): no second countdown for it, also
+// after a reload, when somebody opens the division again to look at it.
+const SETTLED_KEY='ksm-auto-next-settled';
+let settled='';
+function lastFinish(division:string):{own:boolean,key:string}|null{
+  const court=selectCurrentCourt(getState()),last=court&&selectCourtActionHistory(getState())?.[court]?.at(-1) as any;
+  if(!last||!(last.patches||[]).some((p:any)=>p?.path?.[0]==='allMatches'&&p.path[1]===division))return null;
+  return {own:ksmOwnHistoryEntry(last),key:`${court}|${division}|${last.when||''}`};
+}
+/** Keep showing results was pressed, or the court went to another division. */
+export function ksmSettleAutoNext(division:string){
+  const finish=lastFinish(division);if(!finish)return;
+  settled=finish.key;try{sessionStorage.setItem(SETTLED_KEY,settled)}catch{/* this page only */}
+}
 /**
  * Whether this device takes its court on from the completed `division` by itself: the Setup choice is on, and the court's
- * last action was made here, in that division. So never a second device on the same court, nor a finished division that
- * somebody opened to look at.
+ * last action was made here, in that division, and is not settled yet. So never a second device on the same court, nor a
+ * finished division that somebody opened to look at.
  */
 export function ksmAutoNextDivision(division:string):boolean{
   const court=selectCurrentCourt(getState());
   if(ksmSetting('autoNextDivision')!=='Enabled'||!court||!isCourtScorekeeper(court)||selectCurrentDivision(getState())!==division)return false;
-  const last=selectCourtActionHistory(getState())?.[court]?.at(-1) as any;
-  return ksmOwnHistoryEntry(last)&&(last.patches||[]).some((p:any)=>p?.path?.[0]==='allMatches'&&p.path[1]===division);
+  const finish=lastFinish(division);if(!finish?.own)return false;
+  if(!settled)try{settled=sessionStorage.getItem(SETTLED_KEY)||''}catch{/* none */}
+  return finish.key!==settled;
 }

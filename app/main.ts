@@ -75,7 +75,7 @@ import {ksmDrawWith,ksmSetDraw} from './modules/engine/structure-store.ts';
 import {ksmSetMatchCourts} from './modules/court/match-courts-store.ts';
 import {ksmDismissMovedNotices} from './modules/court/moved-notice.ts';
 import {ksmMoveOptions} from './modules/court/move-units.ts';
-import {ksmAutoNextDivision,ksmCourtOrderOptions} from './modules/court/court-order.ts';
+import {ksmAutoNextDivision,ksmCourtOrderOptions,ksmSettleAutoNext} from './modules/court/court-order.ts';
 import {ksmSetAllMatches,ksmSetDivisionMatches,ksmUpdateMatch,ksmUpdateMatches} from './modules/court/match-writes.ts';
 import {downloadActionHistorySample,downloadSnapshotAnalysis,readCloudDiagnosticsState,resetLegacyTournamentDataOnce,writeCloudDiagnosticsState} from './modules/sync/cloud-diagnostics.ts';
 import {applyRemoteCloudRecord,applyTournamentPayload,closeCloudModal,cloudDiagnostics,confirmTournamentFileLoad,copyTextValue,downloadTournamentFile,copyTournamentId,disconnectCloudSocket,flushCloudOutbox,initCloudRealtime,isTvSession,ksmApplyingRemoteSnapshot,ksmCancelReplace,ksmCloudReconnectTimer,ksmCloudSaveInFlight,ksmCloudSavePending,ksmCloudSocket,ksmCloudTimer,ksmConfirmedMutationVersion,ksmDeferredRemoteRecord,ksmFileReplace,ksmLastSuccessfulSaveAt,ksmLocalMutationVersion,ksmPendingTournamentFile,ksmQueuedSaveRetryTimer,ksmReplaceAnyway,ksmSaveStatusMode,ksmSaveTimer,ksmSendCourtClock,ksmSendTieFlash,ksmTieFlashConnected,loadRecoveryFile,loadTournamentFromFile,manualSaveTournament,queueUnsyncedStaffWorkBeforeUnload,reconnectTvRealtime,renderCloudPresence,replaceTournamentFromFile,retryQueuedCloudSave,saveTournamentToCloudWithReason,setKsmApplyingRemoteSnapshot,setKsmCloudReconnectTimer,setKsmCloudSaveInFlight,setKsmCloudSavePending,setKsmCloudSocket,setKsmCloudTimer,setKsmConfirmedMutationVersion,setKsmDeferredRemoteRecord,setKsmLastSuccessfulSaveAt,setKsmLocalMutationVersion,setKsmPendingTournamentFile,setKsmSaveStatusMode,setKsmSaveTimer,showKsmToast,tournamentFilePayload,triggerLoadRecoveryFile,triggerLoadTournament,tvLink} from './modules/sync/cloud-realtime-save-and-load.ts';
@@ -229,7 +229,7 @@ Object.assign(window, {
   // app/modules/court/match-writes.js: the bouts, one action per call (tests/lib/ksm-test-api.js)
   ksmSetAllMatches,ksmSetDivisionMatches,ksmUpdateMatch,ksmUpdateMatches,
   // app/modules/court/match-courts-store.ts, app/engine/match-courts.ts: a court per match (#13)
-  ksmSetMatchCourts,matchCourtKey,ksmMoveOptions,ksmAutoNextDivision,ksmCourtOrderOptions,ksmDismissMovedNotices,
+  ksmSetMatchCourts,matchCourtKey,ksmMoveOptions,ksmSettleAutoNext,ksmAutoNextDivision,ksmCourtOrderOptions,ksmDismissMovedNotices,
   // app/modules/session/tournament-switcher.js, app/modules/app-state.ts
   ksmEmptyState, state,
   // app/modules/registration/team-divisions.js

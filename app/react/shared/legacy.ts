@@ -85,6 +85,7 @@ export interface LegacyGlobals {
   ksmMoveOptions: (court: string) => OverviewMoveInput | undefined;
   ksmCourtOrderOptions: (court: string) => OverviewOrderInput | undefined;
   ksmAutoNextDivision: (division: string) => boolean;
+  ksmSettleAutoNext: (division: string) => void;
   /** #215: the bracket problems for staff sessions ([] for read-only ones). */
   staffBracketProblems: () => Array<{ division: string; nodeId: string; text: string }>;
   /** 27-results-screen.js: a completed division's places (the engine's rule); [] while it is running. */

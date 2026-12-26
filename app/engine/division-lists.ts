@@ -106,8 +106,9 @@ export function divisionsAfter(list: readonly string[], current: string | null |
 
 /**
  * #13: a court's new own order when `id` trades places with its neighbour in `coming` (the divisions the court has yet to
- * play, in order); null when it has none there. `list` is every division of the court in its order now; those not in
- * `coming` (the one it is on, the finished ones) go first, so that the court goes on to `coming` from the top.
+ * play, in order); null when it has none there. `list` is every drawn division of the court in its order now; those not in
+ * `coming` (the one it is on, the finished ones) go first, so that the court goes on to `coming` from the top. (Divisions
+ * without matches yet are left out by the caller: named here they would come before `coming` once they are drawn.)
  */
 export function movedCourtOrder(list: readonly string[], coming: readonly string[], id: string, direction: 'up' | 'down'): string[] | null {
   const i = coming.indexOf(id), j = i + (direction === 'up' ? -1 : 1);
@@ -153,6 +154,9 @@ export function removedDivision(st: DivisionListsState, division: string, { inde
   // An order left empty is dropped (undefined would still be an own key), so no key shows in the saved copy: the order is
   // then absent in effect; the caller's assign writes `[]`, which reads as "no order" (orderedDivisions()).
   if (st.divisionOrder && gone !== undefined && st.divisionOrder.includes(gone)) out.divisionOrder = st.divisionOrder.filter(d => d !== gone);
+  if (gone !== undefined && Object.values(st.courtDivisionOrder || {}).some(list => list?.includes(gone))) {
+    out.courtDivisionOrder = Object.fromEntries(Object.entries(st.courtDivisionOrder || {}).map(([court, list]) => [court, (list || []).filter(d => d !== gone)]));
+  }
   if (keepSettings) return out;
   const types = { ...(st.divisionTypes || {}) };
   delete types[division];
