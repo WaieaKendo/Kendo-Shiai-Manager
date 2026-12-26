@@ -79,19 +79,22 @@ function buildAliases(found) {
  * host, location, referees) is cleared, and the undo history (which names people in its labels) is dropped.
  * Returns { value, aliases } (aliases: normalized original -> alias; keep it OUT of anything committed),
  * and throws if any original name is still readable in the result.
+ * `others`: further states whose division names stay as they are (divisions made later in the day).
  */
-export function anonymize(input) {
+export function anonymize(input, others: any[] = []) {
   const value = clone(input);
   const payload = value.payload || value;
   const state = payload.state || {};
   if (payload.setup) {
     Object.assign(payload.setup, { tName: 'Replay fixture', tHost: '', tLocation: '', court1Refs: '', court2Refs: '' });
+    if ('court3Refs' in payload.setup) payload.setup.court3Refs = '';
   }
   for (const key of ['courtActionHistory', 'courtRedoHistory', 'courtUndoLog']) {
     if (state[key]) state[key] = Object.fromEntries(Object.keys(state[key]).map(court => [court, []]));
   }
   // Division names are not personal and are keys all over the state: they stay as they are.
-  const protectedNames = new Set([...(state.divisions || []), ...Object.keys(state.allMatches || {}), ...(state.teamDivisions || []).flatMap(d => [d.id, d.name]), ...(state.grandChampions || []).flatMap(g => [g.id, g.name])].filter(Boolean).map(normalize));
+  const divisionNames = s => [...(s.divisions || []), ...Object.keys(s.allMatches || {}), ...(s.teamDivisions || []).flatMap(d => [d.id, d.name]), ...(s.grandChampions || []).flatMap(g => [g.id, g.name])];
+  const protectedNames = new Set([state, ...others].flatMap(divisionNames).filter(Boolean).map(normalize));
   const found = collectNames(payload, protectedNames);
   const aliases = buildAliases(found);
   // One pass per string with every name in one pattern, longest first, so "Team Lihue Representative"
@@ -99,9 +102,12 @@ export function anonymize(input) {
   const escape = k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+');
   const inside = [...aliases.keys()].filter(k => k.length >= 4 && !found.dojo.has(k)).sort((a, b) => b.length - a.length);
   const insidePattern = inside.length ? new RegExp(`(^|[^\\p{L}\\p{N}])(${inside.map(escape).join('|')})(?![\\p{L}\\p{N}])`, 'giu') : null;
-  const replace = text => {
-    const exact = aliases.get(normalize(text));
+  // A team of an old save has an id made of its name (app/engine/team-divisions.ts).
+  const inId = text => text.replace(/legacy-team:([^:]*):/g, (whole, name) => { const alias = aliases.get(normalize(decodeURIComponent(name))); return alias ? `legacy-team:${encodeURIComponent(alias)}:` : whole; });
+  const replace = plain => {
+    const exact = aliases.get(normalize(plain));
     if (exact) return exact;
+    const text = plain.includes('legacy-team:') ? inId(plain) : plain;
     return insidePattern ? text.replace(insidePattern, (m, lead, name) => lead + aliases.get(normalize(name))) : text;
   };
   const walk = node => {
@@ -121,7 +127,7 @@ export function anonymize(input) {
 export function assertNoNamesLeft(anonymized, aliases) {
   const text = JSON.stringify(anonymized).toLowerCase();
   const aliasText = new Set([...aliases.values()].map(a => a.toLowerCase()));
-  const left = [...aliases.keys()].filter(k => k.length >= 3 && text.includes(k) && !aliasText.has(k));
+  const left = [...aliases.keys()].filter(k => k.length >= 3 && (text.includes(k) || text.includes(encodeURIComponent(k).toLowerCase())) && !aliasText.has(k));
   if (left.length) throw new Error(`anonymize: ${left.length} original name(s) are still in the data (first: ${process.env.KSM_FIXTURE_DEBUG ? left[0] : "index " + [...aliases.keys()].indexOf(left[0])}); refusing to continue`);
 }
 

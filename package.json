@@ -59,6 +59,7 @@
     "backup": "node scripts/backup-tournaments.ts",
     "backup:verify": "node scripts/verify-backup.ts",
     "fixture": "node scripts/backup-to-fixture.ts",
+    "recorded-day": "node scripts/recording-to-fixture.ts",
     "deploy:dev": "vite build && wrangler deploy --env dev",
     "deploy:production": "vite build && wrangler deploy --env=\"\"",
     "proxy:dev": "node scripts/pages-proxy.ts dev",
