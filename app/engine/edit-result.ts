@@ -33,6 +33,7 @@ export function editedScoreError(m: BracketBout, score: EditedScore): '' | 'poin
   return w === r && (matchRequiresWinner(m) || !!m.elimNodeId || !!m.champNodeId) ? 'tie' : '';
 }
 
+const putIn = (list: readonly Bout[], at: number, made: readonly Bout[]): Bout[] => [...list.slice(0, at), ...made, ...list.slice(at)];
 const seriesOf = (m: Bout): number => Number(m.tiebreakSeries || 1);
 const pairsOf = (l: readonly Bout[]): string => JSON.stringify(l.map(m => [m.teamWhite || m.white, m.teamRed || m.red].sort()).sort());
 /**
@@ -72,8 +73,7 @@ function settlePool(division: string, copy: EditCopy, matches: Bout[], label: st
   const { kept, made, later } = settleSeries(matches.filter(m => !tie(m)), matches.filter(tie), next, rules.started);
   if (later) return { ok: false, later };
   const out = matches.filter(m => !tie(m) || kept.includes(m));
-  out.splice(out.findLastIndex(inPool) + 1, 0, ...made);
-  return { ok: true, matches: out };
+  return { ok: true, matches: putIn(out, out.findLastIndex(inPool) + 1, made) };
 }
 
 /** The bouts of one team match as its results ask for them: the next kachinuki bout, a playoff. */
@@ -101,8 +101,7 @@ function settlePair(copy: EditCopy, matches: Bout[], pair: string, rules: EditRu
   const gone = bouts.filter(m => !keep.includes(m)), later = gone.find(rules.started);
   if (later) return { ok: false, later };
   const out = matches.filter(m => !gone.includes(m));
-  out.splice(out.indexOf(keep.at(-1)!) + 1, 0, ...made);
-  return { ok: true, matches: out };
+  return { ok: true, matches: putIn(out, out.indexOf(keep.at(-1)!) + 1, made) };
 }
 
 function settleRoundRobin(copy: EditCopy, matches: Bout[], m: Bout, rules: EditRules): SettledEdit {

@@ -172,8 +172,8 @@ export function ksmBringAgedScores(rebasedState,localState,baseState,pending:Pen
     // With the other bouts of its team match: they are made together, and a team match with some of them only would end too early.
     const mine=localState.allMatches[div],team=here.type==='teamPosition'?mine.filter(x=>x.type===here.type&&x.teamPair===here.teamPair&&x.teamNodeId===here.teamNodeId):[here];
     team.filter(x=>x===here||!ksmMatchIn(rebasedState,{div,id:matchSyncIdentity(x)})).forEach(x=>{
-      const before=mine.slice(0,mine.indexOf(x)).map(matchSyncIdentity),{scoredBy,...bout}=cloneJson(x);
-      if(x!==here)Object.assign(bout,{done:false,wp:[],rp:[],wt:0,rt:0}),delete bout.completedResult,delete bout.winner;
+      const before=mine.slice(0,mine.indexOf(x)).map(matchSyncIdentity),{scoredBy,completedResult,winner,...rest}=cloneJson(x);
+      const bout=x===here?{...rest,...(completedResult===undefined?{}:{completedResult}),...(winner===undefined?{}:{winner})}:{...rest,done:false,wp:[],rp:[],wt:0,rt:0};
       ksmInsertMatches(div,rebasedState.allMatches[div].findLastIndex(y=>before.includes(matchSyncIdentity(y)))+1,[bout],rebasedState);
     });
   });

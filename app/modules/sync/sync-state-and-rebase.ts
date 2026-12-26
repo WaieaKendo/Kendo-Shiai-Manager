@@ -944,7 +944,7 @@ export function rebaseLocalPayloadOnRecord(localPayload?,serverRecord?,originalB
     if(!stray.length)stray=ksmUpsets(rebased.state,serverState,localState,basePayload?.state,pending,refused,lineups.flatMap(l=>l.out));
     // A corrected result (here or on another device) settles what follows from it, unless that has started.
     // (On the final points: a match both devices scored has them from its result only now.)
-    if(!stray.length)repairCompletedMatchResults(rebased.state,'concurrent rebase');
+    if(!stray.length&&(ksmCorrectedDivisions(rebased.state).length||pending.some(isEdit)))repairCompletedMatchResults(rebased.state,'concurrent rebase');
     if(!stray.length){const at=ksmSettleEdits(rebased.state,serverState,basePayload?.state,pending.filter(isEdit),b=>refused.has(ksmScoreKey(b as any)),b=>pending.find(x=>x.div===b.div&&x.id===b.id));if(at)stray=[at]}
     if(!stray.length)break;
     stray.forEach(b=>refused.set(ksmScoreKey(b),b));
